@@ -1,9 +1,8 @@
 unit fRuinsTalk;
-// Unit bracket (inferred): .text 0x005A5FA8..0x005DC4DA; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses aGalaxy, aPlanet, EC_CacheFont, GI_Label, Types, EC_BlockPar, aItem, aScript, GI_MessageLoop, fPanelMain, fPanelRuins, fPanelLoad;
+uses aConst, aGalaxyStruct, aGalaxy, aPlanet, EC_CacheFont, GI_Label, Types, EC_BlockPar, aItem, aScript, GI_MessageLoop, fPanelMain, fPanelRuins, fPanelLoad;
 
 type
   TDominionTravelQuote = packed record // @size $0C Four seeded draws are merged by destination.
@@ -17,351 +16,349 @@ type
     Source: Byte; // @offset $04
   end;
 
-  TResearchItemSortKey = record // @size $0C Native sort helpers at $5A7E14..$5A7F9D.
+  TResearchItemSortKey = record // @size $0C
     Priority: Byte; // @offset $00
     Cost: Integer; // @offset $04
     Weight: Integer; // @offset $08
   end;
-  TResearchItemVisited = array of Boolean;
-  TResearchItemIndexes = array of Integer;
 
   TfRuinsTalk = class(TMessageLoopGIWithMainPanel) // @size 0x10C
   public
-    ResearchItemVisited: array of Boolean; // @offset $F8
-    ResearchItemIndexes: array of Integer; // @offset $FC Negative entries terminate the sorted sale list.
-    function SortResearchItems(Series: TDominatorSeries): Integer; // @addr $5A7FA0 Returns inventory count; unused sorted slots are -1.
-    function IsResearchItemQuestLetter(Item: TItem): Boolean; // @addr $5A813C
-    function CountResearchRemains(Series: TDominatorSeries; Count: Integer): Integer; // @addr $5A82A0
-    function CountResearchEquipment(Count: Integer): Integer; // @addr $5A8354
-    procedure BuildResearchItemChoices(Series: TDominatorSeries; var Text: WideString); // @addr $5A83EC
-    StationOwner: TOwnerId; // @offset $EE Copied from the docked ship on entry.
-    StationType: TStationType; // @offset $EF Copied from the docked ship on entry.
-    procedure ContinueDominatorVictoryDialog(Action: Integer); // @addr $5AB3E4
-    function ShowDominatorVictoryDialog: Boolean; // @addr $5AABA4
-    procedure ShowMilitaryBaseRepairQuote(Action: Integer); // @addr $5BC9FC
-    procedure AcceptMilitaryBaseRepair(Action: Integer); // @addr $5BCE50
-    procedure AcceptMilitaryBasePrograms(Action: Integer); // @addr $5BD3FC
-    procedure AcceptMilitaryBaseWarOperation(Action: Integer); // @addr $5BD94C
-    procedure ConfirmMilitaryBaseTravel(Action: Integer); // @addr $5BE104
-    procedure DeclineMilitaryBaseTravel(Action: Integer); // @addr $5BE6E0
-    procedure ShowMilitaryBaseArrivalInfo(Action: Integer); // @addr $5BE87C
-    procedure ShowMilitaryBaseArrivalQuestions(Action: Integer); // @addr $5BECC4
-    procedure ShowMilitaryBaseArrivalDialog(Action: Integer); // @addr $5BE484
-    procedure RunInjectedDialog(Action: Integer); // @addr $5D1948
-    procedure RunInjectedDialogKeepingScroll(Action: Integer); // @addr $5D1B14
-    PresentedTextLength: Integer; // @offset $E0
-    TextPresentationTimer: PCallbackTimerGI; // @offset $E4
-    LargePortraitLayout: Boolean; // @offset $100 Viewport is at least 1280x960; permits HD portraits or the table layout.
-    PortraitTableVisible: Boolean; // @offset $101 Large layout with UseTablesForGov; shows the table and standard portrait animations.
-    procedure AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $5A9758
-    procedure PortraitCycleComplete(Sender: TObjectGI); // @addr $5A9BE0
-    procedure SelectPortraitAnimation(Alternate: Boolean); // @addr $5A9C1C
-    procedure ShowDominionWarOperationDialog(Action: Integer); // @addr $5D9DEC
-    procedure ShowDominionRelocationDialog(Action: Integer); // @addr $5D7E18
-    procedure ShowDominionAmbushDialog(Action: Integer); // @addr $5DACC8
-    procedure ShowDominionAssaultDialog(Action: Integer); // @addr $5DBA5C
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5A9504
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5A9584
-    function CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $5A9E90
-    StationTransientControl: TObjectGI; // @offset $104
-    SavedChoiceScroll: Integer; // @offset $108
-    NextPortraitCycleAlternate: Boolean; // @offset $EC
     StationPanel: TfPanelRuins; // @offset $D4 Owned.
     LoadPanel: TfPanelLoad; // @offset $D8 Owned.
-    constructor Create; // @addr $5A60C0
-    destructor Destroy; override; // @addr $5A612C
-    ChoiceHeight: Integer; // @offset $E8 Accumulated dialogue-choice row height.
     DialogText: WideString; // @offset 0xDC
+    PresentedTextLength: Integer; // @offset $E0
+    TextPresentationTimer: TCallbackTimerIdGI; // @offset $E4
+    ChoiceHeight: Integer; // @offset $E8 Accumulated dialogue-choice row height.
+    NextPortraitCycleAlternate: Boolean; // @offset $EC
     ShowArrivalVideo: Boolean; // @offset $ED Set after docked hyperspace travel; OnOpen tests this together with SkipVideo.
+    StationOwner: TOwnerId; // @offset $EE Copied from the docked ship on entry.
+    StationType: TStationType; // @offset $EF Copied from the docked ship on entry.
     ScriptVideoStartedAt: Cardinal; // @offset $F0 timeGetTime timestamp used by the queued-video callback.
-    ScriptVideoTimer: PCallbackTimerGI; // @offset $F4
-    procedure AdvanceScriptVideo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $5AA424 Advances Film over the native 138-second interval.
-
-    procedure OnClose; override; // @addr $5A7D4C
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $5A899C
-    procedure ShipClicked(Sender: TObjectGI); // @addr $5A8C24
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5A9F74
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5AA06C
-    procedure AddMessageClicked(Sender: TObjectGI); // @addr $5AA2B4
-    procedure SelectMusic; override; // @addr $5AA618
-    procedure InitializeLayout; override; // @addr $5A63F4
-    procedure LayoutStationPortrait(Panel: TObjectGI); // @addr $5A6B84
-    procedure OnOpen; override; // @addr 0x5A7100 @note "Native diagnostic name: TfRuinsTalk.BeforeRun."
-    procedure DepartWithStation(Action: Integer); // @addr $5BE3E0
-    procedure ClearChoices; // @addr $5A8CF8 Native diagnostic name: TfRuinsTalk.A_Start.
-    procedure RestartTextPresentation; // @addr $5A96B8 Clears the dialogue panel state and restarts its ten-millisecond presentation timer.
-    procedure I_Start; // @addr 0x5AA9D8 Rebuilds the station dialogue root; receiver-only entry verified at native prologue and CheatNextRank.
-    procedure M_Main(KeepText: Boolean); // @addr 0x5AB408 Rebuilds choices; KeepText preserves the current greeting and skips rank rewards.
-    procedure I_WarWithKlingAndPirates(Action: Integer); // @addr 0x5BB9A0
-    procedure I_CBWarWithKlingAndCoalition(Action: Integer); // @addr 0x5D8EB0
-    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI); // @addr 0x5A8EF8 @note "Text filters may disable or suppress the choice. Invokes the method callback with Value in EDX."
-    procedure ShowBridgeBlackHoleDialog(Action: Integer); // @addr $5AE59C
-    procedure ShowInterceptorDialog(Action: Integer); // @addr $5AE98C
-    procedure SelectBridgeBlackHoleDestination(Action: Integer); // @addr $5AE8E8
-    procedure RecallInterceptorsFromTarget(Action: Integer); // @addr $5AFCB4
-    procedure RecallAllInterceptors(Action: Integer); // @addr $5AFCF0
-    procedure IncreaseInterceptorPassCount(Action: Integer); // @addr $5B0288
-    procedure DecreaseInterceptorPassCount(Action: Integer); // @addr $5B02C4
-    procedure SelectInterceptorTarget(Action: Integer); // @addr $5B073C
-    procedure ClearInterceptorTarget(Action: Integer); // @addr $5B0768
-    procedure SelectInterceptorStrategy(Action: Integer); // @addr $5B0F94
-    procedure ShowBridgeHelpAnswer(Action: Integer); // @addr $5B11B0
-    procedure ShowInterceptorTargetDialog(Action: Integer); // @addr $5B0300
-    procedure ShowInterceptorStrategyDialog(Action: Integer); // @addr $5B0794
-    procedure ShowActiveInterceptors(Action: Integer); // @addr $5AF828
-    procedure ShowInterceptorPassDialog(Action: Integer); // @addr $5AFD94
-    procedure ShowBridgeHelp(Action: Integer); // @addr $5B0FC4
-    procedure BuyRangerCenterMicroModule(Action: Integer); // @addr $5B5734
-    procedure ExchangeMicroModuleForNodes(Action: Integer); // @addr $5B66B4
-    procedure ShowRangerCenterTakeNodeDialog(Action: Integer); // @addr $5B4ACC
-    procedure ShowRangerCenterGiveNodeDialog(Action: Integer); // @addr $5B5B84
-    procedure AcceptPirateBaseNationality(Action: Integer); // @addr $5B7604
-    procedure BuyPirateBaseNodes(Action: Integer); // @addr $5B903C
-    procedure BuyPirateBaseProgram(Action: Integer); // @addr $5B9AF0
-    procedure AcceptPirateBaseRepair(Action: Integer); // @addr $5BA464
-    procedure BuyPirateBaseChameleon(Action: Integer); // @addr $5BB720
-    procedure ShowPirateBaseProgramDialog(Action: Integer); // @addr $5B9348
-    procedure ShowPirateBaseNodeDialog(Action: Integer); // @addr $5B8AF4
-    procedure ShowPirateBaseRepairDialog(Action: Integer); // @addr $5B9E48
-    procedure ShowPirateBaseChameleonDialog(Action: Integer); // @addr $5BB194
-    procedure ConfirmPirateBaseSubCrack(Action: Integer); // @addr $5BA9F8
-    procedure BuyPirateBaseSubCrack(Action: Integer); // @addr $5BAD34
-    procedure BuyPirateBaseSubCrackHalfPrice(Action: Integer); // @addr $5BAED0
-    procedure DeclinePirateBaseSubCrack(Action: Integer); // @addr $5BB080
-    procedure DeclinePirateBaseNationality(Action: Integer); // @addr $5B7F60
-    procedure DeclinePirateBaseSideChange(Action: Integer); // @addr $5B8990
-    procedure DeclinePirateBaseProgram(Action: Integer); // @addr $5B9D14
-    procedure DeclinePirateBaseRepair(Action: Integer); // @addr $5BA750
-    procedure DeclinePirateBaseChameleon(Action: Integer); // @addr $5BB864
-    procedure ShowPirateBaseSubCrackDialog(Action: Integer); // @addr $5BA800
-    procedure ShowMilitaryBaseRepairDialog(Action: Integer); // @addr $5BC86C
-    procedure ShowMilitaryBaseWarOperationDialog(Action: Integer); // @addr $5BD528
-    procedure ShowMilitaryBaseTravelDialog(Action: Integer); // @addr $5BDFBC
-    procedure ShowMilitaryBaseProgramsDialog(Action: Integer); // @addr $5BD000
-    procedure ShowScienceBaseImprovementItems(Action: Integer); // @addr $5BEF50
-    procedure ShowScienceBaseImprovementQuote(Action: Integer); // @addr $5BF714
-    procedure SelectScienceBaseImprovementKind(Action: Integer); // @addr $5C003C
-    procedure AcceptScienceBaseImprovement(Action: Integer); // @addr $5C03C8
-    procedure ShowScienceBaseRepairQuote(Action: Integer); // @addr $5C0A80
-    procedure AcceptScienceBaseRepair(Action: Integer); // @addr $5C1118
-    procedure ShowScienceBaseImprovementDialog(Action: Integer); // @addr $5BEE14
-    procedure ShowScienceBaseRepairDialog(Action: Integer); // @addr $5C08F0
-    procedure SellResearchRemains(Action: Integer); // @addr $5C2860
-    procedure SellResearchEquipment(Action: Integer); // @addr $5C2E6C
-    procedure SellResearchItem(Action: Integer); // @addr $5C3464
-    procedure SelectScienceBaseResearchSection(Action: Integer); // @addr $5C2494
-    procedure DeclineScienceBaseResearch(Action: Integer); // @addr $5C3A1C
-    procedure AcceptScienceBaseResearchProgram(Action: Integer); // @addr $5C3FDC
-    procedure DeclineScienceBaseResearchProgram(Action: Integer); // @addr $5C41F0
-    procedure ShowScienceBaseResearchDialog(Action: Integer); // @addr $5C1DDC
-    procedure BuyScienceBaseResearchProgram(Action: Integer); // @addr $5C3C20
-    procedure ShowScienceBaseHistoryDialog(Action: Integer); // @addr $5C430C
-    procedure AcceptBusinessCenterInvestment(Action: Integer); // @addr $5CA654
-    procedure DeclineBusinessCenterInvestment(Action: Integer); // @addr $5CC734
-    procedure ShowBusinessCenterInvestmentDialog(Action: Integer); // @addr $5C6FBC
-    procedure BuyBusinessCenterTradeAdvice(Action: Integer); // @addr $5CD528
-    procedure DeclineBusinessCenterTradeAdvice(Action: Integer); // @addr $5CDA30
-    procedure ShowBusinessCenterTradeDialog(Action: Integer); // @addr $5CC850
-    procedure ShowDominionImprovementItems(Action: Integer); // @addr $5D4A64
-    procedure ShowDominionImprovementQuote(Action: Integer); // @addr $5D5228
-    procedure AcceptDominionImprovement(Action: Integer); // @addr $5D57D8
-    procedure BuyDominionPirateLicense(Action: Integer); // @addr $5D616C
-    procedure DeclineDominionPirateLicense(Action: Integer); // @addr $5D6314
-    function CheckDominionServiceStanding(RequiredRank: TShipRank; Prefix: WideString; CreditCost: Single): Boolean; // @addr $5D64E4
-    procedure SpendDominionServiceCredit(CreditCost: Single); // @addr $5D67E8
-    function CheckDominionAvailable: Boolean; // @addr $5D6878
-    procedure ConfirmDominionTravel(Action: Integer); // @addr $5D7318
-    procedure AcceptDominionTravel(Action: Integer); // @addr $5D768C
-    procedure DeclineDominionCancelTravel(Action: Integer); // @addr $5D7BE8
-    procedure AcceptDominionRelocation(Action: Integer); // @addr $5D8590
-    procedure AcceptDominionWarOperation(Action: Integer); // @addr $5DA21C
-    procedure AcceptDominionAmbush(Action: Integer); // @addr $5DB720
-    procedure AcceptDominionAssault(Action: Integer); // @addr $5DC1A4
-    procedure ShowDominionImprovementDialog(Action: Integer); // @addr $5D4928
-    procedure BuyStationSpecialShip(Action: Integer); // @addr $5D15E0
-    procedure DeclineStationSpecialShip(Action: Integer); // @addr $5D1500
-    procedure ShowStationSpecialShipDialog(Action: Integer); // @addr $5D086C
-    procedure BuildBuiltinServiceOptions; // @addr 0x5B1494
-    procedure OpenStationModernization(QuotedCost: Integer); // @addr 0x5B4234 @note "Zero requests a quote; a nonzero quote is charged and enables sponsorship. Sponsored stations open the equipment-refit screen."
-    procedure DeclineStationModernization(Action: Integer); // @addr $5B4710
-    procedure ShowRangerCenterNodeInfoContinuation(Action: Integer); // @addr $5B6BFC
-    procedure DepositNodesAtRangerCenter(Action: Integer); // @addr 0x5B48E4 @note "Deposits every carried node stack."
-    procedure ShowRangerCenterNodeInfo(Action: Integer); // @addr 0x5B6A50
-    procedure ShowPirateBaseNationalityDialog(Action: Integer); // @addr 0x5B6F38
-    procedure ShowPirateBaseSideChangeDialog(Action: Integer); // @addr 0x5B80BC
-    procedure AcceptPirateBaseSideChange(Action: Integer); // @addr 0x5B84FC @note "Recalculates the fee at acceptance time."
-    procedure ShowMilitaryBaseNextRankDialog(Action: Integer); // @addr 0x5BC3D8 @note "Does not promote the player."
-    procedure ShowScienceBaseSatelliteOfferDialog(Refresh: Integer); // @addr 0x5C13C8
-    procedure BuyScienceBaseSatellite(Action: Integer); // @addr 0x5C1B60 @note "Transfers the existing SatelliteOffer into inventory."
-    procedure ShowBusinessCenterPolicyDetails(Action: Integer); // @addr $5C6D1C
-    procedure DeclineBusinessCenterPolicy(Action: Integer); // @addr $5C6E30
-    procedure ShowBusinessCenterDebtDialog(Action: Integer); // @addr 0x5C46B8
-    procedure AcceptBusinessCenterDebtQuote(Quote: Integer); // @addr 0x5C5464 @note "Quotes 1/2/3 use the large/medium/small principal, with 20/15/10 percent interest included in DebtAmount."
-    procedure DeclineBusinessCenterDebtDialog(Action: Integer); // @addr 0x5C5830
-    procedure RepayBusinessCenterDebt(Action: Integer); // @addr 0x5C593C @note "Requires the menu's prior affordability check."
-    procedure ShowBusinessCenterDepositDialog(Action: Integer); // @addr 0x5C5A80
-    procedure AcceptBusinessCenterDepositQuote(Quote: Integer); // @addr 0x5C615C @note "Quotes 1/2/3 select large/medium/small amounts; a new deposit resets accrued days."
-    procedure DeclineBusinessCenterDepositDialog(Action: Integer); // @addr 0x5C6440
-    procedure WithdrawBusinessCenterDeposit(Action: Integer); // @addr 0x5C654C
-    procedure ShowBusinessCenterMedicalPolicyDialog(Refresh: Integer); // @addr 0x5C6774
-    procedure BuyBusinessCenterMedicalPolicy(Action: Integer); // @addr 0x5C6AFC @note "Policy duration is 1825 ticks."
-    procedure DeclineMedicalCenterTreatment(Action: Integer); // @addr $5CF0F4
-    procedure LeaveMedicalCenterTreatment(Action: Integer); // @addr $5CF204
-    procedure DeclineMedicalCenterStimulants(Action: Integer); // @addr $5D06B8
-    procedure ShowMedicalCenterIllnessTreatmentDialog(Refresh: Integer); // @addr 0x5CDB38
-    procedure TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Integer); // @addr 0x5CEA24 @note "Treats disease indexes 1..12; valid insurance halves the fee outside pirate-owned systems."
-    procedure TreatAllDiseasesAtMedicalCenter(QuotedCost: Integer); // @addr 0x5CEE5C @note "Trusts QuotedCost from the menu."
-    procedure ShowMedicalCenterStimulantDialog(Action: Integer); // @addr 0x5CF3B0
-    procedure BuySelectedStimulantAtMedicalCenter(StimulantIndex: Integer); // @addr 0x5D0280 @note "Stimulants use effect indices 13..24; valid insurance halves the fee outside pirate-owned systems."
-    function BuildConstructionItemChoices(Kind: TItemType): Integer; // @addr $5D230C
-    procedure ConfirmDominionConstructionLimit(Action: Integer); // @addr $5D2B6C
-    procedure SelectConstructionHeldItem(Action: Integer); // @addr $5D2D7C
-    procedure SelectConstructionStoredItem(Action: Integer); // @addr $5D2DF0
-    procedure SelectConstructionShopItem(Action: Integer); // @addr $5D2E64
-    procedure SkipConstructionItem(Action: Integer); // @addr $5D2ED8
-    procedure AppendConstructionItemList; // @addr $5D2EF4
-    procedure ContinueDominionConstruction(PreviousItem: WideString); // @addr $5D3444
-    procedure PickConstructionWeapon(Action: Integer); // @addr $5D3E28
-    procedure PickConstructionRadar(Action: Integer); // @addr $5D3F24
-    procedure PickConstructionScanner(Action: Integer); // @addr $5D4020
-    procedure PickConstructionRepairRobot(Action: Integer); // @addr $5D411C
-    procedure PickConstructionDefGenerator(Action: Integer); // @addr $5D4224
-    procedure CompleteDominionConstruction(Action: Integer); // @addr $5D4428
-    procedure ShowDominionShipConstructionDialog(Action: Integer); // @addr 0x5D28B0
-    procedure ShowDominionPirateLicenseDialog(Action: Integer); // @addr 0x5D5C10
-    procedure ShowDominionTravelDialog(Action: Integer); // @addr 0x5D6A30
-    procedure ShowDominionCancelTravelDialog(Action: Integer); // @addr 0x5D7924
-    procedure CancelDominionTravel(Action: Integer); // @addr 0x5D7B08
-    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $5B3C80
-    procedure ContinueScriptDialog; // @addr $5B3C54
-    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $5B3D7C
-    procedure AddScriptGameEndChoice(Caption: WideString); // @addr $5B3F14
-    procedure AddScriptHangarChoice(Caption: WideString); // @addr $5B3E04
-    procedure AddScriptRestartChoice(Caption: WideString); // @addr $5D1B70
-    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $5B3E8C
-    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $5B4048
-    procedure RunScriptAnswer(Answer: Integer); // @addr $5B3FD4
-
-    procedure RememberChoiceScroll; // @addr $5A8CAC
-    procedure HideStationTransientControl; // @addr $5A70D8
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $5A94C4
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $5A94E4
-    procedure ResetPortraitCycle; // @addr $5A9BCC
-    procedure SelectScriptDialog(ScriptValue: Integer); // @addr $5B3F9C @note "Choice callback value carries a TScript pointer."
-    procedure RunScriptNewsExit(Answer: Integer); // @addr $5B4128
-    procedure RunScriptHangar(Answer: Integer); // @addr $5B4158
-    procedure RunScriptGoods(Answer: Integer); // @addr $5B41A8
-    procedure OpenHangar(Action: Integer); // @addr $5B4188
-    procedure RunScriptGameEnd(Answer: Integer); // @addr $5B41D8
-    procedure ReturnToMain(Action: Integer); // @addr $5B4218
-    procedure RunScriptRestart(Answer: Integer); // @addr $5D1B38
-    procedure RunScriptTakeoff(Answer: Integer); // @addr $5B406C
-    procedure CloseHullMode(Action: Integer); // @addr $5AE508
-    procedure CloseRuinsMode(Sender: TObjectGI); // @addr $5D1BF8
-    procedure ToggleImpulseShields(Action: Integer); // @addr $5AE524
-    function StopScriptVideo(Unused: Boolean): Boolean; // @addr $5AA4E0
-    procedure ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer); override; // @addr $5AA5BC
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $5DC468
-    procedure DeclineRangerCenterNodeDeposit(Action: Integer); // @addr $5B5ACC
-    procedure DeclineRangerCenterNodeReward(Action: Integer); // @addr $5B69A8
-    procedure ShowRangerCenterRatingAnswer(Action: Integer); // @addr $5B6D30
-    procedure ShowRangerCenterPirateClanAnswer(Action: Integer); // @addr $5B6DD8
-    procedure ShowRangerCenterBestRangerAnswer(Action: Integer); // @addr $5B6E88
-    procedure DeclinePirateBaseNodes(Action: Integer); // @addr $5B929C
-    procedure DeclineMilitaryBaseRepair(Action: Integer); // @addr $5BCF58
-    procedure DeclineMilitaryBaseWarOperation(Action: Integer); // @addr $5BDF08
-    procedure DeclineScienceBaseImprovement(Action: Integer); // @addr $5BF650
-    procedure DeclineScienceBaseRepeatImprovement(Action: Integer); // @addr $5C082C
-    procedure DeclineScienceBaseRepair(Action: Integer); // @addr $5C1320
-    procedure ShowSatelliteInstructions(Action: Integer); // @addr $5C1AA4
-    procedure DeclineScienceBaseSatellite(Action: Integer); // @addr $5C1D2C
-    procedure DeclineDominionShipConstruction(Action: Integer); // @addr $5D2C2C
-    procedure DeclineDominionImprovement(Action: Integer); // @addr $5D5160
-    procedure DeclineDominionRepeatImprovement(Action: Integer); // @addr $5D5B48
-    procedure DeclineDominionTravel(Action: Integer); // @addr $5D75C8
-    procedure DeclineDominionTravelConfirmation(Action: Integer); // @addr $5D785C
-    procedure DeclineDominionRelocation(Action: Integer); // @addr $5D88D4
-    procedure ShowDominionCaptureAnswer(Action: Integer); // @addr $5D9A50
-    procedure ShowDominionRanksAnswer(Action: Integer); // @addr $5D9B14
-    procedure DeclineDominionWarOperation(Action: Integer); // @addr $5DAC00
-    procedure DeclineDominionAmbush(Action: Integer); // @addr $5DB998
-    procedure DeclineDominionAssault(Action: Integer); // @addr $5DC3A4
-    procedure BuildDominionWarOptions; // @addr $5D899C
+    ScriptVideoTimer: TCallbackTimerIdGI; // @offset $F4
+    ResearchItemVisited: array of Boolean; // @offset $F8
+    ResearchItemIndexes: array of Integer; // @offset $FC Negative entries terminate the sorted sale list.
+    LargePortraitLayout: Boolean; // @offset $100 Viewport is at least 1280x960; permits HD portraits or the table layout.
+    PortraitTableVisible: Boolean; // @offset $101 Large layout with UseTablesForGov; shows the table and standard portrait animations.
+    StationTransientControl: TObjectGI; // @offset $104
+    SavedChoiceScroll: Integer; // @offset $108
+    procedure ProcessWindowMessage(Message: Cardinal; WParam: Cardinal; LParam: Integer); override; // @addr $54B8DC
+    procedure OnOpen; override; // @addr 0x0054898C @note "Native diagnostic name: TfRuinsTalk.BeforeRun."
+    procedure OnClose; override; // @addr $549538
+    procedure SelectMusic; override; // @addr $54B92C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $54B370
+    procedure InitializeLayout; override; // @addr $547E04
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr $57B388
+    constructor Create; // @addr $547B2C
+    destructor Destroy; override; // @addr $547B88
+    procedure LayoutStationPortrait(Panel: TObjectGI); // @addr $5484BC
+    procedure HideStationTransientControl; // @addr $548978
+    function SortResearchItems(Series: TDominatorSeries): Integer; // @addr $549710 Returns inventory count; unused sorted slots are -1.
+    function IsResearchItemQuestLetter(Item: TItem): Boolean; // @addr $549864
+    function CountResearchRemains(Series: TDominatorSeries; Count: Integer): Integer; // @addr $5499A4
+    function CountResearchEquipment(Count: Integer): Integer; // @addr $549A34
+    procedure BuildResearchItemChoices(Series: TDominatorSeries; var Text: WideString); // @addr $549AA0
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $54A018
+    procedure ShipClicked(Sender: TObjectGI); // @addr $54A284
+    procedure RememberChoiceScroll; // @addr $54A2F8
+    procedure ClearChoices; // @addr $54A33C Native diagnostic name: TfRuinsTalk.A_Start.
+    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI); // @addr 0x0054A518 @note "Text filters may disable or suppress the choice. Invokes the method callback with Value in EDX."
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $54AA70
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $54AA7C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $54AA88
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $54AAE8
+    procedure RestartTextPresentation; // @addr $54ABE0 Clears the dialogue panel state and restarts its ten-millisecond presentation timer.
+    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $54AC60
+    procedure ResetPortraitCycle; // @addr $54B048
+    procedure PortraitCycleComplete(Sender: TObjectGI); // @addr $54B050
+    procedure SelectPortraitAnimation(Alternate: Boolean); // @addr $54B07C
+    function CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $54B2A0
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $54B438
+    procedure AddMessageClicked(Sender: TObjectGI); // @addr $54B60C
+    procedure AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $54B770 Advances Film over the native 138-second interval.
+    function StopScriptVideo(Unused: Boolean): Boolean; // @addr $54B820
+    procedure I_Start; // @addr 0x0054BCF0 Rebuilds the station dialogue root.
+    function ShowDominatorVictoryDialog: Boolean; // @addr $54BEA8
+    procedure ContinueDominatorVictoryDialog(Action: Cardinal); // @addr $54C668
+    procedure M_Main(KeepText: Boolean); // @addr 0x0054C680 Rebuilds choices; KeepText preserves the current greeting and skips rank rewards.
+    procedure CloseHullMode(Action: Cardinal); // @addr $54F658
+    procedure ToggleImpulseShields(Action: Cardinal); // @addr $54F664
+    procedure ShowBridgeBlackHoleDialog(Action: Cardinal); // @addr $54F6C4
+    procedure SelectBridgeBlackHoleDestination(Action: Cardinal); // @addr $54F9F8
+    procedure ShowInterceptorDialog(Action: Cardinal); // @addr $54FA88
+    procedure ShowActiveInterceptors(Action: Cardinal); // @addr $5508D8
+    procedure RecallInterceptorsFromTarget(Action: Cardinal); // @addr $550D54
+    procedure RecallAllInterceptors(Action: Cardinal); // @addr $550D84
+    procedure ShowInterceptorPassDialog(Action: Cardinal); // @addr $550E14
+    procedure IncreaseInterceptorPassCount(Action: Cardinal); // @addr $5512EC
+    procedure DecreaseInterceptorPassCount(Action: Cardinal); // @addr $551318
+    procedure ShowInterceptorTargetDialog(Action: Cardinal); // @addr $551344
+    procedure SelectInterceptorTarget(Action: Cardinal); // @addr $55175C
+    procedure ClearInterceptorTarget(Action: Cardinal); // @addr $55177C
+    procedure ShowInterceptorStrategyDialog(Action: Cardinal); // @addr $55179C
+    procedure SelectInterceptorStrategy(Action: Cardinal); // @addr $551F70
+    procedure ShowBridgeHelp(Action: Cardinal); // @addr $551F94
+    procedure ShowBridgeHelpAnswer(Action: Cardinal); // @addr $55216C
+    procedure BuildBuiltinServiceOptions; // @addr 0x00552440
+    procedure ContinueScriptDialog; // @addr $554B14
+    procedure AddScriptTakeoffChoice(Caption: WideString); // @addr $554B38
+    procedure AddScriptNewsExitChoice(Caption: WideString); // @addr $554C2C
+    procedure AddScriptHangarChoice(Caption: WideString); // @addr $554CB0
+    procedure AddScriptGoodsChoice(Caption: WideString); // @addr $554D34
+    procedure AddScriptGameEndChoice(Caption: WideString); // @addr $554DB8
+    procedure SelectScriptDialog(ScriptValue: Cardinal); // @addr $554E3C @note "Choice callback value carries a TScript pointer."
+    procedure RunScriptAnswer(Answer: Cardinal); // @addr $554E64
+    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $554EC8
+    procedure RunScriptTakeoff(Answer: Cardinal); // @addr $554EE4
+    procedure RunScriptNewsExit(Answer: Cardinal); // @addr $554F94
+    procedure RunScriptHangar(Answer: Cardinal); // @addr $554FB4
+    procedure OpenHangar(Action: Cardinal); // @addr $554FD4
+    procedure RunScriptGoods(Answer: Cardinal); // @addr $554FE4
+    procedure RunScriptGameEnd(Answer: Cardinal); // @addr $555004
+    procedure ReturnToMain(Action: Cardinal); // @addr $555034
+    procedure OpenStationModernization(QuotedCost: Cardinal); // @addr 0x0055503C @note "Zero requests a quote; a nonzero quote is charged and enables sponsorship. Sponsored stations open the equipment-refit screen."
+    procedure DeclineStationModernization(Action: Cardinal); // @addr $5554EC
+    procedure DepositNodesAtRangerCenter(Action: Cardinal); // @addr 0x005556B4 @note "Deposits every carried node stack."
+    procedure ShowRangerCenterTakeNodeDialog(Action: Cardinal); // @addr $555890
+    procedure BuyRangerCenterMicroModule(Action: Cardinal); // @addr $556490
+    procedure DeclineRangerCenterNodeDeposit(Action: Cardinal); // @addr $55680C
+    procedure ShowRangerCenterGiveNodeDialog(Action: Cardinal); // @addr $5568B8
+    procedure ExchangeMicroModuleForNodes(Action: Cardinal); // @addr $557330
+    procedure DeclineRangerCenterNodeReward(Action: Cardinal); // @addr $55760C
+    procedure ShowRangerCenterNodeInfo(Action: Cardinal); // @addr 0x005576A8
+    procedure ShowRangerCenterNodeInfoContinuation(Action: Cardinal); // @addr $557844
+    procedure ShowRangerCenterRatingAnswer(Action: Cardinal); // @addr $557970
+    procedure ShowRangerCenterPirateClanAnswer(Action: Cardinal); // @addr $557A0C
+    procedure ShowRangerCenterBestRangerAnswer(Action: Cardinal); // @addr $557AB0
+    procedure ShowPirateBaseNationalityDialog(Action: Cardinal); // @addr 0x00557B54
+    procedure AcceptPirateBaseNationality(Action: Cardinal); // @addr $558188
+    procedure DeclinePirateBaseNationality(Action: Cardinal); // @addr $558A4C
+    procedure ShowPirateBaseSideChangeDialog(Action: Cardinal); // @addr 0x00558B98
+    procedure AcceptPirateBaseSideChange(Action: Cardinal); // @addr 0x00558FB0 @note "Recalculates the fee at acceptance time."
+    procedure DeclinePirateBaseSideChange(Action: Cardinal); // @addr $55941C
+    procedure ShowPirateBaseNodeDialog(Action: Cardinal); // @addr $559570
+    procedure BuyPirateBaseNodes(Action: Cardinal); // @addr $559A9C
+    procedure DeclinePirateBaseNodes(Action: Cardinal); // @addr $559CE8
+    procedure ShowPirateBaseProgramDialog(Action: Cardinal); // @addr $559D88
+    procedure BuyPirateBaseProgram(Action: Cardinal); // @addr $55A4E0
+    procedure DeclinePirateBaseProgram(Action: Cardinal); // @addr $55A6D4
+    procedure ShowPirateBaseRepairDialog(Action: Cardinal); // @addr $55A7F8
+    procedure AcceptPirateBaseRepair(Action: Cardinal); // @addr $55ADEC
+    procedure DeclinePirateBaseRepair(Action: Cardinal); // @addr $55B0B4
+    procedure ShowPirateBaseSubCrackDialog(Action: Cardinal); // @addr $55B158
+    procedure ConfirmPirateBaseSubCrack(Action: Cardinal); // @addr $55B344
+    procedure BuyPirateBaseSubCrack(Action: Cardinal); // @addr $55B668
+    procedure BuyPirateBaseSubCrackHalfPrice(Action: Cardinal); // @addr $55B7FC
+    procedure DeclinePirateBaseSubCrack(Action: Cardinal); // @addr $55B998
+    procedure ShowPirateBaseChameleonDialog(Action: Cardinal); // @addr $55BA9C
+    procedure BuyPirateBaseChameleon(Action: Cardinal); // @addr $55C000
+    procedure DeclinePirateBaseChameleon(Action: Cardinal); // @addr $55C124
+    procedure I_WarWithKlingAndPirates(Action: Cardinal); // @addr 0x0055C250
+    procedure ShowMilitaryBaseNextRankDialog(Action: Cardinal); // @addr 0x0055CC50 @note "Does not promote the player."
+    procedure ShowMilitaryBaseRepairDialog(Action: Cardinal); // @addr $55D0BC
+    procedure ShowMilitaryBaseRepairQuote(Action: Cardinal); // @addr $55D240
+    procedure AcceptMilitaryBaseRepair(Action: Cardinal); // @addr $55D674
+    procedure DeclineMilitaryBaseRepair(Action: Cardinal); // @addr $55D770
+    procedure ShowMilitaryBaseProgramsDialog(Action: Cardinal); // @addr $55D80C
+    procedure AcceptMilitaryBasePrograms(Action: Cardinal); // @addr $55DBE4
+    procedure ShowMilitaryBaseWarOperationDialog(Action: Cardinal); // @addr $55DCF4
+    procedure AcceptMilitaryBaseWarOperation(Action: Cardinal); // @addr $55E0F8
+    procedure DeclineMilitaryBaseWarOperation(Action: Cardinal); // @addr $55E680
+    procedure ShowMilitaryBaseTravelDialog(Action: Cardinal); // @addr $55E728
+    procedure ConfirmMilitaryBaseTravel(Action: Cardinal); // @addr $55E868
+    procedure DepartWithStation(Action: Cardinal); // @addr $55EB24
+    procedure ShowMilitaryBaseArrivalDialog(Action: Integer); // @addr $55EBBC
+    procedure DeclineMilitaryBaseTravel(Action: Cardinal); // @addr $55EDFC
+    procedure ShowMilitaryBaseArrivalInfo(Action: Cardinal); // @addr $55EF84
+    procedure ShowMilitaryBaseArrivalQuestions(Action: Cardinal); // @addr $55F39C
+    procedure ShowScienceBaseImprovementDialog(Action: Cardinal); // @addr $55F4E4
+    procedure ShowScienceBaseImprovementItems(Action: Cardinal); // @addr $55F618
+    procedure DeclineScienceBaseImprovement(Action: Cardinal); // @addr $55FCD8
+    procedure ShowScienceBaseImprovementQuote(Action: Cardinal); // @addr $55FD90
+    procedure SelectScienceBaseImprovementKind(Action: Cardinal); // @addr $56064C
+    procedure AcceptScienceBaseImprovement(Action: Cardinal); // @addr $5609C4
+    procedure DeclineScienceBaseRepeatImprovement(Action: Cardinal); // @addr $560E04
+    procedure ShowScienceBaseRepairDialog(Action: Cardinal); // @addr $560EBC
+    procedure ShowScienceBaseRepairQuote(Action: Cardinal); // @addr $561040
+    procedure AcceptScienceBaseRepair(Action: Cardinal); // @addr $561698
+    procedure DeclineScienceBaseRepair(Action: Cardinal); // @addr $561888
+    procedure ShowScienceBaseSatelliteOfferDialog(Refresh: Cardinal); // @addr 0x00561924
+    procedure ShowSatelliteInstructions(Action: Cardinal); // @addr $561FC4
+    procedure BuyScienceBaseSatellite(Action: Cardinal); // @addr 0x00562074 @note "Transfers the existing SatelliteOffer into inventory."
+    procedure DeclineScienceBaseSatellite(Action: Cardinal); // @addr $56222C
+    procedure ShowScienceBaseResearchDialog(Action: Cardinal); // @addr $5622D0
+    procedure SelectScienceBaseResearchSection(Action: Cardinal); // @addr $56295C
+    procedure SellResearchRemains(Action: Cardinal); // @addr $562CFC
+    procedure SellResearchEquipment(Action: Cardinal); // @addr $5632CC
+    procedure SellResearchItem(Action: Cardinal); // @addr $563880
+    procedure DeclineScienceBaseResearch(Action: Cardinal); // @addr $563DFC
+    procedure BuyScienceBaseResearchProgram(Action: Cardinal); // @addr $563FF4
+    procedure AcceptScienceBaseResearchProgram(Action: Cardinal); // @addr $564384
+    procedure DeclineScienceBaseResearchProgram(Action: Cardinal); // @addr $564588
+    procedure ShowScienceBaseHistoryDialog(Action: Cardinal); // @addr $564694
+    procedure ShowBusinessCenterDebtDialog(Action: Cardinal); // @addr 0x00564A24
+    procedure AcceptBusinessCenterDebtQuote(Quote: Cardinal); // @addr 0x00565748 @note "Quotes 1/2/3 use the large/medium/small principal, with 20/15/10 percent interest included in DebtAmount."
+    procedure DeclineBusinessCenterDebtDialog(Action: Cardinal); // @addr 0x00565AF4
+    procedure RepayBusinessCenterDebt(Action: Cardinal); // @addr 0x00565BF0 @note "Requires the menu's prior affordability check."
+    procedure ShowBusinessCenterDepositDialog(Action: Cardinal); // @addr 0x00565D28
+    procedure AcceptBusinessCenterDepositQuote(Quote: Cardinal); // @addr 0x00566384 @note "Quotes 1/2/3 select large/medium/small amounts; a new deposit resets accrued days."
+    procedure DeclineBusinessCenterDepositDialog(Action: Cardinal); // @addr 0x0056663C
+    procedure WithdrawBusinessCenterDeposit(Action: Cardinal); // @addr 0x00566738
+    procedure ShowBusinessCenterMedicalPolicyDialog(Refresh: Cardinal); // @addr 0x00566950
+    procedure BuyBusinessCenterMedicalPolicy(Action: Cardinal); // @addr 0x00566CC0 @note "Policy duration is 1825 ticks."
+    procedure ShowBusinessCenterPolicyDetails(Action: Cardinal); // @addr $566ED0
+    procedure DeclineBusinessCenterPolicy(Action: Cardinal); // @addr $566FD8
+    procedure ShowBusinessCenterInvestmentDialog(Action: Cardinal); // @addr $56715C
+    procedure AcceptBusinessCenterInvestment(Action: Cardinal); // @addr $56A454
+    procedure DeclineBusinessCenterInvestment(Action: Cardinal); // @addr $56C3E4
+    procedure ShowBusinessCenterTradeDialog(Action: Cardinal); // @addr $56C4F0
+    procedure BuyBusinessCenterTradeAdvice(Action: Cardinal); // @addr $56D0B8
+    procedure DeclineBusinessCenterTradeAdvice(Action: Cardinal); // @addr $56D5B4
+    procedure ShowMedicalCenterIllnessTreatmentDialog(Refresh: Cardinal); // @addr 0x0056D6AC
+    procedure TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Cardinal); // @addr 0x0056E500 @note "Treats disease indexes 1..12; valid insurance halves the fee outside pirate-owned systems."
+    procedure TreatAllDiseasesAtMedicalCenter(QuotedCost: Cardinal); // @addr 0x0056E8F4 @note "Trusts QuotedCost from the menu."
+    procedure DeclineMedicalCenterTreatment(Action: Cardinal); // @addr $56EB6C
+    procedure LeaveMedicalCenterTreatment(Action: Cardinal); // @addr $56EC6C
+    procedure ShowMedicalCenterStimulantDialog(Action: Cardinal); // @addr 0x0056EE08
+    procedure BuySelectedStimulantAtMedicalCenter(StimulantIndex: Cardinal); // @addr 0x0056FBA4 @note "Stimulants use effect indices 13..24; valid insurance halves the fee outside pirate-owned systems."
+    procedure DeclineMedicalCenterStimulants(Action: Cardinal); // @addr $56FF78
+    procedure ShowStationSpecialShipDialog(Action: Cardinal); // @addr $57011C
+    procedure DeclineStationSpecialShip(Action: Cardinal); // @addr $570D28
+    procedure BuyStationSpecialShip(Action: Cardinal); // @addr $570E04
+    procedure RunInjectedDialog(Action: Cardinal); // @addr $571160
+    procedure RunInjectedDialogKeepingScroll(Action: Cardinal); // @addr $5712FC
+    procedure RunScriptRestart(Answer: Cardinal); // @addr $571318
+    procedure AddScriptRestartChoice(Caption: WideString); // @addr $571344
+    procedure CloseRuinsMode(Sender: TObjectGI); // @addr $5713C8
+    function BuildConstructionItemChoices(Kind: TItemType): Integer; // @addr $5719EC
+    procedure ShowDominionShipConstructionDialog(Action: Cardinal); // @addr 0x00571F28
+    procedure ConfirmDominionConstructionLimit(Action: Cardinal); // @addr $5721BC
+    procedure DeclineDominionShipConstruction(Action: Cardinal); // @addr $572270
+    procedure SelectConstructionHeldItem(Action: Cardinal); // @addr $572390
+    procedure SelectConstructionStoredItem(Action: Cardinal); // @addr $572400
+    procedure SelectConstructionShopItem(Action: Cardinal); // @addr $572470
+    procedure SkipConstructionItem(Action: Cardinal); // @addr $5724E0
+    procedure AppendConstructionItemList; // @addr $5724E8
+    procedure ContinueDominionConstruction(PreviousItem: WideString); // @addr $572A34
+    procedure PickConstructionWeapon(Action: Cardinal); // @addr $5733BC
+    procedure PickConstructionRadar(Action: Cardinal); // @addr $5734A8
+    procedure PickConstructionScanner(Action: Cardinal); // @addr $573594
+    procedure PickConstructionRepairRobot(Action: Cardinal); // @addr $573680
+    procedure PickConstructionDefGenerator(Action: Cardinal); // @addr $573778
+    procedure CompleteDominionConstruction(Action: Cardinal); // @addr $573948
+    procedure ShowDominionImprovementDialog(Action: Cardinal); // @addr $573DA0
+    procedure ShowDominionImprovementItems(Action: Cardinal); // @addr $573ED4
+    procedure DeclineDominionImprovement(Action: Cardinal); // @addr $574590
+    procedure ShowDominionImprovementQuote(Action: Cardinal); // @addr $57464C
+    procedure AcceptDominionImprovement(Action: Cardinal); // @addr $574BE4
+    procedure DeclineDominionRepeatImprovement(Action: Cardinal); // @addr $574F28
+    procedure ShowDominionPirateLicenseDialog(Action: Cardinal); // @addr 0x00574FE4
+    procedure BuyDominionPirateLicense(Action: Cardinal); // @addr $575518
+    procedure DeclineDominionPirateLicense(Action: Cardinal); // @addr $5756B4
+    function CheckDominionServiceStanding(RequiredRank: TShipRank; Prefix: WideString; CreditCost: Single): Boolean; // @addr $575878
+    procedure SpendDominionServiceCredit(CreditCost: Single); // @addr $575B6C
+    function CheckDominionAvailable: Boolean; // @addr $575BF8
+    procedure ShowDominionTravelDialog(Action: Cardinal); // @addr 0x00575D98
+    procedure ConfirmDominionTravel(Action: Cardinal); // @addr $576600
+    procedure DeclineDominionTravel(Action: Cardinal); // @addr $576898
+    procedure AcceptDominionTravel(Action: Cardinal); // @addr $576950
+    procedure DeclineDominionTravelConfirmation(Action: Cardinal); // @addr $576B0C
+    procedure ShowDominionCancelTravelDialog(Action: Cardinal); // @addr 0x00576BC8
+    procedure CancelDominionTravel(Action: Cardinal); // @addr 0x00576D9C
+    procedure DeclineDominionCancelTravel(Action: Cardinal); // @addr $576E70
+    procedure ShowDominionRelocationDialog(Action: Cardinal); // @addr $577094
+    procedure AcceptDominionRelocation(Action: Cardinal); // @addr $5777A8
+    procedure DeclineDominionRelocation(Action: Cardinal); // @addr $577AC8
+    procedure BuildDominionWarOptions; // @addr $577B84
+    procedure I_CBWarWithKlingAndCoalition(Action: Cardinal); // @addr 0x00578078
+    procedure ShowDominionCaptureAnswer(Action: Cardinal); // @addr $578BE0
+    procedure ShowDominionRanksAnswer(Action: Cardinal); // @addr $578C98
+    procedure ShowDominionWarOperationDialog(Action: Cardinal); // @addr $578F4C
+    procedure AcceptDominionWarOperation(Action: Cardinal); // @addr $579368
+    procedure DeclineDominionWarOperation(Action: Cardinal); // @addr $579C5C
+    procedure ShowDominionAmbushDialog(Action: Cardinal); // @addr $579D18
+    procedure AcceptDominionAmbush(Action: Cardinal); // @addr $57A6D4
+    procedure DeclineDominionAmbush(Action: Cardinal); // @addr $57A930
+    procedure ShowDominionAssaultDialog(Action: Cardinal); // @addr $57A9E8
+    procedure AcceptDominionAssault(Action: Cardinal); // @addr $57B0E0
+    procedure DeclineDominionAssault(Action: Cardinal); // @addr $57B2D0
   end;
 
-function GetDominionRelocationCost(Star: TStar): Integer; // @addr $5D7D1C
-
-function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer; // @addr $5D9C0C @ida "int __stdcall $name(float Cost);"
-
-function GetConstructionShopCost: Integer; // @addr $5D1C14
-function GetConstructionFreeSpace: Integer; // @addr $5D1CA0
-procedure SelectConstructionItem(Item: TEquipment; Source: Byte); // @addr $5D2CE8
-
-function GetStationBackgroundPath: WideString; // @addr $5A61A8
-
-procedure ResetStationImprovement; // @addr $5A60A8
-
 var
-  BusinessQuoteSmallAmount: Integer; // @addr 0x88A878
-  BusinessQuoteMediumAmount: Integer; // @addr 0x88A87C
-  BusinessQuoteLargeAmount: Integer; // @addr 0x88A880
-  BusinessQuoteLargeDueTurn: Integer; // @addr 0x88A884
-  BusinessQuoteMediumDueTurn: Integer; // @addr 0x88A888
-  BusinessQuoteSmallDueTurn: Integer; // @addr 0x88A88C
-  BusinessDepositQuoteInterestRate: Single; // @addr 0x88A890
-  NodeExchangeHighPriorityModule: Integer; // @addr $88A894
-  NodeExchangeMediumPriorityModule: Integer; // @addr $88A898
-  NodeExchangeLowPriorityModule: Integer; // @addr $88A89C
-  NodeExchangeHighPriorityCost: Integer; // @addr $88A8A0
-  NodeExchangeMediumPriorityCost: Integer; // @addr $88A8A4
-  NodeExchangeLowPriorityCost: Integer; // @addr $88A8A8
-  StationServiceQuoteCost: Integer; // @addr $88A8AC Shared by allegiance changes and station service quotes.
-  MilitaryTravelDistance: Integer; // @addr $88A8B0 Rounded distance to the military base destination.
-  InvestmentRangerCenterStar: TStar; // @addr $88A8B4
-  InvestmentPirateBaseStar: TStar; // @addr $88A8B8
-  InvestmentMilitaryBaseStar: TStar; // @addr $88A8BC
-  InvestmentScienceBaseStar: TStar; // @addr $88A8C0
-  InvestmentBusinessCenterStar: TStar; // @addr $88A8C4
-  InvestmentMedicalBaseStar: TStar; // @addr $88A8C8
-  InvestmentDefensePlanet: TPlanet; // @addr $88A8CC
-  InvestmentQuoteCosts: array[TCoalitionProject] of Integer; // @addr $88A8D0
-  SelectedResearchSeries: TDominatorSeries; // @addr $88A900
-  NearbyTradeAdviceCost: Integer; // @addr $88A904
-  DistantTradeAdviceCost: Integer; // @addr $88A908
-  PirateProgramQuoteCosts: array[TProgramIndex] of Integer; // @addr $88A90C
-  PirateChameleonQuoteCosts: array[TDominatorSeries] of Integer; // @addr $88A93C
+  BusinessQuoteSmallAmount: Integer; // @addr 0x0081B604
+  BusinessQuoteMediumAmount: Integer; // @addr 0x0081B608
+  BusinessQuoteLargeAmount: Integer; // @addr 0x0081B60C
+  BusinessQuoteLargeDueTurn: Integer; // @addr 0x0081B610
+  BusinessQuoteMediumDueTurn: Integer; // @addr 0x0081B614
+  BusinessQuoteSmallDueTurn: Integer; // @addr 0x0081B618
+  BusinessDepositQuoteInterestRate: Single; // @addr 0x0081B61C
+  NodeExchangeHighPriorityModule: Integer; // @addr $81B620
+  NodeExchangeMediumPriorityModule: Integer; // @addr $81B624
+  NodeExchangeLowPriorityModule: Integer; // @addr $81B628
+  NodeExchangeHighPriorityCost: Integer; // @addr $81B62C
+  NodeExchangeMediumPriorityCost: Integer; // @addr $81B630
+  NodeExchangeLowPriorityCost: Integer; // @addr $81B634
+  StationServiceQuoteCost: Integer; // @addr $81B638 Shared by allegiance changes and station service quotes.
+  MilitaryTravelDistance: Integer; // @addr $81B63C Rounded distance to the military base destination.
+  InvestmentRangerCenterStar: TStar; // @addr $81B640
+  InvestmentPirateBaseStar: TStar; // @addr $81B644
+  InvestmentMilitaryBaseStar: TStar; // @addr $81B648
+  InvestmentScienceBaseStar: TStar; // @addr $81B64C
+  InvestmentBusinessCenterStar: TStar; // @addr $81B650
+  InvestmentMedicalBaseStar: TStar; // @addr $81B654
+  InvestmentDefensePlanet: TPlanet; // @addr $81B658
+  InvestmentQuoteCosts: array[TCoalitionProject] of Integer; // @addr $81B65C
+  SelectedResearchSeries: TDominatorSeries; // @addr $81B68C
+  NearbyTradeAdviceCost: Integer; // @addr $81B690
+  DistantTradeAdviceCost: Integer; // @addr $81B694
+  PirateProgramQuoteCosts: array[TProgramIndex] of Integer; // @addr $81B698
+  PirateChameleonQuoteCosts: array[TDominatorSeries] of Integer; // @addr $81B6C8
   // Shared quote amounts are replaced when opening either banking dialog.
-  StationImprovementItem: TEquipment; // @addr $88A948
-  StationImprovementKind: TImprovementKind; // @addr $88A94C
-  StationImprovementDetail: Integer; // @addr $88A950
-  StationBridgeMode: Byte; // @addr $88A954 0: station services; 1: hull bridge; higher values: custom bridge.
-  ConstructionEquipment: array[t_Hull..t_DefGenerator] of TConstructionEquipment; // @addr $88A958
-  ConstructionWeapons: array[1..5] of TConstructionEquipment; // @addr $88A998
-  DominionTravelQuotes: array[1..4] of TDominionTravelQuote; // @addr $88A9C0
+  StationImprovementItem: TEquipment; // @addr $81B6D4
+  StationImprovementKind: TUpgradeKind; // @addr $81B6D8
+  StationImprovementDetail: Integer; // @addr $81B6DC
+  StationBridgeMode: Byte; // @addr $81B6E0 0: station services; 1: hull bridge; higher values: custom bridge.
+  ConstructionEquipment: array[item_hull..item_defense_generator] of TConstructionEquipment; // @addr $81B6E4
+  ConstructionWeapons: array[1..5] of TConstructionEquipment; // @addr $81B724
+  DominionTravelQuotes: array[1..4] of TDominionTravelQuote; // @addr $81B74C
+procedure ResetStationImprovement; // @addr $547B14
+function GetStationBackgroundPath: WideString; // @addr $547BDC
+function GetConstructionShopCost: Integer; // @addr $5713D4
+function GetConstructionFreeSpace: Integer; // @addr $571418
+procedure SelectConstructionItem(Item: TEquipment; Source: Byte); // @addr $572320
+function GetDominionRelocationCost(Star: TStar): Integer; // @addr $576F98
+
+function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer; // @addr $578D84 @ida "int __stdcall $name(float Cost);"
+
+{$IFDEF DECOMP_METADATA}
+type
+  TResearchItemVisited = array of Boolean;
+  TResearchItemIndexes = array of Integer;
+{$ENDIF}
 
 implementation
 
-uses aPirate, aWarrior, aGroup, aPlanet, fSelectFace, aGalaxyEvent, fShip2, fGalaxy2, aMyFunction, aRanger, EC_Expression, SysUtils, EC_Str, Globals, GlobalsV, GR_Main, fEquipmentShop, aGalaxy, aPlayer, aShip, Math, Windows, MMSystem, GI_XviD, GI_PanelScrollBar, ThreadCalc, aCalc, Messages, Classes, fTalk, GI_Main, GI_Panel, GI_Image, GI_ScrollBar, aSaveLoad, fSaveManager, fHangar, GI_GraphButton, GI_GAI, aConst, aGalaxyStruct, aRuins;
+uses Achievements, aKling, aPirate, aWarrior, aGroup, fSelectFace, aGalaxyEvent, fShip2, fGalaxy2, aMyFunction, aRanger, EC_Expression, SysUtils, EC_Str, Globals, GlobalsV, GR_Main, fEquipmentShop, aPlayer, aShip, Math, Windows, MMSystem, GI_XviD, GI_PanelScrollBar, ThreadCalc, aCalc, Messages, Classes, fTalk, GI_Main, GI_Panel, GI_Image, GI_ScrollBar, aSaveLoad, fSaveManager, fHangar, GI_GraphButton, GI_GAI, aRuins;
 
-{ @routine $5A60A8 ResetStationImprovement }
+{ @routine $547B14 ResetStationImprovement }
 procedure ResetStationImprovement;
 begin
   StationImprovementItem := nil;
-  StationImprovementKind := ikAny;
+  StationImprovementKind := upgrade_random;
   StationImprovementDetail := 0;
 end;
-{ @end $5A60A8 }
+{ @end $547B14 }
 
-{ @routine $5A60C0 TfRuinsTalk_Create }
+{ @routine $547B2C TfRuinsTalk_Create }
 constructor TfRuinsTalk.Create;
 begin
   inherited Create;
   StationPanel := TfPanelRuins.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $5A60C0 }
+{ @end $547B2C }
 
-{ @routine $5A612C TfRuinsTalk_Destroy }
+{ @routine $547B88 TfRuinsTalk_Destroy }
 destructor TfRuinsTalk.Destroy;
 begin
   if StationPanel <> nil then
@@ -376,9 +373,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $5A612C }
+{ @end $547B88 }
 
-{ @routine $5A61A8 GetStationBackgroundPath }
+{ @routine $547BDC GetStationBackgroundPath }
 function GetStationBackgroundPath: WideString;
 var
   Station: TShip;
@@ -387,22 +384,20 @@ begin
   begin
     Result := GetPlayer.RuinsStatusText;
     if Result = '' then Result := GameDataConfig.GetBlockByPath(WideString('CustomBridges.' + IntToStr(StationBridgeMode))).GetParam('BGI');
-  end
+    Exit;
+  end;
+  if GetPlayer <> nil then Station := GetPlayer.DockedTo else Station := nil;
+  if Station = nil then Result := 'Bm.FormRuins.' + GiResourceSuffix + ShipTypeNames[RuinsTalkScreen.StationType].Name + 'bg'
   else
   begin
-    if GetPlayer <> nil then Station := GetPlayer.DockedTo else Station := nil;
-    if Station = nil then Result := 'Bm.FormRuins.' + GiResourceSuffix + ShipTypeNames[RuinsTalkScreen.StationType].Name + 'bg'
-    else
-    begin
-      if Station.TypeNameOverrideKey <> '' then Result := 'Bm.FormRuins.' + GiResourceSuffix + Station.TypeNameOverrideKey + 'bg'
-      else Result := 'Bm.FormRuins.' + GiResourceSuffix + ShipTypeNames[Station.TypeId].Name + OwnerInfo[Station.OwnerId].InternalName + 'bg';
-      if not CacheDataRoot.FileExistsByPath(Result) then Result := 'Bm.FormRuins.' + GiResourceSuffix + ShipTypeNames[Station.TypeId].Name + 'bg';
-    end;
+    if Station.TypeNameOverrideKey <> '' then Result := 'Bm.FormRuins.' + GiResourceSuffix + Station.TypeNameOverrideKey + 'bg'
+    else Result := 'Bm.FormRuins.' + GiResourceSuffix + ShipTypeNames[Station.TypeId].Name + OwnerInfo[Station.OwnerId].InternalName + 'bg';
+    if not CacheDataRoot.FileExistsByPath(Result) then Result := 'Bm.FormRuins.' + GiResourceSuffix + ShipTypeNames[Station.TypeId].Name + 'bg';
   end;
 end;
-{ @end $5A61A8 }
+{ @end $547BDC }
 
-{ @routine $5A63F4 TfRuinsTalk_InitializeLayout }
+{ @routine $547E04 TfRuinsTalk_InitializeLayout }
 procedure TfRuinsTalk.InitializeLayout;
 var
   ChoiceExtra, TextExtra: Integer;
@@ -425,7 +420,7 @@ begin
   Panel.FindByNameRecursive('ImageBG').SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
   LargePortraitLayout := False;
   PortraitTableVisible := False;
-  if (Cardinal(GameScreenWidth) >= 1280) and (Cardinal(GameScreenHeight) >= 960) then
+  if (GameScreenWidth >= 1280) and (GameScreenHeight >= 960) then
   begin
     LargePortraitLayout := True;
     PortraitTableVisible := UseTablesForGov;
@@ -472,9 +467,9 @@ begin
   CloseFormButton := GetByName('ButFormClose') as TGraphButtonGI;
   CloseFormButton.UpCallback := CloseRuinsMode;
 end;
-{ @end $5A63F4 }
+{ @end $547E04 }
 
-{ @routine $5A6B84 TfRuinsTalk_LayoutStationPortrait }
+{ @routine $5484BC TfRuinsTalk_LayoutStationPortrait }
 procedure TfRuinsTalk.LayoutStationPortrait(Panel: TObjectGI);
 var
   I, HalfWidth, PortraitX, PortraitY, TableY, Bottom, DeltaX, DeltaY: Integer;
@@ -483,8 +478,8 @@ begin
   if Panel = nil then Exit;
   Panel.ReloadFromBlock;
   Panel.SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
-  HalfWidth := Cardinal(GameScreenWidth) div 2;
-  PortraitY := Cardinal(GameScreenHeight) div 10;
+  HalfWidth := GameScreenWidth div 2;
+  PortraitY := GameScreenHeight div 10;
   TableY := PortraitY + Panel.FindByNameRecursive('Panel_Anim0').ClientSize.Y div 10 * 6;
   if Panel.FindByNameRecursive('Table2') <> nil then
     Bottom := TableY + Round(Min(Panel.FindByNameRecursive('Table').ClientSize.Y * 0.95 + Panel.FindByNameRecursive('Table').LocalPosition.Y,
@@ -492,10 +487,10 @@ begin
   else Bottom := TableY + Round(Panel.FindByNameRecursive('Table').ClientSize.Y * 0.95 + Panel.FindByNameRecursive('Table').LocalPosition.Y);
   DeltaX := Panel.FindByNameRecursive('Panel_Anim0').LocalPosition.X - Panel.FindByNameRecursive('Panel_Anim1').LocalPosition.X;
   DeltaY := Panel.FindByNameRecursive('Panel_Anim0').ClientSize.Y - Panel.FindByNameRecursive('Panel_Anim1').ClientSize.Y;
-  if GameScreenHeight > Bottom then
+  if Integer(GameScreenHeight) > Bottom then
   begin
-    PortraitY := PortraitY + GameScreenHeight - Bottom;
-    TableY := TableY + GameScreenHeight - Bottom;
+    PortraitY := PortraitY + Integer(GameScreenHeight) - Bottom;
+    TableY := TableY + Integer(GameScreenHeight) - Bottom;
   end;
   Table := Panel.FindByNameRecursive('Table');
   Table.SetPosition(Classes.Point((HalfWidth - Table.ClientSize.X) div 2 + HalfWidth + Table.LocalPosition.X, Table.LocalPosition.Y + TableY));
@@ -518,16 +513,16 @@ begin
   StationTransientControl := Panel;
   StationTransientControl.SetActive(True);
 end;
-{ @end $5A6B84 }
+{ @end $5484BC }
 
-{ @routine $5A70D8 TfRuinsTalk_HideStationTransientControl }
+{ @routine $548978 TfRuinsTalk_HideStationTransientControl }
 procedure TfRuinsTalk.HideStationTransientControl;
 begin
   if StationTransientControl <> nil then StationTransientControl.SetActive(False);
 end;
-{ @end $5A70D8 }
+{ @end $548978 }
 
-{ @routine $5A7100 TfRuinsTalk_OnOpen }
+{ @routine $54898C TfRuinsTalk_OnOpen }
 procedure TfRuinsTalk.OnOpen;
 var
   Owner: TOwnerId; Kind: TStationType;
@@ -576,16 +571,16 @@ begin
     Galaxy.ReleaseItemGraphics;
     Stage := 8;
     Background := GetByName('ImageBG2') as TImageGI;
-    Background.SetActive(StationType = rstMilitaryBase);
+    Background.SetActive(StationType = station_military_base);
     if Background.Active then
     begin
       Background.SetImagePath('GAI,' + GetPlayer.CurrentStar.GetBackgroundImagePath(Index));
       Background.GaiImageControl.LoadFrameSequenceFromText(SingleFrameAnimationSpec);
-      Background.SetImageKindX(ikxCenter);
-      Background.SetImageKindY(ikyCenter);
+      Background.SetImageKindX(image_x_center);
+      Background.SetImageKindY(image_y_center);
     end;
     Stage := 9;
-    (GetByName('ImageBG') as TImageGI).SetImagePath('GI,' + GetStationBackgroundPath);
+    (GetByName('ImageBG') as TImageGI).ImageSourcePath := 'GI,' + GetStationBackgroundPath;
     Stage := 10;
     I_Start;
     Stage := 11;
@@ -594,11 +589,11 @@ begin
     Choices := GetByName('TalkPA') as TPanelScrollBarGI;
     Choices.SetVerticalScrollbarEnabled(False);
     Stage := 13;
-    for Owner := oiMaloc to oiGaal do
+    for Owner := owner_maloc to owner_gaal do
     begin
       Control := FindControlByPath('Panel' + OwnerInfo[Owner].InternalName);
       if Control <> nil then Control.SetActive(False);
-      for Kind := rstRangerCenter to rstDominion do
+      for Kind := station_ranger_center to station_dominion do
       begin
         Control := FindControlByPath('Panel' + OwnerInfo[Owner].InternalName + ShipTypeNames[Kind].Name);
         if Control <> nil then Control.SetActive(False);
@@ -682,7 +677,7 @@ begin
     end;
     Stage := 25;
     MainPanel.RebuildMessageButtons(False);
-    if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnEnteringForm, nil, nil, 0);
+    if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form, nil, nil, 0);
     Stage := 26;
     SelectPortraitAnimation(True);
     NextPortraitCycleAlternate := False;
@@ -695,13 +690,13 @@ begin
     end;
   end;
 end;
-{ @end $5A7100 }
+{ @end $54898C }
 
-{ @routine $5A7D4C TfRuinsTalk_OnClose }
+{ @routine $549538 TfRuinsTalk_OnClose }
 procedure TfRuinsTalk.OnClose;
 begin
   Galaxy.CheckIntegrityChecksum(181);
-  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnLeavingForm, nil, nil, 0);
+  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_leave_form, nil, nil, 0);
   StopScriptVideo(False);
   LoadPanel.OnClose;
   HideStationTransientControl;
@@ -713,30 +708,30 @@ begin
   SetLength(ResearchItemVisited, 0);
   SetLength(ResearchItemIndexes, 0);
 end;
-{ @end $5A7D4C }
+{ @end $549538 }
 
-{ @routine $5A7FA0 TfRuinsTalk_SortResearchItems }
+{ @routine $549710 TfRuinsTalk_SortResearchItems }
 function TfRuinsTalk.SortResearchItems(Series: TDominatorSeries): Integer;
 var
   I, Count, BestIndex, SortedCount: Integer;
   Item: TEquipment;
   BestKey, Key: TResearchItemSortKey;
 
-  // @nested $5A7E14 ClearResearchItemSortKey
-  procedure ClearResearchItemSortKey(var Key: TResearchItemSortKey); // @addr $5A7E14 @calls "0x5A8049"
+  // @nested $5495EC ClearResearchItemSortKey
+  procedure ClearResearchItemSortKey(var Key: TResearchItemSortKey); // @addr $5495EC @calls "0x0054979E"
   begin
     Key.Cost := 0;
     Key.Priority := 0;
     Key.Weight := 0;
   end;
 
-  // @nested $5A7E34 MakeResearchItemSortKey
-  function MakeResearchItemSortKey(Item: TEquipment): TResearchItemSortKey; // @addr $5A7E34 @calls "0x5A8095"
+  // @nested $5495FC MakeResearchItemSortKey
+  function MakeResearchItemSortKey(Item: TEquipment): TResearchItemSortKey; // @addr $5495FC @calls "0x005497D6"
   begin
     Result.Cost := Item.Cost;
     Result.Weight := Item.Weight;
     Result.Priority := 0;
-    if (Item.OwnerId = oiDominator) and (Item.EquippedFlag = 0) and (Item.NoDropFlag = 0) and (Item.CustomFaction = '') and not (Item is THull) then
+    if (Item.OwnerId = owner_dominator) and (Item.EquippedFlag = 0) and (Item.NoDropFlag = 0) and (Item.CustomFaction = '') and not (Item is THull) then
     begin
       if Item is TUselessItem then
       begin
@@ -748,8 +743,8 @@ var
     end;
   end;
 
-  // @nested $5A7F14 CompareResearchItemSortKeys
-  function CompareResearchItemSortKeys(Left, Right: TResearchItemSortKey): Integer; // @addr $5A7F14 @calls "0x5A80CC"
+  // @nested $5496A0 CompareResearchItemSortKeys
+  function CompareResearchItemSortKeys(Left, Right: TResearchItemSortKey): Integer; // @addr $5496A0 @calls "0x00549806"
   begin
     Result := 0;
     if Right.Priority > Left.Priority then Result := 1
@@ -798,9 +793,9 @@ begin
   until BestIndex < 0;
   Result := Count;
 end;
-{ @end $5A7FA0 }
+{ @end $549710 }
 
-{ @routine $5A813C TfRuinsTalk_IsResearchItemQuestLetter }
+{ @routine $549864 TfRuinsTalk_IsResearchItemQuestLetter }
 function TfRuinsTalk.IsResearchItemQuestLetter(Item: TItem): Boolean;
 var
   I: Integer;
@@ -811,13 +806,13 @@ begin
     for I := 0 to GetPlayer.Quests.Count - 1 do
     begin
       Quest := GetPlayer.Quests[I];
-      if Quest.QuestType = qtSendLetter then
+      if Quest.QuestType = quest_kind_deliver_letter then
         if LocalizedColorText(WideString('Quest.SendLetter.' + IntToStr(Quest.QuestNumber) + '.SysName')) = (Item as TUselessItem).ConfigBlockName then Result := True;
     end;
 end;
-{ @end $5A813C }
+{ @end $549864 }
 
-{ @routine $5A82A0 TfRuinsTalk_CountResearchRemains }
+{ @routine $5499A4 TfRuinsTalk_CountResearchRemains }
 function TfRuinsTalk.CountResearchRemains(Series: TDominatorSeries; Count: Integer): Integer;
 var
   Matches, I, Index: Integer;
@@ -829,14 +824,13 @@ begin
     Index := ResearchItemIndexes[I];
     if Index < 0 then Break;
     Item := GetPlayer.Inventory[Index];
-    if (Item.DominatorSeries = Series) and (Item is TUselessItem) then
-      if (Item as TUselessItem).IsDominatorRemains and not IsResearchItemQuestLetter(Item) then Inc(Matches);
+    if ((Item.DominatorSeries = Series) and (Item is TUselessItem)) and ((Item as TUselessItem).IsDominatorRemains and not IsResearchItemQuestLetter(Item)) then Inc(Matches);
   end;
   Result := Matches;
 end;
-{ @end $5A82A0 }
+{ @end $5499A4 }
 
-{ @routine $5A8354 TfRuinsTalk_CountResearchEquipment }
+{ @routine $549A34 TfRuinsTalk_CountResearchEquipment }
 function TfRuinsTalk.CountResearchEquipment(Count: Integer): Integer;
 var
   Matches, I, Index: Integer;
@@ -848,13 +842,13 @@ begin
     Index := ResearchItemIndexes[I];
     if Index < 0 then Break;
     Item := GetPlayer.Inventory[Index];
-    if not (Item is TUselessItem) and (Item.EquippedFlag = 0) and (Item.ItemType <> t_Protoplasm) and (Item.ItemType <> t_MicroModule) then Inc(Matches);
+    if not (Item is TUselessItem) and (Item.EquippedFlag = 0) and (Item.ItemType <> item_nodes) and (Item.ItemType <> item_micro_module) then Inc(Matches);
   end;
   Result := Matches;
 end;
-{ @end $5A8354 }
+{ @end $549A34 }
 
-{ @routine $5A83EC TfRuinsTalk_BuildResearchItemChoices }
+{ @routine $549AA0 TfRuinsTalk_BuildResearchItemChoices }
 procedure TfRuinsTalk.BuildResearchItemChoices(Series: TDominatorSeries; var Text: WideString);
 var
   I, Count, Index, Number: Integer;
@@ -866,9 +860,9 @@ begin
   Count := SortResearchItems(Series);
   if CountResearchRemains(Series, Count) > 0 then
     case Series of
-      dsBlazer: AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleAllUselessBlazer'), Count, SellResearchRemains);
-      dsKeller: AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleAllUselessKeller'), Count, SellResearchRemains);
-      dsTerron: AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleAllUselessTerron'), Count, SellResearchRemains);
+      series_blazer: AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleAllUselessBlazer'), Count, SellResearchRemains);
+      series_keller: AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleAllUselessKeller'), Count, SellResearchRemains);
+      series_terron: AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleAllUselessTerron'), Count, SellResearchRemains);
     end;
   if CountResearchEquipment(Count) > 1 then
     AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleAllEq'), Count, SellResearchEquipment);
@@ -885,25 +879,25 @@ begin
   end;
   Text := Items;
 end;
-{ @end $5A83EC }
+{ @end $549AA0 }
 
-{ @routine $5A899C TfRuinsTalk_EndTurnClicked }
+{ @routine $54A018 TfRuinsTalk_EndTurnClicked }
 procedure TfRuinsTalk.EndTurnClicked(Sender: TObjectGI);
 begin
   if (GetPlayer = nil) or (GetPlayer.PendingDockDialogue > 1) or (StationBridgeMode > 0) or (GetPlayer.QueuedTravelTarget <> nil) then Exit;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstDominion) and (GetPlayer.DockedTo.Order = soTeleport) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_dominion) and (GetPlayer.DockedTo.Order = order_teleport) and
     (Cardinal(GetPlayer.DockedTo.OrderStateData) > 0) and not GetPlayer.DockedTo.InHyperspace then
   begin
     RuinsTalkScreen.DepartWithStation(1);
     Exit;
   end;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstDominion) and ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_dominion) and ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and ((GetPlayer.DockedTo as TRuins).FlyDate <= Galaxy.CurrentTurn) then
   begin
     RuinsTalkScreen.DepartWithStation(1);
     Exit;
   end;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstMilitaryBase) and ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_military_base) and ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and ((GetPlayer.DockedTo as TRuins).FlyDate <= Galaxy.CurrentTurn) then
   begin
     if GetPlayer.Speed <= 0 then RuinsTalkScreen.DepartWithStation(1)
@@ -923,9 +917,9 @@ begin
     MainPanel.RebuildMessageButtons(False);
   end;
 end;
-{ @end $5A899C }
+{ @end $54A018 }
 
-{ @routine $5A8C24 TfRuinsTalk_ShipClicked }
+{ @routine $54A284 TfRuinsTalk_ShipClicked }
 procedure TfRuinsTalk.ShipClicked(Sender: TObjectGI);
 begin
   if LoadPanel.IsAnimatingShutters then Exit;
@@ -939,16 +933,16 @@ begin
     MainPanel.RebuildMessageButtons(False);
   end;
 end;
-{ @end $5A8C24 }
+{ @end $54A284 }
 
-{ @routine $5A8CAC TfRuinsTalk_RememberChoiceScroll }
+{ @routine $54A2F8 TfRuinsTalk_RememberChoiceScroll }
 procedure TfRuinsTalk.RememberChoiceScroll;
 begin
   SavedChoiceScroll := (GetByName('TalkPA') as TPanelScrollBarGI).VerticalScrollBar.Position;
 end;
-{ @end $5A8CAC }
+{ @end $54A2F8 }
 
-{ @routine $5A8CF8 TfRuinsTalk_ClearChoices }
+{ @routine $54A33C TfRuinsTalk_ClearChoices }
 procedure TfRuinsTalk.ClearChoices;
 var
   Child: TObjectGI;
@@ -981,27 +975,27 @@ begin
     end;
   end;
 end;
-{ @end $5A8CF8 }
+{ @end $54A33C }
 
-{ @routine $5A8EF8 TfRuinsTalk_AddChoice }
-procedure TfRuinsTalk.AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI);
+{ @routine $54A518 TfRuinsTalk_AddChoice }
+procedure TfRuinsTalk.AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI);
 var Panel: TPanelScrollBarGI; Choice: TfTalkA; I: Integer; Row: TPanelGI;
   Highlight: TImageGI; BlockMode: Byte;
 begin
   BlockMode := 0;
   if ScriptDialogBlocks <> nil then
     for I := 0 to ScriptDialogBlocks.Count - 1 do
-      if FindTextOffsetW(Text, PScriptDialogBlock(ScriptDialogBlocks[I]).Text) >= 0 then
+      if FindTextOffsetW(CaptionText, PScriptDialogBlock(ScriptDialogBlocks[I]).Text) >= 0 then
         BlockMode := Max(BlockMode, PScriptDialogBlock(ScriptDialogBlocks[I]).Mode);
   if BlockMode >= 2 then Exit;
   Panel := GetByName('TalkPA') as TPanelScrollBarGI;
   I := 0;
-  while I < Length(Text) do
+  while I < Length(CaptionText) do
   begin
-    if (Text[I + 1] <> '-') and (Text[I + 1] <> ' ') then Break;
+    if (CaptionText[I + 1] <> '-') and (CaptionText[I + 1] <> ' ') then Break;
     Inc(I);
   end;
-  if I > 0 then Text := Copy(Text, I + 1, Length(Text) - I);
+  if I > 0 then CaptionText := Copy(CaptionText, I + 1, Length(CaptionText) - I);
   Choice := TfTalkA.Create;
   Choice.Callback := Callback;
   Choice.Value := Value;
@@ -1009,7 +1003,7 @@ begin
   Row := TPanelGI.Create(Panel);
   Row.UserValue := Integer(Choice);
   Row.SetPosition(Point(0, ChoiceHeight));
-  Row.SetSize(Point(Panel.ClientSize.X, 20));
+  Row.ObjectSize := Point(Panel.ClientSize.X, 20);
   Row.SetPositionModeW(True);
   Row.MouseEnterCallback := ChoiceMouseEnter;
   Row.MouseLeaveCallback := ChoiceMouseLeave;
@@ -1018,65 +1012,65 @@ begin
   Highlight := TImageGI.Create(Row);
   Highlight.SetDepth(3);
   Highlight.SetPosition(Point(0, 0));
-  Highlight.SetSize(Point(Panel.ClientSize.X, 20));
+  Highlight.ObjectSize := Point(Panel.ClientSize.X, 20);
   Highlight.SetImagePath('GI,Bm.FormGov2.' + GiResourceSuffix + 'Line');
-  Highlight.SetImageKindX(ikxLeftFill);
-  Highlight.SetImageKindY(ikyTopFill);
+  Highlight.SetImageKindX(image_x_tile_left);
+  Highlight.SetImageKindY(image_y_tile_top);
   Highlight.SetActive(False);
   with TLabelGI.Create(Row) do
   begin
-  if FontDialog = 0 then SetFontName(NormalFontName)
-  else if FontDialog = 1 then SetFontName(SmoothBigFontName)
-  else if FontDialog = 2 then SetFontName(SmoothHugeFontName)
-  else if FontDialog >= 3 then SetFontName(SmoothIntroFontName);
-  SetSize(Point(Panel.ClientSize.X - GiScalePixels(20), 1));
-  SetPosition(Point(GiScalePixels(10), 0));
-  SetWordWrapEnabled(True);
-  SetTextAlignX(taxLeft);
-  SetTextAlignY(tayAuto);
-  if not Assigned(Callback) then Text := RemoveTextTagsW(Text);
-  SetText('<Object=0,20,14,0>' + ReplaceAllWideString(Text, TextHighlightColorTag, DialogHighlightColorTag));
-  SetTextColor(CurrentPixelFormat.PackRgbBytes(0, 0, 0));
-  if not Assigned(Choice.Callback) then SetTextColor(CurrentPixelFormat.PackRgbBytes(127, 127, 127));
-  CreateEmbeddedControl := CreateChoiceBullet;
-  SetTextAlignY(tayCenterEx);
-  Row.SetSize(Point(Row.ClientSize.X, ClientSize.Y + 2 * GiScalePixelsEx(2, 2)));
-  SetSize(Point(ClientSize.X, Row.ClientSize.Y));
-  Highlight.SetSize(Row.ClientSize);
-  Inc(ChoiceHeight, ClientSize.Y);
+    if FontDialog = 0 then SetFontName(NormalFontName)
+    else if FontDialog = 1 then SetFontName(SmoothBigFontName)
+    else if FontDialog = 2 then SetFontName(SmoothHugeFontName)
+    else if FontDialog >= 3 then SetFontName(SmoothIntroFontName);
+    ObjectSize := Point(Panel.ClientSize.X - GiScalePixels(20), 1);
+    SetPosition(Point(GiScalePixels(10), 0));
+    SetWordWrapEnabled(True);
+    SetTextAlignX(text_x_left);
+    SetTextAlignY(text_y_fit_height);
+    if not Assigned(Callback) then CaptionText := RemoveTextTagsW(CaptionText);
+    Text := '<Object=0,20,14,0>' + ReplaceAllWideString(CaptionText, TextHighlightColorTag, DialogHighlightColorTag);
+    SetTextColor(CurrentPixelFormat.PackRgbBytes(0, 0, 0));
+    if not Assigned(Choice.Callback) then SetTextColor(CurrentPixelFormat.PackRgbBytes(127, 127, 127));
+    CreateEmbeddedControl := CreateChoiceBullet;
+    SetTextAlignY(text_y_font_center);
+    Row.ObjectSize := Point(Row.ClientSize.X, ClientSize.Y + 2 * GiScalePixelsEx(2, 2));
+    ObjectSize := Point(ClientSize.X, Row.ClientSize.Y);
+    Highlight.ObjectSize := Row.ClientSize;
+    Inc(ChoiceHeight, ClientSize.Y);
   end;
 end;
-{ @end $5A8EF8 }
+{ @end $54A518 }
 
-{ @routine $5A94C4 TfRuinsTalk_ChoiceMouseEnter }
+{ @routine $54AA70 TfRuinsTalk_ChoiceMouseEnter }
 procedure TfRuinsTalk.ChoiceMouseEnter(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(True);
 end;
-{ @end $5A94C4 }
+{ @end $54AA70 }
 
-{ @routine $5A94E4 TfRuinsTalk_ChoiceMouseLeave }
+{ @routine $54AA7C TfRuinsTalk_ChoiceMouseLeave }
 procedure TfRuinsTalk.ChoiceMouseLeave(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(False);
 end;
-{ @end $5A94E4 }
+{ @end $54AA7C }
 
-{ @routine $5A9504 TfRuinsTalk_ChoiceMouseDown }
+{ @routine $54AA88 TfRuinsTalk_ChoiceMouseDown }
 procedure TfRuinsTalk.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
-     (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
+    (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
     Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(2, 0));
 end;
-{ @end $5A9504 }
+{ @end $54AA88 }
 
-{ @routine $5A9584 TfRuinsTalk_ChoiceMouseUp }
+{ @routine $54AAE8 TfRuinsTalk_ChoiceMouseUp }
 procedure TfRuinsTalk.ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Choice: TfTalkA;
 begin
   if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
-     (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
+    (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
     Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(0, 0));
   if LoadPanel.IsAnimatingShutters then Exit;
   Galaxy.CheckIntegrityChecksum(184);
@@ -1094,25 +1088,25 @@ begin
   MainPanel.RebuildMessageButtons(False);
   BreakUiMessage;
 end;
-{ @end $5A9584 }
+{ @end $54AAE8 }
 
-{ @routine $5A96B8 TfRuinsTalk_RestartTextPresentation }
+{ @routine $54ABE0 TfRuinsTalk_RestartTextPresentation }
 procedure TfRuinsTalk.RestartTextPresentation;
 begin
   ResetPortraitCycle;
   (GetByName('TalkPA') as TPanelScrollBarGI).SetActive(False);
   PresentedTextLength := 0;
-  if TextPresentationTimer <> nil then
+  if TextPresentationTimer <> 0 then
   begin
     CancelCallbackTimer(TextPresentationTimer);
-    TextPresentationTimer := nil;
+    TextPresentationTimer := 0;
   end;
   TextPresentationTimer := ScheduleCallbackTimer(10, 10, AdvanceTextPresentation);
 end;
-{ @end $5A96B8 }
+{ @end $54ABE0 }
 
-{ @routine $5A9758 TfRuinsTalk_AdvanceTextPresentation }
-procedure TfRuinsTalk.AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $54AC60 TfRuinsTalk_AdvanceTextPresentation }
+procedure TfRuinsTalk.AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Choices, TextPanel: TPanelScrollBarGI;
 begin
   if PresentedTextLength >= Length(DialogText) then
@@ -1127,10 +1121,10 @@ begin
     Choices.VerticalScrollBar.SetDepth(4);
     Choices.SetDragScrollingEnabled(Choices.VerticalScrollBar.Active);
     Choices.UpdateScrollRanges;
-    if TextPresentationTimer <> nil then
+    if TextPresentationTimer <> 0 then
     begin
       CancelCallbackTimer(TextPresentationTimer);
-      TextPresentationTimer := nil;
+      TextPresentationTimer := 0;
     end;
     if SavedChoiceScroll >= 0 then Choices.VerticalScrollBar.SetPosition(SavedChoiceScroll);
     SavedChoiceScroll := -1;
@@ -1143,7 +1137,7 @@ begin
     DialogText := ReplaceAllWideString(DialogText, #13#10, #13#10 + LocalizedTextLinePrefix);
     PresentedTextLength := Length(DialogText);
     DialogText := ReplaceAllWideString(DialogText, TextHighlightColorTag, DialogHighlightColorTag);
-    (GetByName('TalkText') as TLabelGI).SetText(DialogText);
+    (GetByName('TalkText') as TLabelGI).Text := DialogText;
     TextPanel := GetByName('TextScroll') as TPanelScrollBarGI;
     TextPanel.SetScrollOffset(Point(0, 0));
     TextPanel.UpdateScrollRanges;
@@ -1154,16 +1148,16 @@ begin
     (GetByName('UserMsgAdd') as TGraphButtonGI).SetDisabled(False);
   end;
 end;
-{ @end $5A9758 }
+{ @end $54AC60 }
 
-{ @routine $5A9BCC TfRuinsTalk_ResetPortraitCycle }
+{ @routine $54B048 TfRuinsTalk_ResetPortraitCycle }
 procedure TfRuinsTalk.ResetPortraitCycle;
 begin
   NextPortraitCycleAlternate := True;
 end;
-{ @end $5A9BCC }
+{ @end $54B048 }
 
-{ @routine $5A9BE0 TfRuinsTalk_PortraitCycleComplete }
+{ @routine $54B050 TfRuinsTalk_PortraitCycleComplete }
 procedure TfRuinsTalk.PortraitCycleComplete(Sender: TObjectGI);
 begin
   if NextPortraitCycleAlternate then
@@ -1173,9 +1167,9 @@ begin
   end
   else SelectPortraitAnimation(False);
 end;
-{ @end $5A9BE0 }
+{ @end $54B050 }
 
-{ @routine $5A9C1C TfRuinsTalk_SelectPortraitAnimation }
+{ @routine $54B07C TfRuinsTalk_SelectPortraitAnimation }
 procedure TfRuinsTalk.SelectPortraitAnimation(Alternate: Boolean);
 var HdNormal, HdAlternate, Normal, AlternateAnimation: TgaiGI;
 begin
@@ -1211,20 +1205,20 @@ begin
     AlternateAnimation.SetActive(Alternate);
   end;
 end;
-{ @end $5A9C1C }
+{ @end $54B07C }
 
-{ @routine $5A9E90 TfRuinsTalk_CreateChoiceBullet }
+{ @routine $54B2A0 TfRuinsTalk_CreateChoiceBullet }
 function TfRuinsTalk.CreateChoiceBullet(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI;
 var Image: TImageGI;
 begin
   Result := TImageGI.Create(LabelControl);
   Image := Result as TImageGI;
   Image.SetImagePath('GI,Bm.FormGov2.' + GiResourceSuffix + 'Answer');
-  Image.SetImageKindX(ikxLeft);
+  Image.SetImageKindX(image_x_left);
 end;
-{ @end $5A9E90 }
+{ @end $54B2A0 }
 
-{ @routine $5A9F74 TfRuinsTalk_ProcessMouseWheel }
+{ @routine $54B370 TfRuinsTalk_ProcessMouseWheel }
 procedure TfRuinsTalk.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel: TPanelScrollBarGI;
@@ -1234,9 +1228,9 @@ begin
   if Delta = WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position - Panel.VerticalScrollBar.SmallChange)
   else if Delta = -WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position + Panel.VerticalScrollBar.SmallChange);
 end;
-{ @end $5A9F74 }
+{ @end $54B370 }
 
-{ @routine $5AA06C TfRuinsTalk_MainPanelKeyDown }
+{ @routine $54B438 TfRuinsTalk_MainPanelKeyDown }
 procedure TfRuinsTalk.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var
   Panel: TPanelScrollBarGI;
@@ -1264,25 +1258,25 @@ begin
     StationPanel.ProcessKeyDown(Key);
   end;
 end;
-{ @end $5AA06C }
+{ @end $54B438 }
 
-{ @routine $5AA2B4 TfRuinsTalk_AddMessageClicked }
+{ @routine $54B60C TfRuinsTalk_AddMessageClicked }
 procedure TfRuinsTalk.AddMessageClicked(Sender: TObjectGI);
 var
   Text: WideString;
 begin
-  Text := (GetByName('TalkText') as TLabelGI).GetText;
+  Text := (GetByName('TalkText') as TLabelGI).Text;
   Text := ReplaceAllWideString(Text, DialogHighlightColorTag, TextHighlightColorTag);
   (Sender as TGraphButtonGI).SetDisabled(True);
   SoundManager.PlaySound('Sound.UserMsgAdd');
-  AddOrUpdatePlayerBubble(pmUserNote, Galaxy.CurrentTurn, Text, '');
+  AddOrUpdatePlayerBubble(message_user_note, Galaxy.CurrentTurn, Text, '');
   MainPanel.RebuildMessageButtons(False);
   BreakUiMessage;
 end;
-{ @end $5AA2B4 }
+{ @end $54B60C }
 
-{ @routine $5AA424 TfRuinsTalk_AdvanceScriptVideo }
-procedure TfRuinsTalk.AdvanceScriptVideo(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $54B770 TfRuinsTalk_AdvanceScriptVideo }
+procedure TfRuinsTalk.AdvanceScriptVideo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Progress: Double; Film: TxvidGI;
 begin
   Progress := (timeGetTime - ScriptVideoStartedAt) / 138000;
@@ -1291,22 +1285,22 @@ begin
   Film.SetFramePosition(Round(3449 * Progress));
   if Progress >= 1 then StopScriptVideo(False);
 end;
-{ @end $5AA424 }
+{ @end $54B770 }
 
-{ @routine $5AA4E0 TfRuinsTalk_StopScriptVideo }
+{ @routine $54B820 TfRuinsTalk_StopScriptVideo }
 function TfRuinsTalk.StopScriptVideo(Unused: Boolean): Boolean;
 var Film: TxvidGI;
 begin
-  Result := ScriptVideoTimer <> nil;
+  Result := ScriptVideoTimer <> 0;
   if MusicEnabled and Result then
   begin
     MusicManager.StopImmediately;
     while MusicManager.IsPlaying do SysUtils.Sleep(1);
   end;
-  if ScriptVideoTimer <> nil then
+  if ScriptVideoTimer <> 0 then
   begin
     CancelCallbackTimer(ScriptVideoTimer);
-    ScriptVideoTimer := nil;
+    ScriptVideoTimer := 0;
   end;
   Film := GetByName('Film') as TxvidGI;
   Film.ImageClose;
@@ -1314,17 +1308,17 @@ begin
   InvalidateViewport;
   if Result and (QueuedVideos.Count > 0) then CompleteQueuedVideo(2);
 end;
-{ @end $5AA4E0 }
+{ @end $54B820 }
 
-{ @routine $5AA5BC TfRuinsTalk_ProcessWindowMessage }
+{ @routine $54B8DC TfRuinsTalk_ProcessWindowMessage }
 procedure TfRuinsTalk.ProcessWindowMessage(Message, WParam: Cardinal; LParam: Integer);
 begin
   if ((Message <> WM_LBUTTONDOWN) and (Message <> WM_RBUTTONDOWN) and (Message <> WM_MBUTTONDOWN) and (Message <> WM_KEYDOWN)) or not StopScriptVideo(False) then
     inherited ProcessWindowMessage(Message, WParam, LParam);
 end;
-{ @end $5AA5BC }
+{ @end $54B8DC }
 
-{ @routine $5AA618 TfRuinsTalk_SelectMusic }
+{ @routine $54B92C TfRuinsTalk_SelectMusic }
 procedure TfRuinsTalk.SelectMusic;
 var
   Name: WideString;
@@ -1335,7 +1329,7 @@ begin
     MusicManager.RequestFadeOut;
     Exit;
   end;
-  if GetPlayer.DockedTo.TypeId in [rstRangerCenter..rstCustomStation] then
+  if GetPlayer.DockedTo.TypeId in [station_ranger_center..station_custom] then
   begin
     if (GetPlayer.GetHull.CapitalShip = 1) and (RandomIntRange(0, 100) < 40) then
     begin
@@ -1363,7 +1357,7 @@ begin
       MusicManager.RequestFadeOut;
       Exit;
     end;
-    if GetPlayer.CurrentPlanet.OwnerId = oiPirate then
+    if GetPlayer.CurrentPlanet.OwnerId = owner_pirate then
     begin
       if not GetPlayer.CurrentPlanet.IsMainPiratePlanet then MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.CurrentPlanet.RaceId)].InternalName + 'Pirate')
       else MusicManager.PlayCategory('Nation.PiratePlanetMain');
@@ -1371,9 +1365,9 @@ begin
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[GetPlayer.CurrentPlanet.OwnerId].InternalName);
   end;
 end;
-{ @end $5AA618 }
+{ @end $54B92C }
 
-{ @routine $5AA9D8 TfRuinsTalk_I_Start }
+{ @routine $54BCF0 TfRuinsTalk_I_Start }
 procedure TfRuinsTalk.I_Start;
 var
   Stage: Integer;
@@ -1382,7 +1376,7 @@ begin
   try
     if IsTurnCalculationRunningUI then WaitForTurnCalculationUI;
     Stage := 1;
-    if ShowArrivalVideo and (StationType = rstMilitaryBase) then
+    if ShowArrivalVideo and (StationType = station_military_base) then
     begin
       Stage := 2;
       ShowMilitaryBaseArrivalDialog(0);
@@ -1402,21 +1396,22 @@ begin
     end;
   end;
 end;
-{ @end $5AA9D8 }
+{ @end $54BCF0 }
 
-{ @routine $5AABA4 TfRuinsTalk_ShowDominatorVictoryDialog }
+{ @routine $54BEA8 TfRuinsTalk_ShowDominatorVictoryDialog }
 function TfRuinsTalk.ShowDominatorVictoryDialog: Boolean;
 var
   MessageEntry: TMessagePlayer;
   Variant: Integer;
 begin
   Result := False;
-  if (Galaxy.TerronSeriesResolvedTurn <> 0) or (Galaxy.KellerSeriesResolvedTurn <> 0) or (Galaxy.BlazerSeriesResolvedTurn <> 0) then
+  while True do
   begin
+    if (Galaxy.TerronSeriesResolvedTurn = 0) and (Galaxy.KellerSeriesResolvedTurn = 0) and (Galaxy.BlazerSeriesResolvedTurn = 0) then Break;
     MessageEntry := FindPlayerBubbleByKey('BlazerWin', False);
-    if (MessageEntry <> nil) and (MessageEntry.Kind = pmQuestActive) then
+    if (MessageEntry <> nil) and (MessageEntry.Kind = message_quest_active) then
     begin
-      MessageEntry.Kind := pmQuestSucceeded;
+      MessageEntry.Kind := message_quest_succeeded;
       MessageEntry.WasRead := False;
       Result := True;
       if (BlazerShip = nil) and (Galaxy.BlazerSelfDestructTurn <> 0) then Variant := 1
@@ -1428,70 +1423,70 @@ begin
       DialogText := DialogText + #13#10 + ' ' + #13#10 + ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Reward'), '<Reward>', GetPlayer.AwardRandomMedal, TextHighlightColorTag);
       ClearChoices;
       AddChoice('- ' + LocalizedColorText('FormRuinsRC.Continue'), 0, ContinueDominatorVictoryDialog);
-    end
-    else
+      Break;
+    end;
+    MessageEntry := FindPlayerBubbleByKey('KellerWin', False);
+    if (MessageEntry <> nil) and (MessageEntry.Kind = message_quest_active) then
     begin
-      MessageEntry := FindPlayerBubbleByKey('KellerWin', False);
-      if (MessageEntry <> nil) and (MessageEntry.Kind = pmQuestActive) then
-      begin
-        MessageEntry.Kind := pmQuestSucceeded;
-        MessageEntry.WasRead := False;
-        Result := True;
-        if KellerShip = nil then Variant := 1 else Variant := 2;
-        DialogText := ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Keller' + IntToStr(Variant)), '<Date>', FormatGameTurnDate(Galaxy.KellerSeriesResolvedTurn), TextHighlightColorTag);
-        DialogText := DialogText + #13#10 + ' ' + #13#10 + ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Reward'), '<Reward>', GetPlayer.AwardRandomMedal, TextHighlightColorTag);
-        ClearChoices;
-        AddChoice('- ' + LocalizedColorText('FormRuinsRC.Continue'), 0, ContinueDominatorVictoryDialog);
-      end
+      MessageEntry.Kind := message_quest_succeeded;
+      MessageEntry.WasRead := False;
+      Result := True;
+      if KellerShip = nil then Variant := 1 else Variant := 2;
+      DialogText := ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Keller' + IntToStr(Variant)), '<Date>', FormatGameTurnDate(Galaxy.KellerSeriesResolvedTurn), TextHighlightColorTag);
+      DialogText := DialogText + #13#10 + ' ' + #13#10 + ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Reward'), '<Reward>', GetPlayer.AwardRandomMedal, TextHighlightColorTag);
+      ClearChoices;
+      AddChoice('- ' + LocalizedColorText('FormRuinsRC.Continue'), 0, ContinueDominatorVictoryDialog);
+      Break;
+    end;
+    MessageEntry := FindPlayerBubbleByKey('TerronWin', False);
+    if (MessageEntry <> nil) and (MessageEntry.Kind = message_quest_active) then
+    begin
+      MessageEntry.Kind := message_quest_succeeded;
+      MessageEntry.WasRead := False;
+      Result := True;
+      if Galaxy.TerronToStarTurn <> 0 then Variant := 1
+      else if Galaxy.TerronWeaponLockTurn <> 0 then Variant := 2
+      else if Galaxy.TerronGrowLockTurn <> 0 then Variant := 3
+      else if Galaxy.TerronLandingLockTurn <> 0 then Variant := 4
       else
       begin
-        MessageEntry := FindPlayerBubbleByKey('TerronWin', False);
-        if (MessageEntry <> nil) and (MessageEntry.Kind = pmQuestActive) then
+        if TerronShip = nil then Variant := 5
+        else
         begin
-          MessageEntry.Kind := pmQuestSucceeded;
-          MessageEntry.WasRead := False;
-          Result := True;
-          if Galaxy.TerronToStarTurn <> 0 then Variant := 1
-          else if Galaxy.TerronWeaponLockTurn <> 0 then Variant := 2
-          else if Galaxy.TerronGrowLockTurn <> 0 then Variant := 3
-          else if Galaxy.TerronLandingLockTurn <> 0 then Variant := 4
-          else
-          begin
-            if TerronShip = nil then Variant := 5
-            else
-            begin
-              Variant := 1;
-              RaiseWideMessage('Terron status');
-            end;
-          end;
-          DialogText := ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Terron' + IntToStr(Variant)), '<Date>', FormatGameTurnDate(Galaxy.TerronSeriesResolvedTurn), TextHighlightColorTag);
-          if (Variant = 1) and (TerronShip <> nil) and (TerronShip.CurrentStar <> nil) then
-            DialogText := ReplaceColoredToken(DialogText, '<Star>', TerronShip.CurrentStar.Name, TextHighlightColorTag);
-          DialogText := DialogText + #13#10 + ' ' + #13#10 + ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Reward'), '<Reward>', GetPlayer.AwardRandomMedal, TextHighlightColorTag);
-          ClearChoices;
-          AddChoice('- ' + LocalizedColorText('FormRuinsRC.Continue'), 0, ContinueDominatorVictoryDialog);
+          Variant := 1;
+          RaiseWideMessage('Terron status');
         end;
       end;
+      DialogText := ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Terron' + IntToStr(Variant)), '<Date>', FormatGameTurnDate(Galaxy.TerronSeriesResolvedTurn), TextHighlightColorTag);
+      if (Variant = 1) and (TerronShip <> nil) and (TerronShip.CurrentStar <> nil) then
+        DialogText := ReplaceColoredToken(DialogText, '<Star>', TerronShip.CurrentStar.Name, TextHighlightColorTag);
+      DialogText := DialogText + #13#10 + ' ' + #13#10 + ReplaceColoredToken(LocalizedColorText('FormRuinsRC.Win.Reward'), '<Reward>', GetPlayer.AwardRandomMedal, TextHighlightColorTag);
+      ClearChoices;
+      AddChoice('- ' + LocalizedColorText('FormRuinsRC.Continue'), 0, ContinueDominatorVictoryDialog);
+      Break;
     end;
+    Break;
   end;
 end;
-{ @end $5AABA4 }
+{ @end $54BEA8 }
 
-{ @routine $5AB3E4 TfRuinsTalk_ContinueDominatorVictoryDialog }
-procedure TfRuinsTalk.ContinueDominatorVictoryDialog(Action: Integer);
+{ @routine $54C668 TfRuinsTalk_ContinueDominatorVictoryDialog }
+procedure TfRuinsTalk.ContinueDominatorVictoryDialog(Action: Cardinal);
 begin
   if not ShowDominatorVictoryDialog then I_Start;
 end;
-{ @end $5AB3E4 }
+{ @end $54C668 }
 
-{ @routine $5AB408 TfRuinsTalk_M_Main }
+{ @routine $54C680 TfRuinsTalk_M_Main }
 procedure TfRuinsTalk.M_Main(KeepText: Boolean);
-const AllSeries = [dsBlazer, dsKeller, dsTerron];
+const AllSeries = [series_blazer, series_keller, series_terron];
 var
   Script: TScript;
   Text, Prefix: WideString;
   Item: TItem;
-  I, J, SelectedIndex, BestPriority, ModuleIndex, Place, ExcludedBefore, RangerCount, Parts: Integer;
+  I, J, SelectedIndex: Integer;
+  UnusedLocal: Integer; // Existing native frame gap before BestPriority; original type unknown.
+  BestPriority, ModuleIndex, Place, ExcludedBefore, RangerCount, Parts: Integer;
   Ranger: TRanger;
   SwapEntry: TObject;
   Seed: Cardinal;
@@ -1500,7 +1495,6 @@ var
   Info: PWeaponInfo;
   MinimumSizeFactor, MaximumSizeFactor: Single;
   Stage: Integer;
-  UnusedLocal: Integer; // Native frame retains four unreferenced bytes; original type unknown.
 begin
   Stage := 0;
   try
@@ -1510,7 +1504,7 @@ begin
     ScriptDialogIndex := -1;
     Script := nil;
     Stage := 2;
-    if (GetPlayer.DockedTo.TypeId = rstRangerCenter) and ShowDominatorVictoryDialog then Exit;
+    if (GetPlayer.DockedTo.TypeId = station_ranger_center) and ShowDominatorVictoryDialog then Exit;
     Stage := 3;
     if GetPlayer.DockedTo.ScriptShip <> nil then
     begin
@@ -1542,19 +1536,19 @@ begin
           ReplaceTextToken(DialogText, '<Ship>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsNextTargetNoEnergy'), EndColorTag)
         else if GetPlayer.GetHull.InterceptorTarget <> nil then
           ReplaceTextToken(DialogText, '<Ship>', TShip(GetPlayer.GetHull.InterceptorTarget).GetFullName(' '), TextHighlightColorTag)
-        else if GetPlayer.GetHull.InterceptorTargetingStrategy = itsManual then
+        else if GetPlayer.GetHull.InterceptorTargetingStrategy = interceptor_manual then
           ReplaceTextToken(DialogText, '<Ship>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsNextTargetOff'), EndColorTag)
         else if GetPlayer.SelectInterceptorTarget <> nil then
           ReplaceTextToken(DialogText, '<Ship>', GetPlayer.SelectInterceptorTarget.GetFullName(' '), TextHighlightColorTag)
         else ReplaceTextToken(DialogText, '<Ship>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsNextTargetMissing'), EndColorTag);
         case GetPlayer.GetHull.InterceptorTargetingStrategy of
-          itsManual: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyManual'), TextHighlightColorTag);
-          itsMostHullPoints: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMax'), TextHighlightColorTag);
-          itsFewestHullPoints: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMin'), TextHighlightColorTag);
-          itsGreatestStrength: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyStrMax'), TextHighlightColorTag);
-          itsStrongestDefense: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDefMax'), TextHighlightColorTag);
-          itsNearest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMin'), TextHighlightColorTag);
-          itsFarthest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMax'), TextHighlightColorTag);
+          interceptor_manual: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyManual'), TextHighlightColorTag);
+          interceptor_most_health: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMax'), TextHighlightColorTag);
+          interceptor_least_health: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMin'), TextHighlightColorTag);
+          interceptor_strongest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyStrMax'), TextHighlightColorTag);
+          interceptor_best_defense: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDefMax'), TextHighlightColorTag);
+          interceptor_nearest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMin'), TextHighlightColorTag);
+          interceptor_farthest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMax'), TextHighlightColorTag);
         else ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyManual'), TextHighlightColorTag);
         end;
         ReplaceTextToken(DialogText, '<Duration>', IntToStr(GetPlayer.GetInterceptorPassCount), TextHighlightColorTag);
@@ -1565,7 +1559,7 @@ begin
       begin
         Stage := 7;
         case GetPlayer.DockedTo.TypeId of
-          rstRangerCenter:
+          station_ranger_center:
             begin
               Stage := 8;
               Galaxy.RefreshRangerRatingPlaces;
@@ -1575,7 +1569,7 @@ begin
               RangerCount := Galaxy.Rangers.Count;
               for I := 0 to Galaxy.Rangers.Count - 1 do
               begin
-                Ranger := TRanger(Galaxy.Rangers[I]);
+                Ranger := Galaxy.Rangers[I];
                 if (GetPlayer <> Ranger) and Ranger.ExcludedFromRating then
                 begin
                   Dec(RangerCount);
@@ -1585,19 +1579,19 @@ begin
               Place := Place - ExcludedBefore;
               if Place = 1 then DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingBest')
               else case 100 * Place div RangerCount of
-                0..30: DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingGood');
-                31..66: DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingNormal');
-              else DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingBad');
-              end;
+                  0..30: DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingGood');
+                  31..66: DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingNormal');
+                else DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingBad');
+                end;
               DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.RC.GreetingAdd');
               ReplaceTextToken(DialogText, '<RC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
               ReplaceTextToken(DialogText, '<Number>', IntToStr(Place), TextHighlightColorTag);
               ReplaceTextToken(DialogText, '<BaseNod>', IntToStr(GetPlayer.BaseNodes), TextHighlightColorTag);
             end;
-          rstPirateBase:
+          station_pirate_base:
             begin
               Stage := 9;
-              // Native $5ABDB5 retains this flag comparison with an empty body.
+              // Flag comparison with an empty body.
               if (GetPlayer.DockedTo as TRuins).SpecialServiceActive then;
               GetPlayer.AchievementStats.CheckBaronAchievement;
               DialogText := LocalizedColorText('FormRuins.PB.GreetingPre');
@@ -1608,7 +1602,7 @@ begin
               ReplaceTextToken(DialogText, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
               ReplaceTextToken(DialogText, '<Money>', IntToStr(GetPlayer.GetSubCrackCost), TextHighlightColorTag);
             end;
-          rstScienceBase:
+          station_science_base:
             begin
               Stage := 10;
               if Galaxy.IsDominatorResearchComplete(AllSeries) or
@@ -1619,17 +1613,17 @@ begin
               if Galaxy.CurrentTurn - GalaxyWarmupTurns < 120 then DialogText := DialogText + #13#10 + LocalizedColorText('FormRuinsSB.History.SB');
               ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
             end;
-          rstMilitaryBase:
+          station_military_base:
             begin
               Stage := 11;
-              if GetPlayer.CurrentStar.ControlFaction = sfDominators then
+              if GetPlayer.CurrentStar.ControlFaction = faction_dominators then
               begin
                 DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBAfterQuestions');
                 ReplaceTextToken(DialogText, '<WB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
               end
               else
               begin
-                if (GetPlayer.OwnerId <> oiPirate) and GetPlayer.TryPromoteRank then
+                if (GetPlayer.OwnerId <> owner_pirate) and GetPlayer.TryPromoteRank then
                 begin
                   Stage := 12;
                   DialogText := LocalizedColorText('FormRuins.WB.' + CoalitionRankNames[GetPlayer.Rank] + '.NewRank');
@@ -1649,7 +1643,7 @@ begin
                   MaximumSizeFactor := EquipmentSizeFactors[2];
                   if NextRandomIntRange(1, 100, Seed) > 70 then
                   begin
-                    Info := Galaxy.SelectWeaponInfo(Seed, [waFree, waCoalitionOnly, OwnerWeaponAvailability[StationOwner]], Min(Galaxy.TechLevel + 2, 8), Galaxy.TechLevel);
+                    Info := Galaxy.SelectWeaponInfo(Seed, [availability_unrestricted, availability_coalition_only, OwnerWeaponAvailability[StationOwner]], Min(Galaxy.TechLevel + 2, 8), Galaxy.TechLevel);
                     Seed := Galaxy.CurrentTurn div 33 * (GetPlayer.DockedTo.Id * (GetPlayer.Rank + 17));
                     Weight := NextRandomIntRange(Round(Info.AverageSize * MinimumSizeFactor), Round(Info.AverageSize * MaximumSizeFactor), Seed);
                     Level := Round(RemapClamped(Round(RemapClamped(Ord(GetPlayer.Rank), 0, 7, 1, 5)), 1, 5, 3, 8));
@@ -1657,7 +1651,7 @@ begin
                   end
                   else
                   begin
-                    ItemType := TItemType(PickRandomItemType([Ord(t_FuelTanks)..Ord(t_DefGenerator)]));
+                    ItemType := TItemType(PickRandomItemType([item_fuel_tanks..item_defense_generator]));
                     Seed := Galaxy.CurrentTurn div 33 * (GetPlayer.DockedTo.Id * (GetPlayer.Rank + 17));
                     Weight := NextRandomIntRange(Round(GetAverageItemSize(ItemType) * MinimumSizeFactor), Round(GetAverageItemSize(ItemType) * MaximumSizeFactor), Seed);
                     Level := Round(RemapClamped(Ord(GetPlayer.Rank), 0, 7, 3, 8));
@@ -1670,7 +1664,7 @@ begin
                 end
                 else DialogText := LocalizedColorText('FormRuins.WB.' + CoalitionRankNames[GetPlayer.Rank] + '.Greeting');
                 if ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and
-                  ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and (GetPlayer.OwnerId <> oiPirate) then
+                  ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and (GetPlayer.OwnerId <> owner_pirate) then
                 begin
                   DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.WB.FlyToEnemy.GreetingAdd');
                   ReplaceTextToken(DialogText, '<StarEnemy>', (GetPlayer.DockedTo as TRuins).FlyToStar.Name, TextHighlightColorTag);
@@ -1684,7 +1678,7 @@ begin
                 ReplaceTextToken(DialogText, '<NeedPoints>', IntToStr(GetPlayer.GetRankPointsToNextRank), TextHighlightColorTag);
               end;
             end;
-          rstBusinessCenter:
+          station_business_center:
             begin
               Stage := 13;
               DialogText := LocalizedColorText('FormRuins.BK.Greeting');
@@ -1695,13 +1689,13 @@ begin
               ReplaceTextToken(DialogText, '<Money>', IntToStr(GetPlayer.DebtAmount), TextHighlightColorTag);
               ReplaceTextToken(DialogText, '<Date>', Galaxy.FormatTurnDate(GetPlayer.DebtDueTurn), TextHighlightColorTag);
             end;
-          rstMedicalBase:
+          station_medical_base:
             begin
               Stage := 14;
               DialogText := LocalizedColorText('FormRuins.MC.Greeting');
               ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
             end;
-          rstDominion:
+          station_dominion:
             begin
               Stage := 15;
               if GetPlayer.DockedTo.InHyperspace then DialogText := LocalizedColorText('FormRuins.CB.GreetingHyperspace')
@@ -1710,7 +1704,7 @@ begin
                 DialogText := LocalizedColorText('FormRuins.CB.GreetingPlayerFlyToStar');
                 ReplaceTextToken(DialogText, '<FlyToStar>', GetPlayer.QueuedTravelTarget.Name, TextHighlightColorTag);
               end
-              else if (GetPlayer.DockedTo.Order = soTeleport) and (Cardinal(GetPlayer.DockedTo.OrderStateData) > 0) then
+              else if (GetPlayer.DockedTo.Order = order_teleport) and (Cardinal(GetPlayer.DockedTo.OrderStateData) > 0) then
               begin
                 DialogText := LocalizedColorText('FormRuins.CB.GreetingFlyToStar');
                 ReplaceTextToken(DialogText, '<FlyToStar>', TStar(GetPlayer.DockedTo.OrderTarget).Name, TextHighlightColorTag);
@@ -1730,7 +1724,7 @@ begin
       Stage := 18;
       for I := 0 to Galaxy.Scripts.Count - 1 do
       begin
-        Script := TScript(Galaxy.Scripts[I]);
+        Script := Galaxy.Scripts[I];
         Script.RunDialogCode;
       end;
       Stage := 19;
@@ -1834,27 +1828,27 @@ begin
     end;
   end;
 end;
-{ @end $5AB408 }
+{ @end $54C680 }
 
-{ @routine $5AE508 TfRuinsTalk_CloseHullMode }
-procedure TfRuinsTalk.CloseHullMode(Action: Integer);
+{ @routine $54F658 TfRuinsTalk_CloseHullMode }
+procedure TfRuinsTalk.CloseHullMode(Action: Cardinal);
 begin
   GetPlayer.CloseRuinsModeScreen;
 end;
-{ @end $5AE508 }
+{ @end $54F658 }
 
-{ @routine $5AE524 TfRuinsTalk_ToggleImpulseShields }
-procedure TfRuinsTalk.ToggleImpulseShields(Action: Integer);
+{ @routine $54F664 TfRuinsTalk_ToggleImpulseShields }
+procedure TfRuinsTalk.ToggleImpulseShields(Action: Cardinal);
 begin
   GetPlayer.GetHull.ImpulseShieldsEnabled := not GetPlayer.GetHull.ImpulseShieldsEnabled;
   GetPlayer.GetHull.Energy := Max(0, GetPlayer.GetHull.Energy - 10);
   ClearChoices;
   M_Main(False);
 end;
-{ @end $5AE524 }
+{ @end $54F664 }
 
-{ @routine $5AE59C TfRuinsTalk_ShowBridgeBlackHoleDialog }
-procedure TfRuinsTalk.ShowBridgeBlackHoleDialog(Action: Integer);
+{ @routine $54F6C4 TfRuinsTalk_ShowBridgeBlackHoleDialog }
+procedure TfRuinsTalk.ShowBridgeBlackHoleDialog(Action: Cardinal);
 begin
   if not GetPlayer.NoJump then
   begin
@@ -1871,26 +1865,26 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.I_Continue'), 0, ReturnToMain);
   end;
 end;
-{ @end $5AE59C }
+{ @end $54F6C4 }
 
-{ @routine $5AE8E8 TfRuinsTalk_SelectBridgeBlackHoleDestination }
-procedure TfRuinsTalk.SelectBridgeBlackHoleDestination(Action: Integer);
+{ @routine $54F9F8 TfRuinsTalk_SelectBridgeBlackHoleDestination }
+procedure TfRuinsTalk.SelectBridgeBlackHoleDestination(Action: Cardinal);
 begin
   MainPanel.NavigationLocked := True;
   GetByName('PM_WinMsg').SetActive(False);
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
+  Self.ShowCursor := True;
   GalaxyScreen.ViewMode := 3;
   GalaxyReturnScreenId := FormToId(Self);
-  RequestedScreenId := screenGalaxy;
+  RequestedScreenId := screen_galaxy_map;
   RequestClose(1);
 end;
-{ @end $5AE8E8 }
+{ @end $54F9F8 }
 
-{ @routine $5AE98C TfRuinsTalk_ShowInterceptorDialog }
-procedure TfRuinsTalk.ShowInterceptorDialog(Action: Integer);
+{ @routine $54FA88 TfRuinsTalk_ShowInterceptorDialog }
+procedure TfRuinsTalk.ShowInterceptorDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsChooseAction');
   ReplaceTextToken(DialogText, '<Count>', IntToStr(GetPlayer.CountActiveInterceptorTargets), TextHighlightColorTag);
@@ -1900,19 +1894,19 @@ begin
     ReplaceTextToken(DialogText, '<Ship>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsNextTargetNoEnergy'), EndColorTag)
   else if GetPlayer.GetHull.InterceptorTarget <> nil then
     ReplaceTextToken(DialogText, '<Ship>', TShip(GetPlayer.GetHull.InterceptorTarget).GetFullName(' '), TextHighlightColorTag)
-  else if GetPlayer.GetHull.InterceptorTargetingStrategy = itsManual then
+  else if GetPlayer.GetHull.InterceptorTargetingStrategy = interceptor_manual then
     ReplaceTextToken(DialogText, '<Ship>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsNextTargetOff'), EndColorTag)
   else if GetPlayer.SelectInterceptorTarget <> nil then
     ReplaceTextToken(DialogText, '<Ship>', GetPlayer.SelectInterceptorTarget.GetFullName(' '), TextHighlightColorTag)
   else ReplaceTextToken(DialogText, '<Ship>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsNextTargetMissing'), EndColorTag);
   case GetPlayer.GetHull.InterceptorTargetingStrategy of
-    itsManual: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyManual'), TextHighlightColorTag);
-    itsMostHullPoints: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMax'), TextHighlightColorTag);
-    itsFewestHullPoints: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMin'), TextHighlightColorTag);
-    itsGreatestStrength: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyStrMax'), TextHighlightColorTag);
-    itsStrongestDefense: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDefMax'), TextHighlightColorTag);
-    itsNearest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMin'), TextHighlightColorTag);
-    itsFarthest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMax'), TextHighlightColorTag);
+    interceptor_manual: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyManual'), TextHighlightColorTag);
+    interceptor_most_health: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMax'), TextHighlightColorTag);
+    interceptor_least_health: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyHPMin'), TextHighlightColorTag);
+    interceptor_strongest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyStrMax'), TextHighlightColorTag);
+    interceptor_best_defense: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDefMax'), TextHighlightColorTag);
+    interceptor_nearest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMin'), TextHighlightColorTag);
+    interceptor_farthest: ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyDistMax'), TextHighlightColorTag);
   else ReplaceTextToken(DialogText, '<Strategy>', LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingStrategyManual'), TextHighlightColorTag);
   end;
   ReplaceTextToken(DialogText, '<Duration>', IntToStr(GetPlayer.GetInterceptorPassCount), TextHighlightColorTag);
@@ -1929,10 +1923,10 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargeting'), 0, ShowInterceptorStrategyDialog);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDone'), 0, ReturnToMain);
 end;
-{ @end $5AE98C }
+{ @end $54FA88 }
 
-{ @routine $5AF828 TfRuinsTalk_ShowActiveInterceptors }
-procedure TfRuinsTalk.ShowActiveInterceptors(Action: Integer);
+{ @routine $5508D8 TfRuinsTalk_ShowActiveInterceptors }
+procedure TfRuinsTalk.ShowActiveInterceptors(Action: Cardinal);
 var
   ShipList, Text: WideString;
   I, J: Integer;
@@ -1946,10 +1940,10 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsCallOffAll'), 0, RecallAllInterceptors);
   for I := 0 to Galaxy.Stars.Count - 1 do
   begin
-    Star := GetPlayer.CurrentStar.StarDistances[I].Star;
+    Star := TStar(GetPlayer.CurrentStar.StarDistances[I].Star);
     for J := 0 to Star.Ships.Count - 1 do
     begin
-      Ship := TShip(Star.Ships[J]);
+      Ship := Star.Ships[J];
       if GetPlayer = Ship.InterceptorSourceShip then
       begin
         ShipList := ShipList + Ship.GetFullName(' ') + #13#10;
@@ -1962,19 +1956,19 @@ begin
   ReplaceTextToken(DialogText, '<ShipList>', ShipList, TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsCallOffCancel'), 0, ShowInterceptorDialog);
 end;
-{ @end $5AF828 }
+{ @end $5508D8 }
 
-{ @routine $5AFCB4 TfRuinsTalk_RecallInterceptorsFromTarget }
-procedure TfRuinsTalk.RecallInterceptorsFromTarget(Action: Integer);
+{ @routine $550D54 TfRuinsTalk_RecallInterceptorsFromTarget }
+procedure TfRuinsTalk.RecallInterceptorsFromTarget(Action: Cardinal);
 begin
   TShip(Action).ClearIncomingInterceptors;
   if GetPlayer.CountActiveInterceptorTargets > 0 then ShowActiveInterceptors(0)
   else ShowInterceptorDialog(0);
 end;
-{ @end $5AFCB4 }
+{ @end $550D54 }
 
-{ @routine $5AFCF0 TfRuinsTalk_RecallAllInterceptors }
-procedure TfRuinsTalk.RecallAllInterceptors(Action: Integer);
+{ @routine $550D84 TfRuinsTalk_RecallAllInterceptors }
+procedure TfRuinsTalk.RecallAllInterceptors(Action: Cardinal);
 var
   I, J: Integer;
   Star: TStar;
@@ -1982,19 +1976,19 @@ var
 begin
   for I := 0 to Galaxy.Stars.Count - 1 do
   begin
-    Star := GetPlayer.CurrentStar.StarDistances[I].Star;
+    Star := TStar(GetPlayer.CurrentStar.StarDistances[I].Star);
     for J := 0 to Star.Ships.Count - 1 do
     begin
-      Ship := TShip(Star.Ships[J]);
+      Ship := Star.Ships[J];
       if GetPlayer = Ship.InterceptorSourceShip then Ship.ClearIncomingInterceptors;
     end;
   end;
   ShowInterceptorDialog(0);
 end;
-{ @end $5AFCF0 }
+{ @end $550D84 }
 
-{ @routine $5AFD94 TfRuinsTalk_ShowInterceptorPassDialog }
-procedure TfRuinsTalk.ShowInterceptorPassDialog(Action: Integer);
+{ @routine $550E14 TfRuinsTalk_ShowInterceptorPassDialog }
+procedure TfRuinsTalk.ShowInterceptorPassDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDurationChoose');
   ReplaceTextToken(DialogText, '<Duration>', IntToStr(GetPlayer.GetInterceptorPassCount), TextHighlightColorTag);
@@ -2010,26 +2004,26 @@ begin
   else AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDurationLess'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsDurationDone'), 0, ShowInterceptorDialog);
 end;
-{ @end $5AFD94 }
+{ @end $550E14 }
 
-{ @routine $5B0288 TfRuinsTalk_IncreaseInterceptorPassCount }
-procedure TfRuinsTalk.IncreaseInterceptorPassCount(Action: Integer);
+{ @routine $5512EC TfRuinsTalk_IncreaseInterceptorPassCount }
+procedure TfRuinsTalk.IncreaseInterceptorPassCount(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorPassCountOverride := GetPlayer.GetInterceptorPassCount + 1;
   ShowInterceptorPassDialog(0);
 end;
-{ @end $5B0288 }
+{ @end $5512EC }
 
-{ @routine $5B02C4 TfRuinsTalk_DecreaseInterceptorPassCount }
-procedure TfRuinsTalk.DecreaseInterceptorPassCount(Action: Integer);
+{ @routine $551318 TfRuinsTalk_DecreaseInterceptorPassCount }
+procedure TfRuinsTalk.DecreaseInterceptorPassCount(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorPassCountOverride := GetPlayer.GetInterceptorPassCount - 1;
   ShowInterceptorPassDialog(0);
 end;
-{ @end $5B02C4 }
+{ @end $551318 }
 
-{ @routine $5B0300 TfRuinsTalk_ShowInterceptorTargetDialog }
-procedure TfRuinsTalk.ShowInterceptorTargetDialog(Action: Integer);
+{ @routine $551344 TfRuinsTalk_ShowInterceptorTargetDialog }
+procedure TfRuinsTalk.ShowInterceptorTargetDialog(Action: Cardinal);
 var
   I: Integer;
   Text: WideString;
@@ -2042,7 +2036,7 @@ begin
   else AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetCancelManual'), 0, ScriptDialogBlockCallback);
   for I := 0 to GetPlayer.CurrentStar.Ships.Count - 1 do
   begin
-    Ship := TShip(GetPlayer.CurrentStar.Ships[I]);
+    Ship := GetPlayer.CurrentStar.Ships[I];
     if (GetPlayer <> Ship) and (GetPlayer.DockedTo <> Ship) and
       (not (Ship is TRuins) or GetPlayer.CanSelectShipTarget(Ship)) and Ship.InNormalSpace and
       (PointDistanceSquared(GetPlayer.Position, Ship.Position) <= InterceptorTargetRangeSquared) and (Ship.InterceptorPassesRemaining <= 0) then
@@ -2054,26 +2048,26 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetCancel'), 0, ShowInterceptorDialog);
 end;
-{ @end $5B0300 }
+{ @end $551344 }
 
-{ @routine $5B073C TfRuinsTalk_SelectInterceptorTarget }
-procedure TfRuinsTalk.SelectInterceptorTarget(Action: Integer);
+{ @routine $55175C TfRuinsTalk_SelectInterceptorTarget }
+procedure TfRuinsTalk.SelectInterceptorTarget(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorTarget := Pointer(Action);
   ShowInterceptorDialog(0);
 end;
-{ @end $5B073C }
+{ @end $55175C }
 
-{ @routine $5B0768 TfRuinsTalk_ClearInterceptorTarget }
-procedure TfRuinsTalk.ClearInterceptorTarget(Action: Integer);
+{ @routine $55177C TfRuinsTalk_ClearInterceptorTarget }
+procedure TfRuinsTalk.ClearInterceptorTarget(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorTarget := nil;
   ShowInterceptorDialog(0);
 end;
-{ @end $5B0768 }
+{ @end $55177C }
 
-{ @routine $5B0794 TfRuinsTalk_ShowInterceptorStrategyDialog }
-procedure TfRuinsTalk.ShowInterceptorStrategyDialog(Action: Integer);
+{ @routine $55179C TfRuinsTalk_ShowInterceptorStrategyDialog }
+procedure TfRuinsTalk.ShowInterceptorStrategyDialog(Action: Cardinal);
 var
   Text: WideString;
 begin
@@ -2102,18 +2096,18 @@ begin
   AddChoice('- ' + Text, 6, SelectInterceptorStrategy);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeInterceptorsTargetingCancel'), 0, ShowInterceptorDialog);
 end;
-{ @end $5B0794 }
+{ @end $55179C }
 
-{ @routine $5B0F94 TfRuinsTalk_SelectInterceptorStrategy }
-procedure TfRuinsTalk.SelectInterceptorStrategy(Action: Integer);
+{ @routine $551F70 TfRuinsTalk_SelectInterceptorStrategy }
+procedure TfRuinsTalk.SelectInterceptorStrategy(Action: Cardinal);
 begin
   GetPlayer.GetHull.InterceptorTargetingStrategy := TInterceptorTargetingStrategy(Action);
   ShowInterceptorDialog(0);
 end;
-{ @end $5B0F94 }
+{ @end $551F70 }
 
-{ @routine $5B0FC4 TfRuinsTalk_ShowBridgeHelp }
-procedure TfRuinsTalk.ShowBridgeHelp(Action: Integer);
+{ @routine $551F94 TfRuinsTalk_ShowBridgeHelp }
+procedure TfRuinsTalk.ShowBridgeHelp(Action: Cardinal);
 var
   I: Integer;
 begin
@@ -2123,23 +2117,23 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpQuestion' + IntToStr(I)), I, ShowBridgeHelpAnswer);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpCancel'), 0, ReturnToMain);
 end;
-{ @end $5B0FC4 }
+{ @end $551F94 }
 
-{ @routine $5B11B0 TfRuinsTalk_ShowBridgeHelpAnswer }
-procedure TfRuinsTalk.ShowBridgeHelpAnswer(Action: Integer);
+{ @routine $55216C TfRuinsTalk_ShowBridgeHelpAnswer }
+procedure TfRuinsTalk.ShowBridgeHelpAnswer(Action: Cardinal);
 begin
-  DialogText := LocalizedColorText('FormRuins.Bridge.BridgeHelpAnswer' + IntToStr(Cardinal(Action)));
+  DialogText := LocalizedColorText('FormRuins.Bridge.BridgeHelpAnswer' + IntToStr(Action));
   ClearChoices;
   ReplaceTextToken(DialogText, '<SwitchCost>', IntToStr(10), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<BHCost>', IntToStr(600), TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpMoreQuestions'), 0, ShowBridgeHelp);
   AddChoice('- ' + LocalizedColorText('FormRuins.Bridge.BridgeHelpNoQuestions'), 0, ReturnToMain);
 end;
-{ @end $5B11B0 }
+{ @end $55216C }
 
-{ @routine $5B1494 TfRuinsTalk_BuildBuiltinServiceOptions }
+{ @routine $552440 TfRuinsTalk_BuildBuiltinServiceOptions }
 procedure TfRuinsTalk.BuildBuiltinServiceOptions;
-const AllSeries = [dsBlazer, dsKeller, dsTerron];
+const AllSeries = [series_blazer, series_keller, series_terron];
 var
   Text: WideString;
 begin
@@ -2167,7 +2161,7 @@ begin
   else
   begin
     case GetPlayer.DockedTo.TypeId of
-      rstRangerCenter:
+      station_ranger_center:
         begin
           if GetPlayer.GetCarriedNodeCount > 0 then
             AddChoice(FormatText1('- ' + LocalizedColorText('FormRuins.RC.SaleNod.PlayerSend'), TextHighlightColorTag, '<Count>', IntToStr(GetPlayer.GetCarriedNodeCount)), 0, DepositNodesAtRangerCenter);
@@ -2179,12 +2173,12 @@ begin
           AddChoice('- ' + LocalizedColorText('FormRuins.RC.Rating.PlayerSend'), 0, ShowRangerCenterRatingAnswer);
           AddChoice('- ' + LocalizedColorText('FormRuins.RC.BestRanger.PlayerSend'), 0, ShowRangerCenterBestRangerAnswer);
         end;
-      rstPirateBase:
+      station_pirate_base:
         begin
           AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.ChangeNationality'), 0, ShowPirateBaseNationalityDialog);
-          if GetPlayer.PirateClanReal and (GetPlayer.OwnerId <> oiPirate) and (Galaxy.PirateWinType <> 3) then
+          if GetPlayer.PirateClanReal and (GetPlayer.OwnerId <> owner_pirate) and (Galaxy.PirateWinType <> 3) then
             AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.ChangeSideToPirate'), 0, ShowPirateBaseSideChangeDialog);
-          if (GetPlayer.OwnerId = oiPirate) and (Galaxy.CoalitionDefeatedTurn = 0) then
+          if (GetPlayer.OwnerId = owner_pirate) and (Galaxy.CoalitionDefeatedTurn = 0) then
             AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.ChangeSideToNormal'), 0, ShowPirateBaseSideChangeDialog);
           AddChoice('- ' + LocalizedColorText('FormRuins.PB.Program.PlayerAsk'), 0, ShowPirateBaseProgramDialog);
           if Galaxy.ArePirateNodesEnabled then
@@ -2192,20 +2186,22 @@ begin
           AddChoice('- ' + LocalizedColorText('FormRuins.PB.Repair.PlayerSend'), 0, ShowPirateBaseRepairDialog);
           AddChoice('- ' + LocalizedColorText('FormRuins.PB.Chameleon.PlayerAsk'), 0, ShowPirateBaseChameleonDialog);
           if GetPlayer.MayTakeSubCrack then
+          begin
             if GetPlayer.GetSubCrackCost <= GetPlayer.Money then
               AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerInfo'), 0, ShowPirateBaseSubCrackDialog)
             else AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerInfo'), 0, ScriptDialogBlockCallback);
+          end;
         end;
-      rstMilitaryBase:
+      station_military_base:
         begin
-          if GetPlayer.CurrentStar.ControlFaction = sfDominators then
+          if GetPlayer.CurrentStar.ControlFaction = faction_dominators then
           begin
             ClearChoices;
             AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerHangar'), 0, OpenHangar);
           end
           else
           begin
-            if GetPlayer.OwnerId <> oiPirate then
+            if GetPlayer.OwnerId <> owner_pirate then
             begin
               AddChoice('- ' + LocalizedColorText('FormRuins.WB.WarWithKlingAndPirates.PlayerSend'), 0, I_WarWithKlingAndPirates);
               if GetPlayer.Rank < 6 then
@@ -2221,7 +2217,7 @@ begin
               AddChoice('- ' + LocalizedColorText('FormRuins.WB.Programms.PlayerAsk'), 0, ShowMilitaryBaseProgramsDialog);
           end;
         end;
-      rstScienceBase:
+      station_science_base:
         begin
           AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerSend'), 0, ShowScienceBaseImprovementDialog);
           AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerSend'), 0, ShowScienceBaseRepairDialog);
@@ -2229,16 +2225,16 @@ begin
           if Galaxy.HasUnresolvedDominatorSeries(AllSeries) and
             not Galaxy.IsDominatorResearchComplete(AllSeries) then
             AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerAsk'), 0, ShowScienceBaseResearchDialog);
-          if Galaxy.IsDominatorSeriesUnresolved(dsBlazer) and Galaxy.IsDominatorResearchComplete([dsBlazer]) and not GetPlayer.HasProgram(prgLogicalNegation) then
+          if Galaxy.IsDominatorSeriesUnresolved(series_blazer) and Galaxy.IsDominatorResearchComplete([series_blazer]) and not GetPlayer.HasProgram(program_logical_negation) then
             AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerBuyTechBlazer'), 1, BuyScienceBaseResearchProgram);
-          if Galaxy.IsDominatorSeriesUnresolved(dsKeller) and Galaxy.IsDominatorResearchComplete([dsKeller]) and not GetPlayer.HasProgram(prgDematerial) then
+          if Galaxy.IsDominatorSeriesUnresolved(series_keller) and Galaxy.IsDominatorResearchComplete([series_keller]) and not GetPlayer.HasProgram(program_dematerial) then
             AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerBuyTechKeller'), 2, BuyScienceBaseResearchProgram);
-          if Galaxy.IsDominatorSeriesUnresolved(dsTerron) and Galaxy.IsDominatorResearchComplete([dsTerron]) and not GetPlayer.HasProgram(prgEnergotron) then
+          if Galaxy.IsDominatorSeriesUnresolved(series_terron) and Galaxy.IsDominatorResearchComplete([series_terron]) and not GetPlayer.HasProgram(program_energotron) then
             AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerBuyTechTerron'), 3, BuyScienceBaseResearchProgram);
           if Galaxy.CurrentTurn - GalaxyWarmupTurns < 120 then
             AddChoice('- ' + LocalizedColorText('FormRuinsSB.History.PlayerOk'), 0, ShowScienceBaseHistoryDialog);
         end;
-      rstBusinessCenter:
+      station_business_center:
         begin
           if GetPlayer.DebtAmount = 0 then
             AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerSend'), 0, ShowBusinessCenterDebtDialog)
@@ -2264,12 +2260,12 @@ begin
               AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerSend'), 0, ShowBusinessCenterMedicalPolicyDialog);
           end;
         end;
-      rstMedicalBase:
+      station_medical_base:
         begin
           AddChoice('- ' + LocalizedColorText('FormRuins.MC.Illnes.PlayerSend'), 0, ShowMedicalCenterIllnessTreatmentDialog);
           AddChoice('- ' + LocalizedColorText('FormRuins.MC.Stimulants.PlayerSend'), 0, ShowMedicalCenterStimulantDialog);
         end;
-      rstDominion:
+      station_dominion:
         begin
           if GetPlayer.QueuedTravelTarget <> nil then
           begin
@@ -2305,63 +2301,63 @@ begin
   if StationBridgeMode = 0 then
     AddChoice('- ' + LocalizedColorText('FormRuins.GN.Modern.PlayerAsk'), 0, OpenStationModernization);
 end;
-{ @end $5B1494 }
+{ @end $552440 }
 
-{ @routine $5B3C54 TfRuinsTalk_ContinueScriptDialog }
+{ @routine $554B14 TfRuinsTalk_ContinueScriptDialog }
 procedure TfRuinsTalk.ContinueScriptDialog;
 begin
   CurrentScript.ExecuteDialogAnswer(CurrentScript.CurrentAnswer);
   M_Main(True);
 end;
-{ @end $5B3C54 }
+{ @end $554B14 }
 
-{ @routine $5B3C80 TfRuinsTalk_AddScriptTakeoffChoice }
+{ @routine $554B38 TfRuinsTalk_AddScriptTakeoffChoice }
 procedure TfRuinsTalk.AddScriptTakeoffChoice(Caption: WideString);
 begin
   if Caption = '' then AddChoice('- ' + LocalizedColorText('FormRuins.I_TakeOff'), CurrentScript.CurrentAnswer, RunScriptTakeoff)
   else AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptTakeoff);
 end;
-{ @end $5B3C80 }
+{ @end $554B38 }
 
-{ @routine $5B3D7C TfRuinsTalk_AddScriptNewsExitChoice }
+{ @routine $554C2C TfRuinsTalk_AddScriptNewsExitChoice }
 procedure TfRuinsTalk.AddScriptNewsExitChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptNewsExit);
 end;
-{ @end $5B3D7C }
+{ @end $554C2C }
 
-{ @routine $5B3E04 TfRuinsTalk_AddScriptHangarChoice }
+{ @routine $554CB0 TfRuinsTalk_AddScriptHangarChoice }
 procedure TfRuinsTalk.AddScriptHangarChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptHangar);
 end;
-{ @end $5B3E04 }
+{ @end $554CB0 }
 
-{ @routine $5B3E8C TfRuinsTalk_AddScriptGoodsChoice }
+{ @routine $554D34 TfRuinsTalk_AddScriptGoodsChoice }
 procedure TfRuinsTalk.AddScriptGoodsChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptGoods);
 end;
-{ @end $5B3E8C }
+{ @end $554D34 }
 
-{ @routine $5B3F14 TfRuinsTalk_AddScriptGameEndChoice }
+{ @routine $554DB8 TfRuinsTalk_AddScriptGameEndChoice }
 procedure TfRuinsTalk.AddScriptGameEndChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptGameEnd);
 end;
-{ @end $5B3F14 }
+{ @end $554DB8 }
 
-{ @routine $5B3F9C TfRuinsTalk_SelectScriptDialog }
-procedure TfRuinsTalk.SelectScriptDialog(ScriptValue: Integer);
+{ @routine $554E3C TfRuinsTalk_SelectScriptDialog }
+procedure TfRuinsTalk.SelectScriptDialog(ScriptValue: Cardinal);
 begin
   ClearChoices;
   CurrentScript := TScript(ScriptValue);
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5B3F9C }
+{ @end $554E3C }
 
-{ @routine $5B3FD4 TfRuinsTalk_RunScriptAnswer }
-procedure TfRuinsTalk.RunScriptAnswer(Answer: Integer);
+{ @routine $554E64 TfRuinsTalk_RunScriptAnswer }
+procedure TfRuinsTalk.RunScriptAnswer(Answer: Cardinal);
 begin
   ClearChoices;
   ScriptDialogIndex := -1;
@@ -2369,79 +2365,79 @@ begin
   if ScriptDialogIndex < 0 then RaiseWideMessage('I_Script');
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5B3FD4 }
+{ @end $554E64 }
 
-{ @routine $5B4048 TfRuinsTalk_RunScriptAnswerKeepingScroll }
-procedure TfRuinsTalk.RunScriptAnswerKeepingScroll(Answer: Integer);
+{ @routine $554EC8 TfRuinsTalk_RunScriptAnswerKeepingScroll }
+procedure TfRuinsTalk.RunScriptAnswerKeepingScroll(Answer: Cardinal);
 begin
   RememberChoiceScroll;
   RunScriptAnswer(Answer);
 end;
-{ @end $5B4048 }
+{ @end $554EC8 }
 
-{ @routine $5B406C TfRuinsTalk_RunScriptTakeoff }
-procedure TfRuinsTalk.RunScriptTakeoff(Answer: Integer);
+{ @routine $554EE4 TfRuinsTalk_RunScriptTakeoff }
+procedure TfRuinsTalk.RunScriptTakeoff(Answer: Cardinal);
 begin
   CaptureSavePreview;
   CaptureGalaxyPreview(Self);
   SaveManagerReturnScreenId := FormToId(Self);
   SaveGameToFile(SaveManagerScreen.GetAutoSavePath, 'as');
   CurrentScript.ExecuteDialogAnswer(Answer);
-  if not HangarScreen.TryTakeOff then RequestedScreenId := screenHangar;
+  if not HangarScreen.TryTakeOff then RequestedScreenId := screen_hangar;
   RequestClose(1);
 end;
-{ @end $5B406C }
+{ @end $554EE4 }
 
-{ @routine $5B4128 TfRuinsTalk_RunScriptNewsExit }
-procedure TfRuinsTalk.RunScriptNewsExit(Answer: Integer);
+{ @routine $554F94 TfRuinsTalk_RunScriptNewsExit }
+procedure TfRuinsTalk.RunScriptNewsExit(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   StationPanel.InformationClicked(nil);
 end;
-{ @end $5B4128 }
+{ @end $554F94 }
 
-{ @routine $5B4158 TfRuinsTalk_RunScriptHangar }
-procedure TfRuinsTalk.RunScriptHangar(Answer: Integer);
+{ @routine $554FB4 TfRuinsTalk_RunScriptHangar }
+procedure TfRuinsTalk.RunScriptHangar(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   StationPanel.HangarClicked(nil);
 end;
-{ @end $5B4158 }
+{ @end $554FB4 }
 
-{ @routine $5B4188 TfRuinsTalk_OpenHangar }
-procedure TfRuinsTalk.OpenHangar(Action: Integer);
+{ @routine $554FD4 TfRuinsTalk_OpenHangar }
+procedure TfRuinsTalk.OpenHangar(Action: Cardinal);
 begin
   StationPanel.HangarClicked(nil);
 end;
-{ @end $5B4188 }
+{ @end $554FD4 }
 
-{ @routine $5B41A8 TfRuinsTalk_RunScriptGoods }
-procedure TfRuinsTalk.RunScriptGoods(Answer: Integer);
+{ @routine $554FE4 TfRuinsTalk_RunScriptGoods }
+procedure TfRuinsTalk.RunScriptGoods(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
   StationPanel.GoodsShopClicked(nil);
 end;
-{ @end $5B41A8 }
+{ @end $554FE4 }
 
-{ @routine $5B41D8 TfRuinsTalk_RunScriptGameEnd }
-procedure TfRuinsTalk.RunScriptGameEnd(Answer: Integer);
+{ @routine $555004 TfRuinsTalk_RunScriptGameEnd }
+procedure TfRuinsTalk.RunScriptGameEnd(Answer: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Answer);
-  GameEndReason := gerDefault;
-  RequestedScreenId := screenGameEnd;
+  GameEndReason := game_end_default;
+  RequestedScreenId := screen_game_end;
   RequestClose(1);
 end;
-{ @end $5B41D8 }
+{ @end $555004 }
 
-{ @routine $5B4218 TfRuinsTalk_ReturnToMain }
-procedure TfRuinsTalk.ReturnToMain(Action: Integer);
+{ @routine $555034 TfRuinsTalk_ReturnToMain }
+procedure TfRuinsTalk.ReturnToMain(Action: Cardinal);
 begin
   M_Main(False);
 end;
-{ @end $5B4218 }
+{ @end $555034 }
 
-{ @routine $5B4234 TfRuinsTalk_OpenStationModernization }
-procedure TfRuinsTalk.OpenStationModernization(QuotedCost: Integer);
+{ @routine $55503C TfRuinsTalk_OpenStationModernization }
+procedure TfRuinsTalk.OpenStationModernization(QuotedCost: Cardinal);
 var
   Cost: Integer;
   Station: TRuins;
@@ -2449,9 +2445,9 @@ var
 begin
   Cost := 0;
   Station := GetPlayer.DockedTo as TRuins;
-  if Cardinal(QuotedCost) > 0 then
+  if QuotedCost > 0 then
   begin
-    GetPlayer.SetMoney(Max(0, GetPlayer.Money - Trunc(Cardinal(QuotedCost))));
+    GetPlayer.SetMoney(Max(0, GetPlayer.Money - Trunc(QuotedCost)));
     SoundManager.PlaySound('Sound.Sell');
     Station.ModernizationSponsor := True;
   end
@@ -2468,9 +2464,9 @@ begin
   else
   begin
     case GetPlayer.DockedTo.TypeId of
-      rstPirateBase: DialogText := LocalizedColorText('FormRuins.PB.Modern.Answer');
-      rstMilitaryBase: DialogText := LocalizedColorText('FormRuins.WB.Modern.Answer');
-      rstDominion: DialogText := LocalizedColorText('FormRuins.CB.Modern.Answer');
+      station_pirate_base: DialogText := LocalizedColorText('FormRuins.PB.Modern.Answer');
+      station_military_base: DialogText := LocalizedColorText('FormRuins.WB.Modern.Answer');
+      station_dominion: DialogText := LocalizedColorText('FormRuins.CB.Modern.Answer');
     else DialogText := LocalizedColorText('FormRuins.GN.Modern.Answer');
     end;
     DialogText := FormatText1(DialogText, TextHighlightColorTag, '<Money>', IntToStr(Cost));
@@ -2481,23 +2477,23 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.GN.Modern.PlayerNo'), 0, DeclineStationModernization);
   end;
 end;
-{ @end $5B4234 }
+{ @end $55503C }
 
-{ @routine $5B4710 TfRuinsTalk_DeclineStationModernization }
-procedure TfRuinsTalk.DeclineStationModernization(Action: Integer);
+{ @routine $5554EC TfRuinsTalk_DeclineStationModernization }
+procedure TfRuinsTalk.DeclineStationModernization(Action: Cardinal);
 begin
   case GetPlayer.DockedTo.TypeId of
-    rstPirateBase: DialogText := LocalizedColorText('FormRuins.PB.Modern.AfterNo');
-    rstMilitaryBase: DialogText := LocalizedColorText('FormRuins.WB.Modern.AfterNo');
-    rstDominion: DialogText := LocalizedColorText('FormRuins.CB.Modern.AfterNo');
+    station_pirate_base: DialogText := LocalizedColorText('FormRuins.PB.Modern.AfterNo');
+    station_military_base: DialogText := LocalizedColorText('FormRuins.WB.Modern.AfterNo');
+    station_dominion: DialogText := LocalizedColorText('FormRuins.CB.Modern.AfterNo');
   else DialogText := LocalizedColorText('FormRuins.GN.Modern.AfterNo');
   end;
   M_Main(True);
 end;
-{ @end $5B4710 }
+{ @end $5554EC }
 
-{ @routine $5B48E4 TfRuinsTalk_DepositNodesAtRangerCenter }
-procedure TfRuinsTalk.DepositNodesAtRangerCenter(Action: Integer);
+{ @routine $5556B4 TfRuinsTalk_DepositNodesAtRangerCenter }
+procedure TfRuinsTalk.DepositNodesAtRangerCenter(Action: Cardinal);
 var
   Count: Integer;
 begin
@@ -2511,10 +2507,10 @@ begin
   ReplaceTextToken(DialogText, '<BaseNod>', IntToStr(GetPlayer.BaseNodes), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5B48E4 }
+{ @end $5556B4 }
 
-{ @routine $5B4ACC TfRuinsTalk_ShowRangerCenterTakeNodeDialog }
-procedure TfRuinsTalk.ShowRangerCenterTakeNodeDialog(Action: Integer);
+{ @routine $555890 TfRuinsTalk_ShowRangerCenterTakeNodeDialog }
+procedure TfRuinsTalk.ShowRangerCenterTakeNodeDialog(Action: Cardinal);
 var
   I: Integer;
   Text: WideString;
@@ -2579,10 +2575,10 @@ begin
   else AddChoice(Text, 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.RC.TakeNod.PlayerNo'), 0, DeclineRangerCenterNodeDeposit);
 end;
-{ @end $5B4ACC }
+{ @end $555890 }
 
-{ @routine $5B5734 TfRuinsTalk_BuyRangerCenterMicroModule }
-procedure TfRuinsTalk.BuyRangerCenterMicroModule(Action: Integer);
+{ @routine $556490 TfRuinsTalk_BuyRangerCenterMicroModule }
+procedure TfRuinsTalk.BuyRangerCenterMicroModule(Action: Cardinal);
 var
   Cost, ModuleIndex: Integer;
   Item: TMicroModule;
@@ -2621,18 +2617,18 @@ begin
     GR_Main.CCInterface.SetTamperDetected(True);
   M_Main(True);
 end;
-{ @end $5B5734 }
+{ @end $556490 }
 
-{ @routine $5B5ACC TfRuinsTalk_DeclineRangerCenterNodeDeposit }
-procedure TfRuinsTalk.DeclineRangerCenterNodeDeposit(Action: Integer);
+{ @routine $55680C TfRuinsTalk_DeclineRangerCenterNodeDeposit }
+procedure TfRuinsTalk.DeclineRangerCenterNodeDeposit(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.TakeNod.RCAfterPlayerNo');
   M_Main(True);
 end;
-{ @end $5B5ACC }
+{ @end $55680C }
 
-{ @routine $5B5B84 TfRuinsTalk_ShowRangerCenterGiveNodeDialog }
-procedure TfRuinsTalk.ShowRangerCenterGiveNodeDialog(Action: Integer);
+{ @routine $5568B8 TfRuinsTalk_ShowRangerCenterGiveNodeDialog }
+procedure TfRuinsTalk.ShowRangerCenterGiveNodeDialog(Action: Cardinal);
 var
   I, Count: Integer;
   Item: TItem;
@@ -2673,8 +2669,8 @@ begin
   Count := 0;
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
-    Item := TItem(GetPlayer.Inventory[I]);
-    if Item.ItemType = t_MicroModule then
+    Item := GetPlayer.Inventory[I];
+    if Item.ItemType = item_micro_module then
     begin
       Module := Item as TMicroModule;
       DialogText := DialogText + #13#10 + FormatText2(LocalizedColorText('FormRuins.RC.GiveNod.Nod'), TextHighlightColorTag, '<Name>', Module.GetHighlightedName, '<Count>', IntToStr(Module.CalculateNodeExchangeValue(NodeExchangeLowPriorityCost, NodeExchangeMediumPriorityCost)));
@@ -2692,18 +2688,18 @@ begin
   if Count > 0 then
     for I := 0 to GetPlayer.Inventory.Count - 1 do
     begin
-      Item := TItem(GetPlayer.Inventory[I]);
-      if Item.ItemType = t_MicroModule then
+      Item := GetPlayer.Inventory[I];
+      if Item.ItemType = item_micro_module then
       begin
         Module := Item as TMicroModule;
         AddChoice(FormatText2('- ' + LocalizedColorText('FormRuins.RC.GiveNod.PlayerOk'), TextHighlightColorTag, '<Name>', Module.GetHighlightedName, '<Count>', IntToStr(Module.CalculateNodeExchangeValue(NodeExchangeLowPriorityCost, NodeExchangeMediumPriorityCost))), Module.Id, ExchangeMicroModuleForNodes);
       end;
     end;
 end;
-{ @end $5B5B84 }
+{ @end $5568B8 }
 
-{ @routine $5B66B4 TfRuinsTalk_ExchangeMicroModuleForNodes }
-procedure TfRuinsTalk.ExchangeMicroModuleForNodes(Action: Integer);
+{ @routine $557330 TfRuinsTalk_ExchangeMicroModuleForNodes }
+procedure TfRuinsTalk.ExchangeMicroModuleForNodes(Action: Cardinal);
 var
   I, Value: Integer;
   Item: TItem;
@@ -2712,15 +2708,15 @@ begin
   Module := nil;
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
-    Item := TItem(GetPlayer.Inventory[I]);
-    if Item.ItemType = t_MicroModule then
+    Item := GetPlayer.Inventory[I];
+    if Item.ItemType = item_micro_module then
     begin
       Module := Item as TMicroModule;
       if Module.Id = Action then Break;
       Module := nil;
     end;
   end;
-  if Module = nil then RaiseWideMessage('Косяк: TfRuinsTalk.I_GiveNodOk [FId = ' + IntToStr(Cardinal(Action)) + ']');
+  if Module = nil then RaiseWideMessage('Косяк: TfRuinsTalk.I_GiveNodOk [FId = ' + IntToStr(Action) + ']');
   Value := Module.CalculateNodeExchangeValue(NodeExchangeLowPriorityCost, NodeExchangeMediumPriorityCost);
   DialogText := FormatText2(LocalizedColorText('FormRuins.RC.GiveNod.AfterOk'), TextHighlightColorTag, '<Name>', Module.GetHighlightedName, '<Count>', IntToStr(Value));
   GetPlayer.Inventory.Delete(GetPlayer.Inventory.IndexOf(Module));
@@ -2731,66 +2727,66 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   ShowRangerCenterGiveNodeDialog(Action);
 end;
-{ @end $5B66B4 }
+{ @end $557330 }
 
-{ @routine $5B69A8 TfRuinsTalk_DeclineRangerCenterNodeReward }
-procedure TfRuinsTalk.DeclineRangerCenterNodeReward(Action: Integer);
+{ @routine $55760C TfRuinsTalk_DeclineRangerCenterNodeReward }
+procedure TfRuinsTalk.DeclineRangerCenterNodeReward(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.GiveNod.AfterNo');
   M_Main(True);
 end;
-{ @end $5B69A8 }
+{ @end $55760C }
 
-{ @routine $5B6A50 TfRuinsTalk_ShowRangerCenterNodeInfo }
-procedure TfRuinsTalk.ShowRangerCenterNodeInfo(Action: Integer);
+{ @routine $5576A8 TfRuinsTalk_ShowRangerCenterNodeInfo }
+procedure TfRuinsTalk.ShowRangerCenterNodeInfo(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.AboutNod.RCAnswer');
   ReplaceTextToken(DialogText, '<Percent>', IntToStr(30), TextHighlightColorTag);
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.I_Continue'), 0, ShowRangerCenterNodeInfoContinuation);
 end;
-{ @end $5B6A50 }
+{ @end $5576A8 }
 
-{ @routine $5B6BFC TfRuinsTalk_ShowRangerCenterNodeInfoContinuation }
-procedure TfRuinsTalk.ShowRangerCenterNodeInfoContinuation(Action: Integer);
+{ @routine $557844 TfRuinsTalk_ShowRangerCenterNodeInfoContinuation }
+procedure TfRuinsTalk.ShowRangerCenterNodeInfoContinuation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.AboutNod.RCAnswerAdd');
   ReplaceTextToken(DialogText, '<Percent>', IntToStr(30), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5B6BFC }
+{ @end $557844 }
 
-{ @routine $5B6D30 TfRuinsTalk_ShowRangerCenterRatingAnswer }
-procedure TfRuinsTalk.ShowRangerCenterRatingAnswer(Action: Integer);
+{ @routine $557970 TfRuinsTalk_ShowRangerCenterRatingAnswer }
+procedure TfRuinsTalk.ShowRangerCenterRatingAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.Rating.RCAnswer');
   M_Main(True);
 end;
-{ @end $5B6D30 }
+{ @end $557970 }
 
-{ @routine $5B6DD8 TfRuinsTalk_ShowRangerCenterPirateClanAnswer }
-procedure TfRuinsTalk.ShowRangerCenterPirateClanAnswer(Action: Integer);
+{ @routine $557A0C TfRuinsTalk_ShowRangerCenterPirateClanAnswer }
+procedure TfRuinsTalk.ShowRangerCenterPirateClanAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.PirateClan.RCAnswer');
   M_Main(True);
 end;
-{ @end $5B6DD8 }
+{ @end $557A0C }
 
-{ @routine $5B6E88 TfRuinsTalk_ShowRangerCenterBestRangerAnswer }
-procedure TfRuinsTalk.ShowRangerCenterBestRangerAnswer(Action: Integer);
+{ @routine $557AB0 TfRuinsTalk_ShowRangerCenterBestRangerAnswer }
+procedure TfRuinsTalk.ShowRangerCenterBestRangerAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.RC.BestRanger.RCAnswer');
   M_Main(True);
 end;
-{ @end $5B6E88 }
+{ @end $557AB0 }
 
-{ @routine $5B6F38 TfRuinsTalk_ShowPirateBaseNationalityDialog }
-procedure TfRuinsTalk.ShowPirateBaseNationalityDialog(Action: Integer);
+{ @routine $557B54 TfRuinsTalk_ShowPirateBaseNationalityDialog }
+procedure TfRuinsTalk.ShowPirateBaseNationalityDialog(Action: Cardinal);
 var
   Text: WideString;
   I: Integer;
   Factor: Double;
-  D, E, DE, C, CDE, B, BCDE, A, MinimumCost: Integer;
+  C, D, E, DE, CDE, B, BCDE, A, MinimumCost: Integer;
 begin
   DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AnswerChangeNationality');
   Text := LocalizedColorText('FormRuins.PB.ChangeNationality.PBNext');
@@ -2800,34 +2796,34 @@ begin
     if TGalaxyEvent(Galaxy.GalaxyEvents[I]).Turn + TurnsPerYear < Galaxy.CurrentTurn then Break;
     if TGalaxyEvent(Galaxy.GalaxyEvents[I]).EventType = 'PlayerChangesNationality' then Factor := Factor * 1.5;
   end;
-  ReplaceTextToken(Text, '<MoneyMaloc>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(oiMaloc) * Factor)), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<MoneyPeleng>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(oiPeleng) * Factor)), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<MoneyPeople>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(oiHuman) * Factor)), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<MoneyFei>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(oiFeyan) * Factor)), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<MoneyGaal>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(oiGaal) * Factor)), TextHighlightColorTag);
+  ReplaceTextToken(Text, '<MoneyMaloc>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(owner_maloc) * Factor)), TextHighlightColorTag);
+  ReplaceTextToken(Text, '<MoneyPeleng>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(owner_peleng) * Factor)), TextHighlightColorTag);
+  ReplaceTextToken(Text, '<MoneyPeople>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(owner_human) * Factor)), TextHighlightColorTag);
+  ReplaceTextToken(Text, '<MoneyFei>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(owner_feyan) * Factor)), TextHighlightColorTag);
+  ReplaceTextToken(Text, '<MoneyGaal>', IntToStr(Round(Galaxy.ComputeScaledBigMoney(owner_gaal) * Factor)), TextHighlightColorTag);
   DialogText := DialogText + Text;
   ClearChoices;
-  A := Galaxy.ComputeScaledBigMoney(oiMaloc);
-  B := Galaxy.ComputeScaledBigMoney(oiPeleng);
-  C := Galaxy.ComputeScaledBigMoney(oiHuman);
-  D := Galaxy.ComputeScaledBigMoney(oiFeyan);
-  E := Galaxy.ComputeScaledBigMoney(oiGaal);
+  A := Galaxy.ComputeScaledBigMoney(owner_maloc);
+  B := Galaxy.ComputeScaledBigMoney(owner_peleng);
+  C := Galaxy.ComputeScaledBigMoney(owner_human);
+  D := Galaxy.ComputeScaledBigMoney(owner_feyan);
+  E := Galaxy.ComputeScaledBigMoney(owner_gaal);
   if D < E then DE := D else DE := E;
   if C < DE then CDE := C else CDE := DE;
   if B < CDE then BCDE := B else BCDE := CDE;
   if A < BCDE then MinimumCost := A else MinimumCost := BCDE;
   if GetPlayer.Money >= Round(MinimumCost * Factor) then
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.PlayerOk'), 0, AcceptPirateBaseNationality)
+    AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.PlayerOk'), 0, AcceptPirateBaseNationality)
   else
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.PlayerOk'), 0, ScriptDialogBlockCallback);
+    AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.PlayerOk'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeNationality.PlayerNo'), 0, DeclinePirateBaseNationality);
 end;
-{ @end $5B6F38 }
+{ @end $557B54 }
 
-{ @routine $5B7604 TfRuinsTalk_AcceptPirateBaseNationality }
-procedure TfRuinsTalk.AcceptPirateBaseNationality(Action: Integer);
+{ @routine $558188 TfRuinsTalk_AcceptPirateBaseNationality }
+procedure TfRuinsTalk.AcceptPirateBaseNationality(Action: Cardinal);
 const
-  RelationShipTypes = [htRanger, htPirate..htDiplomat];
+  RelationShipTypes = [hull_ranger, hull_pirate..hull_diplomat];
 var
   RangerIndex, J: Integer;
   Relation: Byte;
@@ -2844,11 +2840,11 @@ begin
   SelectFaceScreen.PlayerRace := GetPlayer.PilotRace;
   SelectFaceScreen.CaptainPortraitIndex := GetPlayer.PortraitFaceId;
   SelectFaceScreen.PlayerName := GetPlayer.Name;
-  SelectFaceScreen.NationalityCosts[oiMaloc] := Round(Galaxy.ComputeScaledBigMoney(oiMaloc) * Factor);
-  SelectFaceScreen.NationalityCosts[oiPeleng] := Round(Galaxy.ComputeScaledBigMoney(oiPeleng) * Factor);
-  SelectFaceScreen.NationalityCosts[oiHuman] := Round(Galaxy.ComputeScaledBigMoney(oiHuman) * Factor);
-  SelectFaceScreen.NationalityCosts[oiFeyan] := Round(Galaxy.ComputeScaledBigMoney(oiFeyan) * Factor);
-  SelectFaceScreen.NationalityCosts[oiGaal] := Round(Galaxy.ComputeScaledBigMoney(oiGaal) * Factor);
+  SelectFaceScreen.NationalityCosts[owner_maloc] := Round(Galaxy.ComputeScaledBigMoney(owner_maloc) * Factor);
+  SelectFaceScreen.NationalityCosts[owner_peleng] := Round(Galaxy.ComputeScaledBigMoney(owner_peleng) * Factor);
+  SelectFaceScreen.NationalityCosts[owner_human] := Round(Galaxy.ComputeScaledBigMoney(owner_human) * Factor);
+  SelectFaceScreen.NationalityCosts[owner_feyan] := Round(Galaxy.ComputeScaledBigMoney(owner_feyan) * Factor);
+  SelectFaceScreen.NationalityCosts[owner_gaal] := Round(Galaxy.ComputeScaledBigMoney(owner_gaal) * Factor);
   SelectFaceScreen.AvailableMoney := GetPlayer.Money;
   Galaxy.PrimeIntegrityChecksum(320);
   if RunSelectFaceDialog(Self) then
@@ -2856,7 +2852,7 @@ begin
     Galaxy.CheckIntegrityChecksum(321);
     GetPlayer.PortraitFaceId := SelectFaceScreen.CaptainPortraitIndex;
     GetPlayer.PilotRace := SelectFaceScreen.PlayerRace;
-    if GetPlayer.OwnerId <> oiPirate then GetPlayer.OwnerId := RaceToOwner(SelectFaceScreen.PlayerRace);
+    if GetPlayer.OwnerId <> owner_pirate then GetPlayer.OwnerId := RaceToOwner(SelectFaceScreen.PlayerRace);
     GetPlayer.Name := SelectFaceScreen.PlayerName;
     LastLoadedPlayerName := GetPlayer.Name;
     GetPlayer.SetMoney(Max(0, GetPlayer.Money - Max(0, SelectFaceScreen.AcceptedCost)));
@@ -2864,30 +2860,31 @@ begin
     Inc(GetPlayer.NationalityChangeCount);
     TryAddAchievementProgress('MANYFACES', 1);
     for J := 1 to 12 do
-      if not CaptainHealthDefinitions[TCaptainHealthEffect(J)].Disabled then
-        if not (RaceToOwner(GetPlayer.PilotRace) in CaptainHealthDefinitions[TCaptainHealthEffect(J)].AllowedOwners) and (GetPlayer.CaptainHealth[TCaptainHealthEffect(J)].Progress < 100) then
-        begin
-          GetPlayer.CaptainHealth[TCaptainHealthEffect(J)].Progress := 0;
-          GetPlayer.StatusEffectSourceNames[TCaptainHealthEffect(J)] := '';
-        end;
-    GetPlayer.ChangePlanetRelations(nil, rcmRaiseTo, 70, PlanetOwnerMasks.Coalition);
-    GetPlayer.ChangeShipRelations(nil, rcmRaiseTo, 70, RelationShipTypes, PlanetOwnerMasks.Coalition);
+    begin
+      if CaptainHealthDefinitions[J].Disabled then Continue;
+      if RaceToOwner(GetPlayer.PilotRace) in CaptainHealthDefinitions[J].AllowedOwners then Continue;
+      if GetPlayer.CaptainHealth[J].Progress >= 100 then Continue;
+      GetPlayer.CaptainHealth[J].Progress := 0;
+      GetPlayer.StatusEffectSourceNames[J] := '';
+    end;
+    GetPlayer.ChangePlanetRelations(nil, relation_change_floor, 70, PlanetOwnerMasks.Coalition);
+    GetPlayer.ChangeShipRelations(nil, relation_change_floor, 70, RelationShipTypes, PlanetOwnerMasks.Coalition);
     if MainPiratePlanet <> nil then
     begin
       RangerIndex := Galaxy.Rangers.IndexOf(GetPlayer);
       Relation := Byte(MainPiratePlanet.RangerRelations[RangerIndex]);
       if Relation < 45 then MainPiratePlanet.RangerRelations[RangerIndex] := Pointer(45);
     end;
-    GetPlayer.ChangeShipRelations(nil, rcmRaiseTo, 45, RelationShipTypes, PlanetOwnerMasks.PirateClan);
+    GetPlayer.ChangeShipRelations(nil, relation_change_floor, 45, RelationShipTypes, PlanetOwnerMasks.PirateClan);
     SoundManager.PlaySound('Sound.Sell');
     Event := AddGalaxyEvent('PlayerChangesNationality');
     Event.AddData(Ord(GetPlayer.PilotRace));
     case SelectFaceScreen.PlayerRace of
-      oiMaloc: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationMaloc');
-      oiPeleng: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationPeleng');
-      oiHuman: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationPeople');
-      oiFeyan: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationFei');
-      oiGaal: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationGaal');
+      owner_maloc: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationMaloc');
+      owner_peleng: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationPeleng');
+      owner_human: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationPeople');
+      owner_feyan: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationFei');
+      owner_gaal: DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.AfterOperationGaal');
     end;
   end
   else
@@ -2899,26 +2896,26 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5B7604 }
+{ @end $558188 }
 
-{ @routine $5B7F60 TfRuinsTalk_DeclinePirateBaseNationality }
-procedure TfRuinsTalk.DeclinePirateBaseNationality(Action: Integer);
+{ @routine $558A4C TfRuinsTalk_DeclinePirateBaseNationality }
+procedure TfRuinsTalk.DeclinePirateBaseNationality(Action: Cardinal);
 begin
   if Galaxy.CoalitionDefeatedTurn = 0 then DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.PBAfterNo')
   else DialogText := LocalizedColorText('FormRuins.PB.ChangeNationality.PBAfterNoAlt');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5B7F60 }
+{ @end $558A4C }
 
-{ @routine $5B80BC TfRuinsTalk_ShowPirateBaseSideChangeDialog }
-procedure TfRuinsTalk.ShowPirateBaseSideChangeDialog(Action: Integer);
+{ @routine $558B98 TfRuinsTalk_ShowPirateBaseSideChangeDialog }
+procedure TfRuinsTalk.ShowPirateBaseSideChangeDialog(Action: Cardinal);
 var
   I: Integer;
 begin
-  if GetPlayer.OwnerId = oiPirate then DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerChangeSideToNormal')
+  if GetPlayer.OwnerId = owner_pirate then DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerChangeSideToNormal')
   else DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerChangeSideToPirate');
-  StationServiceQuoteCost := Galaxy.ComputeScaledHugeMoney(oiHuman);
+  StationServiceQuoteCost := Galaxy.ComputeScaledHugeMoney(owner_human);
   for I := Galaxy.GalaxyEvents.Count - 1 downto 0 do
   begin
     if TGalaxyEvent(Galaxy.GalaxyEvents[I]).Turn + TurnsPerYear < Galaxy.CurrentTurn then Break;
@@ -2928,25 +2925,25 @@ begin
   ReplaceTextToken(DialogText, '<Cost>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
   ClearChoices;
   if GetPlayer.Money >= StationServiceQuoteCost then
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.PlayerOk'), 0, AcceptPirateBaseSideChange)
+    AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.PlayerOk'), 0, AcceptPirateBaseSideChange)
   else
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.PlayerOk'), 0, ScriptDialogBlockCallback);
+    AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.PlayerOk'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.ChangeSide.PlayerNo'), 0, DeclinePirateBaseSideChange);
 end;
-{ @end $5B80BC }
+{ @end $558B98 }
 
-{ @routine $5B84FC TfRuinsTalk_AcceptPirateBaseSideChange }
-procedure TfRuinsTalk.AcceptPirateBaseSideChange(Action: Integer);
+{ @routine $558FB0 TfRuinsTalk_AcceptPirateBaseSideChange }
+procedure TfRuinsTalk.AcceptPirateBaseSideChange(Action: Cardinal);
 const
-  RelationShipTypes = [htRanger, htPirate..htDiplomat];
+  RelationShipTypes = [hull_ranger, hull_pirate..hull_diplomat];
 var
   Event: TGalaxyEvent;
   I, RangerIndex: Integer;
   Relation: Byte;
 begin
-  if GetPlayer.OwnerId = oiPirate then GetPlayer.OwnerId := RaceToOwner(GetPlayer.PilotRace)
-  else GetPlayer.OwnerId := oiPirate;
-  StationServiceQuoteCost := Galaxy.ComputeScaledHugeMoney(oiHuman);
+  if GetPlayer.OwnerId = owner_pirate then GetPlayer.OwnerId := RaceToOwner(GetPlayer.PilotRace)
+  else GetPlayer.OwnerId := owner_pirate;
+  StationServiceQuoteCost := Galaxy.ComputeScaledHugeMoney(owner_human);
   for I := Galaxy.GalaxyEvents.Count - 1 downto 0 do
   begin
     if TGalaxyEvent(Galaxy.GalaxyEvents[I]).Turn + TurnsPerYear < Galaxy.CurrentTurn then Break;
@@ -2960,41 +2957,41 @@ begin
   RangerIndex := Galaxy.Rangers.IndexOf(GetPlayer);
   if MainPiratePlanet <> nil then Relation := Byte(MainPiratePlanet.RangerRelations[RangerIndex])
   else Relation := 0;
-  if GetPlayer.OwnerId = oiPirate then
+  if GetPlayer.OwnerId = owner_pirate then
   begin
     if (Relation < 45) and (MainPiratePlanet <> nil) then MainPiratePlanet.RangerRelations[RangerIndex] := Pointer(45);
-    GetPlayer.ChangeShipRelations(nil, rcmRaiseTo, 45, RelationShipTypes, PlanetOwnerMasks.PirateClan);
-    GetPlayer.ChangePlanetRelations(nil, rcmCapAt, 20, PlanetOwnerMasks.Coalition);
-    GetPlayer.ChangeShipRelations(nil, rcmCapAt, 20, RelationShipTypes, PlanetOwnerMasks.Coalition);
+    GetPlayer.ChangeShipRelations(nil, relation_change_floor, 45, RelationShipTypes, PlanetOwnerMasks.PirateClan);
+    GetPlayer.ChangePlanetRelations(nil, relation_change_cap, 20, PlanetOwnerMasks.Coalition);
+    GetPlayer.ChangeShipRelations(nil, relation_change_cap, 20, RelationShipTypes, PlanetOwnerMasks.Coalition);
     DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerPlayerOkPirate');
   end
   else
   begin
-    GetPlayer.ChangePlanetRelations(nil, rcmRaiseTo, 45, PlanetOwnerMasks.Coalition);
-    GetPlayer.ChangeShipRelations(nil, rcmRaiseTo, 45, RelationShipTypes, PlanetOwnerMasks.Coalition);
+    GetPlayer.ChangePlanetRelations(nil, relation_change_floor, 45, PlanetOwnerMasks.Coalition);
+    GetPlayer.ChangeShipRelations(nil, relation_change_floor, 45, RelationShipTypes, PlanetOwnerMasks.Coalition);
     if (Relation > 20) and (MainPiratePlanet <> nil) then MainPiratePlanet.RangerRelations[RangerIndex] := Pointer(20);
-    GetPlayer.ChangeShipRelations(nil, rcmCapAt, 20, RelationShipTypes, PlanetOwnerMasks.PirateClan);
+    GetPlayer.ChangeShipRelations(nil, relation_change_cap, 20, RelationShipTypes, PlanetOwnerMasks.PirateClan);
     DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerPlayerOkNormal');
   end;
   Event := AddGalaxyEvent('PlayerChangesSide');
-  Event.AddData(Ord(GetPlayer.OwnerId = oiPirate));
+  Event.AddData(Ord(GetPlayer.OwnerId = owner_pirate));
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5B84FC }
+{ @end $558FB0 }
 
-{ @routine $5B8990 TfRuinsTalk_DeclinePirateBaseSideChange }
-procedure TfRuinsTalk.DeclinePirateBaseSideChange(Action: Integer);
+{ @routine $55941C TfRuinsTalk_DeclinePirateBaseSideChange }
+procedure TfRuinsTalk.DeclinePirateBaseSideChange(Action: Cardinal);
 begin
-  if GetPlayer.OwnerId = oiPirate then DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerPlayerNoNormal')
+  if GetPlayer.OwnerId = owner_pirate then DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerPlayerNoNormal')
   else DialogText := LocalizedColorText('FormRuins.PB.ChangeSide.AnswerPlayerNoPirate');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5B8990 }
+{ @end $55941C }
 
-{ @routine $5B8AF4 TfRuinsTalk_ShowPirateBaseNodeDialog }
-procedure TfRuinsTalk.ShowPirateBaseNodeDialog(Action: Integer);
+{ @routine $559570 TfRuinsTalk_ShowPirateBaseNodeDialog }
+procedure TfRuinsTalk.ShowPirateBaseNodeDialog(Action: Cardinal);
 var
   Count, Cost, DiscountedCost: Integer;
   Text: WideString;
@@ -3005,18 +3002,18 @@ begin
   begin
     Count := (GetPlayer.DockedTo as TRuins).GetNodeSaleBatchSize;
     Cost := Galaxy.ScaleGoodsPriceByGalaxyAge(Count * 10 * 3);
-  Discount := GetPlayer.GetPirateServiceDiscount;
-  DiscountedCost := Max(Int64(1), Cost - Round(Cost / 100 * Discount));
+    Discount := GetPlayer.GetPirateServiceDiscount;
+    DiscountedCost := Max(Int64(1), Cost - Round(Cost / 100 * Discount));
     Text := LocalizedColorText('FormRuins.PB.Nod.PBStart');
-  ReplaceTextToken(Text, '<Count>', IntToStr(Count), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<MoneyAll>', IntToStr(Cost), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<Percent>', IntToStr(Discount), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<MoneyDec>', IntToStr(DiscountedCost), TextHighlightColorTag);
+    ReplaceTextToken(Text, '<Count>', IntToStr(Count), TextHighlightColorTag);
+    ReplaceTextToken(Text, '<MoneyAll>', IntToStr(Cost), TextHighlightColorTag);
+    ReplaceTextToken(Text, '<Percent>', IntToStr(Discount), TextHighlightColorTag);
+    ReplaceTextToken(Text, '<MoneyDec>', IntToStr(DiscountedCost), TextHighlightColorTag);
     DialogText := Text;
     ClearChoices;
     if GetPlayer.Money >= DiscountedCost then
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.Nod.PlayerOk'), 0, BuyPirateBaseNodes);
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.Nod.PlayerNo'), 0, DeclinePirateBaseNodes);
+      AddChoice('- ' + LocalizedColorText('FormRuins.PB.Nod.PlayerOk'), 0, BuyPirateBaseNodes);
+    AddChoice('- ' + LocalizedColorText('FormRuins.PB.Nod.PlayerNo'), 0, DeclinePirateBaseNodes);
   end
   else
   begin
@@ -3033,10 +3030,10 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $5B8AF4 }
+{ @end $559570 }
 
-{ @routine $5B903C TfRuinsTalk_BuyPirateBaseNodes }
-procedure TfRuinsTalk.BuyPirateBaseNodes(Action: Integer);
+{ @routine $559A9C TfRuinsTalk_BuyPirateBaseNodes }
+procedure TfRuinsTalk.BuyPirateBaseNodes(Action: Cardinal);
 var
   Count, Cost, DiscountedCost: Integer;
   Stack: TProtoplasm;
@@ -3075,19 +3072,19 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5B903C }
+{ @end $559A9C }
 
-{ @routine $5B929C TfRuinsTalk_DeclinePirateBaseNodes }
-procedure TfRuinsTalk.DeclinePirateBaseNodes(Action: Integer);
+{ @routine $559CE8 TfRuinsTalk_DeclinePirateBaseNodes }
+procedure TfRuinsTalk.DeclinePirateBaseNodes(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.Nod.PBAfterNo');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5B929C }
+{ @end $559CE8 }
 
-{ @routine $5B9348 TfRuinsTalk_ShowPirateBaseProgramDialog }
-procedure TfRuinsTalk.ShowPirateBaseProgramDialog(Action: Integer);
+{ @routine $559D88 TfRuinsTalk_ShowPirateBaseProgramDialog }
+procedure TfRuinsTalk.ShowPirateBaseProgramDialog(Action: Cardinal);
 var
   I: TProgramIndex;
   Text: WideString;
@@ -3124,10 +3121,10 @@ begin
     end;
   AddChoice(LocalizedColorText('FormRuins.PB.Program.PlayerNo'), 0, DeclinePirateBaseProgram);
 end;
-{ @end $5B9348 }
+{ @end $559D88 }
 
-{ @routine $5B9AF0 TfRuinsTalk_BuyPirateBaseProgram }
-procedure TfRuinsTalk.BuyPirateBaseProgram(Action: Integer);
+{ @routine $55A4E0 TfRuinsTalk_BuyPirateBaseProgram }
+procedure TfRuinsTalk.BuyPirateBaseProgram(Action: Cardinal);
 var
   ProgramIndex: TProgramIndex;
   Cost, CarriedNodes, BaseNodes: Integer;
@@ -3149,20 +3146,20 @@ begin
   end
   else DeclinePirateBaseProgram(0);
 end;
-{ @end $5B9AF0 }
+{ @end $55A4E0 }
 
-{ @routine $5B9D14 TfRuinsTalk_DeclinePirateBaseProgram }
-procedure TfRuinsTalk.DeclinePirateBaseProgram(Action: Integer);
+{ @routine $55A6D4 TfRuinsTalk_DeclinePirateBaseProgram }
+procedure TfRuinsTalk.DeclinePirateBaseProgram(Action: Cardinal);
 begin
   if Galaxy.CoalitionDefeatedTurn = 0 then DialogText := LocalizedColorText('FormRuins.PB.Program.PBAfterNo')
   else DialogText := LocalizedColorText('FormRuins.PB.Program.PBAfterNoAlt');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5B9D14 }
+{ @end $55A6D4 }
 
-{ @routine $5B9E48 TfRuinsTalk_ShowPirateBaseRepairDialog }
-procedure TfRuinsTalk.ShowPirateBaseRepairDialog(Action: Integer);
+{ @routine $55A7F8 TfRuinsTalk_ShowPirateBaseRepairDialog }
+procedure TfRuinsTalk.ShowPirateBaseRepairDialog(Action: Cardinal);
 var
   Cost, DiscountedCost: Integer;
   Text: WideString;
@@ -3174,9 +3171,7 @@ begin
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if Item.EquippedFlag <> 0 then
-      if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = waNotSoldAndNodeRepair) and Item.NeedsRepair then
-        if (GetPlayer.DockedTo as TRuins).CanRepairEquipmentTech(Item) then Inc(NodeCost, Item.CalculateRepairCost);
+    if ((Item.EquippedFlag <> 0) and ((Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = availability_not_sold_node_repair) and Item.NeedsRepair)) and ((GetPlayer.DockedTo as TRuins).CanRepairEquipmentTech(Item)) then Inc(NodeCost, Item.CalculateRepairCost);
   end;
   if NodeCost > 0 then
   begin
@@ -3195,10 +3190,10 @@ begin
   else
   begin
     Text := LocalizedColorText('FormRuins.PB.Repair.PBYouNeedRepair');
-  ReplaceTextToken(Text, '<MoneyAll>', IntToStr(Cost), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<Percent>', IntToStr(Discount), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<MoneyDec>', IntToStr(DiscountedCost), TextHighlightColorTag);
-  ReplaceTextToken(Text, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+    ReplaceTextToken(Text, '<MoneyAll>', IntToStr(Cost), TextHighlightColorTag);
+    ReplaceTextToken(Text, '<Percent>', IntToStr(Discount), TextHighlightColorTag);
+    ReplaceTextToken(Text, '<MoneyDec>', IntToStr(DiscountedCost), TextHighlightColorTag);
+    ReplaceTextToken(Text, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
     DialogText := Text;
     if NodeCost <> 0 then
     begin
@@ -3206,16 +3201,15 @@ begin
       ReplaceTextToken(DialogText, '<NeedNode>', IntToStr(NodeCost), TextHighlightColorTag);
     end;
     ClearChoices;
-    if GetPlayer.Money >= DiscountedCost then
-      if (NodeCost = 0) or ((NodeCost > 0) and (GetPlayer.GetAvailableNodeCount(nil) >= NodeCost)) then
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.Repair.PlayerOk'), 0, AcceptPirateBaseRepair);
-  AddChoice('- ' + LocalizedColorText('FormRuins.PB.Repair.PlayerNo'), 0, DeclinePirateBaseRepair);
+    if (GetPlayer.Money >= DiscountedCost) and ((NodeCost = 0) or ((NodeCost > 0) and (GetPlayer.GetAvailableNodeCount(nil) >= NodeCost))) then
+      AddChoice('- ' + LocalizedColorText('FormRuins.PB.Repair.PlayerOk'), 0, AcceptPirateBaseRepair);
+    AddChoice('- ' + LocalizedColorText('FormRuins.PB.Repair.PlayerNo'), 0, DeclinePirateBaseRepair);
   end;
 end;
-{ @end $5B9E48 }
+{ @end $55A7F8 }
 
-{ @routine $5BA464 TfRuinsTalk_AcceptPirateBaseRepair }
-procedure TfRuinsTalk.AcceptPirateBaseRepair(Action: Integer);
+{ @routine $55ADEC TfRuinsTalk_AcceptPirateBaseRepair }
+procedure TfRuinsTalk.AcceptPirateBaseRepair(Action: Cardinal);
 var
   Cost, DiscountedCost: Integer;
   Discount: Byte;
@@ -3227,7 +3221,7 @@ begin
   begin
     Item := GetPlayer.Inventory[I];
     if Item.EquippedFlag <> 0 then
-      if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = waNotSoldAndNodeRepair) and Item.NeedsRepair then
+      if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = availability_not_sold_node_repair) and Item.NeedsRepair then
         if (GetPlayer.DockedTo as TRuins).CanRepairEquipmentTech(Item) then Inc(NodeCost, Item.CalculateRepairCost);
   end;
   if NodeCost > 0 then
@@ -3252,19 +3246,19 @@ begin
   end
   else DeclinePirateBaseRepair(0);
 end;
-{ @end $5BA464 }
+{ @end $55ADEC }
 
-{ @routine $5BA750 TfRuinsTalk_DeclinePirateBaseRepair }
-procedure TfRuinsTalk.DeclinePirateBaseRepair(Action: Integer);
+{ @routine $55B0B4 TfRuinsTalk_DeclinePirateBaseRepair }
+procedure TfRuinsTalk.DeclinePirateBaseRepair(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.Repair.PBAfterNo');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5BA750 }
+{ @end $55B0B4 }
 
-{ @routine $5BA800 TfRuinsTalk_ShowPirateBaseSubCrackDialog }
-procedure TfRuinsTalk.ShowPirateBaseSubCrackDialog(Action: Integer);
+{ @routine $55B158 TfRuinsTalk_ShowPirateBaseSubCrackDialog }
+procedure TfRuinsTalk.ShowPirateBaseSubCrackDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBInfo');
   ReplaceTextToken(DialogText, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
@@ -3272,10 +3266,10 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerContinue'), 0, ConfirmPirateBaseSubCrack);
 end;
-{ @end $5BA800 }
+{ @end $55B158 }
 
-{ @routine $5BA9F8 TfRuinsTalk_ConfirmPirateBaseSubCrack }
-procedure TfRuinsTalk.ConfirmPirateBaseSubCrack(Action: Integer);
+{ @routine $55B344 TfRuinsTalk_ConfirmPirateBaseSubCrack }
+procedure TfRuinsTalk.ConfirmPirateBaseSubCrack(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBContinue');
   ReplaceTextToken(DialogText, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
@@ -3285,23 +3279,23 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerOkHalf'), 0, BuyPirateBaseSubCrackHalfPrice);
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.SabCrack.PlayerNo'), 0, DeclinePirateBaseSubCrack);
 end;
-{ @end $5BA9F8 }
+{ @end $55B344 }
 
-{ @routine $5BAD34 TfRuinsTalk_BuyPirateBaseSubCrack }
-procedure TfRuinsTalk.BuyPirateBaseSubCrack(Action: Integer);
+{ @routine $55B668 TfRuinsTalk_BuyPirateBaseSubCrack }
+procedure TfRuinsTalk.BuyPirateBaseSubCrack(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBAfterOk');
   GetPlayer.SetMoney(GetPlayer.Money - GetPlayer.GetSubCrackCost);
   ReplaceTextToken(DialogText, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Money>', IntToStr(GetPlayer.GetSubCrackCost), TextHighlightColorTag);
-  GetPlayer.ProgramCounts[prgSabCrack] := 1;
+  GetPlayer.ProgramCounts[program_sab_crack] := 1;
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5BAD34 }
+{ @end $55B668 }
 
-{ @routine $5BAED0 TfRuinsTalk_BuyPirateBaseSubCrackHalfPrice }
-procedure TfRuinsTalk.BuyPirateBaseSubCrackHalfPrice(Action: Integer);
+{ @routine $55B7FC TfRuinsTalk_BuyPirateBaseSubCrackHalfPrice }
+procedure TfRuinsTalk.BuyPirateBaseSubCrackHalfPrice(Action: Cardinal);
 var
   Cost: Integer;
 begin
@@ -3310,24 +3304,24 @@ begin
   ReplaceTextToken(DialogText, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Money>', IntToStr(Cost), TextHighlightColorTag);
   GetPlayer.SetMoney(GetPlayer.Money - Cost);
-  GetPlayer.ProgramCounts[prgSabCrack] := 1;
+  GetPlayer.ProgramCounts[program_sab_crack] := 1;
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5BAED0 }
+{ @end $55B7FC }
 
-{ @routine $5BB080 TfRuinsTalk_DeclinePirateBaseSubCrack }
-procedure TfRuinsTalk.DeclinePirateBaseSubCrack(Action: Integer);
+{ @routine $55B998 TfRuinsTalk_DeclinePirateBaseSubCrack }
+procedure TfRuinsTalk.DeclinePirateBaseSubCrack(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.PB.SabCrack.PBAfterNo');
   ReplaceTextToken(DialogText, '<PB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5BB080 }
+{ @end $55B998 }
 
-{ @routine $5BB194 TfRuinsTalk_ShowPirateBaseChameleonDialog }
-procedure TfRuinsTalk.ShowPirateBaseChameleonDialog(Action: Integer);
+{ @routine $55BA9C TfRuinsTalk_ShowPirateBaseChameleonDialog }
+procedure TfRuinsTalk.ShowPirateBaseChameleonDialog(Action: Cardinal);
 var
   I: TDominatorSeries;
   Text, SeriesName: WideString;
@@ -3339,9 +3333,9 @@ begin
   for I := Low(TDominatorSeries) to High(TDominatorSeries) do
   begin
     case I of
-      dsKeller: SeriesCost := BaseCost * 1.1;
-      dsBlazer: SeriesCost := BaseCost * 1.2;
-      dsTerron: SeriesCost := BaseCost * 1.3;
+      series_keller: SeriesCost := BaseCost * 1.1;
+      series_blazer: SeriesCost := BaseCost * 1.2;
+      series_terron: SeriesCost := BaseCost * 1.3;
     end;
     PirateChameleonQuoteCosts[I] := Round(SeriesCost + GetPlayer.ChameleonCharges[I] * SeriesCost * 0.1);
   end;
@@ -3366,10 +3360,10 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.PB.Chameleon.PlayerNo'), 0, DeclinePirateBaseChameleon);
 end;
-{ @end $5BB194 }
+{ @end $55BA9C }
 
-{ @routine $5BB720 TfRuinsTalk_BuyPirateBaseChameleon }
-procedure TfRuinsTalk.BuyPirateBaseChameleon(Action: Integer);
+{ @routine $55C000 TfRuinsTalk_BuyPirateBaseChameleon }
+procedure TfRuinsTalk.BuyPirateBaseChameleon(Action: Cardinal);
 var
   Series: TDominatorSeries;
   Cost: Integer;
@@ -3383,20 +3377,20 @@ begin
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5BB720 }
+{ @end $55C000 }
 
-{ @routine $5BB864 TfRuinsTalk_DeclinePirateBaseChameleon }
-procedure TfRuinsTalk.DeclinePirateBaseChameleon(Action: Integer);
+{ @routine $55C124 TfRuinsTalk_DeclinePirateBaseChameleon }
+procedure TfRuinsTalk.DeclinePirateBaseChameleon(Action: Cardinal);
 begin
   if Galaxy.CoalitionDefeatedTurn = 0 then DialogText := LocalizedColorText('FormRuins.PB.Chameleon.PBAfterNo')
   else DialogText := LocalizedColorText('FormRuins.PB.Chameleon.PBAfterNoAlt');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5BB864 }
+{ @end $55C124 }
 
-{ @routine $5BB9A0 TfRuinsTalk_I_WarWithKlingAndPirates }
-procedure TfRuinsTalk.I_WarWithKlingAndPirates(Action: Integer);
+{ @routine $55C250 TfRuinsTalk_I_WarWithKlingAndPirates }
+procedure TfRuinsTalk.I_WarWithKlingAndPirates(Action: Cardinal);
 var
   CoalitionPercent, DominatorPercent, PiratePercent: Byte;
   Key: WideString;
@@ -3404,21 +3398,21 @@ var
   I: Integer;
 begin
   EnemyStar := nil;
-  CoalitionPercent := Galaxy.GetFactionControlPercent(sfCoalition);
-  DominatorPercent := Galaxy.GetFactionControlPercent(sfDominators);
-  PiratePercent := Galaxy.GetFactionControlPercent(sfPirates);
+  CoalitionPercent := Galaxy.GetFactionControlPercent(faction_coalition);
+  DominatorPercent := Galaxy.GetFactionControlPercent(faction_dominators);
+  PiratePercent := Galaxy.GetFactionControlPercent(faction_pirates);
   for I := 0 to Galaxy.Stars.Count - 1 do
-    if ((TObject(GetPlayer.CurrentStar.StarDistances[I].Star) as TStar).ControlFaction in [sfDominators, sfPirates]) and
-      ((TObject(GetPlayer.CurrentStar.StarDistances[I].Star) as TStar).Constellation.Id <> 20) then
+    if ((GetPlayer.CurrentStar.StarDistances[I].Star as TStar).ControlFaction in [faction_dominators, faction_pirates]) and
+      ((GetPlayer.CurrentStar.StarDistances[I].Star as TStar).Constellation.Id <> 20) then
     begin
-      EnemyStar := GetPlayer.CurrentStar.StarDistances[I].Star;
+      EnemyStar := TStar(GetPlayer.CurrentStar.StarDistances[I].Star);
       Break;
     end;
   if EnemyStar = nil then
   begin
-    if not Galaxy.HasUnresolvedDominatorSeries([dsBlazer, dsKeller, dsTerron]) and (Galaxy.PirateWinType <> 3) then
+    if not Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) and (Galaxy.PirateWinType <> 3) then
       Key := 'FormRuins.WB.WarWithKlingAndPirates.PiratesOnly.WBAnswerWeControl100Percent'
-    else if Galaxy.HasUnresolvedDominatorSeries([dsBlazer, dsKeller, dsTerron]) and (Galaxy.PirateWinType = 3) then
+    else if Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) and (Galaxy.PirateWinType = 3) then
       Key := 'FormRuins.WB.WarWithKlingAndPirates.KlingOnly.WBAnswerWeControl100Percent'
     else Key := 'FormRuins.WB.WarWithKlingAndPirates.KlingAndPirates.WBAnswerWeControl100Percent';
   end
@@ -3450,12 +3444,12 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $5BB9A0 }
+{ @end $55C250 }
 
-{ @routine $5BC3D8 TfRuinsTalk_ShowMilitaryBaseNextRankDialog }
-procedure TfRuinsTalk.ShowMilitaryBaseNextRankDialog(Action: Integer);
+{ @routine $55CC50 TfRuinsTalk_ShowMilitaryBaseNextRankDialog }
+procedure TfRuinsTalk.ShowMilitaryBaseNextRankDialog(Action: Cardinal);
 var
-  I: TKlingType;
+  I: TDominatorKind;
   Token: WideString;
 begin
   DialogText := LocalizedColorText('FormRuins.WB.NextRank.WBAnswer');
@@ -3465,30 +3459,30 @@ begin
   ReplaceTextToken(DialogText, '<RankPointsForLiberationSystem>', IntToStr(30), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<RankPointsForDeadPirates>', IntToStr(10), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<RankPointsForDeadPiratesInGiperSpace>', IntToStr(2), TextHighlightColorTag);
-  for I := Low(TKlingType) to High(TKlingType) do
-    if I <> ktBoss then
-    begin
-      Token := '<Name' + IntToStr(Ord(I)) + '>';
-      ReplaceTextToken(DialogText, Token, DominatorShipDefinitions[I].DisplayNames[dsBlazer], '');
-      Token := '<RankPointsFor' + DominatorShipTypeKeys[I] + '>';
-      ReplaceTextToken(DialogText, Token, IntToStr(DominatorShipDefinitions[I].RankPoints), TextHighlightColorTag);
-    end;
+  for I := Low(TDominatorKind) to High(TDominatorKind) do
+  begin
+    if I = dominator_boss then Continue;
+    Token := '<Name' + IntToStr(Ord(I)) + '>';
+    ReplaceTextToken(DialogText, Token, DominatorShipDefinitions[I].DisplayNames[series_blazer], '');
+    Token := '<RankPointsFor' + DominatorShipTypeKeys[I] + '>';
+    ReplaceTextToken(DialogText, Token, IntToStr(DominatorShipDefinitions[I].RankPoints), TextHighlightColorTag);
+  end;
   M_Main(True);
 end;
-{ @end $5BC3D8 }
+{ @end $55CC50 }
 
-{ @routine $5BC86C TfRuinsTalk_ShowMilitaryBaseRepairDialog }
-procedure TfRuinsTalk.ShowMilitaryBaseRepairDialog(Action: Integer);
+{ @routine $55D0BC TfRuinsTalk_ShowMilitaryBaseRepairDialog }
+procedure TfRuinsTalk.ShowMilitaryBaseRepairDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.Repair.WBAnswer');
   ReplaceTextToken(DialogText, '<WB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.Repair.PlayerCostAsk'), 0, ShowMilitaryBaseRepairQuote);
 end;
-{ @end $5BC86C }
+{ @end $55D0BC }
 
-{ @routine $5BC9FC TfRuinsTalk_ShowMilitaryBaseRepairQuote }
-procedure TfRuinsTalk.ShowMilitaryBaseRepairQuote(Action: Integer);
+{ @routine $55D240 TfRuinsTalk_ShowMilitaryBaseRepairQuote }
+procedure TfRuinsTalk.ShowMilitaryBaseRepairQuote(Action: Cardinal);
 var
   Cost: Integer;
 begin
@@ -3507,13 +3501,13 @@ begin
     ClearChoices;
     if (Cost > 0) and (GetPlayer.Money >= Cost) then
       AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.WB.Repair.PlayerOk'), TextHighlightColorTag, '<Money>', IntToStr(Cost)), 0, AcceptMilitaryBaseRepair);
-  AddChoice('- ' + LocalizedColorText('FormRuins.WB.Repair.PlayerNo'), 0, DeclineMilitaryBaseRepair);
+    AddChoice('- ' + LocalizedColorText('FormRuins.WB.Repair.PlayerNo'), 0, DeclineMilitaryBaseRepair);
   end;
 end;
-{ @end $5BC9FC }
+{ @end $55D240 }
 
-{ @routine $5BCE50 TfRuinsTalk_AcceptMilitaryBaseRepair }
-procedure TfRuinsTalk.AcceptMilitaryBaseRepair(Action: Integer);
+{ @routine $55D674 TfRuinsTalk_AcceptMilitaryBaseRepair }
+procedure TfRuinsTalk.AcceptMilitaryBaseRepair(Action: Cardinal);
 begin
   (GetPlayer.DockedTo as TRuins).RepairShipEquipment(GetPlayer);
   GetPlayer.RefreshDerivedStats(True);
@@ -3521,18 +3515,18 @@ begin
   SoundManager.PlaySound('Sound.Repair');
   M_Main(True);
 end;
-{ @end $5BCE50 }
+{ @end $55D674 }
 
-{ @routine $5BCF58 TfRuinsTalk_DeclineMilitaryBaseRepair }
-procedure TfRuinsTalk.DeclineMilitaryBaseRepair(Action: Integer);
+{ @routine $55D770 TfRuinsTalk_DeclineMilitaryBaseRepair }
+procedure TfRuinsTalk.DeclineMilitaryBaseRepair(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.Repair.WBAfterNo');
   M_Main(True);
 end;
-{ @end $5BCF58 }
+{ @end $55D770 }
 
-{ @routine $5BD000 TfRuinsTalk_ShowMilitaryBaseProgramsDialog }
-procedure TfRuinsTalk.ShowMilitaryBaseProgramsDialog(Action: Integer);
+{ @routine $55D80C TfRuinsTalk_ShowMilitaryBaseProgramsDialog }
+procedure TfRuinsTalk.ShowMilitaryBaseProgramsDialog(Action: Cardinal);
 var
   Text, Info: WideString;
   I: TProgramIndex;
@@ -3554,10 +3548,10 @@ begin
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.Programms.PlayerOk'), 0, AcceptMilitaryBasePrograms);
 end;
-{ @end $5BD000 }
+{ @end $55D80C }
 
-{ @routine $5BD3FC TfRuinsTalk_AcceptMilitaryBasePrograms }
-procedure TfRuinsTalk.AcceptMilitaryBasePrograms(Action: Integer);
+{ @routine $55DBE4 TfRuinsTalk_AcceptMilitaryBasePrograms }
+procedure TfRuinsTalk.AcceptMilitaryBasePrograms(Action: Cardinal);
 var
   I: TProgramIndex;
 begin
@@ -3572,14 +3566,14 @@ begin
   DialogText := LocalizedColorText('FormRuins.WB.Programms.WBAfterOk');
   M_Main(True);
 end;
-{ @end $5BD3FC }
+{ @end $55DBE4 }
 
-{ @routine $5BD528 TfRuinsTalk_ShowMilitaryBaseWarOperationDialog }
-procedure TfRuinsTalk.ShowMilitaryBaseWarOperationDialog(Action: Integer);
+{ @routine $55DCF4 TfRuinsTalk_ShowMilitaryBaseWarOperationDialog }
+procedure TfRuinsTalk.ShowMilitaryBaseWarOperationDialog(Action: Cardinal);
 begin
-  BusinessQuoteSmallAmount := RoundAndTruncateToTens(Galaxy.ComputeScaledSmallMoney(oiHuman));
-  StationServiceQuoteCost := RoundAndTruncateToHundreds(Galaxy.ComputeScaledHugeMoney(oiHuman));
-  StationServiceQuoteCost := RoundAndTruncateToHundreds(StationServiceQuoteCost * RemapClamped(Galaxy.CurrentTurn - GetPlayer.StationServiceLastUseTurns[cpWarOperation], 0, StationServiceRepeatPeriods[cpWarOperation], 7.7, 1));
+  BusinessQuoteSmallAmount := RoundAndTruncateToTens(Galaxy.ComputeScaledSmallMoney(owner_human));
+  StationServiceQuoteCost := RoundAndTruncateToHundreds(Galaxy.ComputeScaledHugeMoney(owner_human));
+  StationServiceQuoteCost := RoundAndTruncateToHundreds(StationServiceQuoteCost * RemapClamped(Galaxy.CurrentTurn - GetPlayer.StationServiceLastUseTurns[project_liberation_operation], 0, StationServiceRepeatPeriods[project_liberation_operation], 7.7, 1));
   DialogText := LocalizedColorText('FormRuins.WB.WarOperation.WB');
   ReplaceTextToken(DialogText, '<DecMoney>', IntToStr(BusinessQuoteSmallAmount), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
@@ -3589,10 +3583,10 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.WB.WarOperation.PlayerOk'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.WarOperation.PlayerNo'), 0, DeclineMilitaryBaseWarOperation);
 end;
-{ @end $5BD528 }
+{ @end $55DCF4 }
 
-{ @routine $5BD94C TfRuinsTalk_AcceptMilitaryBaseWarOperation }
-procedure TfRuinsTalk.AcceptMilitaryBaseWarOperation(Action: Integer);
+{ @routine $55E0F8 TfRuinsTalk_AcceptMilitaryBaseWarOperation }
+procedure TfRuinsTalk.AcceptMilitaryBaseWarOperation(Action: Cardinal);
 var
   Names: WideString;
   I: Integer;
@@ -3605,10 +3599,10 @@ begin
   begin
     Group := Galaxy.LiberationGroups[Galaxy.LiberationGroups.Count - 1];
     GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-    GetPlayer.StationServiceLastUseTurns[cpWarOperation] := Galaxy.CurrentTurn;
-    GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 25, [oiMaloc]);
-    GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 15, [oiHuman, oiFeyan, oiGaal]);
-    GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 5, [oiPeleng]);
+    GetPlayer.StationServiceLastUseTurns[project_liberation_operation] := Galaxy.CurrentTurn;
+    GetPlayer.ChangePlanetRelations(nil, relation_change_add, 25, [owner_maloc]);
+    GetPlayer.ChangePlanetRelations(nil, relation_change_add, 15, [owner_human, owner_feyan, owner_gaal]);
+    GetPlayer.ChangePlanetRelations(nil, relation_change_add, 5, [owner_peleng]);
     for I := Group.Ships.Count - 1 downto 0 do
     begin
       Ship := Group.Ships[I];
@@ -3619,12 +3613,12 @@ begin
     ToStar := Group.Route[3].Target as TStar;
     DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.WB.WarOperation.WBAfterOkGood');
     ReplaceTextToken(DialogText, '<Names>', Names, '');
-  ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<StarNormal>', FromStar.Name, TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<StarEnemy>', ToStar.Name, TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<SectorNormal>', FromStar.Constellation.GetName, TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<SectorEnemy>', ToStar.Constellation.GetName, TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Date>', Galaxy.FormatTurnDate(Group.Route[2].WaitUntilTurn), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<StarNormal>', FromStar.Name, TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<StarEnemy>', ToStar.Name, TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<SectorNormal>', FromStar.Constellation.GetName, TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<SectorEnemy>', ToStar.Constellation.GetName, TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<Date>', Galaxy.FormatTurnDate(Group.Route[2].WaitUntilTurn), TextHighlightColorTag);
   end
   else
   begin
@@ -3634,46 +3628,46 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $5BD94C }
+{ @end $55E0F8 }
 
-{ @routine $5BDF08 TfRuinsTalk_DeclineMilitaryBaseWarOperation }
-procedure TfRuinsTalk.DeclineMilitaryBaseWarOperation(Action: Integer);
+{ @routine $55E680 TfRuinsTalk_DeclineMilitaryBaseWarOperation }
+procedure TfRuinsTalk.DeclineMilitaryBaseWarOperation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.WarOperation.WBAfterNo');
   M_Main(True);
 end;
-{ @end $5BDF08 }
+{ @end $55E680 }
 
-{ @routine $5BDFBC TfRuinsTalk_ShowMilitaryBaseTravelDialog }
-procedure TfRuinsTalk.ShowMilitaryBaseTravelDialog(Action: Integer);
+{ @routine $55E728 TfRuinsTalk_ShowMilitaryBaseTravelDialog }
+procedure TfRuinsTalk.ShowMilitaryBaseTravelDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBToChamber');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerToChamber'), 0, ConfirmMilitaryBaseTravel);
 end;
-{ @end $5BDFBC }
+{ @end $55E728 }
 
-{ @routine $5BE104 TfRuinsTalk_ConfirmMilitaryBaseTravel }
-procedure TfRuinsTalk.ConfirmMilitaryBaseTravel(Action: Integer);
+{ @routine $55E868 TfRuinsTalk_ConfirmMilitaryBaseTravel }
+procedure TfRuinsTalk.ConfirmMilitaryBaseTravel(Action: Cardinal);
 begin
   if LargePortraitLayout and PortraitTableVisible and (StationTransientControl.FindByNameRecursive('Table2') <> nil) then
   begin
     StationTransientControl.FindByNameRecursive('Table2').SetActive(True);
     StationTransientControl.FindByNameRecursive('Table').SetActive(False);
   end;
-  (GetByName('ImageBG') as TImageGI).SetImagePath('GI,Bm.FormRuins.' + GiResourceSuffix + 'WBbg2');
+  (GetByName('ImageBG') as TImageGI).ImageSourcePath := 'GI,Bm.FormRuins.' + GiResourceSuffix + 'WBbg2';
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBInChamber');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerFly'), 0, DepartWithStation);
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerNotFly'), 0, DeclineMilitaryBaseTravel);
 end;
-{ @end $5BE104 }
+{ @end $55E868 }
 
-{ @routine $5BE3E0 TfRuinsTalk_DepartWithStation }
-procedure TfRuinsTalk.DepartWithStation(Action: Integer);
+{ @routine $55EB24 TfRuinsTalk_DepartWithStation }
+procedure TfRuinsTalk.DepartWithStation(Action: Cardinal);
 begin
   if Action = 1 then Galaxy.CheckIntegrityChecksum(200);
-  RequestedScreenId := screenJump;
+  RequestedScreenId := screen_jump;
   ClearChoices;
   RestoreTemporaryShopStock;
   if SkipVideo then
@@ -3685,9 +3679,9 @@ begin
   else (TObject(RegisteredScreens[CurrentScreenId]) as TMessageLoopGI).RequestClose(1);
   if Action = 0 then BreakUiMessage;
 end;
-{ @end $5BE3E0 }
+{ @end $55EB24 }
 
-{ @routine $5BE484 TfRuinsTalk_ShowMilitaryBaseArrivalDialog }
+{ @routine $55EBBC TfRuinsTalk_ShowMilitaryBaseArrivalDialog }
 procedure TfRuinsTalk.ShowMilitaryBaseArrivalDialog(Action: Integer);
 begin
   if LargePortraitLayout and PortraitTableVisible and (StationTransientControl.FindByNameRecursive('Table2') <> nil) then
@@ -3695,29 +3689,29 @@ begin
     StationTransientControl.FindByNameRecursive('Table2').SetActive(True);
     StationTransientControl.FindByNameRecursive('Table').SetActive(False);
   end;
-  (GetByName('ImageBG') as TImageGI).SetImagePath('GI,Bm.FormRuins.' + GiResourceSuffix + 'WBbg2');
+  (GetByName('ImageBG') as TImageGI).ImageSourcePath := 'GI,Bm.FormRuins.' + GiResourceSuffix + 'WBbg2';
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBInStarEnemy');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerUp'), 0, ShowMilitaryBaseArrivalInfo);
 end;
-{ @end $5BE484 }
+{ @end $55EBBC }
 
-{ @routine $5BE6E0 TfRuinsTalk_DeclineMilitaryBaseTravel }
-procedure TfRuinsTalk.DeclineMilitaryBaseTravel(Action: Integer);
+{ @routine $55EDFC TfRuinsTalk_DeclineMilitaryBaseTravel }
+procedure TfRuinsTalk.DeclineMilitaryBaseTravel(Action: Cardinal);
 begin
   if LargePortraitLayout and PortraitTableVisible and (StationTransientControl.FindByNameRecursive('Table2') <> nil) then
   begin
     StationTransientControl.FindByNameRecursive('Table').SetActive(True);
     StationTransientControl.FindByNameRecursive('Table2').SetActive(False);
   end;
-  (GetByName('ImageBG') as TImageGI).SetImagePath('GI,' + GetStationBackgroundPath);
+  (GetByName('ImageBG') as TImageGI).ImageSourcePath := 'GI,' + GetStationBackgroundPath;
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBAfterNotFly');
   M_Main(True);
 end;
-{ @end $5BE6E0 }
+{ @end $55EDFC }
 
-{ @routine $5BE87C TfRuinsTalk_ShowMilitaryBaseArrivalInfo }
-procedure TfRuinsTalk.ShowMilitaryBaseArrivalInfo(Action: Integer);
+{ @routine $55EF84 TfRuinsTalk_ShowMilitaryBaseArrivalInfo }
+procedure TfRuinsTalk.ShowMilitaryBaseArrivalInfo(Action: Cardinal);
 var
   I: Integer;
   Ship: TShip;
@@ -3728,14 +3722,14 @@ begin
     StationTransientControl.FindByNameRecursive('Table2').SetActive(True);
     StationTransientControl.FindByNameRecursive('Table').SetActive(False);
   end;
-  (GetByName('ImageBG') as TImageGI).SetImagePath('GI,' + GetStationBackgroundPath);
+  (GetByName('ImageBG') as TImageGI).ImageSourcePath := 'GI,' + GetStationBackgroundPath;
   Names := '';
   for I := 0 to GetPlayer.CurrentStar.Ships.Count - 1 do
   begin
     Ship := GetPlayer.CurrentStar.Ships[I];
-    if (Ship.TypeId = stKling) and not Ship.InHyperspace then
-      if Names = '' then Names := Ship.GetName
-      else Names := Names + ', ' + Ship.GetName;
+    if not ((Ship.TypeId = ship_dominator) and not Ship.InHyperspace) then Continue;
+    if Names = '' then Names := Ship.GetName
+    else Names := Names + ', ' + Ship.GetName;
   end;
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBStarEnemyInfo');
   ReplaceTextToken(DialogText, '<N>', IntToStr(MilitaryTravelDistance), TextHighlightColorTag);
@@ -3745,28 +3739,28 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerHangar'), 0, OpenHangar);
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerQuestions'), 0, ShowMilitaryBaseArrivalQuestions);
 end;
-{ @end $5BE87C }
+{ @end $55EF84 }
 
-{ @routine $5BECC4 TfRuinsTalk_ShowMilitaryBaseArrivalQuestions }
-procedure TfRuinsTalk.ShowMilitaryBaseArrivalQuestions(Action: Integer);
+{ @routine $55F39C TfRuinsTalk_ShowMilitaryBaseArrivalQuestions }
+procedure TfRuinsTalk.ShowMilitaryBaseArrivalQuestions(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.WB.FlyToEnemy.WBAfterQuestions');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.WB.FlyToEnemy.PlayerHangar'), 0, OpenHangar);
 end;
-{ @end $5BECC4 }
+{ @end $55F39C }
 
-{ @routine $5BEE14 TfRuinsTalk_ShowScienceBaseImprovementDialog }
-procedure TfRuinsTalk.ShowScienceBaseImprovementDialog(Action: Integer);
+{ @routine $55F4E4 TfRuinsTalk_ShowScienceBaseImprovementDialog }
+procedure TfRuinsTalk.ShowScienceBaseImprovementDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAnswer');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerAsk'), 0, ShowScienceBaseImprovementItems);
 end;
-{ @end $5BEE14 }
+{ @end $55F4E4 }
 
-{ @routine $5BEF50 TfRuinsTalk_ShowScienceBaseImprovementItems }
-procedure TfRuinsTalk.ShowScienceBaseImprovementItems(Action: Integer);
+{ @routine $55F618 TfRuinsTalk_ShowScienceBaseImprovementItems }
+procedure TfRuinsTalk.ShowScienceBaseImprovementItems(Action: Cardinal);
 var
   I, Count: Integer;
   Item: TEquipment;
@@ -3779,7 +3773,7 @@ begin
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if Item.ItemType in [t_Hull..t_CustomWeapon] then
+    if Item.ItemType in [item_hull..item_custom_weapon] then
     begin
       if Item.CanImprove and GetPlayer.CanUseEquipmentTech(Item) and GetPlayer.CanRepairEquipmentTech(Item) then
       begin
@@ -3812,7 +3806,7 @@ begin
   if Count > 0 then
   begin
     DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.SB.Improvement.SBSeeItemsHaveItems');
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerNothing'), 0, DeclineScienceBaseImprovement);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerNothing'), 0, DeclineScienceBaseImprovement);
   end
   else
   begin
@@ -3820,78 +3814,79 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $5BEF50 }
+{ @end $55F618 }
 
-{ @routine $5BF650 TfRuinsTalk_DeclineScienceBaseImprovement }
-procedure TfRuinsTalk.DeclineScienceBaseImprovement(Action: Integer);
+{ @routine $55FCD8 TfRuinsTalk_DeclineScienceBaseImprovement }
+procedure TfRuinsTalk.DeclineScienceBaseImprovement(Action: Cardinal);
 begin
   ResetStationImprovement;
   DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAnswerNothing');
   M_Main(True);
 end;
-{ @end $5BF650 }
+{ @end $55FCD8 }
 
-{ @routine $5BF714 TfRuinsTalk_ShowScienceBaseImprovementQuote }
-procedure TfRuinsTalk.ShowScienceBaseImprovementQuote(Action: Integer);
+{ @routine $55FD90 TfRuinsTalk_ShowScienceBaseImprovementQuote }
+procedure TfRuinsTalk.ShowScienceBaseImprovementQuote(Action: Cardinal);
 var
   Item: TEquipment;
   Nodes: Integer;
 begin
   Item := TEquipment(Action);
   StationImprovementItem := Item;
-  if Item.OwnerId = oiDominator then
+  if Item.OwnerId = owner_dominator then
   begin
     DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBNeedCostImprovementNodes');
-  ReplaceTextToken(DialogText, '<MinNode>', IntToStr(Round(Item.CalculateImprovementCost(ikMinor) * 0.01)), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<AverageNode>', IntToStr(Round(Item.CalculateImprovementCost(ikMedium) * 0.01)), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MaxNode>', IntToStr(Round(Item.CalculateImprovementCost(ikMajor) * 0.01)), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MinNode>', IntToStr(Round(Item.CalculateImprovementCost(upgrade_minor) * 0.01)), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<AverageNode>', IntToStr(Round(Item.CalculateImprovementCost(upgrade_medium) * 0.01)), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MaxNode>', IntToStr(Round(Item.CalculateImprovementCost(upgrade_major) * 0.01)), TextHighlightColorTag);
   end
   else DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBNeedCostImprovement');
   ReplaceTextToken(DialogText, '<FullName>', NormalizeTextHighlightColors(RemoveTextTagsW(Item.GetDisplayName)), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Money>', IntToStr(Item.Cost), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Min>', IntToStr(Item.CalculateImprovementCost(ikMinor)), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Average>', IntToStr(Item.CalculateImprovementCost(ikMedium)), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Max>', IntToStr(Item.CalculateImprovementCost(ikMajor)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Min>', IntToStr(Item.CalculateImprovementCost(upgrade_minor)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Average>', IntToStr(Item.CalculateImprovementCost(upgrade_medium)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Max>', IntToStr(Item.CalculateImprovementCost(upgrade_major)), TextHighlightColorTag);
   ClearChoices;
-  if Item.OwnerId = oiDominator then
+  if Item.OwnerId = owner_dominator then
   begin
     Nodes := GetPlayer.GetAvailableNodeCount(nil);
-    if (Nodes >= Round(Item.CalculateImprovementCost(ikMajor) * 0.01)) and (Item.CalculateImprovementCost(ikMajor) <= GetPlayer.Money) then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMax'), 2, SelectScienceBaseImprovementKind);
-    if (Nodes >= Round(Item.CalculateImprovementCost(ikMedium) * 0.01)) and (Item.CalculateImprovementCost(ikMedium) <= GetPlayer.Money) then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkAverage'), 1, SelectScienceBaseImprovementKind);
-    if (Nodes >= Round(Item.CalculateImprovementCost(ikMinor) * 0.01)) and (Item.CalculateImprovementCost(ikMinor) <= GetPlayer.Money) then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMin'), 0, SelectScienceBaseImprovementKind);
+    if (Nodes >= Round(Item.CalculateImprovementCost(upgrade_major) * 0.01)) and (Item.CalculateImprovementCost(upgrade_major) <= GetPlayer.Money) then
+      AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMax'), 2, SelectScienceBaseImprovementKind);
+    if (Nodes >= Round(Item.CalculateImprovementCost(upgrade_medium) * 0.01)) and (Item.CalculateImprovementCost(upgrade_medium) <= GetPlayer.Money) then
+      AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkAverage'), 1, SelectScienceBaseImprovementKind);
+    if (Nodes >= Round(Item.CalculateImprovementCost(upgrade_minor) * 0.01)) and (Item.CalculateImprovementCost(upgrade_minor) <= GetPlayer.Money) then
+      AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMin'), 0, SelectScienceBaseImprovementKind);
   end
   else
   begin
-    if Item.CalculateImprovementCost(ikMajor) <= GetPlayer.Money then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMax'), 2, SelectScienceBaseImprovementKind);
-    if Item.CalculateImprovementCost(ikMedium) <= GetPlayer.Money then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkAverage'), 1, SelectScienceBaseImprovementKind);
-    if Item.CalculateImprovementCost(ikMinor) <= GetPlayer.Money then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMin'), 0, SelectScienceBaseImprovementKind);
+    if Item.CalculateImprovementCost(upgrade_major) <= GetPlayer.Money then
+      AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMax'), 2, SelectScienceBaseImprovementKind);
+    if Item.CalculateImprovementCost(upgrade_medium) <= GetPlayer.Money then
+      AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkAverage'), 1, SelectScienceBaseImprovementKind);
+    if Item.CalculateImprovementCost(upgrade_minor) <= GetPlayer.Money then
+      AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerOkMin'), 0, SelectScienceBaseImprovementKind);
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerNo'), 0, DeclineScienceBaseImprovement);
 end;
-{ @end $5BF714 }
+{ @end $55FD90 }
 
-{ @routine $5C003C TfRuinsTalk_SelectScienceBaseImprovementKind }
-procedure TfRuinsTalk.SelectScienceBaseImprovementKind(Action: Integer);
+{ @routine $56064C TfRuinsTalk_SelectScienceBaseImprovementKind }
+procedure TfRuinsTalk.SelectScienceBaseImprovementKind(Action: Cardinal);
 var
   Item: TEquipment;
   Text: WideString;
   Detail, Count: Integer;
 begin
-  StationImprovementKind := TImprovementKind(Action);
+  StationImprovementKind := TUpgradeKind(Action);
   Item := StationImprovementItem;
   Detail := 1;
   Count := 0;
-  while True do
-  begin
+  repeat
     if not (Item is TEngine) and not (Item is TWeapon) and not (Item is TCargoHook) then Break;
-    if not ((Detail = 2) and (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.ShotType in [wstTorpedo..wstRocket])) then
-    begin
+    repeat
+      if Detail = 2 then
+        if Item is TWeapon then
+          if TWeapon(Item).GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then Break;
       Text := LocalizedColorText('Items.' + Item.GetCategoryConfigName + '.Detail.' + IntToStr(Detail));
       if Length(Text) <> 0 then
       begin
@@ -3903,73 +3898,72 @@ begin
         AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.SB.Improvement.PlayerDetailOk'), TextHighlightColorTag, '<Attr>', Text), Detail, AcceptScienceBaseImprovement);
         Inc(Count);
       end;
-    end;
+    until True;
     Inc(Detail);
-    if Detail > 100 then Break;
-  end;
+  until Detail > 100;
   if Count > 1 then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerDetailNo'), 0, DeclineScienceBaseImprovement)
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerDetailNo'), 0, DeclineScienceBaseImprovement)
   else AcceptScienceBaseImprovement(0);
 end;
-{ @end $5C003C }
+{ @end $56064C }
 
-{ @routine $5C03C8 TfRuinsTalk_AcceptScienceBaseImprovement }
-procedure TfRuinsTalk.AcceptScienceBaseImprovement(Action: Integer);
+{ @routine $5609C4 TfRuinsTalk_AcceptScienceBaseImprovement }
+procedure TfRuinsTalk.AcceptScienceBaseImprovement(Action: Cardinal);
 var
   Item: TEquipment;
-  Kind: TImprovementKind;
+  Kind: TUpgradeKind;
   Cost, Nodes: Integer;
 begin
   StationImprovementDetail := Action;
   Item := StationImprovementItem;
   Kind := StationImprovementKind;
   Cost := Item.CalculateImprovementCost(Kind);
-  if Item.OwnerId = oiDominator then Nodes := Round(Cost * 0.01) else Nodes := 0;
+  if Item.OwnerId = owner_dominator then Nodes := Round(Cost * 0.01) else Nodes := 0;
   if (GetPlayer.Money >= Cost) and (GetPlayer.GetAvailableNodeCount(nil) >= Nodes) then
   begin
     GetPlayer.SetMoney(GetPlayer.Money - Cost);
-    if Item.OwnerId = oiDominator then GetPlayer.ConsumeAvailableNodes(Nodes, nil);
+    if Item.OwnerId = owner_dominator then GetPlayer.ConsumeAvailableNodes(Nodes, nil);
     Item.DetailImprovement := StationImprovementDetail;
     Item.Improve(Kind);
     GetPlayer.RefreshDerivedStats(True);
     case Kind of
-      ikMinor: DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterOkMin');
-      ikMedium: DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterOkAverage');
-      ikMajor: DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterOkMax');
+      upgrade_minor: DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterOkMin');
+      upgrade_medium: DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterOkAverage');
+      upgrade_major: DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterOkMax');
     else RaiseWideMessage('SB: Improvement = any');
     end;
     ReplaceTextToken(DialogText, '<ShortName>', WideLowerCase(Item.GetShortName), '');
     SoundManager.PlaySound('Sound.Sell');
     ClearChoices;
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerRepeatOk'), 0, ShowScienceBaseImprovementItems);
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerRepeatNo'), 0, DeclineScienceBaseRepeatImprovement);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerRepeatOk'), 0, ShowScienceBaseImprovementItems);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Improvement.PlayerRepeatNo'), 0, DeclineScienceBaseRepeatImprovement);
     ResetStationImprovement;
   end
   else DeclineScienceBaseRepeatImprovement(0);
 end;
-{ @end $5C03C8 }
+{ @end $5609C4 }
 
-{ @routine $5C082C TfRuinsTalk_DeclineScienceBaseRepeatImprovement }
-procedure TfRuinsTalk.DeclineScienceBaseRepeatImprovement(Action: Integer);
+{ @routine $560E04 TfRuinsTalk_DeclineScienceBaseRepeatImprovement }
+procedure TfRuinsTalk.DeclineScienceBaseRepeatImprovement(Action: Cardinal);
 begin
   ResetStationImprovement;
   DialogText := LocalizedColorText('FormRuins.SB.Improvement.SBAfterRepeatNo');
   M_Main(True);
 end;
-{ @end $5C082C }
+{ @end $560E04 }
 
-{ @routine $5C08F0 TfRuinsTalk_ShowScienceBaseRepairDialog }
-procedure TfRuinsTalk.ShowScienceBaseRepairDialog(Action: Integer);
+{ @routine $560EBC TfRuinsTalk_ShowScienceBaseRepairDialog }
+procedure TfRuinsTalk.ShowScienceBaseRepairDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Repair.SBAnswer');
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerCostAsk'), 0, ShowScienceBaseRepairQuote);
 end;
-{ @end $5C08F0 }
+{ @end $560EBC }
 
-{ @routine $5C0A80 TfRuinsTalk_ShowScienceBaseRepairQuote }
-procedure TfRuinsTalk.ShowScienceBaseRepairQuote(Action: Integer);
+{ @routine $561040 TfRuinsTalk_ShowScienceBaseRepairQuote }
+procedure TfRuinsTalk.ShowScienceBaseRepairQuote(Action: Cardinal);
 var
   Cost, EquipmentCost, I, NodeCost: Integer;
   Item: TEquipment;
@@ -3978,9 +3972,12 @@ begin
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if Item.EquippedFlag <> 0 then
-      if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = waNotSoldAndNodeRepair) and Item.NeedsRepair then
-        if (GetPlayer.DockedTo as TRuins).CanRepairEquipmentTech(Item) then Inc(NodeCost, Item.CalculateRepairCost);
+    if Item.EquippedFlag = 0 then Continue;
+    if not (Item is TWeapon) then Continue;
+    if TWeapon(Item).GetWeaponInfo.Availability <> availability_not_sold_node_repair then Continue;
+    if not Item.NeedsRepair then Continue;
+    if not (GetPlayer.DockedTo as TRuins).CanRepairEquipmentTech(Item) then Continue;
+    Inc(NodeCost, Item.CalculateRepairCost);
   end;
   if NodeCost > 0 then
   begin
@@ -3992,31 +3989,29 @@ begin
   begin
     DialogText := LocalizedColorText('FormRuins.SB.Repair.SBCostAnswerNonEquipmentsForRepair');
     M_Main(True);
-  end
-  else
-  begin
-    if Cost < GetPlayer.Wealth div 10 then DialogText := LocalizedColorText('FormRuins.SB.Repair.SBCostAnswerYouHaveGoodEquipments')
-    else DialogText := LocalizedColorText('FormRuins.SB.Repair.SBCostAnswerYouHaveBadEquipments');
+    Exit;
+  end;
+  if Cost < GetPlayer.Wealth div 10 then DialogText := LocalizedColorText('FormRuins.SB.Repair.SBCostAnswerYouHaveGoodEquipments')
+  else DialogText := LocalizedColorText('FormRuins.SB.Repair.SBCostAnswerYouHaveBadEquipments');
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Money>', IntToStr(Cost), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<EqMoney>', IntToStr(EquipmentCost), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<ArtMoney>', IntToStr(Cost - EquipmentCost), TextHighlightColorTag);
-    if NodeCost <> 0 then
-    begin
-      DialogText := DialogText + LocalizedColorText('FormRuins.SB.Repair.SBCostAnswerNeedNode');
-      ReplaceTextToken(DialogText, '<NeedNode>', IntToStr(NodeCost), TextHighlightColorTag);
-    end;
-    ClearChoices;
-    if (Cost > 0) and (GetPlayer.Money >= Cost) then
-      if (NodeCost = 0) or ((NodeCost > 0) and (GetPlayer.GetAvailableNodeCount(nil) >= NodeCost)) then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerOk'), 0, AcceptScienceBaseRepair);
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerNo'), 0, DeclineScienceBaseRepair);
+  if NodeCost <> 0 then
+  begin
+    DialogText := DialogText + LocalizedColorText('FormRuins.SB.Repair.SBCostAnswerNeedNode');
+    ReplaceTextToken(DialogText, '<NeedNode>', IntToStr(NodeCost), TextHighlightColorTag);
   end;
+  ClearChoices;
+  if (Cost > 0) and (GetPlayer.Money >= Cost) then
+    if (NodeCost = 0) or ((NodeCost > 0) and (GetPlayer.GetAvailableNodeCount(nil) >= NodeCost)) then
+      AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerOk'), 0, AcceptScienceBaseRepair);
+  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Repair.PlayerNo'), 0, DeclineScienceBaseRepair);
 end;
-{ @end $5C0A80 }
+{ @end $561040 }
 
-{ @routine $5C1118 TfRuinsTalk_AcceptScienceBaseRepair }
-procedure TfRuinsTalk.AcceptScienceBaseRepair(Action: Integer);
+{ @routine $561698 TfRuinsTalk_AcceptScienceBaseRepair }
+procedure TfRuinsTalk.AcceptScienceBaseRepair(Action: Cardinal);
 var
   I, NodeCost: Integer;
   Item: TEquipment;
@@ -4026,7 +4021,7 @@ begin
   begin
     Item := GetPlayer.Inventory[I];
     if Item.EquippedFlag <> 0 then
-      if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = waNotSoldAndNodeRepair) and Item.NeedsRepair then
+      if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = availability_not_sold_node_repair) and Item.NeedsRepair then
         if (GetPlayer.DockedTo as TRuins).CanRepairEquipmentTech(Item) then Inc(NodeCost, Item.CalculateRepairCost);
   end;
   if NodeCost > 0 then
@@ -4045,18 +4040,18 @@ begin
   end
   else DeclineScienceBaseRepair(0);
 end;
-{ @end $5C1118 }
+{ @end $561698 }
 
-{ @routine $5C1320 TfRuinsTalk_DeclineScienceBaseRepair }
-procedure TfRuinsTalk.DeclineScienceBaseRepair(Action: Integer);
+{ @routine $561888 TfRuinsTalk_DeclineScienceBaseRepair }
+procedure TfRuinsTalk.DeclineScienceBaseRepair(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Repair.SBAfterNo');
   M_Main(True);
 end;
-{ @end $5C1320 }
+{ @end $561888 }
 
-{ @routine $5C13C8 TfRuinsTalk_ShowScienceBaseSatelliteOfferDialog }
-procedure TfRuinsTalk.ShowScienceBaseSatelliteOfferDialog(Refresh: Integer);
+{ @routine $561924 TfRuinsTalk_ShowScienceBaseSatelliteOfferDialog }
+procedure TfRuinsTalk.ShowScienceBaseSatelliteOfferDialog(Refresh: Cardinal);
 var
   Satellite: TSatellite;
   Text: WideString;
@@ -4071,11 +4066,11 @@ begin
     else DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.SB.Satellite.SBInfoNo');
     ReplaceTextToken(DialogText, '<SatName>', Satellite.GetDisplayName, TextHighlightColorTag);
     ReplaceTextToken(DialogText, '<SatText>', Satellite.GetInfoText('', nil), '');
-  ReplaceTextToken(DialogText, '<SatSize>', IntToStr(Satellite.Weight), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<SatMoney>', IntToStr(Satellite.Cost), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<SatCurCount>', IntToStr(Galaxy.CountExistingSatellites), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<SatMayCount>', IntToStr(GetPlayer.GetSatelliteLimit), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<SatSize>', IntToStr(Satellite.Weight), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<SatMoney>', IntToStr(Satellite.Cost), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<SatCurCount>', IntToStr(Galaxy.CountExistingSatellites), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<SatMayCount>', IntToStr(GetPlayer.GetSatelliteLimit), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   end;
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Satellite.PlayerInstruction'), 0, ShowSatelliteInstructions);
@@ -4087,18 +4082,18 @@ begin
   else AddChoice('- ' + Text, 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Satellite.PlayerNo'), 0, DeclineScienceBaseSatellite);
 end;
-{ @end $5C13C8 }
+{ @end $561924 }
 
-{ @routine $5C1AA4 TfRuinsTalk_ShowSatelliteInstructions }
-procedure TfRuinsTalk.ShowSatelliteInstructions(Action: Integer);
+{ @routine $561FC4 TfRuinsTalk_ShowSatelliteInstructions }
+procedure TfRuinsTalk.ShowSatelliteInstructions(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Satellite.SBInstruction');
   ShowScienceBaseSatelliteOfferDialog(1);
 end;
-{ @end $5C1AA4 }
+{ @end $561FC4 }
 
-{ @routine $5C1B60 TfRuinsTalk_BuyScienceBaseSatellite }
-procedure TfRuinsTalk.BuyScienceBaseSatellite(Action: Integer);
+{ @routine $562074 TfRuinsTalk_BuyScienceBaseSatellite }
+procedure TfRuinsTalk.BuyScienceBaseSatellite(Action: Cardinal);
 var Satellite: TSatellite;
 begin
   Satellite := (GetPlayer.DockedTo as TRuins).SatelliteOffer;
@@ -4111,25 +4106,25 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5C1B60 }
+{ @end $562074 }
 
-{ @routine $5C1D2C TfRuinsTalk_DeclineScienceBaseSatellite }
-procedure TfRuinsTalk.DeclineScienceBaseSatellite(Action: Integer);
+{ @routine $56222C TfRuinsTalk_DeclineScienceBaseSatellite }
+procedure TfRuinsTalk.DeclineScienceBaseSatellite(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Satellite.SBAfterNo');
   M_Main(True);
 end;
-{ @end $5C1D2C }
+{ @end $56222C }
 
-{ @routine $5C1DDC TfRuinsTalk_ShowScienceBaseResearchDialog }
-procedure TfRuinsTalk.ShowScienceBaseResearchDialog(Action: Integer);
+{ @routine $5622D0 TfRuinsTalk_ShowScienceBaseResearchDialog }
+procedure TfRuinsTalk.ShowScienceBaseResearchDialog(Action: Cardinal);
 var
   Text, Info: WideString;
   Series: TDominatorSeries;
 begin
   Text := LocalizedColorText('FormRuins.SB.Scn.SBSectionInfo');
   ClearChoices;
-  for Series := dsBlazer to dsTerron do
+  for Series := series_blazer to series_terron do
   begin
     if not Galaxy.IsDominatorResearchComplete([Series]) and Galaxy.IsDominatorSeriesUnresolved(Series) then
     begin
@@ -4137,15 +4132,15 @@ begin
       if GetPlayer.CountUnequippedDominatorEquipment > 0 then
         AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.Section' + DominatorSeriesNames[Series]), Ord(Series) + 1, SelectScienceBaseResearchSection)
       else AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.Section' + DominatorSeriesNames[Series]), 0, ScriptDialogBlockCallback);
-  ReplaceTextToken(Info, '<Count>', IntToStr(Galaxy.DominatorResearch[Series].Material), TextHighlightColorTag);
-  ReplaceTextToken(Info, '<Speed>', IntToStr(Galaxy.GetDominatorResearchEfficiency(Series)), TextHighlightColorTag);
-  ReplaceTextToken(Info, '<Day>', IntToStr(Round(Max(1.0, (100 - Galaxy.DominatorResearch[Series].Progress) / Galaxy.GetDominatorResearchRate(Series)))), TextHighlightColorTag);
+      ReplaceTextToken(Info, '<Count>', IntToStr(Galaxy.DominatorResearch[Series].Material), TextHighlightColorTag);
+      ReplaceTextToken(Info, '<Speed>', IntToStr(Galaxy.GetDominatorResearchEfficiency(Series)), TextHighlightColorTag);
+      ReplaceTextToken(Info, '<Day>', IntToStr(Round(Max(1.0, (100 - Galaxy.DominatorResearch[Series].Progress) / Galaxy.GetDominatorResearchRate(Series)))), TextHighlightColorTag);
     end
     else Info := LocalizedColorText('FormRuins.SB.Scn.SBSectionInfoEnd');
     case Series of
-      dsBlazer: ReplaceTextToken(Text, '<SBAnswerInfoBlazer>', Info, '');
-      dsKeller: ReplaceTextToken(Text, '<SBAnswerInfoKeller>', Info, '');
-      dsTerron: ReplaceTextToken(Text, '<SBAnswerInfoTerron>', Info, '');
+      series_blazer: ReplaceTextToken(Text, '<SBAnswerInfoBlazer>', Info, '');
+      series_keller: ReplaceTextToken(Text, '<SBAnswerInfoKeller>', Info, '');
+      series_terron: ReplaceTextToken(Text, '<SBAnswerInfoTerron>', Info, '');
     end;
   end;
   if Action = 0 then DialogText := LocalizedColorText('FormRuins.SB.Scn.SBAnswer')
@@ -4154,10 +4149,10 @@ begin
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.SectionNone'), 0, SelectScienceBaseResearchSection);
 end;
-{ @end $5C1DDC }
+{ @end $5622D0 }
 
-{ @routine $5C2494 TfRuinsTalk_SelectScienceBaseResearchSection }
-procedure TfRuinsTalk.SelectScienceBaseResearchSection(Action: Integer);
+{ @routine $56295C TfRuinsTalk_SelectScienceBaseResearchSection }
+procedure TfRuinsTalk.SelectScienceBaseResearchSection(Action: Cardinal);
 var
   Text: WideString;
   Series: TDominatorSeries;
@@ -4178,14 +4173,14 @@ begin
     ReplaceTextToken(DialogText, '<SectionName>', LocalizedColorText('FormRuins.SB.Scn.Section' + DominatorSeriesNames[Series]), '');
     ReplaceTextToken(DialogText, '<Items>', Text, '');
     ReplaceTextToken(DialogText, '<ItemsCool>', LookupLocalizedTextOrEmpty('FormRuins.SB.Scn.ItemsCool'), TextHighlightColorTag);
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSectionChoose'), 1, ShowScienceBaseResearchDialog);
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 1, DeclineScienceBaseResearch);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSectionChoose'), 1, ShowScienceBaseResearchDialog);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 1, DeclineScienceBaseResearch);
   end;
 end;
-{ @end $5C2494 }
+{ @end $56295C }
 
-{ @routine $5C2860 TfRuinsTalk_SellResearchRemains }
-procedure TfRuinsTalk.SellResearchRemains(Action: Integer);
+{ @routine $562CFC TfRuinsTalk_SellResearchRemains }
+procedure TfRuinsTalk.SellResearchRemains(Action: Cardinal);
 var
   Text: WideString;
   Money, I: Integer;
@@ -4195,14 +4190,14 @@ begin
   for I := GetPlayer.Inventory.Count - 1 downto 0 do
   begin
     Item := GetPlayer.Inventory[I];
-    if (Item.OwnerId = oiDominator) and (Item.DominatorSeries = SelectedResearchSeries) and (Item.NoDropFlag = 0) and (Item is TUselessItem) then
+    if (Item.OwnerId = owner_dominator) and (Item.DominatorSeries = SelectedResearchSeries) and (Item.NoDropFlag = 0) and (Item is TUselessItem) then
       if not IsResearchItemQuestLetter(Item as TUselessItem) and (Item.CustomFaction = '') then
-    begin
-      Inc(Galaxy.DominatorResearch[SelectedResearchSeries].Material, Item.Weight);
-      Inc(Money, 2 * Item.Cost);
-      GetPlayer.Inventory.Delete(I);
-      Item.Free;
-    end;
+      begin
+        Inc(Galaxy.DominatorResearch[SelectedResearchSeries].Material, Item.Weight);
+        Inc(Money, 2 * Item.Cost);
+        GetPlayer.Inventory.Delete(I);
+        Item.Free;
+      end;
   end;
   SoundManager.PlaySound('Sound.Sell');
   GetPlayer.SetMoney(GetPlayer.Money + Money);
@@ -4218,14 +4213,14 @@ begin
   ReplaceTextToken(DialogText, '<ItemsCool>', LookupLocalizedTextOrEmpty('FormRuins.SB.Scn.ItemsCool'), TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSectionChoose'), 1, ShowScienceBaseResearchDialog);
   if Text <> '' then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 2, DeclineScienceBaseResearch)
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 2, DeclineScienceBaseResearch)
   else
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
 end;
-{ @end $5C2860 }
+{ @end $562CFC }
 
-{ @routine $5C2E6C TfRuinsTalk_SellResearchEquipment }
-procedure TfRuinsTalk.SellResearchEquipment(Action: Integer);
+{ @routine $5632CC TfRuinsTalk_SellResearchEquipment }
+procedure TfRuinsTalk.SellResearchEquipment(Action: Cardinal);
 var
   Text: WideString;
   Money, I: Integer;
@@ -4235,7 +4230,7 @@ begin
   for I := GetPlayer.Inventory.Count - 1 downto 0 do
   begin
     Item := GetPlayer.Inventory[I];
-    if (Item.OwnerId = oiDominator) and not (Item is TUselessItem) and (Item.EquippedFlag = 0) and (Item.NoDropFlag = 0) and (Item.ItemType <> t_Protoplasm) and (Item.ItemType <> t_MicroModule) and (Item.CustomFaction = '') then
+    if (Item.OwnerId = owner_dominator) and not (Item is TUselessItem) and (Item.EquippedFlag = 0) and (Item.NoDropFlag = 0) and (Item.ItemType <> item_nodes) and (Item.ItemType <> item_micro_module) and (Item.CustomFaction = '') then
     begin
       Inc(Galaxy.DominatorResearch[SelectedResearchSeries].Material, Item.Weight);
       Inc(Money, Item.Cost);
@@ -4257,14 +4252,14 @@ begin
   ReplaceTextToken(DialogText, '<ItemsCool>', LookupLocalizedTextOrEmpty('FormRuins.SB.Scn.ItemsCool'), TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSectionChoose'), 1, ShowScienceBaseResearchDialog);
   if Text <> '' then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 2, DeclineScienceBaseResearch)
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 2, DeclineScienceBaseResearch)
   else
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
 end;
-{ @end $5C2E6C }
+{ @end $5632CC }
 
-{ @routine $5C3464 TfRuinsTalk_SellResearchItem }
-procedure TfRuinsTalk.SellResearchItem(Action: Integer);
+{ @routine $563880 TfRuinsTalk_SellResearchItem }
+procedure TfRuinsTalk.SellResearchItem(Action: Cardinal);
 var
   Text: WideString;
   Money: Integer;
@@ -4290,14 +4285,14 @@ begin
   ReplaceTextToken(DialogText, '<ItemsCool>', LookupLocalizedTextOrEmpty('FormRuins.SB.Scn.ItemsCool'), TextHighlightColorTag);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSectionChoose'), 1, ShowScienceBaseResearchDialog);
   if Text <> '' then
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 2, DeclineScienceBaseResearch)
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 2, DeclineScienceBaseResearch)
   else
-  AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
+    AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerSaleNo'), 3, DeclineScienceBaseResearch);
 end;
-{ @end $5C3464 }
+{ @end $563880 }
 
-{ @routine $5C3A1C TfRuinsTalk_DeclineScienceBaseResearch }
-procedure TfRuinsTalk.DeclineScienceBaseResearch(Action: Integer);
+{ @routine $563DFC TfRuinsTalk_DeclineScienceBaseResearch }
+procedure TfRuinsTalk.DeclineScienceBaseResearch(Action: Cardinal);
 begin
   ClearChoices;
   if Action = 1 then DialogText := LocalizedColorText('FormRuins.SB.Scn.SBAfterPlayerSaleNo1')
@@ -4306,15 +4301,15 @@ begin
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5C3A1C }
+{ @end $563DFC }
 
-{ @routine $5C3C20 TfRuinsTalk_BuyScienceBaseResearchProgram }
-procedure TfRuinsTalk.BuyScienceBaseResearchProgram(Action: Integer);
+{ @routine $563FF4 TfRuinsTalk_BuyScienceBaseResearchProgram }
+procedure TfRuinsTalk.BuyScienceBaseResearchProgram(Action: Cardinal);
 var
   Cost: Integer;
 begin
   SelectedResearchSeries := TDominatorSeries(Action - 1);
-  Cost := RoundAndTruncateToHundreds(Min(Galaxy.ComputeScaledHugeMoney(oiHuman) * 2, GetPlayer.Wealth div 30) * ResearchProgramCostFactors[SelectedResearchSeries]);
+  Cost := RoundAndTruncateToHundreds(Min(Galaxy.ComputeScaledHugeMoney(owner_human) * 2, GetPlayer.Wealth div 30) * ResearchProgramCostFactors[SelectedResearchSeries]);
   DialogText := LocalizedColorText('FormRuins.SB.Scn.SBBuyTech' + DominatorSeriesNames[SelectedResearchSeries]);
   ReplaceTextToken(DialogText, '<Money>', IntToStr(Cost), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
@@ -4324,10 +4319,10 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.SB.Scn.PlayerBuyTechOk'), TextHighlightColorTag, '<Money>', IntToStr(Cost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.SB.Scn.PlayerBuyTechNo'), 0, DeclineScienceBaseResearchProgram);
 end;
-{ @end $5C3C20 }
+{ @end $563FF4 }
 
-{ @routine $5C3FDC TfRuinsTalk_AcceptScienceBaseResearchProgram }
-procedure TfRuinsTalk.AcceptScienceBaseResearchProgram(Action: Integer);
+{ @routine $564384 TfRuinsTalk_AcceptScienceBaseResearchProgram }
+procedure TfRuinsTalk.AcceptScienceBaseResearchProgram(Action: Cardinal);
 var
   Cost: Integer;
 begin
@@ -4335,63 +4330,63 @@ begin
   GetPlayer.SetMoney(GetPlayer.Money - Cost);
   SoundManager.PlaySound('Sound.Sell');
   case SelectedResearchSeries of
-    dsBlazer: GetPlayer.ProgramCounts[prgLogicalNegation] := 1;
-    dsKeller: GetPlayer.ProgramCounts[prgDematerial] := 1;
-    dsTerron: GetPlayer.ProgramCounts[prgEnergotron] := 1;
+    series_blazer: GetPlayer.ProgramCounts[program_logical_negation] := 1;
+    series_keller: GetPlayer.ProgramCounts[program_dematerial] := 1;
+    series_terron: GetPlayer.ProgramCounts[program_energotron] := 1;
   end;
   DialogText := LocalizedColorText('FormRuins.SB.Scn.SBAfterPlayerBuyTech' + DominatorSeriesNames[SelectedResearchSeries]);
   ReplaceTextToken(DialogText, '<Money>', IntToStr(Cost), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5C3FDC }
+{ @end $564384 }
 
-{ @routine $5C41F0 TfRuinsTalk_DeclineScienceBaseResearchProgram }
-procedure TfRuinsTalk.DeclineScienceBaseResearchProgram(Action: Integer);
+{ @routine $564588 TfRuinsTalk_DeclineScienceBaseResearchProgram }
+procedure TfRuinsTalk.DeclineScienceBaseResearchProgram(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.SB.Scn.SBAfterPlayerBuyTechNo');
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5C41F0 }
+{ @end $564588 }
 
-{ @routine $5C430C TfRuinsTalk_ShowScienceBaseHistoryDialog }
-procedure TfRuinsTalk.ShowScienceBaseHistoryDialog(Action: Integer);
+{ @routine $564694 TfRuinsTalk_ShowScienceBaseHistoryDialog }
+procedure TfRuinsTalk.ShowScienceBaseHistoryDialog(Action: Cardinal);
 begin
   ClearChoices;
   case Action of
     0:
-    begin
-      DialogText := LocalizedColorText('FormRuinsSB.History.SBOk');
-      AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 1, ShowScienceBaseHistoryDialog);
-    end;
+      begin
+        DialogText := LocalizedColorText('FormRuinsSB.History.SBOk');
+        AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 1, ShowScienceBaseHistoryDialog);
+      end;
     1:
-    begin
-      DialogText := LocalizedColorText('FormRuinsSB.History.SBOk1');
-      AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 2, ShowScienceBaseHistoryDialog);
-    end;
+      begin
+        DialogText := LocalizedColorText('FormRuinsSB.History.SBOk1');
+        AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 2, ShowScienceBaseHistoryDialog);
+      end;
     2:
-    begin
-      DialogText := LocalizedColorText('FormRuinsSB.History.SBOk2');
-      AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 3, ShowScienceBaseHistoryDialog);
-    end;
+      begin
+        DialogText := LocalizedColorText('FormRuinsSB.History.SBOk2');
+        AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 3, ShowScienceBaseHistoryDialog);
+      end;
     3:
-    begin
-      DialogText := LocalizedColorText('FormRuinsSB.History.SBOk3');
-      AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 4, ShowScienceBaseHistoryDialog);
-    end;
+      begin
+        DialogText := LocalizedColorText('FormRuinsSB.History.SBOk3');
+        AddChoice('- ' + LocalizedColorText('FormRuinsSB.Continue'), 4, ShowScienceBaseHistoryDialog);
+      end;
     4:
-    begin
-      DialogText := LocalizedColorText('FormRuinsSB.History.SBOk4');
-      M_Main(True);
-    end;
+      begin
+        DialogText := LocalizedColorText('FormRuinsSB.History.SBOk4');
+        M_Main(True);
+      end;
   end;
   ReplaceTextToken(DialogText, '<SB>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
 end;
-{ @end $5C430C }
+{ @end $564694 }
 
-{ @routine $5C46B8 TfRuinsTalk_ShowBusinessCenterDebtDialog }
-procedure TfRuinsTalk.ShowBusinessCenterDebtDialog(Action: Integer);
+{ @routine $564A24 TfRuinsTalk_ShowBusinessCenterDebtDialog }
+procedure TfRuinsTalk.ShowBusinessCenterDebtDialog(Action: Cardinal);
 var
   Days, I: Integer;
   Event: TGalaxyEvent;
@@ -4406,7 +4401,7 @@ begin
   begin
     for I := Galaxy.GalaxyEvents.Count - 1 downto 0 do
     begin
-      Event := TGalaxyEvent(Galaxy.GalaxyEvents[I]);
+      Event := Galaxy.GalaxyEvents[I];
       if Event.Turn + 1825 < Galaxy.CurrentTurn then Break;
       if ((Event.EventType = 'PlayerKillsShip') or (Event.EventType = 'PlayerCompanionKillsShip') or (Event.EventType = 'PlayerTranclucatorKillsShip')) and (Event.GetData(0) = 10) then
       begin
@@ -4419,7 +4414,7 @@ begin
     Factor := 1;
     for I := Galaxy.GalaxyEvents.Count - 1 downto 0 do
     begin
-      Event := TGalaxyEvent(Galaxy.GalaxyEvents[I]);
+      Event := Galaxy.GalaxyEvents[I];
       if Event.Turn + 1095 < Galaxy.CurrentTurn then Break;
       if Event.EventType = 'PlayerDebtNullified' then Factor := Factor * 0.5;
     end;
@@ -4431,30 +4426,30 @@ begin
     BusinessQuoteLargeDueTurn := Galaxy.CurrentTurn + Days div 2;
     BusinessQuoteSmallDueTurn := Galaxy.CurrentTurn + Days * 3;
     DialogText := LocalizedColorText('FormRuins.BK.TakeDebt.BK');
-  ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MinMoney>', IntToStr(BusinessQuoteSmallAmount), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<AveMoney>', IntToStr(BusinessQuoteMediumAmount), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MaxMoney>', IntToStr(BusinessQuoteLargeAmount), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MinDay>', IntToStr(BusinessQuoteLargeDueTurn - Galaxy.CurrentTurn), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<AveDay>', IntToStr(BusinessQuoteMediumDueTurn - Galaxy.CurrentTurn), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MaxDay>', IntToStr(BusinessQuoteSmallDueTurn - Galaxy.CurrentTurn), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MinMoneyAdd>', IntToStr(Round(BusinessQuoteSmallAmount * 1.1) - BusinessQuoteSmallAmount), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<AveMoneyAdd>', IntToStr(Round(BusinessQuoteMediumAmount * 1.15) - BusinessQuoteMediumAmount), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MaxMoneyAdd>', IntToStr(Round(BusinessQuoteLargeAmount * 1.2) - BusinessQuoteLargeAmount), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MinMoneyReturn>', IntToStr(Round(BusinessQuoteSmallAmount * 1.1)), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<AveMoneyReturn>', IntToStr(Round(BusinessQuoteMediumAmount * 1.15)), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<MaxMoneyReturn>', IntToStr(Round(BusinessQuoteLargeAmount * 1.2)), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MinMoney>', IntToStr(BusinessQuoteSmallAmount), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<AveMoney>', IntToStr(BusinessQuoteMediumAmount), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MaxMoney>', IntToStr(BusinessQuoteLargeAmount), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MinDay>', IntToStr(BusinessQuoteLargeDueTurn - Galaxy.CurrentTurn), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<AveDay>', IntToStr(BusinessQuoteMediumDueTurn - Galaxy.CurrentTurn), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MaxDay>', IntToStr(BusinessQuoteSmallDueTurn - Galaxy.CurrentTurn), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MinMoneyAdd>', IntToStr(Round(BusinessQuoteSmallAmount * 1.1) - BusinessQuoteSmallAmount), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<AveMoneyAdd>', IntToStr(Round(BusinessQuoteMediumAmount * 1.15) - BusinessQuoteMediumAmount), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MaxMoneyAdd>', IntToStr(Round(BusinessQuoteLargeAmount * 1.2) - BusinessQuoteLargeAmount), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MinMoneyReturn>', IntToStr(Round(BusinessQuoteSmallAmount * 1.1)), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<AveMoneyReturn>', IntToStr(Round(BusinessQuoteMediumAmount * 1.15)), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<MaxMoneyReturn>', IntToStr(Round(BusinessQuoteLargeAmount * 1.2)), TextHighlightColorTag);
     ClearChoices;
-  AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerOkMaxMoney'), 1, AcceptBusinessCenterDebtQuote);
-  AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerOkAveMoney'), 2, AcceptBusinessCenterDebtQuote);
-  AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerOkMinMoney'), 3, AcceptBusinessCenterDebtQuote);
-  AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerNo'), 0, DeclineBusinessCenterDebtDialog);
+    AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerOkMaxMoney'), 1, AcceptBusinessCenterDebtQuote);
+    AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerOkAveMoney'), 2, AcceptBusinessCenterDebtQuote);
+    AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerOkMinMoney'), 3, AcceptBusinessCenterDebtQuote);
+    AddChoice('- ' + LocalizedColorText('FormRuins.BK.TakeDebt.PlayerNo'), 0, DeclineBusinessCenterDebtDialog);
   end;
 end;
-{ @end $5C46B8 }
+{ @end $564A24 }
 
-{ @routine $5C5464 TfRuinsTalk_AcceptBusinessCenterDebtQuote }
-procedure TfRuinsTalk.AcceptBusinessCenterDebtQuote(Quote: Integer);
+{ @routine $565748 TfRuinsTalk_AcceptBusinessCenterDebtQuote }
+procedure TfRuinsTalk.AcceptBusinessCenterDebtQuote(Quote: Cardinal);
 var Amount: Integer;
 begin
   case Quote of
@@ -4493,19 +4488,19 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5C5464 }
+{ @end $565748 }
 
-{ @routine $5C5830 TfRuinsTalk_DeclineBusinessCenterDebtDialog }
-procedure TfRuinsTalk.DeclineBusinessCenterDebtDialog(Action: Integer);
+{ @routine $565AF4 TfRuinsTalk_DeclineBusinessCenterDebtDialog }
+procedure TfRuinsTalk.DeclineBusinessCenterDebtDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.TakeDebt.BKAfterNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5C5830 }
+{ @end $565AF4 }
 
-{ @routine $5C593C TfRuinsTalk_RepayBusinessCenterDebt }
-procedure TfRuinsTalk.RepayBusinessCenterDebt(Action: Integer);
+{ @routine $565BF0 TfRuinsTalk_RepayBusinessCenterDebt }
+procedure TfRuinsTalk.RepayBusinessCenterDebt(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.RetDebt.BK');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
@@ -4515,17 +4510,17 @@ begin
   GetPlayer.DebtDueTurn := 0;
   M_Main(True);
 end;
-{ @end $5C593C }
+{ @end $565BF0 }
 
-{ @routine $5C5A80 TfRuinsTalk_ShowBusinessCenterDepositDialog }
-procedure TfRuinsTalk.ShowBusinessCenterDepositDialog(Action: Integer);
+{ @routine $565D28 TfRuinsTalk_ShowBusinessCenterDepositDialog }
+procedure TfRuinsTalk.ShowBusinessCenterDepositDialog(Action: Cardinal);
 var
   Text: WideString;
 begin
   BusinessQuoteLargeAmount := Min(10000000, Max(1000, GetPlayer.Money));
   BusinessQuoteMediumAmount := Min(10000000, Max(1000, GetPlayer.Money div 2));
   BusinessQuoteSmallAmount := Min(10000000, Max(1000, GetPlayer.Money div 4));
-  BusinessDepositQuoteInterestRate := RoundTo(RemapClamped(Galaxy.GetFactionControlPercent(sfDominators), 5, 95, 7, 1), -1);
+  BusinessDepositQuoteInterestRate := RoundTo(RemapClamped(Galaxy.GetFactionControlPercent(faction_dominators), 5, 95, 7, 1), -1);
   DialogText := LocalizedColorText('FormRuins.BK.Deposit.BK');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Percent>', FloatToStrF(BusinessDepositQuoteInterestRate, ffFixed, 1, 1), TextHighlightColorTag);
@@ -4547,10 +4542,10 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Deposit.PlayerNo'), 0, DeclineBusinessCenterDepositDialog);
 end;
-{ @end $5C5A80 }
+{ @end $565D28 }
 
-{ @routine $5C615C TfRuinsTalk_AcceptBusinessCenterDepositQuote }
-procedure TfRuinsTalk.AcceptBusinessCenterDepositQuote(Quote: Integer);
+{ @routine $566384 TfRuinsTalk_AcceptBusinessCenterDepositQuote }
+procedure TfRuinsTalk.AcceptBusinessCenterDepositQuote(Quote: Cardinal);
 begin
   case Quote of
     1: GetPlayer.DepositAmount := Round(BusinessQuoteLargeAmount);
@@ -4568,19 +4563,19 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5C615C }
+{ @end $566384 }
 
-{ @routine $5C6440 TfRuinsTalk_DeclineBusinessCenterDepositDialog }
-procedure TfRuinsTalk.DeclineBusinessCenterDepositDialog(Action: Integer);
+{ @routine $56663C TfRuinsTalk_DeclineBusinessCenterDepositDialog }
+procedure TfRuinsTalk.DeclineBusinessCenterDepositDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Deposit.BKAfterNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5C6440 }
+{ @end $56663C }
 
-{ @routine $5C654C TfRuinsTalk_WithdrawBusinessCenterDeposit }
-procedure TfRuinsTalk.WithdrawBusinessCenterDeposit(Action: Integer);
+{ @routine $566738 TfRuinsTalk_WithdrawBusinessCenterDeposit }
+procedure TfRuinsTalk.WithdrawBusinessCenterDeposit(Action: Cardinal);
 var Profit: Integer;
 begin
   if GetPlayer.CurrentStar.Battle <> 0 then
@@ -4600,55 +4595,55 @@ begin
   end;
   M_Main(True);
 end;
-{ @end $5C654C }
+{ @end $566738 }
 
-{ @routine $5C6774 TfRuinsTalk_ShowBusinessCenterMedicalPolicyDialog }
-procedure TfRuinsTalk.ShowBusinessCenterMedicalPolicyDialog(Refresh: Integer);
+{ @routine $566950 TfRuinsTalk_ShowBusinessCenterMedicalPolicyDialog }
+procedure TfRuinsTalk.ShowBusinessCenterMedicalPolicyDialog(Refresh: Cardinal);
 begin
   if Refresh = 0 then
   begin
     DialogText := LocalizedColorText('FormRuins.BK.Policy.BK');
     ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-    ReplaceTextToken(DialogText, '<Money>', IntToStr(Galaxy.ComputeScaledAverageMoney(oiHuman)), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<Money>', IntToStr(Galaxy.ComputeScaledAverageMoney(owner_human)), TextHighlightColorTag);
     ReplaceTextToken(DialogText, '<Year>', IntToStr(5), TextHighlightColorTag);
   end;
   ClearChoices;
-  if Galaxy.ComputeScaledAverageMoney(oiHuman) <= GetPlayer.Money then
-  AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerOk'), 0, BuyBusinessCenterMedicalPolicy)
+  if Galaxy.ComputeScaledAverageMoney(owner_human) <= GetPlayer.Money then
+    AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerOk'), 0, BuyBusinessCenterMedicalPolicy)
   else
-  AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerOk'), 0, ScriptDialogBlockCallback);
+    AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerOk'), 0, ScriptDialogBlockCallback);
   if Refresh = 0 then
-  AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerAsk'), 0, ShowBusinessCenterPolicyDetails);
+    AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerAsk'), 0, ShowBusinessCenterPolicyDetails);
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Policy.PlayerNo'), 0, DeclineBusinessCenterPolicy);
 end;
-{ @end $5C6774 }
+{ @end $566950 }
 
-{ @routine $5C6AFC TfRuinsTalk_BuyBusinessCenterMedicalPolicy }
-procedure TfRuinsTalk.BuyBusinessCenterMedicalPolicy(Action: Integer);
+{ @routine $566CC0 TfRuinsTalk_BuyBusinessCenterMedicalPolicy }
+procedure TfRuinsTalk.BuyBusinessCenterMedicalPolicy(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Policy.BKAfterOk');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Money>', IntToStr(Galaxy.ComputeScaledAverageMoney(oiHuman)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Money>', IntToStr(Galaxy.ComputeScaledAverageMoney(owner_human)), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Year>', IntToStr(5), TextHighlightColorTag);
-  GetPlayer.SetMoney(GetPlayer.Money - Galaxy.ComputeScaledAverageMoney(oiHuman));
+  GetPlayer.SetMoney(GetPlayer.Money - Galaxy.ComputeScaledAverageMoney(owner_human));
   GetPlayer.MedicalPolicyTicks := 1825;
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5C6AFC }
+{ @end $566CC0 }
 
-{ @routine $5C6D1C TfRuinsTalk_ShowBusinessCenterPolicyDetails }
-procedure TfRuinsTalk.ShowBusinessCenterPolicyDetails(Action: Integer);
+{ @routine $566ED0 TfRuinsTalk_ShowBusinessCenterPolicyDetails }
+procedure TfRuinsTalk.ShowBusinessCenterPolicyDetails(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Policy.BKAfterAsk');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ClearChoices;
   ShowBusinessCenterMedicalPolicyDialog(1);
 end;
-{ @end $5C6D1C }
+{ @end $566ED0 }
 
-{ @routine $5C6E30 TfRuinsTalk_DeclineBusinessCenterPolicy }
-procedure TfRuinsTalk.DeclineBusinessCenterPolicy(Action: Integer);
+{ @routine $566FD8 TfRuinsTalk_DeclineBusinessCenterPolicy }
+procedure TfRuinsTalk.DeclineBusinessCenterPolicy(Action: Cardinal);
 var
   Date: TDateTime;
   YearText: AnsiString;
@@ -4660,12 +4655,12 @@ begin
   ReplaceTextToken(DialogText, '<CurYear>', YearText, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5C6E30 }
+{ @end $566FD8 }
 
-{ @routine $5C6FBC TfRuinsTalk_ShowBusinessCenterInvestmentDialog }
-procedure TfRuinsTalk.ShowBusinessCenterInvestmentDialog(Action: Integer);
+{ @routine $56715C TfRuinsTalk_ShowBusinessCenterInvestmentDialog }
+procedure TfRuinsTalk.ShowBusinessCenterInvestmentDialog(Action: Cardinal);
 const
-  StationTypes = [rstRangerCenter..rstDominion];
+  StationTypes = [station_ranger_center..station_dominion];
 var
   I, Index, BoundA, BoundB, BestScore, Score: Integer;
   Kind: TCoalitionProject;
@@ -4683,35 +4678,37 @@ begin
     BoundA := 1;
     BoundB := Galaxy.Stars.Count - 1;
     Index := SeededRandomIntRange(BoundA, BoundB, GetPlayer.DockedTo.Seed + Galaxy.GenerationSeed + Galaxy.CurrentTurn div 60 + 1743 + 731 * Integer(Kind));
-    if GetPlayer.StationServiceLastUseTurns[Kind] <= Galaxy.CurrentTurn - StationServiceRepeatPeriods[Kind] then
-    begin
-      case Kind of
-        cpCreateRangerCenter:
+    if GetPlayer.StationServiceLastUseTurns[Kind] > Galaxy.CurrentTurn - StationServiceRepeatPeriods[Kind] then Continue;
+    case Kind of
+      project_build_ranger_center:
         begin
-          if Galaxy.ShipTypeCounts[rstRangerCenter] > Galaxy.CountFactionStars(sfCoalition) * 0.33 then Continue;
+          if Galaxy.ShipTypeCounts[station_ranger_center] > Galaxy.CountFactionStars(faction_coalition) * 0.33 then Continue;
           BestStar := nil;
           BestScore := 0;
           for I := 1 to Galaxy.Stars.Count - 1 do
           begin
             IncrementWrapped(Index, BoundA, BoundB);
-            Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-            if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 7281) >= 0.6) and
-               (Star.Constellation.Id <> 20) and (Star.Constellation.ShipTypeCounts[rstRangerCenter] <= 0) and
-               (Star.Constellation.CountShipsByTypeMask(StationTypes) < Star.Constellation.Stars.Count) and
-               (Star.ShipTypeCounts[rstRangerCenter] <= 0) and (Star.CountShipsByTypeMask(StationTypes) <= 2) and
-               (Star.ShipTypeCounts[stKling] <= 0) and
-               (Star.ControlFaction = sfCoalition) and ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) and
-               (Star.Status.CustomFaction = '') and (GetPlayer.CurrentStar <> Star) and
-               (Star.DaysSincePlayerVisit >= 30) and Star.IsConstellationVisible then
+            Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+            if not (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 7281) >= 0.6) then Continue;
+            if Star.Constellation.Id = 20 then Continue;
+            if Star.Constellation.ShipTypeCounts[station_ranger_center] > 0 then Continue;
+            if Star.Constellation.CountShipsByTypeMask(StationTypes) >= Star.Constellation.Stars.Count then Continue;
+            if Star.ShipTypeCounts[station_ranger_center] > 0 then Continue;
+            if Star.CountShipsByTypeMask(StationTypes) > 2 then Continue;
+            if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
+            if Star.ControlFaction <> faction_coalition then Continue;
+            if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
+            if GetPlayer.CurrentStar = Star then Continue;
+            if Star.DaysSincePlayerVisit < 30 then Continue;
+            if not Star.IsConstellationVisible then Continue;
+            Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
+              10 * Star.Constellation.ShipTypeCounts[station_ranger_center] - Star.CountShipsByTypeMask(StationTypes) -
+              Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
+            if BestScore <= Score then
             begin
-              Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
-                10 * Star.Constellation.ShipTypeCounts[rstRangerCenter] - Star.CountShipsByTypeMask(StationTypes) -
-                Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
-              if BestScore <= Score then
-              begin
-                BestScore := Score;
-                BestStar := Star;
-              end;
+              BestScore := Score;
+              BestStar := Star;
             end;
           end;
           if BestStar = nil then Continue;
@@ -4729,32 +4726,34 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpCreatePirateBase:
+      project_build_pirate_base:
         begin
-          if Galaxy.ShipTypeCounts[rstPirateBase] > Galaxy.CountFactionStars(sfCoalition) * 0.22 then Continue;
+          if Galaxy.ShipTypeCounts[station_pirate_base] > Galaxy.CountFactionStars(faction_coalition) * 0.22 then Continue;
           BestStar := nil;
           BestScore := 0;
           for I := 1 to Galaxy.Stars.Count - 1 do
           begin
             IncrementWrapped(Index, BoundA, BoundB);
-            Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-            if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 113223) >= 0.6) and
-               (Star.Constellation.Id <> 20) and (Star.Constellation.ShipTypeCounts[rstPirateBase] <= 0) and
-               (Star.Constellation.CountShipsByTypeMask(StationTypes) < Star.Constellation.Stars.Count) and
-               (Star.ShipTypeCounts[rstPirateBase] <= 0) and (Star.CountShipsByTypeMask(StationTypes) <= 1) and
-               (Star.ShipTypeCounts[stKling] <= 0) and
-               (Star.ControlFaction in [sfCoalition, sfPirates]) and
-               (Star.Status.CustomFaction = '') and (GetPlayer.CurrentStar <> Star) and
-               (Star.DaysSincePlayerVisit >= 30) and Star.IsConstellationVisible then
+            Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+            if not (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 113223) >= 0.6) then Continue;
+            if Star.Constellation.Id = 20 then Continue;
+            if Star.Constellation.ShipTypeCounts[station_pirate_base] > 0 then Continue;
+            if Star.Constellation.CountShipsByTypeMask(StationTypes) >= Star.Constellation.Stars.Count then Continue;
+            if Star.ShipTypeCounts[station_pirate_base] > 0 then Continue;
+            if Star.CountShipsByTypeMask(StationTypes) > 1 then Continue;
+            if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
+            if not (Star.ControlFaction in [faction_coalition, faction_pirates]) then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
+            if GetPlayer.CurrentStar = Star then Continue;
+            if Star.DaysSincePlayerVisit < 30 then Continue;
+            if not Star.IsConstellationVisible then Continue;
+            Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
+              10 * Star.Constellation.ShipTypeCounts[station_pirate_base] - Star.CountShipsByTypeMask(StationTypes) -
+              Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
+            if BestScore <= Score then
             begin
-              Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
-                10 * Star.Constellation.ShipTypeCounts[rstPirateBase] - Star.CountShipsByTypeMask(StationTypes) -
-                Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
-              if BestScore <= Score then
-              begin
-                BestScore := Score;
-                BestStar := Star;
-              end;
+              BestScore := Score;
+              BestStar := Star;
             end;
           end;
           if BestStar = nil then Continue;
@@ -4772,32 +4771,35 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpCreateMilitaryBase:
+      project_build_military_base:
         begin
-          if Galaxy.ShipTypeCounts[rstMilitaryBase] > Galaxy.CountFactionStars(sfCoalition) * 0.22 then Continue;
+          if Galaxy.ShipTypeCounts[station_military_base] > Galaxy.CountFactionStars(faction_coalition) * 0.22 then Continue;
           BestStar := nil;
           BestScore := 0;
           for I := 1 to Galaxy.Stars.Count - 1 do
           begin
             IncrementWrapped(Index, BoundA, BoundB);
-            Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-            if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 17823) >= 0.6) and
-               (Star.Constellation.Id <> 20) and (Star.Constellation.ShipTypeCounts[rstMilitaryBase] <= 0) and
-               (Star.Constellation.CountShipsByTypeMask(StationTypes) < Star.Constellation.Stars.Count) and
-               (Star.ShipTypeCounts[rstMilitaryBase] <= 0) and (Star.CountShipsByTypeMask(StationTypes) <= 1) and
-               (Star.ShipTypeCounts[stKling] <= 0) and
-               (Star.ControlFaction = sfCoalition) and ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) and
-               (Star.Status.CustomFaction = '') and (GetPlayer.CurrentStar <> Star) and
-               (Star.DaysSincePlayerVisit >= 30) and Star.IsConstellationVisible then
+            Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+            if not (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 17823) >= 0.6) then Continue;
+            if Star.Constellation.Id = 20 then Continue;
+            if Star.Constellation.ShipTypeCounts[station_military_base] > 0 then Continue;
+            if Star.Constellation.CountShipsByTypeMask(StationTypes) >= Star.Constellation.Stars.Count then Continue;
+            if Star.ShipTypeCounts[station_military_base] > 0 then Continue;
+            if Star.CountShipsByTypeMask(StationTypes) > 1 then Continue;
+            if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
+            if Star.ControlFaction <> faction_coalition then Continue;
+            if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
+            if GetPlayer.CurrentStar = Star then Continue;
+            if Star.DaysSincePlayerVisit < 30 then Continue;
+            if not Star.IsConstellationVisible then Continue;
+            Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
+              10 * Star.Constellation.ShipTypeCounts[station_military_base] - Star.CountShipsByTypeMask(StationTypes) -
+              Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
+            if BestScore <= Score then
             begin
-              Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
-                10 * Star.Constellation.ShipTypeCounts[rstMilitaryBase] - Star.CountShipsByTypeMask(StationTypes) -
-                Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
-              if BestScore <= Score then
-              begin
-                BestScore := Score;
-                BestStar := Star;
-              end;
+              BestScore := Score;
+              BestStar := Star;
             end;
           end;
           if BestStar = nil then Continue;
@@ -4815,32 +4817,35 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpCreateScienceBase:
+      project_build_science_base:
         begin
-          if Galaxy.ShipTypeCounts[rstScienceBase] > Galaxy.CountFactionStars(sfCoalition) * 0.15 then Continue;
+          if Galaxy.ShipTypeCounts[station_science_base] > Galaxy.CountFactionStars(faction_coalition) * 0.15 then Continue;
           BestStar := nil;
           BestScore := 0;
           for I := 1 to Galaxy.Stars.Count - 1 do
           begin
             IncrementWrapped(Index, BoundA, BoundB);
-            Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-            if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 11123) >= 0.6) and
-               (Star.Constellation.Id <> 20) and (Star.Constellation.ShipTypeCounts[rstScienceBase] <= 0) and
-               (Star.Constellation.CountShipsByTypeMask(StationTypes) < Star.Constellation.Stars.Count) and
-               (Star.ShipTypeCounts[rstScienceBase] <= 0) and (Star.CountShipsByTypeMask(StationTypes) <= 1) and
-               (Star.ShipTypeCounts[stKling] <= 0) and
-               (Star.ControlFaction = sfCoalition) and ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) and
-               (Star.Status.CustomFaction = '') and (GetPlayer.CurrentStar <> Star) and
-               (Star.DaysSincePlayerVisit >= 30) and Star.IsConstellationVisible then
+            Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+            if not (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 11123) >= 0.6) then Continue;
+            if Star.Constellation.Id = 20 then Continue;
+            if Star.Constellation.ShipTypeCounts[station_science_base] > 0 then Continue;
+            if Star.Constellation.CountShipsByTypeMask(StationTypes) >= Star.Constellation.Stars.Count then Continue;
+            if Star.ShipTypeCounts[station_science_base] > 0 then Continue;
+            if Star.CountShipsByTypeMask(StationTypes) > 1 then Continue;
+            if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
+            if Star.ControlFaction <> faction_coalition then Continue;
+            if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
+            if GetPlayer.CurrentStar = Star then Continue;
+            if Star.DaysSincePlayerVisit < 30 then Continue;
+            if not Star.IsConstellationVisible then Continue;
+            Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
+              10 * Star.Constellation.ShipTypeCounts[station_science_base] - Star.CountShipsByTypeMask(StationTypes) -
+              Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
+            if BestScore <= Score then
             begin
-              Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
-                10 * Star.Constellation.ShipTypeCounts[rstScienceBase] - Star.CountShipsByTypeMask(StationTypes) -
-                Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
-              if BestScore <= Score then
-              begin
-                BestScore := Score;
-                BestStar := Star;
-              end;
+              BestScore := Score;
+              BestStar := Star;
             end;
           end;
           if BestStar = nil then Continue;
@@ -4858,32 +4863,35 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpCreateBusinessCenter:
+      project_build_business_center:
         begin
-          if Galaxy.ShipTypeCounts[rstBusinessCenter] > Galaxy.CountFactionStars(sfCoalition) * 0.1 then Continue;
+          if Galaxy.ShipTypeCounts[station_business_center] > Galaxy.CountFactionStars(faction_coalition) * 0.1 then Continue;
           BestStar := nil;
           BestScore := 0;
           for I := 1 to Galaxy.Stars.Count - 1 do
           begin
             IncrementWrapped(Index, BoundA, BoundB);
-            Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-            if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 9112323) >= 0.6) and
-               (Star.Constellation.Id <> 20) and (Star.Constellation.ShipTypeCounts[rstBusinessCenter] <= 0) and
-               (Star.Constellation.CountShipsByTypeMask(StationTypes) < Star.Constellation.Stars.Count) and
-               (Star.ShipTypeCounts[rstBusinessCenter] <= 0) and (Star.CountShipsByTypeMask(StationTypes) <= 1) and
-               (Star.ShipTypeCounts[stKling] <= 0) and
-               (Star.ControlFaction = sfCoalition) and ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) and
-               (Star.Status.CustomFaction = '') and (GetPlayer.CurrentStar <> Star) and
-               (Star.DaysSincePlayerVisit >= 30) and Star.IsConstellationVisible then
+            Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+            if not (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 9112323) >= 0.6) then Continue;
+            if Star.Constellation.Id = 20 then Continue;
+            if Star.Constellation.ShipTypeCounts[station_business_center] > 0 then Continue;
+            if Star.Constellation.CountShipsByTypeMask(StationTypes) >= Star.Constellation.Stars.Count then Continue;
+            if Star.ShipTypeCounts[station_business_center] > 0 then Continue;
+            if Star.CountShipsByTypeMask(StationTypes) > 1 then Continue;
+            if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
+            if Star.ControlFaction <> faction_coalition then Continue;
+            if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
+            if GetPlayer.CurrentStar = Star then Continue;
+            if Star.DaysSincePlayerVisit < 30 then Continue;
+            if not Star.IsConstellationVisible then Continue;
+            Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
+              10 * Star.Constellation.ShipTypeCounts[station_business_center] - Star.CountShipsByTypeMask(StationTypes) -
+              Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
+            if BestScore <= Score then
             begin
-              Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
-                10 * Star.Constellation.ShipTypeCounts[rstBusinessCenter] - Star.CountShipsByTypeMask(StationTypes) -
-                Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
-              if BestScore <= Score then
-              begin
-                BestScore := Score;
-                BestStar := Star;
-              end;
+              BestScore := Score;
+              BestStar := Star;
             end;
           end;
           if BestStar = nil then Continue;
@@ -4901,32 +4909,35 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpCreateMedicalBase:
+      project_build_medical_base:
         begin
-          if Galaxy.ShipTypeCounts[rstMedicalBase] > Galaxy.CountFactionStars(sfCoalition) * 0.15 then Continue;
+          if Galaxy.ShipTypeCounts[station_medical_base] > Galaxy.CountFactionStars(faction_coalition) * 0.15 then Continue;
           BestStar := nil;
           BestScore := 0;
           for I := 1 to Galaxy.Stars.Count - 1 do
           begin
             IncrementWrapped(Index, BoundA, BoundB);
-            Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-            if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 1123087) >= 0.6) and
-               (Star.Constellation.Id <> 20) and (Star.Constellation.ShipTypeCounts[rstMedicalBase] <= 0) and
-               (Star.Constellation.CountShipsByTypeMask(StationTypes) < Star.Constellation.Stars.Count) and
-               (Star.ShipTypeCounts[rstMedicalBase] <= 0) and (Star.CountShipsByTypeMask(StationTypes) <= 1) and
-               (Star.ShipTypeCounts[stKling] <= 0) and
-               (Star.ControlFaction = sfCoalition) and ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) and
-               (Star.Status.CustomFaction = '') and (GetPlayer.CurrentStar <> Star) and
-               (Star.DaysSincePlayerVisit >= 30) and Star.IsConstellationVisible then
+            Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+            if not (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 1123087) >= 0.6) then Continue;
+            if Star.Constellation.Id = 20 then Continue;
+            if Star.Constellation.ShipTypeCounts[station_medical_base] > 0 then Continue;
+            if Star.Constellation.CountShipsByTypeMask(StationTypes) >= Star.Constellation.Stars.Count then Continue;
+            if Star.ShipTypeCounts[station_medical_base] > 0 then Continue;
+            if Star.CountShipsByTypeMask(StationTypes) > 1 then Continue;
+            if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
+            if Star.ControlFaction <> faction_coalition then Continue;
+            if not ((Star.Battle = 0) or (Star.CountPirateShips(False) <= 0)) then Continue;
+            if Star.Status.HostileFaction <> '' then Continue;
+            if GetPlayer.CurrentStar = Star then Continue;
+            if Star.DaysSincePlayerVisit < 30 then Continue;
+            if not Star.IsConstellationVisible then Continue;
+            Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
+              10 * Star.Constellation.ShipTypeCounts[station_medical_base] - Star.CountShipsByTypeMask(StationTypes) -
+              Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
+            if BestScore <= Score then
             begin
-              Score := Min(40, Star.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Star.GenerationSeed) -
-                10 * Star.Constellation.ShipTypeCounts[rstMedicalBase] - Star.CountShipsByTypeMask(StationTypes) -
-                Round(PointDistance(GetPlayer.CurrentStar.Position, Star.Position));
-              if BestScore <= Score then
-              begin
-                BestScore := Score;
-                BestStar := Star;
-              end;
+              BestScore := Score;
+              BestStar := Star;
             end;
           end;
           if BestStar = nil then Continue;
@@ -4944,7 +4955,7 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpRangersSubsidy:
+      project_fund_rangers:
         begin
           if Galaxy.CountEligibleRangers < 20 then Continue;
           if SeededRandomUnitFloat(Galaxy.CurrentTurn div 71 + GetPlayer.DockedTo.Seed + 16689) < 0.5 then Continue;
@@ -4960,7 +4971,7 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpPiratesSubsidy:
+      project_fund_pirates:
         begin
           if SeededRandomUnitFloat(Galaxy.CurrentTurn div 71 + GetPlayer.DockedTo.Seed + 5789) < 0.7 then Continue;
           StationServiceQuoteCost := SeededRandomIntRange(Galaxy.ComputeScaledHugeMoney(RaceToOwner(GetPlayer.PilotRace)) div 2,
@@ -4975,7 +4986,7 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpTransportSubsidy:
+      project_fund_transports:
         begin
           if SeededRandomUnitFloat(Galaxy.CurrentTurn div 71 + GetPlayer.DockedTo.Seed + 23739) < 0.5 then Continue;
           StationServiceQuoteCost := SeededRandomIntRange(Galaxy.ComputeScaledHugeMoney(RaceToOwner(GetPlayer.PilotRace)) div 4,
@@ -4990,7 +5001,7 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpLostSubsidy:
+      project_lost_subsidy:
         begin
           StationServiceQuoteCost := SeededRandomIntRange(Galaxy.ComputeScaledHugeMoney(RaceToOwner(GetPlayer.PilotRace)),
             4 * Galaxy.ComputeScaledHugeMoney(RaceToOwner(GetPlayer.PilotRace)), 1177961 * (Integer(Kind) + 13));
@@ -5004,7 +5015,7 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
         end;
-        cpWarSubsidy:
+      project_fund_planet_defense:
         begin
           BestPlanet := nil;
           BestScore := 0;
@@ -5015,19 +5026,20 @@ begin
           begin
             IncrementWrapped(Index, BoundA, BoundB);
             Planet := Galaxy.Planets[Index];
-            if Planet.IsCoalitionOwned and not Planet.IsMainPiratePlanet and
-               (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Planet.GenerationSeed + Galaxy.CurrentTurn div 60 + 5889) >= 0.9) and
-               (Planet.CurrentStar.ShipTypeCounts[stKling] <= 0) and (Planet.OwnerId <> oiPirate) and
-               ((Planet.CurrentStar.Battle = 0) or (Planet.CurrentStar.CountPirateShips(False) <= 0)) and
-               (Planet.CurrentStar.DaysSincePlayerVisit >= 30) and Planet.CurrentStar.IsConstellationVisible then
+            if not Planet.IsCoalitionOwned then Continue;
+            if Planet.IsMainPiratePlanet then Continue;
+            if not (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Planet.GenerationSeed + Galaxy.CurrentTurn div 60 + 5889) >= 0.9) then Continue;
+            if Planet.CurrentStar.ShipTypeCounts[ship_dominator] > 0 then Continue;
+            if Planet.OwnerId = owner_pirate then Continue;
+            if not ((Planet.CurrentStar.Battle = 0) or (Planet.CurrentStar.CountPirateShips(False) <= 0)) then Continue;
+            if Planet.CurrentStar.DaysSincePlayerVisit < 30 then Continue;
+            if not Planet.CurrentStar.IsConstellationVisible then Continue;
+            Score := Min(40, Planet.CurrentStar.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Planet.GenerationSeed) -
+              10 * Planet.Warriors.Count - Round(PointDistance(GetPlayer.CurrentStar.Position, Planet.CurrentStar.Position));
+            if BestScore <= Score then
             begin
-              Score := Min(40, Planet.CurrentStar.DaysSincePlayerVisit) + 200 - SeededRandomIntRange(1, 50, Planet.GenerationSeed) -
-                10 * Planet.Warriors.Count - Round(PointDistance(GetPlayer.CurrentStar.Position, Planet.CurrentStar.Position));
-              if BestScore <= Score then
-              begin
-                BestScore := Score;
-                BestPlanet := Planet;
-              end;
+              BestScore := Score;
+              BestPlanet := Planet;
             end;
           end;
           if BestPlanet = nil then Continue;
@@ -5046,24 +5058,23 @@ begin
             AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Planet>', InvestmentDefensePlanet.Name), Choice, AcceptBusinessCenterInvestment)
           else AddChoice('- ' + FormatText1(LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.PlayerSend'), TextHighlightColorTag, '<Planet>', InvestmentDefensePlanet.Name), 0, ScriptDialogBlockCallback);
         end;
-      end;
-      InvestmentQuoteCosts[Kind] := StationServiceQuoteCost;
     end;
+    InvestmentQuoteCosts[Kind] := StationServiceQuoteCost;
   end;
   DialogText := LocalizedColorText('FormRuins.BK.Investment.BK');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<BKInvestment>', Offers, '');
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Investment.PlayerNo'), 0, DeclineBusinessCenterInvestment);
 end;
-{ @end $5C6FBC }
+{ @end $56715C }
 
-{ @routine $5CA654 TfRuinsTalk_AcceptBusinessCenterInvestment }
-procedure TfRuinsTalk.AcceptBusinessCenterInvestment(Action: Integer);
+{ @routine $56A454 TfRuinsTalk_AcceptBusinessCenterInvestment }
+procedure TfRuinsTalk.AcceptBusinessCenterInvestment(Action: Cardinal);
 const
-  RangerTypes = [htRanger];
-  FriendlyTypes = [htRanger, htTransport..htDiplomat];
-  PirateTypes = [htPirate];
-  TransportTypes = [htRanger..htFlagship] - [htRanger..htPirate, htDiplomat..htFlagship];
+  RangerTypes = [hull_ranger];
+  FriendlyTypes = [hull_ranger, hull_transport..hull_diplomat];
+  PirateTypes = [hull_pirate];
+  TransportTypes = [hull_ranger..hull_flagship] - [hull_ranger..hull_pirate, hull_diplomat..hull_flagship];
 var
   Kind: TCoalitionProject;
   RangerCenter, PirateBase, MilitaryBase, ScienceBase, BusinessCenter, MedicalBase: TRuins;
@@ -5078,248 +5089,248 @@ begin
   StationServiceQuoteCost := InvestmentQuoteCosts[Kind];
   GetPlayer.StationServiceLastUseTurns[Kind] := Galaxy.CurrentTurn;
   case Kind of
-    cpCreateRangerCenter:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      RangerCenter := TRuins.Create;
-      RangerCenter.Init(rstRangerCenter, InvestmentRangerCenterStar, '');
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnStationCreated, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.RC', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Name>', RangerCenter.GetName, '<Star>', RangerCenter.CurrentStar.Name, '<Sector>', RangerCenter.CurrentStar.Constellation.GetName));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Name>', RangerCenter.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Star>', RangerCenter.CurrentStar.Name, TextHighlightColorTag);
-      Experience := SeededRandomIntRange(1000, 1500, RangerCenter.Seed);
-      GetPlayer.GainExperience(Experience, esUnscaled);
-      ReplaceTextToken(DialogText, '<Point>', IntToStr(Experience), TextHighlightColorTag);
-      Galaxy.UpdateConstellationMilitaryStats;
-      GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 10, PlanetOwnerMasks.Coalition);
-      GetPlayer.ChangeShipRelations(nil, rcmIncrease, 40, RangerTypes, PlanetOwnerMasks.Coalition);
-      TryAddAchievementProgress('RUINS', 1);
-    end;
-    cpCreatePirateBase:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      PirateBase := TRuins.Create;
-      PirateBase.Init(rstPirateBase, InvestmentPirateBaseStar, '');
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnStationCreated, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.PB', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Name>', PirateBase.GetName, '<Star>', PirateBase.CurrentStar.Name, '<Sector>', PirateBase.CurrentStar.Constellation.GetName));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Name>', PirateBase.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Star>', PirateBase.CurrentStar.Name, TextHighlightColorTag);
-      Galaxy.UpdateConstellationMilitaryStats;
-      GetPlayer.ChangePlanetRelations(nil, rcmDecreaseWithFloor20, 30, [oiFeyan, oiGaal]);
-      GetPlayer.ChangePlanetRelations(nil, rcmDecreaseWithFloor20, 10, [oiMaloc, oiHuman]);
-      GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 20, [oiPeleng]);
-    end;
-    cpCreateMilitaryBase:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      MilitaryBase := TRuins.Create;
-      MilitaryBase.Init(rstMilitaryBase, InvestmentMilitaryBaseStar, '');
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnStationCreated, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.WB', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Name>', MilitaryBase.GetName, '<Star>', MilitaryBase.CurrentStar.Name, '<Sector>', MilitaryBase.CurrentStar.Constellation.GetName));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      if GetPlayer.OwnerId <> oiPirate then
-        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '')
-      else ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.TextAlt'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Name>', MilitaryBase.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Star>', MilitaryBase.CurrentStar.Name, TextHighlightColorTag);
-      if GetPlayer.OwnerId <> oiPirate then
+    project_build_ranger_center:
       begin
-        RankPoints := SeededRandomIntRange(50, 200, MilitaryBase.Seed);
-        GetPlayer.AddRankPoints(RankPoints);
-        ReplaceTextToken(DialogText, '<Point>', IntToStr(RankPoints), TextHighlightColorTag);
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        RangerCenter := TRuins.Create;
+        RangerCenter.Init(station_ranger_center, InvestmentRangerCenterStar, '');
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_station_created, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.RC', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Name>', RangerCenter.GetName, '<Star>', RangerCenter.CurrentStar.Name, '<Sector>', RangerCenter.CurrentStar.Constellation.GetName));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Name>', RangerCenter.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Star>', RangerCenter.CurrentStar.Name, TextHighlightColorTag);
+        Experience := SeededRandomIntRange(1000, 1500, RangerCenter.Seed);
+        GetPlayer.GainExperience(Experience, experience_unscaled);
+        ReplaceTextToken(DialogText, '<Point>', IntToStr(Experience), TextHighlightColorTag);
+        Galaxy.UpdateConstellationMilitaryStats;
+        GetPlayer.ChangePlanetRelations(nil, relation_change_add, 10, PlanetOwnerMasks.Coalition);
+        GetPlayer.ChangeShipRelations(nil, relation_change_add, 40, RangerTypes, PlanetOwnerMasks.Coalition);
+        TryAddAchievementProgress('RUINS', 1);
       end;
-      Galaxy.UpdateConstellationMilitaryStats;
-      GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 30, PlanetOwnerMasks.Coalition);
-      GetPlayer.ChangeShipRelations(nil, rcmIncrease, 10, FriendlyTypes, PlanetOwnerMasks.Coalition);
-      GetPlayer.ChangeShipRelations(nil, rcmDecreaseWithFloor20, 30, PirateTypes, PlanetOwnerMasks.Coalition);
-      TryAddAchievementProgress('RUINS', 1);
-    end;
-    cpCreateScienceBase:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      ScienceBase := TRuins.Create;
-      ScienceBase.Init(rstScienceBase, InvestmentScienceBaseStar, '');
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnStationCreated, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.SB', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Name>', ScienceBase.GetName, '<Star>', ScienceBase.CurrentStar.Name, '<Sector>', ScienceBase.CurrentStar.Constellation.GetName));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Name>', ScienceBase.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Star>', ScienceBase.CurrentStar.Name, TextHighlightColorTag);
-      Galaxy.UpdateConstellationMilitaryStats;
-      GetPlayer.ChangeShipRelations(nil, rcmIncrease, 25, RangerTypes, PlanetOwnerMasks.Coalition);
-      TryAddAchievementProgress('RUINS', 1);
-    end;
-    cpCreateBusinessCenter:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      BusinessCenter := TRuins.Create;
-      BusinessCenter.Init(rstBusinessCenter, InvestmentBusinessCenterStar, '');
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnStationCreated, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.BK', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Name>', BusinessCenter.GetName, '<Star>', BusinessCenter.CurrentStar.Name, '<Sector>', BusinessCenter.CurrentStar.Constellation.GetName));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Name>', BusinessCenter.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Star>', BusinessCenter.CurrentStar.Name, TextHighlightColorTag);
-      Galaxy.UpdateConstellationMilitaryStats;
-      GetPlayer.ChangeShipRelations(nil, rcmIncrease, 30, TransportTypes, PlanetOwnerMasks.Coalition);
-      TryAddAchievementProgress('RUINS', 1);
-    end;
-    cpCreateMedicalBase:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      MedicalBase := TRuins.Create;
-      MedicalBase.Init(rstMedicalBase, InvestmentMedicalBaseStar, '');
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnStationCreated, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.MC', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Name>', MedicalBase.GetName, '<Star>', MedicalBase.CurrentStar.Name, '<Sector>', MedicalBase.CurrentStar.Constellation.GetName));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Name>', MedicalBase.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Star>', MedicalBase.CurrentStar.Name, TextHighlightColorTag);
-      Galaxy.UpdateConstellationMilitaryStats;
-      GetPlayer.ChangeShipRelations(nil, rcmIncrease, 30, FriendlyTypes, PlanetOwnerMasks.Coalition);
-      TryAddAchievementProgress('RUINS', 1);
-    end;
-    cpRangersSubsidy:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      Count := 0;
-      for I := 1 to Galaxy.Rangers.Count - 1 do
+    project_build_pirate_base:
       begin
-        Ranger := Galaxy.Rangers[I];
-        if (GetPlayer <> Ranger) and not Ranger.ExcludedFromRating and (Ranger.Wealth <= Galaxy.AverageRangerCapital) then
-          Inc(Count);
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        PirateBase := TRuins.Create;
+        PirateBase.Init(station_pirate_base, InvestmentPirateBaseStar, '');
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_station_created, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.PB', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Name>', PirateBase.GetName, '<Star>', PirateBase.CurrentStar.Name, '<Sector>', PirateBase.CurrentStar.Constellation.GetName));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Name>', PirateBase.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Star>', PirateBase.CurrentStar.Name, TextHighlightColorTag);
+        Galaxy.UpdateConstellationMilitaryStats;
+        GetPlayer.ChangePlanetRelations(nil, relation_change_subtract_floor_20, 30, [owner_feyan, owner_gaal]);
+        GetPlayer.ChangePlanetRelations(nil, relation_change_subtract_floor_20, 10, [owner_maloc, owner_human]);
+        GetPlayer.ChangePlanetRelations(nil, relation_change_add, 20, [owner_peleng]);
       end;
-      for I := 1 to Galaxy.Rangers.Count - 1 do
+    project_build_military_base:
       begin
-        Ranger := Galaxy.Rangers[I];
-        if (GetPlayer <> Ranger) and not Ranger.ExcludedFromRating and (Ranger.Wealth <= Galaxy.AverageRangerCapital) then
-          Ranger.SetMoney(Ranger.Money + Round(StationServiceQuoteCost / Count));
-      end;
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnCoalitionInvestment, FormatText1(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Money>', IntToStr(StationServiceQuoteCost)));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
-    end;
-    cpPiratesSubsidy:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      Count := Max(1, Galaxy.ShipTypeCounts[stPirate]);
-      for I := 0 to Galaxy.Stars.Count - 1 do
-      begin
-        Star := Galaxy.Stars[I];
-        for J := 0 to Star.Ships.Count - 1 do
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        MilitaryBase := TRuins.Create;
+        MilitaryBase.Init(station_military_base, InvestmentMilitaryBaseStar, '');
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_station_created, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.WB', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Name>', MilitaryBase.GetName, '<Star>', MilitaryBase.CurrentStar.Name, '<Sector>', MilitaryBase.CurrentStar.Constellation.GetName));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        if GetPlayer.OwnerId <> owner_pirate then
+          ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '')
+        else ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.TextAlt'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Name>', MilitaryBase.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Star>', MilitaryBase.CurrentStar.Name, TextHighlightColorTag);
+        if GetPlayer.OwnerId <> owner_pirate then
         begin
-          Ship := Star.Ships[J];
-          if Ship.TypeId = stPirate then Ship.SetMoney(Ship.Money + StationServiceQuoteCost div Count);
+          RankPoints := SeededRandomIntRange(50, 200, MilitaryBase.Seed);
+          GetPlayer.AddRankPoints(RankPoints);
+          ReplaceTextToken(DialogText, '<Point>', IntToStr(RankPoints), TextHighlightColorTag);
         end;
+        Galaxy.UpdateConstellationMilitaryStats;
+        GetPlayer.ChangePlanetRelations(nil, relation_change_add, 30, PlanetOwnerMasks.Coalition);
+        GetPlayer.ChangeShipRelations(nil, relation_change_add, 10, FriendlyTypes, PlanetOwnerMasks.Coalition);
+        GetPlayer.ChangeShipRelations(nil, relation_change_subtract_floor_20, 30, PirateTypes, PlanetOwnerMasks.Coalition);
+        TryAddAchievementProgress('RUINS', 1);
       end;
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnCoalitionInvestment, FormatText2(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Money>', IntToStr(StationServiceQuoteCost), '<BK>', GetPlayer.DockedTo.Name));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
-    end;
-    cpTransportSubsidy:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      Count := Max(1, Galaxy.ShipTypeCounts[stTransport]);
-      for I := 0 to Galaxy.Stars.Count - 1 do
+    project_build_science_base:
       begin
-        Star := Galaxy.Stars[I];
-        for J := 0 to Star.Ships.Count - 1 do
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        ScienceBase := TRuins.Create;
+        ScienceBase.Init(station_science_base, InvestmentScienceBaseStar, '');
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_station_created, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.SB', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Name>', ScienceBase.GetName, '<Star>', ScienceBase.CurrentStar.Name, '<Sector>', ScienceBase.CurrentStar.Constellation.GetName));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Name>', ScienceBase.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Star>', ScienceBase.CurrentStar.Name, TextHighlightColorTag);
+        Galaxy.UpdateConstellationMilitaryStats;
+        GetPlayer.ChangeShipRelations(nil, relation_change_add, 25, RangerTypes, PlanetOwnerMasks.Coalition);
+        TryAddAchievementProgress('RUINS', 1);
+      end;
+    project_build_business_center:
+      begin
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        BusinessCenter := TRuins.Create;
+        BusinessCenter.Init(station_business_center, InvestmentBusinessCenterStar, '');
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_station_created, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.BK', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Name>', BusinessCenter.GetName, '<Star>', BusinessCenter.CurrentStar.Name, '<Sector>', BusinessCenter.CurrentStar.Constellation.GetName));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Name>', BusinessCenter.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Star>', BusinessCenter.CurrentStar.Name, TextHighlightColorTag);
+        Galaxy.UpdateConstellationMilitaryStats;
+        GetPlayer.ChangeShipRelations(nil, relation_change_add, 30, TransportTypes, PlanetOwnerMasks.Coalition);
+        TryAddAchievementProgress('RUINS', 1);
+      end;
+    project_build_medical_base:
+      begin
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        MedicalBase := TRuins.Create;
+        MedicalBase.Init(station_medical_base, InvestmentMedicalBaseStar, '');
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_station_created, FormatText3(PickLocalizedTextVariant('GalaxyNews.CreateNewObject.MC', Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Name>', MedicalBase.GetName, '<Star>', MedicalBase.CurrentStar.Name, '<Sector>', MedicalBase.CurrentStar.Constellation.GetName));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Name>', MedicalBase.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Star>', MedicalBase.CurrentStar.Name, TextHighlightColorTag);
+        Galaxy.UpdateConstellationMilitaryStats;
+        GetPlayer.ChangeShipRelations(nil, relation_change_add, 30, FriendlyTypes, PlanetOwnerMasks.Coalition);
+        TryAddAchievementProgress('RUINS', 1);
+      end;
+    project_fund_rangers:
+      begin
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        Count := 0;
+        for I := 1 to Galaxy.Rangers.Count - 1 do
         begin
-          Ship := Star.Ships[J];
-          if Ship.TypeId = stTransport then Ship.SetMoney(Ship.Money + StationServiceQuoteCost div Count);
+          Ranger := Galaxy.Rangers[I];
+          if (GetPlayer <> Ranger) and not Ranger.ExcludedFromRating and (Ranger.Wealth <= Galaxy.AverageRangerCapital) then
+            Inc(Count);
         end;
+        for I := 1 to Galaxy.Rangers.Count - 1 do
+        begin
+          Ranger := Galaxy.Rangers[I];
+          if (GetPlayer <> Ranger) and not Ranger.ExcludedFromRating and (Ranger.Wealth <= Galaxy.AverageRangerCapital) then
+            Ranger.SetMoney(Ranger.Money + Round(StationServiceQuoteCost / Count));
+        end;
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_coalition_investment, FormatText1(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Money>', IntToStr(StationServiceQuoteCost)));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
       end;
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnCoalitionInvestment, FormatText2(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Money>', IntToStr(StationServiceQuoteCost), '<BK>', GetPlayer.DockedTo.Name));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
-    end;
-    cpLostSubsidy:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnCoalitionInvestment, FormatText2(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
-        '<Money>', IntToStr(StationServiceQuoteCost), '<BK>', GetPlayer.DockedTo.Name));
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
-      GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 30, PlanetOwnerMasks.Coalition);
-      GetPlayer.ChangeShipRelations(nil, rcmIncrease, 20, FriendlyTypes, PlanetOwnerMasks.Coalition);
-      GetPlayer.ChangeShipRelations(nil, rcmDecreaseWithFloor20, 20, PirateTypes, PlanetOwnerMasks.Coalition);
-    end;
-    cpWarSubsidy:
-    begin
-      GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
-      Count := SeededRandomIntRange(4, 7, InvestmentDefensePlanet.GenerationSeed + Galaxy.CurrentTurn div 60);
-      ShipNames := #13#10;
-      for I := 1 to Count do
+    project_fund_pirates:
       begin
-        Warrior := TObject(InvestmentDefensePlanet.BuyWarrior(100)) as TWarrior;
-        Warrior.Name := Warrior.Name + ' ' + GetPlayer.Name;
-        ShipNames := ShipNames + Warrior.GetName + #13#10;
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        Count := Max(1, Galaxy.ShipTypeCounts[ship_pirate]);
+        for I := 0 to Galaxy.Stars.Count - 1 do
+        begin
+          Star := Galaxy.Stars[I];
+          for J := 0 to Star.Ships.Count - 1 do
+          begin
+            Ship := Star.Ships[J];
+            if Ship.TypeId = ship_pirate then Ship.SetMoney(Ship.Money + StationServiceQuoteCost div Count);
+          end;
+        end;
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_coalition_investment, FormatText2(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Money>', IntToStr(StationServiceQuoteCost), '<BK>', GetPlayer.DockedTo.Name));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
       end;
-      Text := PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed);
-      ReplaceTextToken(Text, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(Text, '<Count>', IntToStr(Count), TextHighlightColorTag);
-      ReplaceTextToken(Text, '<Planet>', InvestmentDefensePlanet.Name, TextHighlightColorTag);
-      ReplaceTextToken(Text, '<Star>', InvestmentDefensePlanet.CurrentStar.Name, TextHighlightColorTag);
-      ReplaceTextToken(Text, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
-      Galaxy.AddPlanetNewsWithPlayerBubble(gnCoalitionInvestment, Text);
-      DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
-      ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
-      ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<ShipsName>', ShipNames, '');
-      ReplaceTextToken(DialogText, '<Count>', IntToStr(Count), TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Planet>', InvestmentDefensePlanet.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Star>', InvestmentDefensePlanet.CurrentStar.Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
-      InvestmentDefensePlanet.ChangeRelationToRanger(GetPlayer, 100);
-      GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 20, PlanetOwnerMasks.Coalition);
-      GetPlayer.ChangeShipRelations(nil, rcmDecreaseWithFloor20, 30, PirateTypes, PlanetOwnerMasks.Coalition);
-    end;
+    project_fund_transports:
+      begin
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        Count := Max(1, Galaxy.ShipTypeCounts[ship_transport]);
+        for I := 0 to Galaxy.Stars.Count - 1 do
+        begin
+          Star := Galaxy.Stars[I];
+          for J := 0 to Star.Ships.Count - 1 do
+          begin
+            Ship := Star.Ships[J];
+            if Ship.TypeId = ship_transport then Ship.SetMoney(Ship.Money + StationServiceQuoteCost div Count);
+          end;
+        end;
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_coalition_investment, FormatText2(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Money>', IntToStr(StationServiceQuoteCost), '<BK>', GetPlayer.DockedTo.Name));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
+      end;
+    project_lost_subsidy:
+      begin
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_coalition_investment, FormatText2(PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed), TextHighlightColorTag,
+          '<Money>', IntToStr(StationServiceQuoteCost), '<BK>', GetPlayer.DockedTo.Name));
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
+        GetPlayer.ChangePlanetRelations(nil, relation_change_add, 30, PlanetOwnerMasks.Coalition);
+        GetPlayer.ChangeShipRelations(nil, relation_change_add, 20, FriendlyTypes, PlanetOwnerMasks.Coalition);
+        GetPlayer.ChangeShipRelations(nil, relation_change_subtract_floor_20, 20, PirateTypes, PlanetOwnerMasks.Coalition);
+      end;
+    project_fund_planet_defense:
+      begin
+        GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
+        Count := SeededRandomIntRange(4, 7, InvestmentDefensePlanet.GenerationSeed + Galaxy.CurrentTurn div 60);
+        ShipNames := #13#10;
+        for I := 1 to Count do
+        begin
+          Warrior := TObject(InvestmentDefensePlanet.BuyWarrior(100)) as TWarrior;
+          Warrior.Name := Warrior.Name + ' ' + GetPlayer.Name;
+          ShipNames := ShipNames + Warrior.GetName + #13#10;
+        end;
+        Text := PickLocalizedTextVariant('Investment.' + CoalitionProjectNames[Kind] + '.GalaxyMessage', Integer(Kind) + Galaxy.CurrentTurn div 10 * GetPlayer.DockedTo.Seed);
+        ReplaceTextToken(Text, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(Text, '<Count>', IntToStr(Count), TextHighlightColorTag);
+        ReplaceTextToken(Text, '<Planet>', InvestmentDefensePlanet.Name, TextHighlightColorTag);
+        ReplaceTextToken(Text, '<Star>', InvestmentDefensePlanet.CurrentStar.Name, TextHighlightColorTag);
+        ReplaceTextToken(Text, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
+        Galaxy.AddPlanetNewsWithPlayerBubble(news_coalition_investment, Text);
+        DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterInvestment');
+        ReplaceTextToken(DialogText, '<InvestmentText>', LocalizedColorText('Investment.' + CoalitionProjectNames[Kind] + '.Text'), '');
+        ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<ShipsName>', ShipNames, '');
+        ReplaceTextToken(DialogText, '<Count>', IntToStr(Count), TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Planet>', InvestmentDefensePlanet.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Star>', InvestmentDefensePlanet.CurrentStar.Name, TextHighlightColorTag);
+        ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
+        InvestmentDefensePlanet.ChangeRelationToRanger(GetPlayer, 100);
+        GetPlayer.ChangePlanetRelations(nil, relation_change_add, 20, PlanetOwnerMasks.Coalition);
+        GetPlayer.ChangeShipRelations(nil, relation_change_subtract_floor_20, 30, PirateTypes, PlanetOwnerMasks.Coalition);
+      end;
   end;
   M_Main(True);
 end;
-{ @end $5CA654 }
+{ @end $56A454 }
 
-{ @routine $5CC734 TfRuinsTalk_DeclineBusinessCenterInvestment }
-procedure TfRuinsTalk.DeclineBusinessCenterInvestment(Action: Integer);
+{ @routine $56C3E4 TfRuinsTalk_DeclineBusinessCenterInvestment }
+procedure TfRuinsTalk.DeclineBusinessCenterInvestment(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Investment.BKAfterPlayerNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5CC734 }
+{ @end $56C3E4 }
 
-{ @routine $5CC850 TfRuinsTalk_ShowBusinessCenterTradeDialog }
-procedure TfRuinsTalk.ShowBusinessCenterTradeDialog(Action: Integer);
+{ @routine $56C4F0 TfRuinsTalk_ShowBusinessCenterTradeDialog }
+procedure TfRuinsTalk.ShowBusinessCenterTradeDialog(Action: Cardinal);
 var
   Discount: Byte;
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Trade.BK');
   NearbyTradeAdviceCost := RoundAndTruncateToTens(Min(GetPlayer.Money div 100,
-    SeededRandomIntRange(Galaxy.ComputeScaledMiniMoney(oiHuman) div 2, 2 * Galaxy.ComputeScaledMiniMoney(oiHuman), Galaxy.GenerationSeed + Galaxy.CurrentTurn div 10)) + 30);
+    SeededRandomIntRange(Galaxy.ComputeScaledMiniMoney(owner_human) div 2, 2 * Galaxy.ComputeScaledMiniMoney(owner_human), Galaxy.GenerationSeed + Galaxy.CurrentTurn div 10)) + 30);
   DistantTradeAdviceCost := RoundAndTruncateToTens(SeededRandomIntRange(NearbyTradeAdviceCost div 3, NearbyTradeAdviceCost div 2,
     Galaxy.GenerationSeed + Galaxy.CurrentTurn div 10 + 1231341) + 10);
-  Discount := Round(GetPlayer.CareerStatus[rcTrader] / 1.3) + 1;
+  Discount := Round(GetPlayer.CareerStatus[career_trader] / 1.3) + 1;
   NearbyTradeAdviceCost := Max(Int64(10), NearbyTradeAdviceCost - Round(NearbyTradeAdviceCost / 100 * Discount));
   DistantTradeAdviceCost := Max(Int64(5), DistantTradeAdviceCost - Round(DistantTradeAdviceCost / 100 * Discount));
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
@@ -5335,10 +5346,10 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.BK.Trade.PlayerFar'), TextHighlightColorTag, '<FarMoney>', IntToStr(DistantTradeAdviceCost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.BK.Trade.PlayerNo'), 0, DeclineBusinessCenterTradeAdvice);
 end;
-{ @end $5CC850 }
+{ @end $56C4F0 }
 
-{ @routine $5CD528 TfRuinsTalk_BuyBusinessCenterTradeAdvice }
-procedure TfRuinsTalk.BuyBusinessCenterTradeAdvice(Action: Integer);
+{ @routine $56D0B8 TfRuinsTalk_BuyBusinessCenterTradeAdvice }
+procedure TfRuinsTalk.BuyBusinessCenterTradeAdvice(Action: Cardinal);
 var
   Text: WideString;
   Count: Integer;
@@ -5346,8 +5357,8 @@ var
   Nearby, Found: Boolean;
   Dialog, Greeting, Panel: WideString;
 
-  // @nested $5CCFE4 FindBusinessCenterTradeRoutes
-  procedure FindBusinessCenterTradeRoutes; // @addr $5CCFE4 @ida "void __cdecl $name(void *ParentFrame);" @calls "0x5CD5F9"
+  // @nested $56CBF8 FindBusinessCenterTradeRoutes
+  procedure FindBusinessCenterTradeRoutes; // @addr $56CBF8 @calls "0x0056D188" @ida "void __cdecl $name(void *ParentFrame);"
   type
     TRoute = record
       FromPlanet, ToPlanet: TPlanet;
@@ -5358,7 +5369,7 @@ var
     GoodsMask: TItemTypeMask;
     Routes: array[1..3] of TRoute;
   begin
-    GoodsMask := [Ord(t_Food)..Ord(t_Narcotics)];
+    GoodsMask := [Ord(item_food)..Ord(item_narcotics)];
     for I := Low(Routes) to High(Routes) do
     begin
       Routes[I].FromPlanet := nil;
@@ -5367,7 +5378,8 @@ var
     for I := Low(Routes) to High(Routes) do
     begin
       Attempts := 0;
-      repeat
+      while True do
+      begin
         Inc(Attempts);
         if Attempts > 100 then
         begin
@@ -5382,7 +5394,8 @@ var
           Routes[I].ToPlanet, Routes[I].GoodsIndex, GoodsMask);
         for J := Low(Routes) to I - 1 do
           if Routes[I].GoodsIndex = Routes[J].GoodsIndex then Found := False;
-      until Found;
+        if Found then Break;
+      end;
       Exclude(GoodsMask, Routes[I].GoodsIndex);
       Inc(Count);
       Text := LocalizedColorText('FormRuins.BK.Trade.BKFindTradePath');
@@ -5420,33 +5433,34 @@ begin
     if Action = 1 then GetPlayer.SetMoney(GetPlayer.Money - NearbyTradeAdviceCost)
     else GetPlayer.SetMoney(GetPlayer.Money - DistantTradeAdviceCost);
     SoundManager.PlaySound('Sound.Sell');
-    AddOrUpdatePlayerBubble(pmUserNote, Galaxy.CurrentTurn, Panel + #13#10 + Paths, '');
+    AddOrUpdatePlayerBubble(message_user_note, Galaxy.CurrentTurn, Panel + #13#10 + Paths, '');
     MainPanel.RebuildMessageButtons(False);
   end;
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5CD528 }
+{ @end $56D0B8 }
 
-{ @routine $5CDA30 TfRuinsTalk_DeclineBusinessCenterTradeAdvice }
-procedure TfRuinsTalk.DeclineBusinessCenterTradeAdvice(Action: Integer);
+{ @routine $56D5B4 TfRuinsTalk_DeclineBusinessCenterTradeAdvice }
+procedure TfRuinsTalk.DeclineBusinessCenterTradeAdvice(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.BK.Trade.BKAfterNo');
   ReplaceTextToken(DialogText, '<BK>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5CDA30 }
+{ @end $56D5B4 }
 
-{ @routine $5CDB38 TfRuinsTalk_ShowMedicalCenterIllnessTreatmentDialog }
-procedure TfRuinsTalk.ShowMedicalCenterIllnessTreatmentDialog(Refresh: Integer);
+{ @routine $56D6AC TfRuinsTalk_ShowMedicalCenterIllnessTreatmentDialog }
+procedure TfRuinsTalk.ShowMedicalCenterIllnessTreatmentDialog(Refresh: Cardinal);
 var
-  I, Cost, TotalCost, AllCost: Integer;
+  I: TCaptainHealthEffect;
+  Cost, TotalCost, AllCost: Integer;
   Text, IllnessText, Key: WideString;
   HasDisease: Boolean;
 begin
   if Refresh = 0 then
   begin
-    if GetPlayer.OwnerId <> oiPirate then DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSee')
+    if GetPlayer.OwnerId <> owner_pirate then DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSee')
     else DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeePirate');
   end;
   HasDisease := GetPlayer.HasPresentDisease;
@@ -5456,7 +5470,7 @@ begin
     begin
       if HasDisease then
       begin
-        if GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates then
+        if GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates then
           DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.MC.Illnes.MCSeeIllness')
         else DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.MC.Illnes.MCSeeIllnessPirate');
       end
@@ -5466,24 +5480,24 @@ begin
     TotalCost := 0;
     IllnessText := '';
     if HasDisease then
-      for I := 1 to 12 do
+      for I := Low(TCaptainDisease) to High(TCaptainDisease) do
       begin
         Text := '';
-        if GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress <> 0 then
+        if GetPlayer.CaptainHealth[I].Progress <> 0 then
         begin
           Text := LocalizedColorText('FormRuins.MC.Illnes.MCSeeIll');
-          ReplaceTextToken(Text, '<IllName>', CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name, TextHighlightColorTag);
-          if GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress >= 100 then
+          ReplaceTextToken(Text, '<IllName>', CaptainHealthDefinitions[I].Name, TextHighlightColorTag);
+          if GetPlayer.CaptainHealth[I].Progress >= 100 then
             ReplaceTextToken(Text, '<MCSeeIllType>', LocalizedColorText('FormRuins.MC.Illnes.MCSeeIllType1'), '')
           else
           begin
             ReplaceTextToken(Text, '<MCSeeIllType>', LocalizedColorText('FormRuins.MC.Illnes.MCSeeIllType2'), '');
-            Inc(GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].ApplicationCount);
+            Inc(GetPlayer.CaptainHealth[I].ApplicationCount);
             GetPlayer.AchievementStats.CheckAllDiseasesAchievement;
           end;
-          ReplaceTextToken(Text, '<Date>', Galaxy.FormatTurnDate(GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].AppliedTurn), TextHighlightColorTag);
-          ReplaceTextToken(Text, '<InfectionObjectName>', GetPlayer.StatusEffectSourceNames[TCaptainHealthEffect(I)], TextHighlightColorTag);
-          Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[TCaptainHealthEffect(I)].MedicalPriceSizeLevel, Galaxy.ComputeScaledMiniMoney(GetPlayer.DockedTo.OwnerId), Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 10) * Galaxy.GenerationSeed * I);
+          ReplaceTextToken(Text, '<Date>', Galaxy.FormatTurnDate(GetPlayer.CaptainHealth[I].AppliedTurn), TextHighlightColorTag);
+          ReplaceTextToken(Text, '<InfectionObjectName>', GetPlayer.StatusEffectSourceNames[I], TextHighlightColorTag);
+          Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[I].MedicalPriceSizeLevel, Galaxy.ComputeScaledMiniMoney(GetPlayer.DockedTo.OwnerId), Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 10) * Galaxy.GenerationSeed * I);
           Inc(TotalCost, Cost);
           ReplaceTextToken(Text, '<Money>', IntToStr(Cost), TextHighlightColorTag);
           if IllnessText = '' then IllnessText := IllnessText + Text
@@ -5500,22 +5514,22 @@ begin
     ClearChoices;
     if HasDisease then
     begin
-      for I := 1 to 12 do
-        if GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress <> 0 then
-        begin
-          Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[TCaptainHealthEffect(I)].MedicalPriceSizeLevel, Galaxy.ComputeScaledMiniMoney(GetPlayer.DockedTo.OwnerId), Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 10) * Galaxy.GenerationSeed * I);
-          if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates) then Cost := Cost div 2;
-          if GetPlayer.Money >= Cost then
-            AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Illnes.PlayerIll'), TextHighlightColorTag, '<IllName>', CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name, '<Money>', IntToStr(Cost)), I, TreatSelectedDiseaseAtMedicalCenter)
-          else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Illnes.PlayerIll'), TextHighlightColorTag, '<IllName>', CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name, '<Money>', IntToStr(Cost)), 0, ScriptDialogBlockCallback);
-        end;
+      for I := Low(TCaptainDisease) to High(TCaptainDisease) do
+      begin
+        if GetPlayer.CaptainHealth[I].Progress = 0 then Continue;
+        Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[I].MedicalPriceSizeLevel, Galaxy.ComputeScaledMiniMoney(GetPlayer.DockedTo.OwnerId), Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 10) * Galaxy.GenerationSeed * I);
+        if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates) then Cost := Cost div 2;
+        if GetPlayer.Money >= Cost then
+          AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Illnes.PlayerIll'), TextHighlightColorTag, '<IllName>', CaptainHealthDefinitions[I].Name, '<Money>', IntToStr(Cost)), I, TreatSelectedDiseaseAtMedicalCenter)
+        else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Illnes.PlayerIll'), TextHighlightColorTag, '<IllName>', CaptainHealthDefinitions[I].Name, '<Money>', IntToStr(Cost)), 0, ScriptDialogBlockCallback);
+      end;
       AllCost := TotalCost div 3 + Galaxy.ComputeScaledSmallMoney(GetPlayer.DockedTo.OwnerId);
       if GetPlayer.Money >= AllCost then
         AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.MC.Illnes.PlayerIllAll'), TextHighlightColorTag, '<Money>', IntToStr(AllCost)), AllCost, TreatAllDiseasesAtMedicalCenter)
       else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.MC.Illnes.PlayerIllAll'), TextHighlightColorTag, '<Money>', IntToStr(AllCost)), 0, ScriptDialogBlockCallback);
       AddChoice('- ' + LocalizedColorText('FormRuins.MC.Illnes.PlayerNo'), 0, DeclineMedicalCenterTreatment);
     end
-    else if GetPlayer.OwnerId <> oiPirate then
+    else if GetPlayer.OwnerId <> owner_pirate then
       AddChoice('- ' + LocalizedColorText('FormRuins.MC.Illnes.PlayerExit'), 0, LeaveMedicalCenterTreatment)
     else AddChoice('- ' + LocalizedColorText('FormRuins.MC.Illnes.PlayerExitPirate'), 0, LeaveMedicalCenterTreatment);
   end
@@ -5524,9 +5538,9 @@ begin
     if Refresh = 0 then
     begin
       Key := 'FormRuins.MC.Illnes.MCSeeGood';
-      if GetPlayer.DockedTo.CurrentStar.ControlFaction = sfPirates then Key := Key + 'PirateTo'
+      if GetPlayer.DockedTo.CurrentStar.ControlFaction = faction_pirates then Key := Key + 'PirateTo'
       else Key := Key + 'NormalTo';
-      if GetPlayer.OwnerId = oiPirate then Key := Key + 'Pirate'
+      if GetPlayer.OwnerId = owner_pirate then Key := Key + 'Pirate'
       else Key := Key + 'Normal';
       DialogText := DialogText + #13#10 + LocalizedColorText(Key);
     end;
@@ -5534,33 +5548,33 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $5CDB38 }
+{ @end $56D6AC }
 
-{ @routine $5CEA24 TfRuinsTalk_TreatSelectedDiseaseAtMedicalCenter }
-procedure TfRuinsTalk.TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Integer);
+{ @routine $56E500 TfRuinsTalk_TreatSelectedDiseaseAtMedicalCenter }
+procedure TfRuinsTalk.TreatSelectedDiseaseAtMedicalCenter(DiseaseIndex: Cardinal);
 var
   I, Cost: Integer;
   Name: WideString;
 begin
   for I := 1 to 12 do
-    if I = DiseaseIndex then
+  begin
+    if I <> Integer(DiseaseIndex) then Continue;
+    if I = 3 then
     begin
-      if I = 3 then
-      begin
-        Galaxy.GraphDominatorSurfacesEnabled := True;
-        Galaxy.DisableDominatorSurfaces;
-      end;
-      GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress := 0;
-      GetPlayer.StatusEffectSourceNames[TCaptainHealthEffect(I)] := '';
-      Name := CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name;
-      Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[TCaptainHealthEffect(I)].MedicalPriceSizeLevel, Galaxy.ComputeScaledMiniMoney(GetPlayer.DockedTo.OwnerId), Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 10) * Galaxy.GenerationSeed * I);
-      if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates) then Cost := Cost div 2;
-      GetPlayer.SetMoney(GetPlayer.Money - Cost);
-      GetPlayer.DiseaseImmunity := Min(100, GetPlayer.DiseaseImmunity + 40);
-      SoundManager.PlaySound('Sound.Sell');
-      Break;
+      Galaxy.GraphDominatorSurfacesEnabled := True;
+      Galaxy.DisableDominatorSurfaces;
     end;
-  if GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates then
+    GetPlayer.CaptainHealth[I].Progress := 0;
+    GetPlayer.StatusEffectSourceNames[I] := '';
+    Name := CaptainHealthDefinitions[I].Name;
+    Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[I].MedicalPriceSizeLevel, Galaxy.ComputeScaledMiniMoney(GetPlayer.DockedTo.OwnerId), Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 10) * Galaxy.GenerationSeed * I);
+    if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates) then Cost := Cost div 2;
+    GetPlayer.SetMoney(GetPlayer.Money - Cost);
+    GetPlayer.DiseaseImmunity := Min(100, GetPlayer.DiseaseImmunity + 40);
+    SoundManager.PlaySound('Sound.Sell');
+    Break;
+  end;
+  if GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates then
     DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterIll')
   else DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterIllPirate');
   if GetPlayer.HasRadiationSickness and not GetPlayer.HasPresentDisease then
@@ -5570,10 +5584,10 @@ begin
   ClearChoices;
   ShowMedicalCenterIllnessTreatmentDialog(1);
 end;
-{ @end $5CEA24 }
+{ @end $56E500 }
 
-{ @routine $5CEE5C TfRuinsTalk_TreatAllDiseasesAtMedicalCenter }
-procedure TfRuinsTalk.TreatAllDiseasesAtMedicalCenter(QuotedCost: Integer);
+{ @routine $56E8F4 TfRuinsTalk_TreatAllDiseasesAtMedicalCenter }
+procedure TfRuinsTalk.TreatAllDiseasesAtMedicalCenter(QuotedCost: Cardinal);
 var
   I: Integer;
   Date: TDateTime;
@@ -5585,44 +5599,44 @@ begin
   DateTimeToString(YearText, 'yyyy', Date);
   ReplaceTextToken(DialogText, '<CurrentYear>', YearText, TextHighlightColorTag);
   for I := 1 to 12 do
-    if GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress <> 0 then
+  begin
+    if GetPlayer.CaptainHealth[I].Progress = 0 then Continue;
+    if I = 3 then
     begin
-      if I = 3 then
-      begin
-        Galaxy.GraphDominatorSurfacesEnabled := True;
-        Galaxy.DisableDominatorSurfaces;
-      end;
-      GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress := 0;
-      GetPlayer.StatusEffectSourceNames[TCaptainHealthEffect(I)] := '';
+      Galaxy.GraphDominatorSurfacesEnabled := True;
+      Galaxy.DisableDominatorSurfaces;
     end;
+    GetPlayer.CaptainHealth[I].Progress := 0;
+    GetPlayer.StatusEffectSourceNames[I] := '';
+  end;
   GetPlayer.SetMoney(GetPlayer.Money - QuotedCost);
   GetPlayer.DiseaseImmunity := Min(100, GetPlayer.DiseaseImmunity + 80);
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5CEE5C }
+{ @end $56E8F4 }
 
-{ @routine $5CF0F4 TfRuinsTalk_DeclineMedicalCenterTreatment }
-procedure TfRuinsTalk.DeclineMedicalCenterTreatment(Action: Integer);
+{ @routine $56EB6C TfRuinsTalk_DeclineMedicalCenterTreatment }
+procedure TfRuinsTalk.DeclineMedicalCenterTreatment(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterNo');
   ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5CF0F4 }
+{ @end $56EB6C }
 
-{ @routine $5CF204 TfRuinsTalk_LeaveMedicalCenterTreatment }
-procedure TfRuinsTalk.LeaveMedicalCenterTreatment(Action: Integer);
+{ @routine $56EC6C TfRuinsTalk_LeaveMedicalCenterTreatment }
+procedure TfRuinsTalk.LeaveMedicalCenterTreatment(Action: Cardinal);
 begin
-  if (GetPlayer.OwnerId = oiPirate) and (GetPlayer.DockedTo.CurrentStar.ControlFaction = sfPirates) then DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterExitPirate')
+  if (GetPlayer.OwnerId = owner_pirate) and (GetPlayer.DockedTo.CurrentStar.ControlFaction = faction_pirates) then DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterExitPirate')
   else DialogText := LocalizedColorText('FormRuins.MC.Illnes.MCSeeAfterExit');
   ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5CF204 }
+{ @end $56EC6C }
 
-{ @routine $5CF3B0 TfRuinsTalk_ShowMedicalCenterStimulantDialog }
-procedure TfRuinsTalk.ShowMedicalCenterStimulantDialog(Action: Integer);
+{ @routine $56EE08 TfRuinsTalk_ShowMedicalCenterStimulantDialog }
+procedure TfRuinsTalk.ShowMedicalCenterStimulantDialog(Action: Cardinal);
 var
   I, OfferCount, Cost, Duration, MaxStimulants, LawStimulants: Integer;
   Seed: Cardinal;
@@ -5634,23 +5648,23 @@ begin
   Offers := [];
   OfferCount := 0;
   Seed := Galaxy.GenerationSeed * (Galaxy.CurrentTurn div 13);
-  if GetPlayer.DockedTo.CurrentStar.ControlFaction = sfPirates then Rank := GetPlayer.PirateRank
+  if GetPlayer.DockedTo.CurrentStar.ControlFaction = faction_pirates then Rank := GetPlayer.PirateRank
   else Rank := GetPlayer.Rank;
   while True do
   begin
     AdvanceRandomSeed(Seed);
     I := SeededRandomIntRange(13, 24, Seed);
-    if not (I in Offers) and (SeededRandomUnitFloat(Seed) <= CaptainHealthDefinitions[TCaptainHealthEffect(I)].InfectionChance) then
+    if not (I in Offers) and (SeededRandomUnitFloat(Seed) <= CaptainHealthDefinitions[I].InfectionChance) then
     begin
       Include(Offers, I);
       Inc(OfferCount);
       if OfferCount > Max(2, (Rank shr 1) + 1) then Break;
     end;
   end;
-  Bonus := GetPlayer.GetTotalStatBonus(bonStimCapacity) + GetPlayer.CountActiveArtefacts(t_ArtBio);
+  Bonus := GetPlayer.GetTotalStatBonus(bonus_stimulant_capacity) + GetPlayer.CountActiveArtefacts(artefact_health_protection);
   MaxStimulants := Max(GetPlayer.CountActiveStimulants,
     Floor(SeededRandomFloatRange(Galaxy.CurrentTurn div 70 * GetPlayer.DockedTo.Id, 0, 1) *
-      (Max(2, Max(2, Integer(Rank)) + Bonus) - 1)) + 2);
+    (Max(2, Max(2, Integer(Rank)) + Bonus) - 1)) + 2);
   LawStimulants := Max(2, Rank);
   DialogText := LocalizedColorText('FormRuins.MC.Stimulants.MC1');
   if MaxStimulants < LawStimulants then
@@ -5663,7 +5677,7 @@ begin
     DialogText := DialogText + ' ';
     Key := 'FormRuins.MC.Stimulants.MC2';
   end;
-  if GetPlayer.DockedTo.CurrentStar.ControlFaction = sfPirates then
+  if GetPlayer.DockedTo.CurrentStar.ControlFaction = faction_pirates then
   begin
     Key := Key + 'Pirate';
     if not GetPlayer.PirateClanReal then Key := Key + 'NoRank';
@@ -5681,23 +5695,23 @@ begin
   begin
     StimulantText := '';
     for I := 13 to 24 do
-      if I in Offers then
-      begin
-        Text := '';
-        Text := LocalizedColorText('FormRuins.MC.Stimulants.MCStimInfo');
-        ReplaceTextToken(Text, '<StimName>', CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name, TextHighlightColorTag);
-        ReplaceTextToken(Text, '<StimText>', CaptainHealthDefinitions[TCaptainHealthEffect(I)].Text, '');
-        Duration := CaptainHealthDefinitions[TCaptainHealthEffect(I)].Duration + SeededRandomIntRange(CaptainHealthDefinitions[TCaptainHealthEffect(I)].Duration div 10,
-    CaptainHealthDefinitions[TCaptainHealthEffect(I)].Duration div 3, GetPlayer.DockedTo.Id + I + Galaxy.CurrentTurn div 13);
-  Duration := Round(Duration / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor);
-        ReplaceTextToken(Text, '<Month>', IntToStr(Duration div 30), TextHighlightColorTag);
-        Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[TCaptainHealthEffect(I)].MedicalPriceSizeLevel, Galaxy.ComputeScaledSmallMoney(GetPlayer.DockedTo.OwnerId), 2 * Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 13) * Galaxy.GenerationSeed * I);
-        if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates) then Cost := Cost div 2;
-        ReplaceTextToken(Text, '<Money>', IntToStr(Cost), TextHighlightColorTag);
-        if StimulantText = '' then StimulantText := StimulantText + Text
-        else StimulantText := StimulantText + #13#10 + Text;
-      end;
-    if GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates then
+    begin
+      if not (I in Offers) then Continue;
+      Text := '';
+      Text := LocalizedColorText('FormRuins.MC.Stimulants.MCStimInfo');
+      ReplaceTextToken(Text, '<StimName>', CaptainHealthDefinitions[I].Name, TextHighlightColorTag);
+      ReplaceTextToken(Text, '<StimText>', CaptainHealthDefinitions[I].Text, '');
+      Duration := CaptainHealthDefinitions[I].Duration + SeededRandomIntRange(CaptainHealthDefinitions[I].Duration div 10,
+        CaptainHealthDefinitions[I].Duration div 3, GetPlayer.DockedTo.Id + I + Galaxy.CurrentTurn div 13);
+      Duration := Round(Duration / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor);
+      ReplaceTextToken(Text, '<Month>', IntToStr(Duration div 30), TextHighlightColorTag);
+      Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[I].MedicalPriceSizeLevel, Galaxy.ComputeScaledSmallMoney(GetPlayer.DockedTo.OwnerId), 2 * Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 13) * Galaxy.GenerationSeed * I);
+      if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates) then Cost := Cost div 2;
+      ReplaceTextToken(Text, '<Money>', IntToStr(Cost), TextHighlightColorTag);
+      if StimulantText = '' then StimulantText := StimulantText + Text
+      else StimulantText := StimulantText + #13#10 + Text;
+    end;
+    if GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates then
       DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.MC.Stimulants.MC5MedPolicy');
     DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.MC.Stimulants.MC5');
     ReplaceTextToken(DialogText, '<MCStimInfo>', StimulantText, '');
@@ -5705,11 +5719,11 @@ begin
     for I := 13 to 24 do
       if I in Offers then
       begin
-        Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[TCaptainHealthEffect(I)].MedicalPriceSizeLevel, Galaxy.ComputeScaledSmallMoney(GetPlayer.DockedTo.OwnerId), 2 * Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 13) * Galaxy.GenerationSeed * I);
-        if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates) then Cost := Cost div 2;
-        if (GetPlayer.Money < Cost) or (GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress = 100) then
-          AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Stimulants.PlayerStim'), TextHighlightColorTag, '<StimName>', CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name, '<Money>', IntToStr(Cost)), 0, ScriptDialogBlockCallback)
-        else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Stimulants.PlayerStim'), TextHighlightColorTag, '<StimName>', CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name, '<Money>', IntToStr(Cost)), I, BuySelectedStimulantAtMedicalCenter);
+        Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[I].MedicalPriceSizeLevel, Galaxy.ComputeScaledSmallMoney(GetPlayer.DockedTo.OwnerId), 2 * Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 13) * Galaxy.GenerationSeed * I);
+        if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates) then Cost := Cost div 2;
+        if (GetPlayer.Money < Cost) or (GetPlayer.CaptainHealth[I].Progress = 100) then
+          AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Stimulants.PlayerStim'), TextHighlightColorTag, '<StimName>', CaptainHealthDefinitions[I].Name, '<Money>', IntToStr(Cost)), 0, ScriptDialogBlockCallback)
+        else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.MC.Stimulants.PlayerStim'), TextHighlightColorTag, '<StimName>', CaptainHealthDefinitions[I].Name, '<Money>', IntToStr(Cost)), I, BuySelectedStimulantAtMedicalCenter);
       end;
     AddChoice('- ' + LocalizedColorText('FormRuins.MC.Stimulants.PlayerNo'), 0, DeclineMedicalCenterStimulants);
   end
@@ -5719,55 +5733,55 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $5CF3B0 }
+{ @end $56EE08 }
 
-{ @routine $5D0280 TfRuinsTalk_BuySelectedStimulantAtMedicalCenter }
-procedure TfRuinsTalk.BuySelectedStimulantAtMedicalCenter(StimulantIndex: Integer);
+{ @routine $56FBA4 TfRuinsTalk_BuySelectedStimulantAtMedicalCenter }
+procedure TfRuinsTalk.BuySelectedStimulantAtMedicalCenter(StimulantIndex: Cardinal);
 var
   I, Cost, Duration: Integer;
   Name: WideString;
 begin
   for I := 13 to 24 do
-    if I = StimulantIndex then
+    if I = Integer(StimulantIndex) then
     begin
-      GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].Progress := 100;
-      GetPlayer.StatusEffectSourceNames[TCaptainHealthEffect(I)] := '';
-      Name := CaptainHealthDefinitions[TCaptainHealthEffect(I)].Name;
-      Duration := CaptainHealthDefinitions[TCaptainHealthEffect(I)].Duration + SeededRandomIntRange(CaptainHealthDefinitions[TCaptainHealthEffect(I)].Duration div 10,
-    CaptainHealthDefinitions[TCaptainHealthEffect(I)].Duration div 3, GetPlayer.DockedTo.Id + I + Galaxy.CurrentTurn div 13);
-  Duration := Round(Duration / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor);
-      GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].AppliedTurn := Galaxy.CurrentTurn;
-      GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].ExpireTurn := Duration + Galaxy.CurrentTurn;
-      Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[TCaptainHealthEffect(I)].MedicalPriceSizeLevel, Galaxy.ComputeScaledSmallMoney(GetPlayer.DockedTo.OwnerId), 2 * Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 13) * Galaxy.GenerationSeed * I);
-      if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> sfPirates) then Cost := Cost div 2;
+      GetPlayer.CaptainHealth[I].Progress := 100;
+      GetPlayer.StatusEffectSourceNames[I] := '';
+      Name := CaptainHealthDefinitions[I].Name;
+      Duration := CaptainHealthDefinitions[I].Duration + SeededRandomIntRange(CaptainHealthDefinitions[I].Duration div 10,
+        CaptainHealthDefinitions[I].Duration div 3, GetPlayer.DockedTo.Id + I + Galaxy.CurrentTurn div 13);
+      Duration := Round(Duration / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor);
+      GetPlayer.CaptainHealth[I].AppliedTurn := Galaxy.CurrentTurn;
+      GetPlayer.CaptainHealth[I].ExpireTurn := Duration + Galaxy.CurrentTurn;
+      Cost := GenerateValueForSizeLevel(CaptainHealthDefinitions[I].MedicalPriceSizeLevel, Galaxy.ComputeScaledSmallMoney(GetPlayer.DockedTo.OwnerId), 2 * Galaxy.ComputeScaledAverageMoney(GetPlayer.DockedTo.OwnerId), 50, (Galaxy.CurrentTurn div 13) * Galaxy.GenerationSeed * I);
+      if (GetPlayer.MedicalPolicyTicks > 0) and (GetPlayer.DockedTo.CurrentStar.ControlFaction <> faction_pirates) then Cost := Cost div 2;
       GetPlayer.SetMoney(GetPlayer.Money - Cost);
       GetPlayer.DiseaseImmunity := Max(0, GetPlayer.DiseaseImmunity - 20);
       Inc(GetPlayer.StimulantPurchaseCount);
       SoundManager.PlaySound('Sound.Sell');
       DialogText := LocalizedColorText('FormRuins.MC.Stimulants.MCAfterPlayerStim');
       ReplaceTextToken(DialogText, '<StimName>', Name, TextHighlightColorTag);
-      ReplaceTextToken(DialogText, '<Date>', Galaxy.FormatTurnDate(GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].ExpireTurn), TextHighlightColorTag);
+      ReplaceTextToken(DialogText, '<Date>', Galaxy.FormatTurnDate(GetPlayer.CaptainHealth[I].ExpireTurn), TextHighlightColorTag);
       ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
-      Inc(GetPlayer.CaptainHealth[TCaptainHealthEffect(I)].ApplicationCount);
+      Inc(GetPlayer.CaptainHealth[I].ApplicationCount);
       GetPlayer.AchievementStats.CheckAllDrugsAchievement;
       M_Main(True);
       Break;
     end;
 end;
-{ @end $5D0280 }
+{ @end $56FBA4 }
 
-{ @routine $5D06B8 TfRuinsTalk_DeclineMedicalCenterStimulants }
-procedure TfRuinsTalk.DeclineMedicalCenterStimulants(Action: Integer);
+{ @routine $56FF78 TfRuinsTalk_DeclineMedicalCenterStimulants }
+procedure TfRuinsTalk.DeclineMedicalCenterStimulants(Action: Cardinal);
 begin
-  if GetPlayer.DockedTo.CurrentStar.ControlFaction = sfPirates then DialogText := LocalizedColorText('FormRuins.MC.Stimulants.MCAfterPlayerNoPirate')
+  if GetPlayer.DockedTo.CurrentStar.ControlFaction = faction_pirates then DialogText := LocalizedColorText('FormRuins.MC.Stimulants.MCAfterPlayerNoPirate')
   else DialogText := LocalizedColorText('FormRuins.MC.Stimulants.MCAfterPlayerNo');
   ReplaceTextToken(DialogText, '<MC>', GetPlayer.DockedTo.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5D06B8 }
+{ @end $56FF78 }
 
-{ @routine $5D086C TfRuinsTalk_ShowStationSpecialShipDialog }
-procedure TfRuinsTalk.ShowStationSpecialShipDialog(Action: Integer);
+{ @routine $57011C TfRuinsTalk_ShowStationSpecialShipDialog }
+procedure TfRuinsTalk.ShowStationSpecialShipDialog(Action: Cardinal);
 var
   CanBuy: Boolean;
   Price: Integer;
@@ -5777,100 +5791,100 @@ var
 begin
   CanBuy := True;
   Hull := THull.Create;
-  if GetPlayer.DockedTo.TypeId = rstPirateBase then
+  if GetPlayer.DockedTo.TypeId = station_pirate_base then
   begin
-    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, htSpecial, -1, False);
+    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, hull_special, -1, False);
     ApplySpecialMicroModule(FindMicroModuleTemplateByCustomTag('SuperHullPB'), Hull);
   end
-  else if GetPlayer.DockedTo.TypeId = rstMilitaryBase then
+  else if GetPlayer.DockedTo.TypeId = station_military_base then
   begin
-    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, htSpecial, -1, False);
+    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, hull_special, -1, False);
     ApplySpecialMicroModule(FindMicroModuleTemplateByCustomTag('SuperHullWB'), Hull);
   end
-  else if GetPlayer.DockedTo.TypeId = rstScienceBase then
+  else if GetPlayer.DockedTo.TypeId = station_science_base then
   begin
-    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, htSpecial, -1, False);
+    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, hull_special, -1, False);
     ApplySpecialMicroModule(FindMicroModuleTemplateByCustomTag('SuperHullSB'), Hull);
   end
   else RaiseWideMessage('Ask special ship');
   Price := Hull.GetConditionAdjustedCost;
   Hull.Free;
   DialogText := LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Info');
-  if GetPlayer.DockedTo.TypeId = rstPirateBase then
+  if GetPlayer.DockedTo.TypeId = station_pirate_base then
   begin
-  ReplaceTextToken(DialogText, '<KillCnt>', IntToStr(100), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Price>', IntToStr(Price), TextHighlightColorTag);
-  if GetPlayer.CivilianKillCount < 100 then
-  begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<KillComplate>', '', '');
+    ReplaceTextToken(DialogText, '<KillCnt>', IntToStr(100), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<Price>', IntToStr(Price), TextHighlightColorTag);
+    if GetPlayer.CivilianKillCount < 100 then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<KillComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<KillComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
+    if GetPlayer.GetDominantCareer <> career_pirate then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<PirateComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<PirateComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
+    if GetPlayer.Rank < 5 then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<RankComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<RankComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
   end
-  else ReplaceTextToken(DialogText, '<KillComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  if GetPlayer.GetDominantCareer <> rcPirate then
+  else if GetPlayer.DockedTo.TypeId = station_military_base then
   begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<PirateComplate>', '', '');
+    ReplaceTextToken(DialogText, '<KillCnt>', IntToStr(50), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<Price>', IntToStr(Price), TextHighlightColorTag);
+    if GetPlayer.PirateKillCount < 50 then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<KillComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<KillComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
+    if GetPlayer.GetDominantCareer <> career_warrior then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<WarriorComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<WarriorComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
+    if GetPlayer.Rank < 5 then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<RankComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<RankComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
   end
-  else ReplaceTextToken(DialogText, '<PirateComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  if GetPlayer.Rank < 5 then
+  else if GetPlayer.DockedTo.TypeId = station_science_base then
   begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<RankComplate>', '', '');
-  end
-  else ReplaceTextToken(DialogText, '<RankComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  end
-  else if GetPlayer.DockedTo.TypeId = rstMilitaryBase then
-  begin
-  ReplaceTextToken(DialogText, '<KillCnt>', IntToStr(50), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Price>', IntToStr(Price), TextHighlightColorTag);
-  if GetPlayer.PirateKillCount < 50 then
-  begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<KillComplate>', '', '');
-  end
-  else ReplaceTextToken(DialogText, '<KillComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  if GetPlayer.GetDominantCareer <> rcWarrior then
-  begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<WarriorComplate>', '', '');
-  end
-  else ReplaceTextToken(DialogText, '<WarriorComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  if GetPlayer.Rank < 5 then
-  begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<RankComplate>', '', '');
-  end
-  else ReplaceTextToken(DialogText, '<RankComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  end
-  else if GetPlayer.DockedTo.TypeId = rstScienceBase then
-  begin
-  ReplaceTextToken(DialogText, '<KillCnt>', IntToStr(500), TextHighlightColorTag);
-  ReplaceTextToken(DialogText, '<Price>', IntToStr(Price), TextHighlightColorTag);
-  if GetPlayer.DominatorKillCount < 500 then
-  begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<KillComplate>', '', '');
-  end
-  else ReplaceTextToken(DialogText, '<KillComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  if GetPlayer.Rank < 5 then
-  begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<RankComplate>', '', '');
-  end
-  else ReplaceTextToken(DialogText, '<RankComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
-  CompletedQuests := 0;
-  for I := 0 to PlayerOldQuests.Count - 1 do
-  begin
-    Quest := PlayerOldQuests[I];
-    if Quest.Successful then Inc(CompletedQuests);
-  end;
-  ReplaceTextToken(DialogText, '<QuestCnt>', IntToStr(20), TextHighlightColorTag);
-  if CompletedQuests < 20 then
-  begin
-    CanBuy := False;
-    ReplaceTextToken(DialogText, '<QuestComplate>', '', '');
-  end
-  else ReplaceTextToken(DialogText, '<QuestComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<KillCnt>', IntToStr(500), TextHighlightColorTag);
+    ReplaceTextToken(DialogText, '<Price>', IntToStr(Price), TextHighlightColorTag);
+    if GetPlayer.DominatorKillCount < 500 then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<KillComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<KillComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
+    if GetPlayer.Rank < 5 then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<RankComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<RankComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
+    CompletedQuests := 0;
+    for I := 0 to PlayerOldQuests.Count - 1 do
+    begin
+      Quest := PlayerOldQuests[I];
+      if Quest.Successful then Inc(CompletedQuests);
+    end;
+    ReplaceTextToken(DialogText, '<QuestCnt>', IntToStr(20), TextHighlightColorTag);
+    if CompletedQuests < 20 then
+    begin
+      CanBuy := False;
+      ReplaceTextToken(DialogText, '<QuestComplate>', '', '');
+    end
+    else ReplaceTextToken(DialogText, '<QuestComplate>', LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.Complate'), TextHighlightColorTag);
   end
   else RaiseWideMessage('Ask special ship 2');
   ClearChoices;
@@ -5878,41 +5892,41 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.PlayerBuy'), 0, BuyStationSpecialShip);
   AddChoice('- ' + LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.PlayerNo'), 0, DeclineStationSpecialShip);
 end;
-{ @end $5D086C }
+{ @end $57011C }
 
-{ @routine $5D1500 TfRuinsTalk_DeclineStationSpecialShip }
-procedure TfRuinsTalk.DeclineStationSpecialShip(Action: Integer);
+{ @routine $570D28 TfRuinsTalk_DeclineStationSpecialShip }
+procedure TfRuinsTalk.DeclineStationSpecialShip(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.AfterNo');
   M_Main(True);
 end;
-{ @end $5D1500 }
+{ @end $570D28 }
 
-{ @routine $5D15E0 TfRuinsTalk_BuyStationSpecialShip }
-procedure TfRuinsTalk.BuyStationSpecialShip(Action: Integer);
+{ @routine $570E04 TfRuinsTalk_BuyStationSpecialShip }
+procedure TfRuinsTalk.BuyStationSpecialShip(Action: Cardinal);
 const
-  RelationShipTypes = [htRanger, htPirate..htDiplomat];
-  PirateOwners = [oiPeleng];
-  CoalitionOwners = [oiMaloc, oiHuman..oiGaal];
+  RelationShipTypes = [hull_ranger, hull_pirate..hull_diplomat];
+  PirateOwners = [owner_peleng];
+  CoalitionOwners = [owner_maloc, owner_human..owner_gaal];
 var
   Price: Integer;
   Hull: THull;
 begin
   (GetPlayer.DockedTo as TRuins).SpecialServiceActive := False;
   Hull := THull.Create;
-  if GetPlayer.DockedTo.TypeId = rstPirateBase then
+  if GetPlayer.DockedTo.TypeId = station_pirate_base then
   begin
-    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, htSpecial, -1, False);
+    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, hull_special, -1, False);
     ApplySpecialMicroModule(FindMicroModuleTemplateByCustomTag('SuperHullPB'), Hull);
   end
-  else if GetPlayer.DockedTo.TypeId = rstMilitaryBase then
+  else if GetPlayer.DockedTo.TypeId = station_military_base then
   begin
-    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, htSpecial, -1, False);
+    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, hull_special, -1, False);
     ApplySpecialMicroModule(FindMicroModuleTemplateByCustomTag('SuperHullWB'), Hull);
   end
-  else if GetPlayer.DockedTo.TypeId = rstScienceBase then
+  else if GetPlayer.DockedTo.TypeId = station_science_base then
   begin
-    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, htSpecial, -1, False);
+    Hull.Init(1000, 8, GetPlayer.DockedTo.OwnerId, hull_special, -1, False);
     ApplySpecialMicroModule(FindMicroModuleTemplateByCustomTag('SuperHullSB'), Hull);
   end
   else RaiseWideMessage('Buy special ship');
@@ -5922,22 +5936,22 @@ begin
     GetPlayer.SetMoney(GetPlayer.Money - Price);
     if GetPlayer.IsOnPlanet then GetPlayer.AddItemToPlayerStorage(Hull, GetPlayer.CurrentPlanet, -1)
     else GetPlayer.AddItemToPlayerStorage(Hull, GetPlayer.DockedTo, -1);
-    if GetPlayer.DockedTo.TypeId = rstPirateBase then
+    if GetPlayer.DockedTo.TypeId = station_pirate_base then
     begin
-      GetPlayer.ChangePlanetRelations(nil, rcmIncrease, 30, [oiPeleng]);
-      GetPlayer.ChangeShipRelations(nil, rcmIncrease, 30, RelationShipTypes, PirateOwners);
-      GetPlayer.ChangePlanetRelations(nil, rcmDecreaseWithFloor20, 50, [oiMaloc, oiHuman, oiFeyan, oiGaal]);
-      GetPlayer.ChangeShipRelations(nil, rcmDecreaseWithFloor20, 50, RelationShipTypes, CoalitionOwners);
+      GetPlayer.ChangePlanetRelations(nil, relation_change_add, 30, [owner_peleng]);
+      GetPlayer.ChangeShipRelations(nil, relation_change_add, 30, RelationShipTypes, PirateOwners);
+      GetPlayer.ChangePlanetRelations(nil, relation_change_subtract_floor_20, 50, [owner_maloc, owner_human, owner_feyan, owner_gaal]);
+      GetPlayer.ChangeShipRelations(nil, relation_change_subtract_floor_20, 50, RelationShipTypes, CoalitionOwners);
     end;
   end
   else Hull.Free;
   DialogText := LocalizedColorText('FormRuins.' + GetPlayer.DockedTo.GetTypeNameKey + '.SpecialShip.AfterBuy');
   M_Main(True);
 end;
-{ @end $5D15E0 }
+{ @end $570E04 }
 
-{ @routine $5D1948 TfRuinsTalk_RunInjectedDialog }
-procedure TfRuinsTalk.RunInjectedDialog(Action: Integer);
+{ @routine $571160 TfRuinsTalk_RunInjectedDialog }
+procedure TfRuinsTalk.RunInjectedDialog(Action: Cardinal);
 var
   Injection: PScriptDialogInjection;
   Text: WideString;
@@ -5964,72 +5978,74 @@ begin
   if ScriptDialogIndex < 0 then M_Main(True)
   else CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $5D1948 }
+{ @end $571160 }
 
-{ @routine $5D1B14 TfRuinsTalk_RunInjectedDialogKeepingScroll }
-procedure TfRuinsTalk.RunInjectedDialogKeepingScroll(Action: Integer);
+{ @routine $5712FC TfRuinsTalk_RunInjectedDialogKeepingScroll }
+procedure TfRuinsTalk.RunInjectedDialogKeepingScroll(Action: Cardinal);
 begin
   RememberChoiceScroll;
   RunInjectedDialog(Action);
 end;
-{ @end $5D1B14 }
+{ @end $5712FC }
 
-{ @routine $5D1B38 TfRuinsTalk_RunScriptRestart }
-procedure TfRuinsTalk.RunScriptRestart(Answer: Integer);
+{ @routine $571318 TfRuinsTalk_RunScriptRestart }
+procedure TfRuinsTalk.RunScriptRestart(Answer: Cardinal);
 begin
   DialogText := '';
   CurrentScript.ExecuteDialogAnswer(Answer);
   M_Main(False);
 end;
-{ @end $5D1B38 }
+{ @end $571318 }
 
-{ @routine $5D1B70 TfRuinsTalk_AddScriptRestartChoice }
+{ @routine $571344 TfRuinsTalk_AddScriptRestartChoice }
 procedure TfRuinsTalk.AddScriptRestartChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptRestart);
 end;
-{ @end $5D1B70 }
+{ @end $571344 }
 
-{ @routine $5D1BF8 TfRuinsTalk_CloseRuinsMode }
+{ @routine $5713C8 TfRuinsTalk_CloseRuinsMode }
 procedure TfRuinsTalk.CloseRuinsMode(Sender: TObjectGI);
 begin
   GetPlayer.CloseRuinsModeScreen;
 end;
-{ @end $5D1BF8 }
+{ @end $5713C8 }
 
-{ @routine $5D1C14 GetConstructionShopCost }
+{ @routine $5713D4 GetConstructionShopCost }
 function GetConstructionShopCost: Integer;
 var
   J: Integer;
   Kind: TItemType;
 begin
   Result := 0;
-  for Kind := t_Hull to t_DefGenerator do
+  for Kind := item_hull to item_defense_generator do
     if (ConstructionEquipment[Kind].Item <> nil) and (ConstructionEquipment[Kind].Source = 2) then
       Inc(Result, ConstructionEquipment[Kind].Item.Cost);
   for J := 1 to 5 do
     if (ConstructionWeapons[J].Item <> nil) and (ConstructionWeapons[J].Source = 2) then
       Inc(Result, ConstructionWeapons[J].Item.Cost);
 end;
-{ @end $5D1C14 }
+{ @end $5713D4 }
 
-{ @routine $5D1CA0 GetConstructionFreeSpace }
+{ @routine $571418 GetConstructionFreeSpace }
 function GetConstructionFreeSpace: Integer;
 var
   J: Integer;
   Kind: TItemType;
 begin
   Result := 0;
-  for Kind := t_Hull to t_DefGenerator do
+  for Kind := item_hull to item_defense_generator do
     if ConstructionEquipment[Kind].Item <> nil then
-      if Kind = t_Hull then Inc(Result, ConstructionEquipment[Kind].Item.Weight)
+    begin
+      if Kind = item_hull then Inc(Result, ConstructionEquipment[Kind].Item.Weight)
       else Dec(Result, ConstructionEquipment[Kind].Item.Weight);
+    end;
   for J := 1 to 5 do
     if ConstructionWeapons[J].Item <> nil then Dec(Result, ConstructionWeapons[J].Item.Weight);
 end;
-{ @end $5D1CA0 }
+{ @end $571418 }
 
-{ @routine $5D230C TfRuinsTalk_BuildConstructionItemChoices }
+{ @routine $5719EC TfRuinsTalk_BuildConstructionItemChoices }
 function TfRuinsTalk.BuildConstructionItemChoices(Kind: TItemType): Integer;
 var
   I, Count: Integer;
@@ -6038,32 +6054,32 @@ var
   Text: WideString;
   Entry: PStorageEntry;
 
-  // @nested $5D1D28 IsConstructionItemEligible
-  function IsConstructionItemEligible(Item: TEquipment): Boolean; // @addr $5D1D28 @calls "0x5D2389 0x5D2492 0x5D258B"
+  // @nested $57145C IsConstructionItemEligible
+  function IsConstructionItemEligible(Item: TEquipment): Boolean; // @addr $57145C @calls "0x00571A5D,0x00571B3E,0x00571C11"
   var
     I: Integer;
   begin
     Result := False;
     if (Item.ScriptItem <> nil) and (TScriptItem(Item.ScriptItem).Name <> '') then Exit;
-    if (Kind in [t_IndustrialLaser..t_CustomWeapon]) and not (Item.ItemType in [t_IndustrialLaser..t_CustomWeapon]) then Exit;
-    if not (Kind in [t_IndustrialLaser..t_CustomWeapon]) and (Kind <> Item.ItemType) then Exit;
-    if Kind = t_Hull then
+    if (Kind in WeaponItemTypes) and not (Item.ItemType in WeaponItemTypes) then Exit;
+    if not (Kind in WeaponItemTypes) and (Kind <> Item.ItemType) then Exit;
+    if Kind = item_hull then
     begin
-      if not (THull(Item).HullType in [htPirate, htSpecial]) or (THull(Item).GetSlotCount(sskCargoHook) < 1) or (THull(Item).CapitalShip <> 0) then Exit;
-      if THull(Item).HullType = htSpecial then
+      if not (THull(Item).HullType in [hull_pirate, hull_special]) or (THull(Item).GetSlotCount(slot_cargo_hook) < 1) or (THull(Item).CapitalShip <> 0) then Exit;
+      if THull(Item).HullType = hull_special then
       begin
         if Item.SpecialModuleIndex = 0 then Exit;
         if not (GetPlayer.DockedTo.TypeId in MicroModuleTemplates[Item.SpecialModuleIndex - 1].OfferStationTypes) then Exit;
       end
       else if not (Item.OwnerId in PlanetOwnerMasks.Coalition) then Exit;
     end;
-    if Kind in [t_IndustrialLaser..t_CustomWeapon] then
+    if Kind in WeaponItemTypes then
       for I := 1 to 5 do
         if ConstructionWeapons[I].Item = Item then Exit;
     Result := True;
   end;
-  // @nested $5D1E58 FormatConstructionItem
-  procedure FormatConstructionItem(var Text: WideString; Item: TEquipment); // @addr $5D1E58 @calls "0x5D23AB 0x5D24B4 0x5D25AD"
+  // @nested $57155C FormatConstructionItem
+  procedure FormatConstructionItem(var Text: WideString; Item: TEquipment); // @addr $57155C @calls "0x00571A79,0x00571B5A,0x00571C31"
   var
     Stats: WideString;
   begin
@@ -6090,7 +6106,7 @@ var
 
 begin
   Count := 0;
-  if Kind <> t_Hull then
+  if Kind <> item_hull then
     for I := 0 to GetPlayer.Inventory.Count - 1 do
     begin
       Item := GetPlayer.Inventory[I];
@@ -6098,7 +6114,7 @@ begin
       begin
         Text := LocalizedColorText('FormRuins.CB.ConstructPirate.InHold');
         FormatConstructionItem(Text, Item);
-        if (Kind <> t_Hull) and (GetConstructionFreeSpace - Item.Weight < 0) then
+        if (Kind <> item_hull) and (GetConstructionFreeSpace - Item.Weight < 0) then
           AddChoice('- ' + Text, 0, ScriptDialogBlockCallback)
         else AddChoice('- ' + Text, Integer(Item), SelectConstructionHeldItem);
         Inc(Count);
@@ -6107,56 +6123,53 @@ begin
   for I := 0 to GetPlayer.StorageEntries.Count - 1 do
   begin
     Entry := GetPlayer.StorageEntries[I];
-    if GetPlayer.DockedTo = Entry.LocationOwner then
-      if (Entry <> nil) and (Entry.Item <> nil) then
-      begin
-        Item := TEquipment(Entry.Item);
-        if IsConstructionItemEligible(Item) then
-        begin
-          Text := LocalizedColorText('FormRuins.CB.ConstructPirate.InStorage');
-          FormatConstructionItem(Text, Item);
-          if (Kind <> t_Hull) and (GetConstructionFreeSpace - Item.Weight < 0) then
-            AddChoice('- ' + Text, 0, ScriptDialogBlockCallback)
-          else AddChoice('- ' + Text, Integer(Item), SelectConstructionStoredItem);
-          Inc(Count);
-        end;
-      end;
+    if GetPlayer.DockedTo <> Entry.LocationOwner then Continue;
+    if Entry = nil then Continue;
+    if Entry.Item = nil then Continue;
+    Item := TEquipment(Entry.Item);
+    if IsConstructionItemEligible(Item) then
+    begin
+      Text := LocalizedColorText('FormRuins.CB.ConstructPirate.InStorage');
+      FormatConstructionItem(Text, Item);
+      if (Kind <> item_hull) and (GetConstructionFreeSpace - Item.Weight < 0) then
+        AddChoice('- ' + Text, 0, ScriptDialogBlockCallback)
+      else AddChoice('- ' + Text, Integer(Item), SelectConstructionStoredItem);
+      Inc(Count);
+    end;
   end;
   if TemporaryShopSlots <> nil then
     for I := 0 to TemporaryShopSlots.Count - 1 do
     begin
       Slot := TemporaryShopSlots[I];
-      if Slot <> nil then
+      if Slot = nil then Continue;
+      Item := TEquipment(Slot.Item);
+      if (Item <> nil) and IsConstructionItemEligible(Item) then
       begin
-        Item := TEquipment(Slot.Item);
-        if (Item <> nil) and IsConstructionItemEligible(Item) then
-        begin
-          Text := LocalizedColorText('FormRuins.CB.ConstructPirate.InShop');
-          FormatConstructionItem(Text, Item);
-          if Item.Cost + GetConstructionShopCost > GetPlayer.Money then
-            AddChoice('- ' + Text, 0, ScriptDialogBlockCallback)
-          else if (Kind <> t_Hull) and (GetConstructionFreeSpace - Item.Weight < 0) then
-            AddChoice('- ' + Text, 0, ScriptDialogBlockCallback)
-          else AddChoice('- ' + Text, Integer(Item), SelectConstructionShopItem);
-          Inc(Count);
-        end;
+        Text := LocalizedColorText('FormRuins.CB.ConstructPirate.InShop');
+        FormatConstructionItem(Text, Item);
+        if Item.Cost + GetConstructionShopCost > GetPlayer.Money then
+          AddChoice('- ' + Text, 0, ScriptDialogBlockCallback)
+        else if (Kind <> item_hull) and (GetConstructionFreeSpace - Item.Weight < 0) then
+          AddChoice('- ' + Text, 0, ScriptDialogBlockCallback)
+        else AddChoice('- ' + Text, Integer(Item), SelectConstructionShopItem);
+        Inc(Count);
       end;
     end;
-  if not (Kind in [t_Hull..t_Engine, t_CargoHook]) and ((Kind <> WeaponCategoryItemType) or (ConstructionWeapons[1].Item <> nil)) then
+  if not (Kind in [item_hull..item_engine, item_cargo_hook]) and ((Kind <> weapon_category) or (ConstructionWeapons[1].Item <> nil)) then
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.skip'), 0, SkipConstructionItem);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.cancel'), 0, DeclineDominionShipConstruction);
   Result := Count;
 end;
-{ @end $5D230C }
+{ @end $5719EC }
 
-{ @routine $5D28B0 TfRuinsTalk_ShowDominionShipConstructionDialog }
-procedure TfRuinsTalk.ShowDominionShipConstructionDialog(Action: Integer);
+{ @routine $571F28 TfRuinsTalk_ShowDominionShipConstructionDialog }
+procedure TfRuinsTalk.ShowDominionShipConstructionDialog(Action: Cardinal);
 var
   J: Integer;
   Kind: TItemType;
 begin
   ClearChoices;
-  for Kind := t_Hull to t_DefGenerator do ConstructionEquipment[Kind].Item := nil;
+  for Kind := item_hull to item_defense_generator do ConstructionEquipment[Kind].Item := nil;
   for J := 1 to 5 do ConstructionWeapons[J].Item := nil;
   if GetPlayer.GetMaxDominionShips <= GetPlayer.PiratePartners.Count then
   begin
@@ -6166,41 +6179,42 @@ begin
   end
   else
   begin
-    BuildConstructionItemChoices(t_Hull);
+    BuildConstructionItemChoices(item_hull);
     DialogText := LocalizedColorText('FormRuins.CB.ConstructPirate.PickHull');
   end;
 end;
-{ @end $5D28B0 }
+{ @end $571F28 }
 
-{ @routine $5D2B6C TfRuinsTalk_ConfirmDominionConstructionLimit }
-procedure TfRuinsTalk.ConfirmDominionConstructionLimit(Action: Integer);
+{ @routine $5721BC TfRuinsTalk_ConfirmDominionConstructionLimit }
+procedure TfRuinsTalk.ConfirmDominionConstructionLimit(Action: Cardinal);
 begin
   ClearChoices;
-  BuildConstructionItemChoices(t_Hull);
+  BuildConstructionItemChoices(item_hull);
   DialogText := LocalizedColorText('FormRuins.CB.ConstructPirate.PickHull');
 end;
-{ @end $5D2B6C }
+{ @end $5721BC }
 
-{ @routine $5D2C2C TfRuinsTalk_DeclineDominionShipConstruction }
-procedure TfRuinsTalk.DeclineDominionShipConstruction(Action: Integer);
+{ @routine $572270 TfRuinsTalk_DeclineDominionShipConstruction }
+procedure TfRuinsTalk.DeclineDominionShipConstruction(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ConstructPirate.Cancelled');
   M_Main(True);
 end;
-{ @end $5D2C2C }
+{ @end $572270 }
 
-{ @routine $5D2CE8 SelectConstructionItem }
+{ @routine $572320 SelectConstructionItem }
 procedure SelectConstructionItem(Item: TEquipment; Source: Byte);
 var
   I: Integer;
 begin
-  if Item.ItemType in [t_Hull..t_DefGenerator] then
+  if Item.ItemType in [item_hull..item_defense_generator] then
   begin
     ConstructionEquipment[Item.ItemType].Item := Item;
     ConstructionEquipment[Item.ItemType].Source := Source;
   end
-  else if Item is TWeapon then
+  else
   begin
+    if not (Item is TWeapon) then Exit;
     I := 1;
     while (I <= 5) and (ConstructionWeapons[I].Item <> nil) do Inc(I);
     if I <= 5 then
@@ -6210,40 +6224,40 @@ begin
     end;
   end;
 end;
-{ @end $5D2CE8 }
+{ @end $572320 }
 
-{ @routine $5D2D7C TfRuinsTalk_SelectConstructionHeldItem }
-procedure TfRuinsTalk.SelectConstructionHeldItem(Action: Integer);
+{ @routine $572390 TfRuinsTalk_SelectConstructionHeldItem }
+procedure TfRuinsTalk.SelectConstructionHeldItem(Action: Cardinal);
 begin
   SelectConstructionItem(TEquipment(Action), 0);
   ContinueDominionConstruction(RemoveTextTagsW(TEquipment(Action).GetDisplayName));
 end;
-{ @end $5D2D7C }
+{ @end $572390 }
 
-{ @routine $5D2DF0 TfRuinsTalk_SelectConstructionStoredItem }
-procedure TfRuinsTalk.SelectConstructionStoredItem(Action: Integer);
+{ @routine $572400 TfRuinsTalk_SelectConstructionStoredItem }
+procedure TfRuinsTalk.SelectConstructionStoredItem(Action: Cardinal);
 begin
   SelectConstructionItem(TEquipment(Action), 1);
   ContinueDominionConstruction(RemoveTextTagsW(TEquipment(Action).GetDisplayName));
 end;
-{ @end $5D2DF0 }
+{ @end $572400 }
 
-{ @routine $5D2E64 TfRuinsTalk_SelectConstructionShopItem }
-procedure TfRuinsTalk.SelectConstructionShopItem(Action: Integer);
+{ @routine $572470 TfRuinsTalk_SelectConstructionShopItem }
+procedure TfRuinsTalk.SelectConstructionShopItem(Action: Cardinal);
 begin
   SelectConstructionItem(TEquipment(Action), 2);
   ContinueDominionConstruction(RemoveTextTagsW(TEquipment(Action).GetDisplayName));
 end;
-{ @end $5D2E64 }
+{ @end $572470 }
 
-{ @routine $5D2ED8 TfRuinsTalk_SkipConstructionItem }
-procedure TfRuinsTalk.SkipConstructionItem(Action: Integer);
+{ @routine $5724E0 TfRuinsTalk_SkipConstructionItem }
+procedure TfRuinsTalk.SkipConstructionItem(Action: Cardinal);
 begin
   ContinueDominionConstruction('');
 end;
-{ @end $5D2ED8 }
+{ @end $5724E0 }
 
-{ @routine $5D2EF4 TfRuinsTalk_AppendConstructionItemList }
+{ @routine $5724E8 TfRuinsTalk_AppendConstructionItemList }
 procedure TfRuinsTalk.AppendConstructionItemList;
 var
   I: Integer;
@@ -6253,35 +6267,42 @@ var
 begin
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.ItemList');
   Text := '';
-  for Kind := t_Hull to t_DefGenerator do
+  for Kind := item_hull to item_defense_generator do
   begin
     Item := ConstructionEquipment[Kind].Item;
     if Item <> nil then
-      Text := Text + Item.GetShortName + ' - ' + RemoveTextTagsW(Item.GetDisplayName) + #13#10
-    else
     begin
-      Text := Text + LocalizedText('Items.' + ItemTypeNames[Kind] + '.ShortName') + ' - ';
-      if THull(ConstructionEquipment[t_Hull].Item).GetSlotCount(ItemTypeToSlotKind(Kind)) > 0 then
-        Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotInstalled') + #13#10
-      else Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotAvailable') + #13#10;
+      Text := Text + Item.GetShortName + ' - ' + RemoveTextTagsW(Item.GetDisplayName) + #13#10;
+      Continue;
     end;
+    Text := Text + LocalizedText('Items.' + ItemTypeNames[Kind] + '.ShortName') + ' - ';
+    if THull(ConstructionEquipment[item_hull].Item).GetSlotCount(ItemTypeToSlotKind(Kind)) > 0 then
+      Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotInstalled') + #13#10
+    else Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotAvailable') + #13#10;
   end;
   for I := 1 to 5 do
   begin
     Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.weaponN') + IntToStr(I) + ' - ';
     Item := ConstructionWeapons[I].Item;
-    if Item <> nil then Text := Text + RemoveTextTagsW(Item.GetDisplayName) + #13#10
-    else if THull(ConstructionEquipment[t_Hull].Item).GetSlotCount(sskWeapon) >= I then
-      Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotInstalled') + #13#10
-    else Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotAvailable') + #13#10;
+    if Item <> nil then
+    begin
+      Text := Text + RemoveTextTagsW(Item.GetDisplayName) + #13#10;
+      Continue;
+    end;
+    if THull(ConstructionEquipment[item_hull].Item).GetSlotCount(slot_weapon) >= I then
+    begin
+      Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotInstalled') + #13#10;
+      Continue;
+    end;
+    Text := Text + LocalizedColorText('FormRuins.CB.ConstructPirate.NotAvailable') + #13#10;
   end;
   ReplaceTextToken(DialogText, '<ItemList>', Text, '');
   ReplaceTextToken(DialogText, '<TotalCost>', IntToStr(GetConstructionShopCost), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<FreeSpace>', IntToStr(GetConstructionFreeSpace), TextHighlightColorTag);
 end;
-{ @end $5D2EF4 }
+{ @end $5724E8 }
 
-{ @routine $5D3444 TfRuinsTalk_ContinueDominionConstruction }
+{ @routine $572A34 TfRuinsTalk_ContinueDominionConstruction }
 procedure TfRuinsTalk.ContinueDominionConstruction(PreviousItem: WideString);
 var
   CanAdd: Boolean;
@@ -6292,51 +6313,51 @@ begin
   ReplaceTextToken(DialogText, '<PrevItem>', PreviousItem, TextHighlightColorTag);
   AppendConstructionItemList;
   ClearChoices;
-  if ConstructionEquipment[t_Engine].Item = nil then
+  if ConstructionEquipment[item_engine].Item = nil then
   begin
-    BuildConstructionItemChoices(t_Engine);
+    BuildConstructionItemChoices(item_engine);
     DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickEngine');
   end
-  else if ConstructionEquipment[t_FuelTanks].Item = nil then
+  else if ConstructionEquipment[item_fuel_tanks].Item = nil then
   begin
-    BuildConstructionItemChoices(t_FuelTanks);
+    BuildConstructionItemChoices(item_fuel_tanks);
     DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickFuelTanks');
   end
-  else if ConstructionEquipment[t_CargoHook].Item = nil then
+  else if ConstructionEquipment[item_cargo_hook].Item = nil then
   begin
-    BuildConstructionItemChoices(t_CargoHook);
+    BuildConstructionItemChoices(item_cargo_hook);
     DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickCargoHook');
   end
   else if ConstructionWeapons[1].Item = nil then
   begin
-    BuildConstructionItemChoices(WeaponCategoryItemType);
+    BuildConstructionItemChoices(weapon_category);
     DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickWeapon');
   end
   else
   begin
     CanAdd := False;
-    Hull := THull(ConstructionEquipment[t_Hull].Item);
-    if ConstructionWeapons[Hull.GetSlotCount(sskWeapon)].Item = nil then
+    Hull := THull(ConstructionEquipment[item_hull].Item);
+    if ConstructionWeapons[Hull.GetSlotCount(slot_weapon)].Item = nil then
     begin
       CanAdd := True;
       AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.AddWeapon'), 0, PickConstructionWeapon);
     end;
-    if (Hull.GetSlotCount(sskRadar) > 0) and (ConstructionEquipment[t_Radar].Item = nil) then
+    if (Hull.GetSlotCount(slot_radar) > 0) and (ConstructionEquipment[item_radar].Item = nil) then
     begin
       CanAdd := True;
       AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.AddRadar'), 0, PickConstructionRadar);
     end;
-    if (Hull.GetSlotCount(sskScanner) > 0) and (ConstructionEquipment[t_Scaner].Item = nil) then
+    if (Hull.GetSlotCount(slot_scanner) > 0) and (ConstructionEquipment[item_scanner].Item = nil) then
     begin
       CanAdd := True;
       AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.AddScaner'), 0, PickConstructionScanner);
     end;
-    if (Hull.GetSlotCount(sskRepairRobot) > 0) and (ConstructionEquipment[t_RepairRobot].Item = nil) then
+    if (Hull.GetSlotCount(slot_repair_robot) > 0) and (ConstructionEquipment[item_repair_robot].Item = nil) then
     begin
       CanAdd := True;
       AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.AddRepairRobot'), 0, PickConstructionRepairRobot);
     end;
-    if (Hull.GetSlotCount(sskDefGenerator) > 0) and (ConstructionEquipment[t_DefGenerator].Item = nil) then
+    if (Hull.GetSlotCount(slot_defense_generator) > 0) and (ConstructionEquipment[item_defense_generator].Item = nil) then
     begin
       CanAdd := True;
       AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.AddDefGenerator'), 0, PickConstructionDefGenerator);
@@ -6347,65 +6368,65 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.ConstructPirate.cancel'), 0, DeclineDominionShipConstruction);
   end;
 end;
-{ @end $5D3444 }
+{ @end $572A34 }
 
-{ @routine $5D3E28 TfRuinsTalk_PickConstructionWeapon }
-procedure TfRuinsTalk.PickConstructionWeapon(Action: Integer);
+{ @routine $5733BC TfRuinsTalk_PickConstructionWeapon }
+procedure TfRuinsTalk.PickConstructionWeapon(Action: Cardinal);
 begin
   DialogText := '';
   AppendConstructionItemList;
   ClearChoices;
-  BuildConstructionItemChoices(WeaponCategoryItemType);
+  BuildConstructionItemChoices(weapon_category);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickWeapon');
 end;
-{ @end $5D3E28 }
+{ @end $5733BC }
 
-{ @routine $5D3F24 TfRuinsTalk_PickConstructionRadar }
-procedure TfRuinsTalk.PickConstructionRadar(Action: Integer);
+{ @routine $5734A8 TfRuinsTalk_PickConstructionRadar }
+procedure TfRuinsTalk.PickConstructionRadar(Action: Cardinal);
 begin
   DialogText := '';
   AppendConstructionItemList;
   ClearChoices;
-  BuildConstructionItemChoices(t_Radar);
+  BuildConstructionItemChoices(item_radar);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickRadar');
 end;
-{ @end $5D3F24 }
+{ @end $5734A8 }
 
-{ @routine $5D4020 TfRuinsTalk_PickConstructionScanner }
-procedure TfRuinsTalk.PickConstructionScanner(Action: Integer);
+{ @routine $573594 TfRuinsTalk_PickConstructionScanner }
+procedure TfRuinsTalk.PickConstructionScanner(Action: Cardinal);
 begin
   DialogText := '';
   AppendConstructionItemList;
   ClearChoices;
-  BuildConstructionItemChoices(t_Scaner);
+  BuildConstructionItemChoices(item_scanner);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickScaner');
 end;
-{ @end $5D4020 }
+{ @end $573594 }
 
-{ @routine $5D411C TfRuinsTalk_PickConstructionRepairRobot }
-procedure TfRuinsTalk.PickConstructionRepairRobot(Action: Integer);
+{ @routine $573680 TfRuinsTalk_PickConstructionRepairRobot }
+procedure TfRuinsTalk.PickConstructionRepairRobot(Action: Cardinal);
 begin
   DialogText := '';
   AppendConstructionItemList;
   ClearChoices;
-  BuildConstructionItemChoices(t_RepairRobot);
+  BuildConstructionItemChoices(item_repair_robot);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickRepairRobot');
 end;
-{ @end $5D411C }
+{ @end $573680 }
 
-{ @routine $5D4224 TfRuinsTalk_PickConstructionDefGenerator }
-procedure TfRuinsTalk.PickConstructionDefGenerator(Action: Integer);
+{ @routine $573778 TfRuinsTalk_PickConstructionDefGenerator }
+procedure TfRuinsTalk.PickConstructionDefGenerator(Action: Cardinal);
 begin
   DialogText := '';
   AppendConstructionItemList;
   ClearChoices;
-  BuildConstructionItemChoices(t_DefGenerator);
+  BuildConstructionItemChoices(item_defense_generator);
   DialogText := DialogText + #13#10 + #13#10 + LocalizedColorText('FormRuins.CB.ConstructPirate.PickDefGenerator');
 end;
-{ @end $5D4224 }
+{ @end $573778 }
 
-{ @routine $5D4428 TfRuinsTalk_CompleteDominionConstruction }
-procedure TfRuinsTalk.CompleteDominionConstruction(Action: Integer);
+{ @routine $573948 TfRuinsTalk_CompleteDominionConstruction }
+procedure TfRuinsTalk.CompleteDominionConstruction(Action: Cardinal);
 var
   Ship: TPirate;
   Planet: TPlanet;
@@ -6413,8 +6434,8 @@ var
   Kind: TItemType;
   J, Months: Integer;
   Item: TEquipment;
-  // @nested $5D432C RemoveConstructionStoredItem
-  procedure RemoveConstructionStoredItem(Item: TEquipment); // @addr $5D432C @calls "0x5D4540 0x5D45F7"
+  // @nested $573870 RemoveConstructionStoredItem
+  procedure RemoveConstructionStoredItem(Item: TEquipment); // @addr $573870 @calls "0x00573A1D,0x00573A99"
   var
     I: Integer;
     Entry: PStorageEntry;
@@ -6432,8 +6453,8 @@ var
     end;
   end;
 
-  // @nested $5D43B4 RemoveConstructionShopItem
-  procedure RemoveConstructionShopItem(Item: TEquipment); // @addr $5D43B4 @calls "0x5D454C 0x5D4603"
+  // @nested $5738E4 RemoveConstructionShopItem
+  procedure RemoveConstructionShopItem(Item: TEquipment); // @addr $5738E4 @calls "0x00573A26,0x00573AA2"
   var
     Station: TRuins;
   begin
@@ -6459,7 +6480,7 @@ begin
   Ship := TPirate.Create;
   Planet := GetPlayer.DockedTo.CurrentStar.SelectRandomInhabitedPlanet;
   TotalCost := 0;
-  for Kind := t_Hull to t_DefGenerator do
+  for Kind := item_hull to item_defense_generator do
     if ConstructionEquipment[Kind].Item <> nil then
     begin
       Item := ConstructionEquipment[Kind].Item;
@@ -6506,19 +6527,19 @@ begin
   ReplaceTextToken(DialogText, '<CntMonth>', IntToStr(Months), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5D4428 }
+{ @end $573948 }
 
-{ @routine $5D4928 TfRuinsTalk_ShowDominionImprovementDialog }
-procedure TfRuinsTalk.ShowDominionImprovementDialog(Action: Integer);
+{ @routine $573DA0 TfRuinsTalk_ShowDominionImprovementDialog }
+procedure TfRuinsTalk.ShowDominionImprovementDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.Improvement.CBAnswer');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerAsk'), 0, ShowDominionImprovementItems);
 end;
-{ @end $5D4928 }
+{ @end $573DA0 }
 
-{ @routine $5D4A64 TfRuinsTalk_ShowDominionImprovementItems }
-procedure TfRuinsTalk.ShowDominionImprovementItems(Action: Integer);
+{ @routine $573ED4 TfRuinsTalk_ShowDominionImprovementItems }
+procedure TfRuinsTalk.ShowDominionImprovementItems(Action: Cardinal);
 var
   I, Count: Integer;
   Item: TEquipment;
@@ -6530,7 +6551,7 @@ begin
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if Item.ItemType in [t_Hull..t_CustomWeapon] then
+    if Item.ItemType in [item_hull..item_custom_weapon] then
     begin
       if Item.CanImprove and GetPlayer.CanUseEquipmentTech(Item) and GetPlayer.CanRepairEquipmentTech(Item) then
       begin
@@ -6563,7 +6584,7 @@ begin
   if Count > 0 then
   begin
     DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.CB.Improvement.CBSeeItemsHaveItems');
-  AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerNothing'), 0, DeclineDominionImprovement);
+    AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerNothing'), 0, DeclineDominionImprovement);
   end
   else
   begin
@@ -6571,19 +6592,19 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $5D4A64 }
+{ @end $573ED4 }
 
-{ @routine $5D5160 TfRuinsTalk_DeclineDominionImprovement }
-procedure TfRuinsTalk.DeclineDominionImprovement(Action: Integer);
+{ @routine $574590 TfRuinsTalk_DeclineDominionImprovement }
+procedure TfRuinsTalk.DeclineDominionImprovement(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.Improvement.CBAnswerNothing');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5D5160 }
+{ @end $574590 }
 
-{ @routine $5D5228 TfRuinsTalk_ShowDominionImprovementQuote }
-procedure TfRuinsTalk.ShowDominionImprovementQuote(Action: Integer);
+{ @routine $57464C TfRuinsTalk_ShowDominionImprovementQuote }
+procedure TfRuinsTalk.ShowDominionImprovementQuote(Action: Cardinal);
 var
   Item: TEquipment;
   NodeCost, MoneyCost: Integer;
@@ -6593,16 +6614,16 @@ begin
   Discount := GetPlayer.GetPirateServiceDiscount;
   Item := TEquipment(Action);
   NodeCost := 0;
-  if Item.OwnerId = oiDominator then
+  if Item.OwnerId = owner_dominator then
   begin
     Text := LocalizedColorText('FormRuins.CB.Improvement.CBNeedCostImprovementNodes');
-    ReplaceTextToken(Text, '<Nodes>', IntToStr(Round(Item.CalculateImprovementCost(ikMajor) * 0.01 * 1.5)), TextHighlightColorTag);
-    NodeCost := Round(Item.CalculateImprovementCost(ikMajor) * 0.01 * 1.5 * (100 - Discount) / 100);
+    ReplaceTextToken(Text, '<Nodes>', IntToStr(Round(Item.CalculateImprovementCost(upgrade_major) * 0.01 * 1.5)), TextHighlightColorTag);
+    NodeCost := Round(Item.CalculateImprovementCost(upgrade_major) * 0.01 * 1.5 * (100 - Discount) / 100);
     ReplaceTextToken(Text, '<NodesDiscount>', IntToStr(NodeCost), TextHighlightColorTag);
   end
   else Text := LocalizedColorText('FormRuins.CB.Improvement.CBNeedCostImprovement');
-  ReplaceTextToken(Text, '<Money>', IntToStr(Item.CalculateImprovementCost(ikMajor)), TextHighlightColorTag);
-  MoneyCost := Round(Item.CalculateImprovementCost(ikMajor) * (100 - Discount) / 100);
+  ReplaceTextToken(Text, '<Money>', IntToStr(Item.CalculateImprovementCost(upgrade_major)), TextHighlightColorTag);
+  MoneyCost := Round(Item.CalculateImprovementCost(upgrade_major) * (100 - Discount) / 100);
   ReplaceTextToken(Text, '<MoneyDiscount>', IntToStr(MoneyCost), TextHighlightColorTag);
   ReplaceTextToken(Text, '<Discount>', IntToStr(Discount), TextHighlightColorTag);
   ReplaceTextToken(Text, '<FullName>', NormalizeTextHighlightColors(RemoveTextTagsW(Item.GetDisplayName)), TextHighlightColorTag);
@@ -6613,10 +6634,10 @@ begin
   else AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerOk'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.Improvement.PlayerNo'), 0, DeclineDominionImprovement);
 end;
-{ @end $5D5228 }
+{ @end $57464C }
 
-{ @routine $5D57D8 TfRuinsTalk_AcceptDominionImprovement }
-procedure TfRuinsTalk.AcceptDominionImprovement(Action: Integer);
+{ @routine $574BE4 TfRuinsTalk_AcceptDominionImprovement }
+procedure TfRuinsTalk.AcceptDominionImprovement(Action: Cardinal);
 var
   Item: TEquipment;
   Cost, Nodes: Integer;
@@ -6624,13 +6645,13 @@ var
 begin
   Discount := GetPlayer.GetPirateServiceDiscount;
   Item := TEquipment(Action);
-  Cost := Item.CalculateImprovementCost(ikMajor);
-  if Item.OwnerId = oiDominator then Nodes := Round(Cost * 0.01 * 1.5 * (100 - Discount) / 100) else Nodes := 0;
+  Cost := Item.CalculateImprovementCost(upgrade_major);
+  if Item.OwnerId = owner_dominator then Nodes := Round(Cost * 0.01 * 1.5 * (100 - Discount) / 100) else Nodes := 0;
   Cost := Round(Cost * (100 - Discount) / 100);
   if (GetPlayer.Money >= Cost) and (GetPlayer.GetAvailableNodeCount(nil) >= Nodes) then
   begin
     GetPlayer.SetMoney(GetPlayer.Money - Cost);
-    if Item.OwnerId = oiDominator then GetPlayer.ConsumeAvailableNodes(Nodes, nil);
+    if Item.OwnerId = owner_dominator then GetPlayer.ConsumeAvailableNodes(Nodes, nil);
     Item.ImproveAtScientificBase;
     GetPlayer.RefreshDerivedStats(True);
     DialogText := LocalizedColorText('FormRuins.CB.Improvement.CBAfterOk');
@@ -6642,19 +6663,19 @@ begin
   end
   else DeclineScienceBaseRepeatImprovement(0); // Native failure branch uses the science-base answer.
 end;
-{ @end $5D57D8 }
+{ @end $574BE4 }
 
-{ @routine $5D5B48 TfRuinsTalk_DeclineDominionRepeatImprovement }
-procedure TfRuinsTalk.DeclineDominionRepeatImprovement(Action: Integer);
+{ @routine $574F28 TfRuinsTalk_DeclineDominionRepeatImprovement }
+procedure TfRuinsTalk.DeclineDominionRepeatImprovement(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.Improvement.CBAfterRepeatNo');
   ClearChoices;
   M_Main(True);
 end;
-{ @end $5D5B48 }
+{ @end $574F28 }
 
-{ @routine $5D5C10 TfRuinsTalk_ShowDominionPirateLicenseDialog }
-procedure TfRuinsTalk.ShowDominionPirateLicenseDialog(Action: Integer);
+{ @routine $574FE4 TfRuinsTalk_ShowDominionPirateLicenseDialog }
+procedure TfRuinsTalk.ShowDominionPirateLicenseDialog(Action: Cardinal);
 var
   Cost: Integer;
   Discount: Byte;
@@ -6663,7 +6684,7 @@ begin
   if GetPlayer.PirateLicenseTicks = 0 then
     DialogText := LocalizedColorText('FormRuins.CB.PirateLicense.CBAnswer')
   else DialogText := LocalizedColorText('FormRuins.CB.PirateLicense.CBAnswerProlongate');
-  Cost := RoundAndTruncateToTens(RemapClamped(GetPlayer.PirateLicenseTicks, 0, TurnsPerYear, Galaxy.ComputeScaledAverageMoney(oiHuman), 0));
+  Cost := RoundAndTruncateToTens(RemapClamped(GetPlayer.PirateLicenseTicks, 0, TurnsPerYear, Galaxy.ComputeScaledAverageMoney(owner_human), 0));
   ReplaceTextToken(DialogText, '<Money>', IntToStr(Cost), TextHighlightColorTag);
   ReplaceTextToken(DialogText, '<Discount>', IntToStr(Discount), TextHighlightColorTag);
   Cost := Round(Cost * (100 - Discount) / 100);
@@ -6683,10 +6704,10 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.PirateLicense.PlayerNo'), 0, DeclineDominionPirateLicense);
 end;
-{ @end $5D5C10 }
+{ @end $574FE4 }
 
-{ @routine $5D616C TfRuinsTalk_BuyDominionPirateLicense }
-procedure TfRuinsTalk.BuyDominionPirateLicense(Action: Integer);
+{ @routine $575518 TfRuinsTalk_BuyDominionPirateLicense }
+procedure TfRuinsTalk.BuyDominionPirateLicense(Action: Cardinal);
 begin
   if GetPlayer.PirateLicenseTicks = 0 then
     DialogText := LocalizedColorText('FormRuins.CB.PirateLicense.CBAfterOk')
@@ -6696,10 +6717,10 @@ begin
   SoundManager.PlaySound('Sound.Sell');
   M_Main(True);
 end;
-{ @end $5D616C }
+{ @end $575518 }
 
-{ @routine $5D6314 TfRuinsTalk_DeclineDominionPirateLicense }
-procedure TfRuinsTalk.DeclineDominionPirateLicense(Action: Integer);
+{ @routine $5756B4 TfRuinsTalk_DeclineDominionPirateLicense }
+procedure TfRuinsTalk.DeclineDominionPirateLicense(Action: Cardinal);
 begin
   if GetPlayer.PirateLicenseTicks = 0 then
     DialogText := LocalizedColorText('FormRuins.CB.PirateLicense.CBAfterNo')
@@ -6707,9 +6728,9 @@ begin
   ReplaceTextToken(DialogText, '<Days>', IntToStr(GetPlayer.PirateLicenseTicks), TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5D6314 }
+{ @end $5756B4 }
 
-{ @routine $5D64E4 TfRuinsTalk_CheckDominionServiceStanding }
+{ @routine $575878 TfRuinsTalk_CheckDominionServiceStanding }
 function TfRuinsTalk.CheckDominionServiceStanding(RequiredRank: TShipRank; Prefix: WideString; CreditCost: Single): Boolean;
 begin
   Result := False;
@@ -6717,38 +6738,40 @@ begin
   begin
     DialogText := Prefix + ' ' + LocalizedColorText('FormRuins.CB.GenericRefuseNeedRank');
     ReplaceTextToken(DialogText, '<PirateRank>', LocalizedText('RankPirate.' + PirateRankNames[RequiredRank] + '.Name'), TextHighlightColorTag);
-  end
-  else if (Galaxy.AverageRangerCapital * CreditCost / 600 > GetPlayer.PirateLicenseCash) and (GetPlayer.PirateRank < 7) then
+    Exit;
+  end;
+  if (Galaxy.AverageRangerCapital * CreditCost / 600 > GetPlayer.PirateLicenseCash) and (GetPlayer.PirateRank < 7) then
   begin
     if GetPlayer.PirateLicenseTicks > 0 then
       DialogText := Prefix + ' ' + LocalizedColorText('FormRuins.CB.GenericRefuseNeedPoints')
     else DialogText := Prefix + ' ' + LocalizedColorText('FormRuins.CB.GenericRefuseNeedLicense');
-  end
-  else Result := True;
+    Exit;
+  end;
+  Result := True;
 end;
-{ @end $5D64E4 }
+{ @end $575878 }
 
-{ @routine $5D67E8 TfRuinsTalk_SpendDominionServiceCredit }
+{ @routine $575B6C TfRuinsTalk_SpendDominionServiceCredit }
 procedure TfRuinsTalk.SpendDominionServiceCredit(CreditCost: Single);
 begin
   GetPlayer.PirateLicenseCash := Max(0, Round((GetPlayer.PirateLicenseCash - Galaxy.AverageRangerCapital * CreditCost / 600) * 0.85));
 end;
-{ @end $5D67E8 }
+{ @end $575B6C }
 
-{ @routine $5D6878 TfRuinsTalk_CheckDominionAvailable }
+{ @routine $575BF8 TfRuinsTalk_CheckDominionAvailable }
 function TfRuinsTalk.CheckDominionAvailable: Boolean;
 begin
-  if (TRuins(GetPlayer.DockedTo).FlyToStar <> nil) or (GetPlayer.DockedTo.Order = soTeleport) or GetPlayer.DockedTo.HasScriptControl then
+  if (TRuins(GetPlayer.DockedTo).FlyToStar <> nil) or (GetPlayer.DockedTo.Order = order_teleport) or GetPlayer.DockedTo.HasScriptControl then
   begin
     DialogText := LocalizedColorText('FormRuins.CB.GenericRefuseHaveOtherPlans');
     Result := False;
   end
   else Result := True;
 end;
-{ @end $5D6878 }
+{ @end $575BF8 }
 
-{ @routine $5D6A30 TfRuinsTalk_ShowDominionTravelDialog }
-procedure TfRuinsTalk.ShowDominionTravelDialog(Action: Integer);
+{ @routine $575D98 TfRuinsTalk_ShowDominionTravelDialog }
+procedure TfRuinsTalk.ShowDominionTravelDialog(Action: Cardinal);
 var
   Text: WideString;
   Seed: Cardinal;
@@ -6756,10 +6779,10 @@ var
   I, J, Count: Integer;
   Duplicate: Boolean;
   Discount: Byte;
-  // @nested $5D696C GetDominionTravelQuoteCost
-  function GetDominionTravelQuoteCost(Index: Integer): Integer; // @addr $5D696C @calls "0x5D6C4E 0x5D6C97"
+  // @nested $575CE0 GetDominionTravelQuoteCost
+  function GetDominionTravelQuoteCost(Index: Integer): Integer; // @addr $575CE0 @calls "0x00575F8F,0x00575FC6"
   begin
-    Result := Min(MaxMonetaryValue, Round(Galaxy.ComputeScaledHugeMoney(oiHuman) / DominionTravelQuotes[Index].DrawCount * PointDistanceSquared(GetPlayer.CurrentStar.Position, DominionTravelQuotes[Index].Star.Position) / 1600 * (100 - Discount) / 100));
+    Result := Min(MaxMonetaryValue, Round(Galaxy.ComputeScaledHugeMoney(owner_human) / DominionTravelQuotes[Index].DrawCount * PointDistanceSquared(GetPlayer.CurrentStar.Position, DominionTravelQuotes[Index].Star.Position) / 1600 * (100 - Discount) / 100));
   end;
 begin
   Discount := GetPlayer.GetPirateServiceDiscount;
@@ -6796,23 +6819,21 @@ begin
   for I := 1 to 4 do
   begin
     Star := Galaxy.Stars[NextRandomIntRange(0, Galaxy.Stars.Count - 1, Seed)];
-    if (GetPlayer.CurrentStar <> Star) and Star.IsConstellationVisible and ((Star.Constellation.Id <> 20) or (Galaxy.CoalitionDefeatedTurn <> 0)) then
-    begin
-      Duplicate := False;
-      for J := 1 to Count do
-        if DominionTravelQuotes[J].Star = Star then
-        begin
-          Duplicate := True;
-          Inc(DominionTravelQuotes[J].DrawCount);
-          DominionTravelQuotes[J].Cost := GetDominionTravelQuoteCost(J);
-        end;
-      if not Duplicate then
+    if not ((GetPlayer.CurrentStar <> Star) and Star.IsConstellationVisible and ((Star.Constellation.Id <> 20) or (Galaxy.CoalitionDefeatedTurn <> 0))) then Continue;
+    Duplicate := False;
+    for J := 1 to Count do
+      if DominionTravelQuotes[J].Star = Star then
       begin
-        Inc(Count);
-        DominionTravelQuotes[Count].Star := Star;
-        DominionTravelQuotes[Count].DrawCount := 1;
-        DominionTravelQuotes[Count].Cost := GetDominionTravelQuoteCost(Count);
+        Duplicate := True;
+        Inc(DominionTravelQuotes[J].DrawCount);
+        DominionTravelQuotes[J].Cost := GetDominionTravelQuoteCost(J);
       end;
+    if not Duplicate then
+    begin
+      Inc(Count);
+      DominionTravelQuotes[Count].Star := Star;
+      DominionTravelQuotes[Count].DrawCount := 1;
+      DominionTravelQuotes[Count].Cost := GetDominionTravelQuoteCost(Count);
     end;
   end;
   if Count <= 0 then
@@ -6839,10 +6860,10 @@ begin
   end;
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.Refuse'), 0, DeclineDominionTravel);
 end;
-{ @end $5D6A30 }
+{ @end $575D98 }
 
-{ @routine $5D7318 TfRuinsTalk_ConfirmDominionTravel }
-procedure TfRuinsTalk.ConfirmDominionTravel(Action: Integer);
+{ @routine $576600 TfRuinsTalk_ConfirmDominionTravel }
+procedure TfRuinsTalk.ConfirmDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBConfirmation');
   ReplaceTextToken(DialogText, '<ToStar>', DominionTravelQuotes[Action].Star.Name, TextHighlightColorTag);
@@ -6851,18 +6872,18 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.Confirm'), Action, AcceptDominionTravel);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.NoConfirm'), 0, DeclineDominionTravelConfirmation);
 end;
-{ @end $5D7318 }
+{ @end $576600 }
 
-{ @routine $5D75C8 TfRuinsTalk_DeclineDominionTravel }
-procedure TfRuinsTalk.DeclineDominionTravel(Action: Integer);
+{ @routine $576898 TfRuinsTalk_DeclineDominionTravel }
+procedure TfRuinsTalk.DeclineDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterRefuse');
   M_Main(True);
 end;
-{ @end $5D75C8 }
+{ @end $576898 }
 
-{ @routine $5D768C TfRuinsTalk_AcceptDominionTravel }
-procedure TfRuinsTalk.AcceptDominionTravel(Action: Integer);
+{ @routine $576950 TfRuinsTalk_AcceptDominionTravel }
+procedure TfRuinsTalk.AcceptDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterConfirm');
   GetPlayer.QueuedTravelTarget := DominionTravelQuotes[Action].Star;
@@ -6873,58 +6894,58 @@ begin
   ReplaceTextToken(DialogText, '<FlyToStar>', GetPlayer.QueuedTravelTarget.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5D768C }
+{ @end $576950 }
 
-{ @routine $5D785C TfRuinsTalk_DeclineDominionTravelConfirmation }
-procedure TfRuinsTalk.DeclineDominionTravelConfirmation(Action: Integer);
+{ @routine $576B0C TfRuinsTalk_DeclineDominionTravelConfirmation }
+procedure TfRuinsTalk.DeclineDominionTravelConfirmation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterNoConfirm');
   M_Main(True);
 end;
-{ @end $5D785C }
+{ @end $576B0C }
 
-{ @routine $5D7924 TfRuinsTalk_ShowDominionCancelTravelDialog }
-procedure TfRuinsTalk.ShowDominionCancelTravelDialog(Action: Integer);
+{ @routine $576BC8 TfRuinsTalk_ShowDominionCancelTravelDialog }
+procedure TfRuinsTalk.ShowDominionCancelTravelDialog(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBCancelTeleport');
   ClearChoices;
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.CancelYes'), 0, CancelDominionTravel);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.ShuffleTeleport.CancelNo'), 0, DeclineDominionCancelTravel);
 end;
-{ @end $5D7924 }
+{ @end $576BC8 }
 
-{ @routine $5D7B08 TfRuinsTalk_CancelDominionTravel }
-procedure TfRuinsTalk.CancelDominionTravel(Action: Integer);
+{ @routine $576D9C TfRuinsTalk_CancelDominionTravel }
+procedure TfRuinsTalk.CancelDominionTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterCancelTeleport');
   GetPlayer.QueuedTravelTarget := nil;
   M_Main(True);
 end;
-{ @end $5D7B08 }
+{ @end $576D9C }
 
-{ @routine $5D7BE8 TfRuinsTalk_DeclineDominionCancelTravel }
-procedure TfRuinsTalk.DeclineDominionCancelTravel(Action: Integer);
+{ @routine $576E70 TfRuinsTalk_DeclineDominionCancelTravel }
+procedure TfRuinsTalk.DeclineDominionCancelTravel(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.ShuffleTeleport.CBAfterNoCancel');
   ReplaceTextToken(DialogText, '<FlyToStar>', GetPlayer.QueuedTravelTarget.Name, TextHighlightColorTag);
   M_Main(True);
 end;
-{ @end $5D7BE8 }
+{ @end $576E70 }
 
-{ @routine $5D7D1C GetDominionRelocationCost }
+{ @routine $576F98 GetDominionRelocationCost }
 function GetDominionRelocationCost(Star: TStar): Integer;
 var
   Discount: Byte;
 begin
   Discount := GetPlayer.GetPirateServiceDiscount;
-  Result := Min(MaxMonetaryValue, Round((PointDistanceSquared(GetPlayer.DockedTo.CurrentStar.Position, Star.Position) + 6400) * SeededRandomIntRange(Galaxy.ComputeScaledHugeMoney(oiHuman) div 2, Galaxy.ComputeScaledHugeMoney(oiHuman) * 2, Star.GenerationSeed + 1171 + GetPlayer.DockedTo.CurrentStar.GenerationSeed) / 6400 * (100 - Discount) / 100));
+  Result := Min(MaxMonetaryValue, Round((PointDistanceSquared(GetPlayer.DockedTo.CurrentStar.Position, Star.Position) + 6400) * SeededRandomIntRange(Galaxy.ComputeScaledHugeMoney(owner_human) div 2, Galaxy.ComputeScaledHugeMoney(owner_human) * 2, Star.GenerationSeed + 1171 + GetPlayer.DockedTo.CurrentStar.GenerationSeed) / 6400 * (100 - Discount) / 100));
 end;
-{ @end $5D7D1C }
+{ @end $576F98 }
 
-{ @routine $5D7E18 TfRuinsTalk_ShowDominionRelocationDialog }
-procedure TfRuinsTalk.ShowDominionRelocationDialog(Action: Integer);
+{ @routine $577094 TfRuinsTalk_ShowDominionRelocationDialog }
+procedure TfRuinsTalk.ShowDominionRelocationDialog(Action: Cardinal);
 const
-  StationMask = [rstRangerCenter..rstDominion];
+  StationMask = [station_ranger_center..station_dominion];
 var
   I, Count, Index, First, Last, Cost: Integer;
   Star: TStar;
@@ -6953,27 +6974,32 @@ begin
   Index := SeededRandomIntRange(First, Last, GetPlayer.DockedTo.Seed + Galaxy.GenerationSeed + Galaxy.CurrentTurn div 60 + 1141);
   Constellations := TList.Create;
   for I := 1 to Galaxy.Stars.Count - 1 do
-    if not GetPlayer.NoJump then
-    begin
-      IncrementWrapped(Index, First, Last);
-      Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-      if not Star.NoComeKling and (Constellations.IndexOf(Star.Constellation) < 0) then
-        if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 1387) >= 0.6) and
-          (Star.Constellation.Id <> 20) and ((Star.Constellation.ShipTypeCounts[rstDominion] <= 0) or (GetPlayer.DockedTo.CurrentStar.Constellation = Star.Constellation)) and
-          (Star.Constellation.CountShipsByTypeMask(StationMask) < Star.Constellation.Stars.Count) and
-          (Star.Dominion = nil) and (Star.CountShipsByTypeMask(StationMask) <= 2) and
-          (Star.ShipTypeCounts[stKling] <= 0) and (Star.ControlFaction = sfPirates) and (Star.Battle = 0) and
-          (Star.Status.CustomFaction = '') and (GetPlayer.DockedTo.CurrentStar <> Star) and Star.IsConstellationVisible then
-        begin
-          Inc(Count);
-          Cost := GetDominionRelocationCost(Star);
-          if GetPlayer.Money < Cost then
-            AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Relocate.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback)
-          else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Relocate.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Cost>', IntToStr(Cost)), Integer(Star), AcceptDominionRelocation);
-          // Native disabled choice uses the shared quote and <Money>, unlike the enabled choice.
-          Constellations.Add(Star.Constellation);
-        end;
-    end;
+  begin
+    if GetPlayer.NoJump then Continue;
+    IncrementWrapped(Index, First, Last);
+    Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+    if Star.NoComeKling then Continue;
+    if Constellations.IndexOf(Star.Constellation) >= 0 then Continue;
+    if not ((SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 1387) >= 0.6)) then Continue;
+    if Star.Constellation.Id = 20 then Continue;
+    if not (((Star.Constellation.ShipTypeCounts[station_dominion] <= 0) or (Star.Constellation = GetPlayer.DockedTo.CurrentStar.Constellation))) then Continue;
+    if not ((Star.Constellation.CountShipsByTypeMask(StationMask) < Star.Constellation.Stars.Count)) then Continue;
+    if Star.Dominion <> nil then Continue;
+    if not ((Star.CountShipsByTypeMask(StationMask) <= 2)) then Continue;
+    if Star.ShipTypeCounts[ship_dominator] > 0 then Continue;
+    if Star.ControlFaction <> faction_pirates then Continue;
+    if Star.Battle <> 0 then Continue;
+    if Star.Status.HostileFaction <> '' then Continue;
+    if GetPlayer.DockedTo.CurrentStar = Star then Continue;
+    if not (Star.IsConstellationVisible) then Continue;
+    Inc(Count);
+    Cost := GetDominionRelocationCost(Star);
+    if Cost > GetPlayer.Money then
+      AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Relocate.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback)
+    else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Relocate.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Cost>', IntToStr(Cost)), Integer(Star), AcceptDominionRelocation);
+    // Native disabled choice uses the shared quote and <Money>, unlike the enabled choice.
+    Constellations.Add(Star.Constellation);
+  end;
   Constellations.Free;
   if Count <= 0 then
   begin
@@ -6986,10 +7012,10 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Relocate.Refuse'), 0, DeclineDominionRelocation);
   end;
 end;
-{ @end $5D7E18 }
+{ @end $577094 }
 
-{ @routine $5D8590 TfRuinsTalk_AcceptDominionRelocation }
-procedure TfRuinsTalk.AcceptDominionRelocation(Action: Integer);
+{ @routine $5777A8 TfRuinsTalk_AcceptDominionRelocation }
+procedure TfRuinsTalk.AcceptDominionRelocation(Action: Cardinal);
 var
   Star: TStar;
 begin
@@ -7007,17 +7033,17 @@ begin
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Relocate.ToHangar'), 0, OpenHangar);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Relocate.IgnoreWarning'), 0, ReturnToMain);
 end;
-{ @end $5D8590 }
+{ @end $5777A8 }
 
-{ @routine $5D88D4 TfRuinsTalk_DeclineDominionRelocation }
-procedure TfRuinsTalk.DeclineDominionRelocation(Action: Integer);
+{ @routine $577AC8 TfRuinsTalk_DeclineDominionRelocation }
+procedure TfRuinsTalk.DeclineDominionRelocation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.Relocate.CBAfterRefuse');
   BuildDominionWarOptions;
 end;
-{ @end $5D88D4 }
+{ @end $577AC8 }
 
-{ @routine $5D899C TfRuinsTalk_BuildDominionWarOptions }
+{ @routine $577B84 TfRuinsTalk_BuildDominionWarOptions }
 procedure TfRuinsTalk.BuildDominionWarOptions;
 begin
   ClearChoices;
@@ -7031,14 +7057,14 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Ambush.PlayerSend'), 0, ShowDominionAmbushDialog);
   if Galaxy.CoalitionDefeatedTurn = 0 then
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Assault.PlayerSend'), 0, ShowDominionAssaultDialog);
-  if Galaxy.HasUnresolvedDominatorSeries([dsBlazer, dsKeller, dsTerron]) then
+  if Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) then
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Assault.PlayerSend2'), 1, ShowDominionAssaultDialog);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.PlayerNoQuestions'), 0, ReturnToMain);
 end;
-{ @end $5D899C }
+{ @end $577B84 }
 
-{ @routine $5D8EB0 TfRuinsTalk_I_CBWarWithKlingAndCoalition }
-procedure TfRuinsTalk.I_CBWarWithKlingAndCoalition(Action: Integer);
+{ @routine $578078 TfRuinsTalk_I_CBWarWithKlingAndCoalition }
+procedure TfRuinsTalk.I_CBWarWithKlingAndCoalition(Action: Cardinal);
 var
   CoalitionPercent, DominatorPercent, PiratePercent: Byte;
   Path: WideString;
@@ -7052,21 +7078,21 @@ begin
     Exit;
   end;
   Star := nil;
-  CoalitionPercent := Galaxy.GetFactionControlPercent(sfCoalition);
-  DominatorPercent := Galaxy.GetFactionControlPercent(sfDominators);
-  PiratePercent := Galaxy.GetFactionControlPercent(sfPirates);
+  CoalitionPercent := Galaxy.GetFactionControlPercent(faction_coalition);
+  DominatorPercent := Galaxy.GetFactionControlPercent(faction_dominators);
+  PiratePercent := Galaxy.GetFactionControlPercent(faction_pirates);
   for I := 0 to Galaxy.Stars.Count - 1 do
-    if ((TObject(GetPlayer.CurrentStar.StarDistances[I].Star) as TStar).ControlFaction in [sfCoalition, sfDominators]) and
-      ((TObject(GetPlayer.CurrentStar.StarDistances[I].Star) as TStar).Constellation.Id <> 20) then
+    if ((GetPlayer.CurrentStar.StarDistances[I].Star as TStar).ControlFaction in [faction_coalition, faction_dominators]) and
+      ((GetPlayer.CurrentStar.StarDistances[I].Star as TStar).Constellation.Id <> 20) then
     begin
-      Star := GetPlayer.CurrentStar.StarDistances[I].Star;
+      Star := TStar(GetPlayer.CurrentStar.StarDistances[I].Star);
       Break;
     end;
   if Star = nil then
   begin
-    if not Galaxy.HasUnresolvedDominatorSeries([dsBlazer, dsKeller, dsTerron]) and (Galaxy.CoalitionDefeatedTurn = 0) then
+    if not Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) and (Galaxy.CoalitionDefeatedTurn = 0) then
       Path := 'FormRuins.CB.WarPlans.WarWithKlingAndCoalition.CoalitionOnly.CBAnswerWeControl100Percent'
-    else if Galaxy.HasUnresolvedDominatorSeries([dsBlazer, dsKeller, dsTerron]) and (Galaxy.CoalitionDefeatedTurn <> 0) then
+    else if Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) and (Galaxy.CoalitionDefeatedTurn <> 0) then
       Path := 'FormRuins.CB.WarPlans.WarWithKlingAndCoalition.KlingOnly.CBAnswerWeControl100Percent'
     else Path := 'FormRuins.CB.WarPlans.WarWithKlingAndCoalition.KlingAndCoalition.CBAnswerWeControl100Percent';
   end
@@ -7096,26 +7122,26 @@ begin
   DialogText := DialogText + #13#10 + LocalizedColorText('FormRuins.CB.WarPlans.WarWithKlingAndCoalition.ExtraTextAboutRanks');
   BuildDominionWarOptions;
 end;
-{ @end $5D8EB0 }
+{ @end $578078 }
 
-{ @routine $5D9A50 TfRuinsTalk_ShowDominionCaptureAnswer }
-procedure TfRuinsTalk.ShowDominionCaptureAnswer(Action: Integer);
+{ @routine $578BE0 TfRuinsTalk_ShowDominionCaptureAnswer }
+procedure TfRuinsTalk.ShowDominionCaptureAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.CBAnswersAboutCapture');
   BuildDominionWarOptions;
 end;
-{ @end $5D9A50 }
+{ @end $578BE0 }
 
-{ @routine $5D9B14 TfRuinsTalk_ShowDominionRanksAnswer }
-procedure TfRuinsTalk.ShowDominionRanksAnswer(Action: Integer);
+{ @routine $578C98 TfRuinsTalk_ShowDominionRanksAnswer }
+procedure TfRuinsTalk.ShowDominionRanksAnswer(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.CBAnswersAboutRanks');
   ReplaceTextToken(DialogText, '<BaseName>', GetPlayer.DockedTo.Name, '');
   BuildDominionWarOptions;
 end;
-{ @end $5D9B14 }
+{ @end $578C98 }
 
-{ @routine $5D9C0C ApplyRecentDominionOrderSurcharge }
+{ @routine $578D84 ApplyRecentDominionOrderSurcharge }
 function ApplyRecentDominionOrderSurcharge(Cost: Single): Integer;
 var
   I: Integer;
@@ -7130,17 +7156,17 @@ begin
   end;
   Result := RoundAndTruncateToHundreds(Cost);
 end;
-{ @end $5D9C0C }
+{ @end $578D84 }
 
-{ @routine $5D9DEC TfRuinsTalk_ShowDominionWarOperationDialog }
-procedure TfRuinsTalk.ShowDominionWarOperationDialog(Action: Integer);
+{ @routine $578F4C TfRuinsTalk_ShowDominionWarOperationDialog }
+procedure TfRuinsTalk.ShowDominionWarOperationDialog(Action: Cardinal);
 begin
   if not CheckDominionServiceStanding(1, LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.CBRefusePrefix'), 0) then
   begin
     BuildDominionWarOptions;
     Exit;
   end;
-  StationServiceQuoteCost := ApplyRecentDominionOrderSurcharge(Galaxy.ComputeScaledHugeMoney(oiHuman));
+  StationServiceQuoteCost := ApplyRecentDominionOrderSurcharge(Galaxy.ComputeScaledHugeMoney(owner_human));
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.CBAboutWarOperation');
   ReplaceTextToken(DialogText, '<Money>', IntToStr(StationServiceQuoteCost), TextHighlightColorTag);
   ClearChoices;
@@ -7149,10 +7175,10 @@ begin
   else AddChoice('- ' + FormatText1(LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.PlayerOk'), TextHighlightColorTag, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.PlayerNo'), 0, DeclineDominionWarOperation);
 end;
-{ @end $5D9DEC }
+{ @end $578F4C }
 
-{ @routine $5DA21C TfRuinsTalk_AcceptDominionWarOperation }
-procedure TfRuinsTalk.AcceptDominionWarOperation(Action: Integer);
+{ @routine $579368 TfRuinsTalk_AcceptDominionWarOperation }
+procedure TfRuinsTalk.AcceptDominionWarOperation(Action: Cardinal);
 var
   Names: WideString;
   I, J, K, Available, BestAvailable, Total, BestTotal: Integer;
@@ -7163,7 +7189,7 @@ var
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.CBAfterOk');
   SoundManager.PlaySound('Sound.Sell');
-  StationServiceQuoteCost := ApplyRecentDominionOrderSurcharge(Galaxy.ComputeScaledHugeMoney(oiHuman));
+  StationServiceQuoteCost := ApplyRecentDominionOrderSurcharge(Galaxy.ComputeScaledHugeMoney(owner_human));
   GetPlayer.SetMoney(GetPlayer.Money - StationServiceQuoteCost);
   if MainPiratePlanet <> nil then MainPiratePlanet.ChangeRelationToRanger(GetPlayer, 10);
   Target := nil;
@@ -7173,19 +7199,19 @@ begin
   begin
     Candidate := Galaxy.Stars[I];
     if (Candidate.Constellation.Id <> 20) and Candidate.IsConstellationVisible and not Candidate.NoComeKling and
-      not IsStarProtectedByScript(Candidate) and (Candidate.ControlFaction <> sfPirates) then
+      not IsStarProtectedByScript(Candidate) and (Candidate.ControlFaction <> faction_pirates) then
     begin
       Available := 0;
       Total := 0;
       for J := 0 to Galaxy.Stars.Count - 1 do
       begin
         Origin := Galaxy.Stars[J];
-        if (Candidate <> Origin) and (Origin.ControlFaction = sfPirates) and (Origin.Status.CustomFaction = '') and
+        if (Candidate <> Origin) and (Origin.ControlFaction = faction_pirates) and (Origin.Status.HostileFaction = '') and
           (Origin.Battle = 0) and (Origin.CountForcesByOwnerGroups(Strength, True, True, False, False) <= 0) then
           for K := 0 to Origin.Ships.Count - 1 do
           begin
             Ship := Origin.Ships[K];
-            if (Ship is TPirate) and (Ship.OwnerId = oiPirate) and (Ship.PartnerShip = nil) then
+            if (Ship is TPirate) and (Ship.OwnerId = owner_pirate) and (Ship.PartnerShip = nil) then
               if not ((Ship.GetFuelTanks = nil) or (Ship.GetEngine = nil) or
                 (PointDistance(Origin.Position, Candidate.Position) > Min(Ship.GetFuelTanks.Capacity, Ship.GetEngine.JumpRange) + 10)) then
               begin
@@ -7215,24 +7241,24 @@ begin
     while BestAvailable > 0 do
       for J := 1 to Galaxy.Stars.Count - 1 do
       begin
-        Origin := Target.StarDistances[J].Star;
-        if (Origin.ControlFaction = sfPirates) and (Origin.Status.CustomFaction = '') and (Origin.Battle = 0) and
+        Origin := TStar(Target.StarDistances[J].Star);
+        if (Origin.ControlFaction = faction_pirates) and (Origin.Status.HostileFaction = '') and (Origin.Battle = 0) and
           (Origin.CountForcesByOwnerGroups(Strength, True, True, False, False) <= 0) then
           for K := 0 to Origin.Ships.Count - 1 do
           begin
             Ship := Origin.Ships[K];
-            if (Ship is TPirate) and (Ship.OwnerId = oiPirate) and (Ship.PartnerShip = nil) then
+            if (Ship is TPirate) and (Ship.OwnerId = owner_pirate) and (Ship.PartnerShip = nil) then
               if not ((Ship.GetFuelTanks = nil) or (Ship.GetEngine = nil) or
                 (PointDistance(Origin.Position, Target.Position) > Min(Ship.GetFuelTanks.Capacity, Ship.GetEngine.JumpRange) + 10)) then
                 if not Ship.OrderAbsolute and (Ship.AbsoluteScriptOrder = 0) and not Ship.IsOutsideStarSpace and (Ship.ScriptShip = nil) then
-                if NextRandomIntRange(1, 10, GetPlayer.DockedTo.RandomState) < 3 then
-                begin
-                  Ship.OrderJump(Target, True);
-                  TPirate(Ship).RaidPressure := TPirate(Ship).RaidPressure + 10;
-                  if Names = '' then Names := Ship.GetFullName(' ')
-                  else Names := Names + #13#10 + Ship.GetFullName(' ');
-                  Dec(BestAvailable);
-                end;
+                  if NextRandomIntRange(1, 10, GetPlayer.DockedTo.RandomState) < 3 then
+                  begin
+                    Ship.OrderJump(Target, True);
+                    TPirate(Ship).RaidPressure := TPirate(Ship).RaidPressure + 10;
+                    if Names = '' then Names := Ship.GetFullName(' ')
+                    else Names := Names + #13#10 + Ship.GetFullName(' ');
+                    Dec(BestAvailable);
+                  end;
           end;
       end;
     Event := AddGalaxyEvent('PlayerOrdersPirateRaid');
@@ -7246,18 +7272,18 @@ begin
     M_Main(True);
   end;
 end;
-{ @end $5DA21C }
+{ @end $579368 }
 
-{ @routine $5DAC00 TfRuinsTalk_DeclineDominionWarOperation }
-procedure TfRuinsTalk.DeclineDominionWarOperation(Action: Integer);
+{ @routine $579C5C TfRuinsTalk_DeclineDominionWarOperation }
+procedure TfRuinsTalk.DeclineDominionWarOperation(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.WarOperation.CBAfterNo');
   BuildDominionWarOptions;
 end;
-{ @end $5DAC00 }
+{ @end $579C5C }
 
-{ @routine $5DACC8 TfRuinsTalk_ShowDominionAmbushDialog }
-procedure TfRuinsTalk.ShowDominionAmbushDialog(Action: Integer);
+{ @routine $579D18 TfRuinsTalk_ShowDominionAmbushDialog }
+procedure TfRuinsTalk.ShowDominionAmbushDialog(Action: Cardinal);
 var
   I, Count, Turn: Integer;
   Star, Target: TStar;
@@ -7289,16 +7315,15 @@ begin
     Group := Galaxy.LiberationGroups[I];
     if (Group = nil) or (Group.Ships.Count <= 0) then Continue;
     Entry := Group.Route[Length(Group.Route) - 1];
-    if Entry.Kind = soJump then
+    if Entry.Kind <> order_jump then Continue;
+    Star := TStar(Entry.Target);
+    if Star = nil then Continue;
+    if not Star.IsConstellationVisible then Continue;
+    if (Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '') then Continue;
+    if (Group.Route[2].WaitUntilTurn < Turn) or (Target = nil) then
     begin
-      Star := TStar(Entry.Target);
-      if Star = nil then Continue;
-      if Star.IsConstellationVisible and ((Star.ControlFaction <> sfCoalition) or (Star.Status.CustomFaction <> '')) and
-        ((Group.Route[2].WaitUntilTurn < Turn) or (Target = nil)) then
-      begin
-        Target := Star;
-        Turn := Group.Route[2].WaitUntilTurn;
-      end;
+      Target := Star;
+      Turn := Group.Route[2].WaitUntilTurn;
     end;
   end;
   Base := Galaxy.FindMilitaryBaseInTransit;
@@ -7306,7 +7331,7 @@ begin
   begin
     Star := Base.FlyToStar;
     // The native fallback is outside the destination eligibility conjunction.
-    if ((Star <> nil) and Star.IsConstellationVisible and ((Star.ControlFaction <> sfCoalition) or (Star.Status.CustomFaction <> '')) and
+    if ((Star <> nil) and Star.IsConstellationVisible and ((Star.ControlFaction <> faction_coalition) or (Star.Status.HostileFaction <> '')) and
       (Base.FlyDate < Turn)) or (Target = nil) then
     begin
       Target := Star;
@@ -7345,7 +7370,7 @@ begin
   for I := 0 to Star.Ships.Count - 1 do
   begin
     Ship := Star.Ships[I];
-    if not Ship.InHyperspace and (Ship is TPirate) and (Ship.OwnerId = oiPirate) and (Ship.PartnerShip = nil) and
+    if not Ship.InHyperspace and (Ship is TPirate) and (Ship.OwnerId = owner_pirate) and (Ship.PartnerShip = nil) and
       (Ship.ScriptShip = nil) and not Ship.HasScriptControl then Inc(Count);
   end;
   if Count < 8 then
@@ -7367,10 +7392,10 @@ begin
   else AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Ambush.Confirm'), 0, ScriptDialogBlockCallback);
   AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Ambush.Refuse'), 0, DeclineDominionAmbush);
 end;
-{ @end $5DACC8 }
+{ @end $579D18 }
 
-{ @routine $5DB720 TfRuinsTalk_AcceptDominionAmbush }
-procedure TfRuinsTalk.AcceptDominionAmbush(Action: Integer);
+{ @routine $57A6D4 TfRuinsTalk_AcceptDominionAmbush }
+procedure TfRuinsTalk.AcceptDominionAmbush(Action: Cardinal);
 var
   Star: TStar;
   Event: TGalaxyEvent;
@@ -7386,22 +7411,22 @@ begin
   SpendDominionServiceCredit(1.5);
   TRuins(GetPlayer.DockedTo).RelocationAge := (TRuins(GetPlayer.DockedTo).RelocationAge - 150) div 2;
   TRuins(GetPlayer.DockedTo).FlyToStar := Star;
-  if Star.ControlFaction = sfPirates then TRuins(GetPlayer.DockedTo).FlyDate := Galaxy.CurrentTurn + 12
+  if Star.ControlFaction = faction_pirates then TRuins(GetPlayer.DockedTo).FlyDate := Galaxy.CurrentTurn + 12
   else TRuins(GetPlayer.DockedTo).FlyDate := Galaxy.CurrentTurn + 16;
   M_Main(True);
 end;
-{ @end $5DB720 }
+{ @end $57A6D4 }
 
-{ @routine $5DB998 TfRuinsTalk_DeclineDominionAmbush }
-procedure TfRuinsTalk.DeclineDominionAmbush(Action: Integer);
+{ @routine $57A930 TfRuinsTalk_DeclineDominionAmbush }
+procedure TfRuinsTalk.DeclineDominionAmbush(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.Ambush.CBAfterRefuse');
   BuildDominionWarOptions;
 end;
-{ @end $5DB998 }
+{ @end $57A930 }
 
-{ @routine $5DBA5C TfRuinsTalk_ShowDominionAssaultDialog }
-procedure TfRuinsTalk.ShowDominionAssaultDialog(Action: Integer);
+{ @routine $57A9E8 TfRuinsTalk_ShowDominionAssaultDialog }
+procedure TfRuinsTalk.ShowDominionAssaultDialog(Action: Cardinal);
 var
   I, Count, Index, First, Last, Cost: Integer;
   Star: TStar;
@@ -7413,13 +7438,13 @@ begin
   ClearChoices;
   if Action = 0 then
   begin
-    Faction := sfCoalition;
+    Faction := faction_coalition;
     Rank := 5;
     CreditCost := 2;
   end
   else
   begin
-    Faction := sfDominators;
+    Faction := faction_dominators;
     Rank := 6;
     CreditCost := 3;
   end;
@@ -7445,25 +7470,28 @@ begin
   Index := SeededRandomIntRange(First, Last, GetPlayer.DockedTo.Seed + Galaxy.GenerationSeed + Galaxy.CurrentTurn div 60 + 1141);
   Constellations := TList.Create;
   for I := 1 to Galaxy.Stars.Count - 1 do
-    if not GetPlayer.NoJump then
-    begin
-      IncrementWrapped(Index, First, Last);
-      Star := TObject(GetPlayer.CurrentStar.StarDistances[Index].Star) as TStar;
-      if not Star.NoComeKling and (Constellations.IndexOf(Star.Constellation) < 0) then
-        if (SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 1387) >= 0.8) and
-          (Star.Constellation.Id <> 20) and (Star.Constellation.ShipTypeCounts[rstDominion] <= 0) and
-          (Star.Dominion = nil) and (Star.ControlFaction = Faction) and
-          (Star.Status.CustomFaction = '') and (GetPlayer.DockedTo.CurrentStar <> Star) and Star.IsConstellationVisible then
-        begin
-          Inc(Count);
-          Cost := ApplyRecentDominionOrderSurcharge(GetDominionRelocationCost(Star) * 2.5);
-          if GetPlayer.Money < Cost then
-            AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Assault.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback)
-          else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Assault.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Cost>', IntToStr(Cost)), Integer(Star), AcceptDominionAssault);
-          // Native disabled choice uses the shared quote and <Money>, unlike the enabled choice.
-          Constellations.Add(Star.Constellation);
-        end;
-    end;
+  begin
+    if GetPlayer.NoJump then Continue;
+    IncrementWrapped(Index, First, Last);
+    Star := GetPlayer.CurrentStar.StarDistances[Index].Star as TStar;
+    if Star.NoComeKling then Continue;
+    if Constellations.IndexOf(Star.Constellation) >= 0 then Continue;
+    if SeededRandomUnitFloat(GetPlayer.DockedTo.Seed + Star.GenerationSeed + Galaxy.CurrentTurn div 60 + 1387) < 0.8 then Continue;
+    if Star.Constellation.Id = 20 then Continue;
+    if not ((Star.Constellation.ShipTypeCounts[station_dominion] <= 0) and
+      (Star.Dominion = nil)) then Continue;
+    if not ((Star.ControlFaction = Faction) and
+      (Star.Status.HostileFaction = '')) then Continue;
+    if GetPlayer.DockedTo.CurrentStar = Star then Continue;
+    if not (Star.IsConstellationVisible) then Continue;
+    Inc(Count);
+    Cost := ApplyRecentDominionOrderSurcharge(GetDominionRelocationCost(Star) * 2.5);
+    if Cost > GetPlayer.Money then
+      AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Assault.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Money>', IntToStr(StationServiceQuoteCost)), 0, ScriptDialogBlockCallback)
+    else AddChoice('- ' + FormatText2(LocalizedColorText('FormRuins.CB.WarPlans.Assault.ToStar'), TextHighlightColorTag, '<ToStar>', Star.Name, '<Cost>', IntToStr(Cost)), Integer(Star), AcceptDominionAssault);
+    // Native disabled choice uses the shared quote and <Money>, unlike the enabled choice.
+    Constellations.Add(Star.Constellation);
+  end;
   Constellations.Free;
   if Count <= 0 then
   begin
@@ -7476,10 +7504,10 @@ begin
     AddChoice('- ' + LocalizedColorText('FormRuins.CB.WarPlans.Assault.Refuse'), 0, DeclineDominionAssault);
   end;
 end;
-{ @end $5DBA5C }
+{ @end $57A9E8 }
 
-{ @routine $5DC1A4 TfRuinsTalk_AcceptDominionAssault }
-procedure TfRuinsTalk.AcceptDominionAssault(Action: Integer);
+{ @routine $57B0E0 TfRuinsTalk_AcceptDominionAssault }
+procedure TfRuinsTalk.AcceptDominionAssault(Action: Cardinal);
 var
   Star: TStar;
 begin
@@ -7494,27 +7522,27 @@ begin
   TRuins(GetPlayer.DockedTo).FlyDate := Galaxy.CurrentTurn + 12;
   M_Main(True);
 end;
-{ @end $5DC1A4 }
+{ @end $57B0E0 }
 
-{ @routine $5DC3A4 TfRuinsTalk_DeclineDominionAssault }
-procedure TfRuinsTalk.DeclineDominionAssault(Action: Integer);
+{ @routine $57B2D0 TfRuinsTalk_DeclineDominionAssault }
+procedure TfRuinsTalk.DeclineDominionAssault(Action: Cardinal);
 begin
   DialogText := LocalizedColorText('FormRuins.CB.WarPlans.Assault.CBAfterRefuse');
   BuildDominionWarOptions;
 end;
-{ @end $5DC3A4 }
+{ @end $57B2D0 }
 
-{ @routine $5DC468 TfRuinsTalk_ExecuteUiCode }
+{ @routine $57B388 TfRuinsTalk_ExecuteUiCode }
 procedure TfRuinsTalk.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not MainPanel.NavigationLocked and not ExitScreenLoop and
-     (TurnCalculationPhase in [tcpIdle, tcpGalaxyFinished, tcpPlayerStarFinished, tcpPlayerStarPrepared]) then
+    (TurnCalculationPhase in [turn_idle, turn_galaxy_finished, turn_player_star_finished, turn_player_star_prepared]) then
   begin
     Galaxy.CheckIntegrityChecksum(10009);
     ExecuteGameplayUiCode(Block, Key);
     Galaxy.PrimeIntegrityChecksum(20009);
   end;
 end;
-{ @end $5DC468 }
+{ @end $57B388 }
 
 end.

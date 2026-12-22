@@ -17,10 +17,9 @@ type
     State: Byte; // @offset $1C
   end;
   TEsodaferPalette = array[0..2] of Word;
-  TEsodaferPalettes = array of TEsodaferPalette;
 
 var
-  EsodaferPalettes: array of TEsodaferPalette; // @addr $88AF00
+  EsodaferPalettes: array of TEsodaferPalette; // @addr $81B154
 
 type
   TPSWeapon16Esodafer = class(TPSWeaponGI) // @size $168
@@ -32,32 +31,36 @@ type
     ProjectionBounds: TRect; // @offset $142
     OriginalLength: Double; // @offset $158
     LengthScale: Double; // @offset $160
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $696018
-    destructor Destroy; override; // @addr $6960E8
-    procedure SetColors(Primary, Secondary, Tertiary: Word); // @addr $696124
-    procedure SetPosition(Position: TPoint); override; // @addr $696168
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $6961AC
-    procedure UpdateProjectionBounds; // @addr $696200
-    procedure UpdateHitTestBounds; override; // @addr $69654C
-    function GetLocalBounds: TRect; override; // @addr $6965AC
-    function AddParticle: PEsodaferParticle; // @addr $696610
-    procedure ClearParticles; // @addr $696688
-    procedure InvalidateRect(Rect: TRect); override; // @addr $6966DC
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $6967F8
-    procedure Draw(ClipRect: TRect); override; // @addr $697178
+    procedure UpdateHitTestBounds; override; // @addr $4DF740
+    procedure SetPosition(Position: TPoint); override; // @addr $4DF350
+    function GetLocalBounds: TRect; override; // @addr $4DF774
+    procedure InvalidateRect(Rect: TRect); override; // @addr $4DF818
+    procedure Draw(ClipRect: TRect); override; // @addr $4E018C
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4DF388
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4DF8FC
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4DF254
+    destructor Destroy; override; // @addr $4DF304
+    procedure SetColors(Primary: Word; Secondary: Word; Tertiary: Word); // @addr $4DF330
+    procedure UpdateProjectionBounds; // @addr $4DF3C8
+    function AddParticle: PEsodaferParticle; // @addr $4DF7A4
+    procedure ClearParticles; // @addr $4DF7E4
   end;
 
-procedure LoadEsodaferPalettes; // @addr $6973AC
+procedure LoadEsodaferPalettes; // @addr $4E0364
+
+{$IFDEF DECOMP_METADATA}
+type
+  TEsodaferPalettes = array of TEsodaferPalette;
+{$ENDIF}
 
 implementation
 
-// @unit-initialization $877954
-// @unit-finalization $697674
+// @unit-initialization $806824
+// @unit-finalization $4E05EC
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $696018 TPSWeapon16Esodafer_Create }
+{ @routine $4DF254 TPSWeapon16Esodafer_Create }
 constructor TPSWeapon16Esodafer.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -68,26 +71,26 @@ begin
   UpdateProjectionBounds;
   SetColors(EsodaferPalettes[APaletteIndex][0], EsodaferPalettes[APaletteIndex][1], EsodaferPalettes[APaletteIndex][2]);
 end;
-{ @end $696018 }
+{ @end $4DF254 }
 
-{ @routine $6960E8 TPSWeapon16Esodafer_Destroy }
+{ @routine $4DF304 TPSWeapon16Esodafer_Destroy }
 destructor TPSWeapon16Esodafer.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $6960E8 }
+{ @end $4DF304 }
 
-{ @routine $696124 TPSWeapon16Esodafer_SetColors }
+{ @routine $4DF330 TPSWeapon16Esodafer_SetColors }
 procedure TPSWeapon16Esodafer.SetColors(Primary, Secondary, Tertiary: Word);
 begin
   Colors[0] := Primary;
   Colors[1] := Secondary;
   Colors[2] := Tertiary;
 end;
-{ @end $696124 }
+{ @end $4DF330 }
 
-{ @routine $696168 TPSWeapon16Esodafer_SetPosition }
+{ @routine $4DF350 TPSWeapon16Esodafer_SetPosition }
 procedure TPSWeapon16Esodafer.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
@@ -96,9 +99,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $696168 }
+{ @end $4DF350 }
 
-{ @routine $6961AC TPSWeapon16Esodafer_SetTargetPoint }
+{ @routine $4DF388 TPSWeapon16Esodafer_SetTargetPoint }
 procedure TPSWeapon16Esodafer.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
@@ -107,9 +110,9 @@ begin
     UpdateProjectionBounds;
   end;
 end;
-{ @end $6961AC }
+{ @end $4DF388 }
 
-{ @routine $696200 TPSWeapon16Esodafer_UpdateProjectionBounds }
+{ @routine $4DF3C8 TPSWeapon16Esodafer_UpdateProjectionBounds }
 procedure TPSWeapon16Esodafer.UpdateProjectionBounds;
 var
   Sine, Cosine, Distance, A, B, C, D: Single;
@@ -132,9 +135,9 @@ begin
   ProjectionBounds.Top := Floor(Math.Min(Math.Min(Math.Min(A, B), C), D));
   ProjectionBounds.Bottom := Ceil(Math.Max(Math.Max(Math.Max(A, B), C), D));
 end;
-{ @end $696200 }
+{ @end $4DF3C8 }
 
-{ @routine $69654C TPSWeapon16Esodafer_UpdateHitTestBounds }
+{ @routine $4DF740 TPSWeapon16Esodafer_UpdateHitTestBounds }
 procedure TPSWeapon16Esodafer.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := ProjectionBounds.Left + AbsolutePosition.X;
@@ -142,9 +145,9 @@ begin
   HitTestBounds.Right := ProjectionBounds.Right + AbsolutePosition.X;
   HitTestBounds.Bottom := ProjectionBounds.Bottom + AbsolutePosition.Y;
 end;
-{ @end $69654C }
+{ @end $4DF740 }
 
-{ @routine $6965AC TPSWeapon16Esodafer_GetLocalBounds }
+{ @routine $4DF774 TPSWeapon16Esodafer_GetLocalBounds }
 function TPSWeapon16Esodafer.GetLocalBounds: TRect;
 begin
   Result.Left := ProjectionBounds.Left + LocalPosition.X;
@@ -152,9 +155,9 @@ begin
   Result.Right := ProjectionBounds.Right + LocalPosition.X;
   Result.Bottom := ProjectionBounds.Bottom + LocalPosition.Y;
 end;
-{ @end $6965AC }
+{ @end $4DF774 }
 
-{ @routine $696610 TPSWeapon16Esodafer_AddParticle }
+{ @routine $4DF7A4 TPSWeapon16Esodafer_AddParticle }
 function TPSWeapon16Esodafer.AddParticle: PEsodaferParticle;
 var
   Particle: PEsodaferParticle;
@@ -167,9 +170,9 @@ begin
   if FirstParticle = nil then FirstParticle := Particle;
   Result := Particle;
 end;
-{ @end $696610 }
+{ @end $4DF7A4 }
 
-{ @routine $696688 TPSWeapon16Esodafer_ClearParticles }
+{ @routine $4DF7E4 TPSWeapon16Esodafer_ClearParticles }
 procedure TPSWeapon16Esodafer.ClearParticles;
 var
   Particle, Current: PEsodaferParticle;
@@ -184,9 +187,9 @@ begin
   FirstParticle := nil;
   LastParticle := nil;
 end;
-{ @end $696688 }
+{ @end $4DF7E4 }
 
-{ @routine $6966DC TPSWeapon16Esodafer_InvalidateRect }
+{ @routine $4DF818 TPSWeapon16Esodafer_InvalidateRect }
 procedure TPSWeapon16Esodafer.InvalidateRect(Rect: TRect);
 var
   Target: TPoint;
@@ -201,17 +204,17 @@ begin
   if IntersectRects(Intersection, Rect, GameScreenRect) then
     MessageLoop.QueueUpdateRect(Intersection);
 end;
-{ @end $6966DC }
+{ @end $4DF818 }
 
-{ @routine $6967F8 TPSWeapon16Esodafer_Advance }
-procedure TPSWeapon16Esodafer.Advance(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $4DF8FC TPSWeapon16Esodafer_Advance }
+procedure TPSWeapon16Esodafer.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   I: Integer;
   Distance, Angle, Speed: Single;
   Particle, Current, Spark: PEsodaferParticle;
 
-  // @nested $6967A8 AcquireEsodaferParticle
-  function AcquireEsodaferParticle: PEsodaferParticle; // @addr $6967A8 @calls "0x696C50, 0x696DB8"
+  // @nested $4DF8CC AcquireEsodaferParticle
+  function AcquireEsodaferParticle: PEsodaferParticle; // @addr $4DF8CC @calls "0x004DFCFC,0x004DFE38"
   var
     Candidate: PEsodaferParticle;
   begin
@@ -331,9 +334,9 @@ begin
   end;
   Dec(RemainingTicks);
 end;
-{ @end $6967F8 }
+{ @end $4DF8FC }
 
-{ @routine $697178 TPSWeapon16Esodafer_Draw }
+{ @routine $4E018C TPSWeapon16Esodafer_Draw }
 procedure TPSWeapon16Esodafer.Draw(ClipRect: TRect);
 var
   Angle, Sine, Cosine, PX, PY: Single;
@@ -379,9 +382,9 @@ begin
     end;
   end;
 end;
-{ @end $697178 }
+{ @end $4E018C }
 
-{ @routine $6973AC LoadEsodaferPalettes }
+{ @routine $4E0364 LoadEsodaferPalettes }
 procedure LoadEsodaferPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -397,21 +400,19 @@ begin
   for Index := 0 to Count - 1 do
   begin
     Text := IntToStr(Index);
-    if Block.CountBlocks(Text) <> 0 then
-    begin
-      PaletteBlock := Block.GetBlockByPath(Text);
-      for ColorIndex := 0 to 2 do
-        if PaletteBlock.CountParams('Color' + IntToStr(ColorIndex)) > 0 then
-        begin
-          Text := PaletteBlock.GetParam('Color' + IntToStr(ColorIndex));
-          EsodaferPalettes[Index][ColorIndex] := CurrentPixelFormat.PackNormalizedRgb(
-            ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 0, ',')),
-            ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 1, ',')),
-            ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 2, ',')));
-        end;
-    end;
+    if Block.CountBlocks(Text) = 0 then Continue;
+    PaletteBlock := Block.GetBlockByPath(Text);
+    for ColorIndex := Low(TEsodaferPalette) to High(TEsodaferPalette) do
+      if PaletteBlock.CountParams('Color' + IntToStr(ColorIndex)) > 0 then
+      begin
+        Text := PaletteBlock.GetParam('Color' + IntToStr(ColorIndex));
+        EsodaferPalettes[Index][ColorIndex] := CurrentPixelFormat.PackNormalizedRgb(
+          ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 0, ',')),
+          ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 1, ',')),
+          ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 2, ',')));
+      end;
   end;
 end;
-{ @end $6973AC }
+{ @end $4E0364 }
 
 end.

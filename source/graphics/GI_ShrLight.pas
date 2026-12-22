@@ -1,44 +1,43 @@
 unit GI_ShrLight;
-// Unit bracket (inferred): .text 0x004AFA00..0x004B00E2; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native class ownership follows reference/unit_ownership.json.
 
 interface
 
 uses EC_BlockPar, GI_MessageLoop, GR_GraphBuf, Types;
 
 type
-  TShrLightKindGI = (slkAll=0, slkBuffer=1); // @size $01
+  TShrLightKindGI = (light_uniform=0, light_masked=1); // @size $01
   TShrLightGI = class(TObjectGI) // @size $138
   public
     Kind: TShrLightKindGI; // @offset $120
     LightShift: Integer; // @offset $124
-    LightBuffer: TGraphBufGR; // @offset $128 Owned grayscale mask when Kind=slkBuffer.
-    constructor Create(Owner: TObjectGI); // @addr $4AFB20
-    destructor Destroy; override; // @addr $4AFB80
-    procedure Clear; override; // @addr $4AFBD8
-    procedure SetKind(Value: TShrLightKindGI); // @addr $4AFC28
-    procedure SetLightShift(Value: Integer); // @addr $4AFCD8
-    procedure SetSize(Size: TPoint); override; // @addr $4AFD10
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4AFD64
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4AFD98
-    procedure LoadLightProperties(Block: TBlockParEC); // @addr $4AFDC0
-    procedure Draw(ClipRect: TRect); override; // @addr $4AFEE4
+    LightBuffer: TGraphBufGR; // @offset $128 Owned grayscale mask when Kind=light_masked.
+    Gap12C: array[0..11] of Byte; { @offset 300 }
+    procedure Clear; override; // @addr $481C80
+    procedure SetSize(Size: TPoint); override; // @addr $481D44
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $481D8C
+    procedure Draw(ClipRect: TRect); override; // @addr $481EF0
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $481DB8
+    constructor Create(Owner: TObjectGI); // @addr $481BFC
+    destructor Destroy; override; // @addr $481C44
+    procedure SetKind(Value: TShrLightKindGI); // @addr $481CB4
+    procedure SetLightShift(Value: Integer); // @addr $481D24
+    procedure LoadLightProperties(Block: TBlockParEC); // @addr $481DD4
   end;
 
 implementation
 
-uses EC_Mem, GR_DX, GR_Main, SysUtils;
+uses GlobalsV, EC_Mem, GR_DX, GR_Main, SysUtils;
 
-{ @routine $4AFB20 TShrLightGI_Create }
+{ @routine $481BFC TShrLightGI_Create }
 constructor TShrLightGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
-  Kind := slkAll;
+  Kind := light_uniform;
   LightShift := 1;
 end;
-{ @end $4AFB20 }
+{ @end $481BFC }
 
-{ @routine $4AFB80 TShrLightGI_Destroy }
+{ @routine $481C44 TShrLightGI_Destroy }
 destructor TShrLightGI.Destroy;
 begin
   if LightBuffer <> nil then
@@ -48,9 +47,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4AFB80 }
+{ @end $481C44 }
 
-{ @routine $4AFBD8 TShrLightGI_Clear }
+{ @routine $481C80 TShrLightGI_Clear }
 procedure TShrLightGI.Clear;
 begin
   if LightBuffer <> nil then
@@ -58,89 +57,83 @@ begin
     LightBuffer.Free;
     LightBuffer := nil;
   end;
-  Kind := slkAll;
+  Kind := light_uniform;
   LightShift := 1;
   inherited Clear;
 end;
-{ @end $4AFBD8 }
+{ @end $481C80 }
 
-{ @routine $4AFC28 TShrLightGI_SetKind }
+{ @routine $481CB4 TShrLightGI_SetKind }
 procedure TShrLightGI.SetKind(Value: TShrLightKindGI);
 begin
-  if Kind <> Value then
+  if Kind = Value then Exit;
+  Kind := Value;
+  if Kind = light_masked then
   begin
-    Kind := Value;
-    if Kind = slkBuffer then
-    begin
-      LightBuffer := TGraphBufGR.Create(False);
-      LightBuffer.AllocateGrayscale(ClientSize.X, ClientSize.Y);
-      LightBuffer.FillPixels(0);
-    end
-    else if LightBuffer <> nil then
-    begin
-      LightBuffer.Free;
-      LightBuffer := nil;
-    end;
-    Invalidate;
+    LightBuffer := TGraphBufGR.Create(False);
+    LightBuffer.AllocateGrayscale(ClientSize.X, ClientSize.Y);
+    LightBuffer.FillPixels(0);
+  end
+  else if LightBuffer <> nil then
+  begin
+    LightBuffer.Free;
+    LightBuffer := nil;
   end;
+  Invalidate;
 end;
-{ @end $4AFC28 }
+{ @end $481CB4 }
 
-{ @routine $4AFCD8 TShrLightGI_SetLightShift }
+{ @routine $481D24 TShrLightGI_SetLightShift }
 procedure TShrLightGI.SetLightShift(Value: Integer);
 begin
-  if LightShift <> Value then
-  begin
-    LightShift := Value;
-    Invalidate;
-  end;
+  if LightShift = Value then Exit;
+  LightShift := Value;
+  Invalidate;
 end;
-{ @end $4AFCD8 }
+{ @end $481D24 }
 
-{ @routine $4AFD10 TShrLightGI_SetSize }
+{ @routine $481D44 TShrLightGI_SetSize }
 procedure TShrLightGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
-  if Kind = slkBuffer then
-  begin
-    LightBuffer.AllocateGrayscale(Size.X, Size.Y);
-    LightBuffer.FillPixels(0);
-  end;
+  if Kind <> light_masked then Exit;
+  LightBuffer.AllocateGrayscale(Size.X, Size.Y);
+  LightBuffer.FillPixels(0);
 end;
-{ @end $4AFD10 }
+{ @end $481D44 }
 
-{ @routine $4AFD64 TShrLightGI_LoadFromConfigPath }
+{ @routine $481D8C TShrLightGI_LoadFromConfigPath }
 procedure TShrLightGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadLightProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4AFD64 }
+{ @end $481D8C }
 
-{ @routine $4AFD98 TShrLightGI_LoadFromBlock }
+{ @routine $481DB8 TShrLightGI_LoadFromBlock }
 procedure TShrLightGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadLightProperties(Block);
 end;
-{ @end $4AFD98 }
+{ @end $481DB8 }
 
-{ @routine $4AFDC0 TShrLightGI_LoadLightProperties }
+{ @routine $481DD4 TShrLightGI_LoadLightProperties }
 procedure TShrLightGI.LoadLightProperties(Block: TBlockParEC);
 var Text: WideString;
 begin
   if Block.CountParams('ShrLight') > 0 then
-    SetLightShift(StrToInt(AnsiString(Block.GetParam('ShrLight'))));
+    SetLightShift(StrToInt(Block.GetParam('ShrLight')));
   if Block.CountParams('Kind') > 0 then
   begin
     Text := Block.GetParam('Kind');
-    if Text = 'All' then SetKind(slkAll)
-    else if Text = 'Buf' then SetKind(slkBuffer);
+    if Text = 'All' then SetKind(light_uniform)
+    else if Text = 'Buf' then SetKind(light_masked);
   end;
 end;
-{ @end $4AFDC0 }
+{ @end $481DD4 }
 
-{ @routine $4AFEE4 TShrLightGI_Draw }
+{ @routine $481EF0 TShrLightGI_Draw }
 procedure TShrLightGI.Draw(ClipRect: TRect);
 var Alpha: Integer;
 begin
@@ -151,19 +144,19 @@ begin
     else if LightShift = 0 then Exit
     else if LightShift = -2 then Alpha := 64
     else AppendLogLineThreadSafe('FShrLight=' + IntToStr(LightShift));
-    if Kind = slkBuffer then
+    if Kind = light_masked then
       DrawColoredRect(0, 0, GameScreenWidth, GameScreenHeight, 0, Alpha, True, @ClipRect)
-    else if Kind = slkAll then
+    else if Kind = light_uniform then
       DrawColoredRect(0, 0, GameScreenWidth, GameScreenHeight, 0, Alpha, True, @ClipRect);
   end
-  else if Kind = slkBuffer then
+  else if Kind = light_masked then
     Ex_OKGR_ShrLightMask_16(AddPointerOffset(ScreenRenderBuffer.GetPixels,
       ScreenRenderBuffer.PitchBytes * ClipRect.Top + ClipRect.Left * 2), ScreenRenderBuffer.PitchBytes,
       AddPointerOffset(LightBuffer.GetPixels,
         (ClipRect.Top - HitTestBounds.Top) * LightBuffer.PitchBytes + (ClipRect.Left - HitTestBounds.Left)),
       LightBuffer.PitchBytes, ClipRect.Right - ClipRect.Left, ClipRect.Bottom - ClipRect.Top)
-  else if Kind = slkAll then ScreenRenderBuffer.ShiftLight16(LightShift, ClipRect);
+  else if Kind = light_uniform then ScreenRenderBuffer.ShiftLight16(LightShift, ClipRect);
 end;
-{ @end $4AFEE4 }
+{ @end $481EF0 }
 
 end.

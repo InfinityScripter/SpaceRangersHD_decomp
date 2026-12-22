@@ -1,20 +1,18 @@
 unit GI_StarFieldM;
-// Unit bracket (inferred): .text 0x004B1360..0x004B2475; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses EC_Struct, GI_MessageLoop, GI_Panel, Types;
 
 type
-  // Native constructor allocates $400 bytes at $4B150B and iterates 32 colors
-  // per row and 16 rows at $4B15AB/$4B15B8. Palette reads retain native helpers.
+  PMovingStarPixel = ^TMovingStarPixel;
+  PMovingStarColorTable = ^TMovingStarColorTable;
   TMovingStarPalette = array[0..31] of Word;
   TMovingStarColorTable = array[0..15] of TMovingStarPalette;
-  PMovingStarColorTable = ^TMovingStarColorTable;
-
   TMovingStarPixel = record // @size $4C
     ByteOffset: Integer; // @offset $00
     PreviousByteOffset: Integer; // @offset $04
+    Gap8: array[0..7] of Byte; { @offset 8 }
     SavedPixel: Word; // @offset $10
     Position: TPointF; // @offset $14
     Velocity: TPointF; // @offset $1C
@@ -26,9 +24,8 @@ type
     ColorPosition: Single; // @offset $44
     ColorStep: Single; // @offset $48
   end;
-  PMovingStarPixel = ^TMovingStarPixel;
 
-  TStarFieldMGI = class(TPanelGI) // @size $178 Native VMT $4B13AC.
+  TStarFieldMGI = class(TPanelGI) // @size $178
   public
     Stars: PMovingStarPixel; // @offset $140
     StarCount: Integer; // @offset $144
@@ -40,40 +37,39 @@ type
     TargetFocusDistance: Single; // @offset $164
     CurrentFocusDistance: Single; // @offset $168
     MotionTicks: Integer; // @offset $16C
-    AnimationTimer: PCallbackTimerGI; // @offset $170
+    AnimationTimer: TCallbackTimerIdGI; // @offset $170
     ColorTable: PMovingStarColorTable; // @offset $174 Owns sixteen rows of 32 RGB words; initialization currently selects row zero.
-
-    constructor Create(Owner: TObjectGI); // @addr $4B1488
-    destructor Destroy; override; // @addr $4B15F4
-    procedure OnActivate; override; // @addr $4B1680
-    procedure OnDeactivate; override; // @addr $4B16E0
-    procedure ClearStars; // @addr $4B1718
-    procedure GrowStars; // @addr $4B1760
-    function AllocateStar: PMovingStarPixel; // @addr $4B17CC
-    procedure InitializeStar(Star: PMovingStarPixel); // @addr $4B1824
-    procedure SeedStars; // @addr $4B19F8
-    procedure AdvanceStars; // @addr $4B1A60
-    procedure RedirectStars; // @addr $4B1BEC
-    procedure AnimateStars(Timer: PCallbackTimerGI; UserData: Integer); // @addr $4B1D34
-    procedure SetViewPosition(Position: TPointF); // @addr $4B2008
-    procedure Invalidate; override; // @addr $4B2134
-    procedure ErasePreviousFrame; override; // @addr $4B2140
-    procedure PrepareFrameDraw; override; // @addr $4B2248
-    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $4B22F8
-    procedure Draw(ClipRect: TRect); override; // @addr $4B2340
-    procedure CommitFrameDraw; override; // @addr $4B241C
+    procedure OnActivate; override; // @addr $47C7BC
+    procedure OnDeactivate; override; // @addr $47C800
+    procedure Invalidate; override; // @addr $47D03C
+    procedure Draw(ClipRect: TRect); override; // @addr $47D1B0
+    procedure DrawUpdateRects(ClipRect: TRect); override; // @addr $47D178
+    procedure CommitFrameDraw; override; // @addr $47D248
+    procedure ErasePreviousFrame; override; // @addr $47D040
+    procedure PrepareFrameDraw; override; // @addr $47D0FC
+    constructor Create(Owner: TObjectGI); // @addr $47C608
+    destructor Destroy; override; // @addr $47C75C
+    procedure ClearStars; // @addr $47C824
+    procedure GrowStars; // @addr $47C850
+    function AllocateStar: PMovingStarPixel; // @addr $47C89C
+    procedure InitializeStar(Star: PMovingStarPixel); // @addr $47C8D8
+    procedure SeedStars; // @addr $47CA7C
+    procedure AdvanceStars; // @addr $47CAC8
+    procedure RedirectStars; // @addr $47CBC4
+    procedure AnimateStars(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $47CCC0
+    procedure SetViewPosition(Position: TPointF); // @addr $47CF24
   end;
 
 implementation
 
 uses Classes, EC_Mem, aMyFunction, Math, GR_Main, GlobalsV, GR_DX;
 
-{ @routine $4B1488 TStarFieldMGI_Create }
+{ @routine $47C608 TStarFieldMGI_Create }
 constructor TStarFieldMGI.Create(Owner: TObjectGI);
 var I, J: Integer;
 begin
   inherited Create(Owner);
-  FocusPoint := MakePointF(Cardinal(GameScreenWidth) / 2, Cardinal(GameScreenHeight) / 2);
+  FocusPoint := MakePointF(GameScreenWidth / 2, GameScreenHeight / 2);
   ColorTable := AllocEC(SizeOf(ColorTable^));
   for I := Low(ColorTable^) to High(ColorTable^) do
     for J := Low(TMovingStarPalette) to High(TMovingStarPalette) do
@@ -81,15 +77,15 @@ begin
         CurrentPixelFormat.PackNormalizedRgb(Random * 0.5 + 0.5, Random * 0.5 + 0.5, Random * 0.5 + 0.5));
   SeedStars;
 end;
-{ @end $4B1488 }
+{ @end $47C608 }
 
-{ @routine $4B15F4 TStarFieldMGI_Destroy }
+{ @routine $47C75C TStarFieldMGI_Destroy }
 destructor TStarFieldMGI.Destroy;
 begin
-  if AnimationTimer <> nil then
+  if AnimationTimer <> 0 then
   begin
     MessageLoop.CancelCallbackTimer(AnimationTimer);
-    AnimationTimer := nil;
+    AnimationTimer := 0;
   end;
   if ColorTable <> nil then
   begin
@@ -99,32 +95,32 @@ begin
   ClearStars;
   inherited Destroy;
 end;
-{ @end $4B15F4 }
+{ @end $47C75C }
 
-{ @routine $4B1680 TStarFieldMGI_OnActivate }
+{ @routine $47C7BC TStarFieldMGI_OnActivate }
 procedure TStarFieldMGI.OnActivate;
 begin
-  if AnimationTimer <> nil then
+  if AnimationTimer <> 0 then
   begin
     MessageLoop.CancelCallbackTimer(AnimationTimer);
-    AnimationTimer := nil;
+    AnimationTimer := 0;
   end;
   AnimationTimer := MessageLoop.ScheduleCallbackTimer(50, 50, AnimateStars);
 end;
-{ @end $4B1680 }
+{ @end $47C7BC }
 
-{ @routine $4B16E0 TStarFieldMGI_OnDeactivate }
+{ @routine $47C800 TStarFieldMGI_OnDeactivate }
 procedure TStarFieldMGI.OnDeactivate;
 begin
-  if AnimationTimer <> nil then
+  if AnimationTimer <> 0 then
   begin
     MessageLoop.CancelCallbackTimer(AnimationTimer);
-    AnimationTimer := nil;
+    AnimationTimer := 0;
   end;
 end;
-{ @end $4B16E0 }
+{ @end $47C800 }
 
-{ @routine $4B1718 TStarFieldMGI_ClearStars }
+{ @routine $47C824 TStarFieldMGI_ClearStars }
 procedure TStarFieldMGI.ClearStars;
 begin
   if Stars <> nil then
@@ -135,34 +131,36 @@ begin
   StarCount := 0;
   Capacity := 0;
 end;
-{ @end $4B1718 }
+{ @end $47C824 }
 
-{ @routine $4B1760 TStarFieldMGI_GrowStars }
+{ @routine $47C850 TStarFieldMGI_GrowStars }
 procedure TStarFieldMGI.GrowStars;
+const
+  GrowthCount = 64;
 var Tail: Pointer;
 begin
-  Inc(Capacity, 64);
+  Inc(Capacity, GrowthCount);
   Stars := ReAllocREC(Stars, SizeOf(TMovingStarPixel) * Capacity);
-  Tail := AddPointerOffset(Stars, SizeOf(TMovingStarPixel) * (Capacity - 64));
-  FillChar(Tail^, SizeOf(TMovingStarPixel) * 64, 0);
+  Tail := AddPointerOffset(Stars, SizeOf(TMovingStarPixel) * (Capacity - GrowthCount));
+  FillChar(Tail^, SizeOf(TMovingStarPixel) * GrowthCount, 0);
 end;
-{ @end $4B1760 }
+{ @end $47C850 }
 
-{ @routine $4B17CC TStarFieldMGI_AllocateStar }
+{ @routine $47C89C TStarFieldMGI_AllocateStar }
 function TStarFieldMGI.AllocateStar: PMovingStarPixel;
 begin
   Inc(StarCount);
   if StarCount > Capacity then GrowStars;
   Result := AddPointerOffset(Stars, SizeOf(TMovingStarPixel) * (StarCount - 1));
 end;
-{ @end $4B17CC }
+{ @end $47C89C }
 
-{ @routine $4B1824 TStarFieldMGI_InitializeStar }
+{ @routine $47C8D8 TStarFieldMGI_InitializeStar }
 procedure TStarFieldMGI.InitializeStar(Star: PMovingStarPixel);
 var Angle, DX, DY, Speed, Factor: Single;
 begin
-  Star.Position.X := Random * (Cardinal(GameScreenWidth) - 1);
-  Star.Position.Y := Random * (Cardinal(GameScreenHeight) - 1);
+  Star.Position.X := Random * (GameScreenWidth - 1);
+  Star.Position.Y := Random * (GameScreenHeight - 1);
   Star.PixelPosition.X := Round(Star.Position.X);
   Star.PixelPosition.Y := Round(Star.Position.Y);
   Factor := Random;
@@ -182,23 +180,23 @@ begin
   Star.PaletteIndex := 0;
   Star.Color := ReadWordEC(AddPointerOffset(ColorTable, Star.PaletteIndex * Length(ColorTable^[0]) * SizeOf(Word) + Round(Star.ColorPosition) * SizeOf(Word)));
 end;
-{ @end $4B1824 }
+{ @end $47C8D8 }
 
-{ @routine $4B19F8 TStarFieldMGI_SeedStars }
+{ @routine $47CA7C TStarFieldMGI_SeedStars }
 procedure TStarFieldMGI.SeedStars;
 var I, Count: Integer; Star: PMovingStarPixel;
 begin
   Count := 50;
-  if Cardinal(GameScreenHeight) < 768 then Count := Round(Count * 0.6103515625);
+  if GameScreenHeight < 768 then Count := Round(Count * 0.6103515625);
   for I := 0 to Count - 1 do
   begin
     Star := AllocateStar;
     InitializeStar(Star);
   end;
 end;
-{ @end $4B19F8 }
+{ @end $47CA7C }
 
-{ @routine $4B1A60 TStarFieldMGI_AdvanceStars }
+{ @routine $47CAC8 TStarFieldMGI_AdvanceStars }
 procedure TStarFieldMGI.AdvanceStars;
 var Star: PMovingStarPixel; I, X, Y: Integer;
 begin
@@ -228,35 +226,38 @@ begin
     Star := AddPointerOffset(Star, SizeOf(TMovingStarPixel));
   end;
 end;
-{ @end $4B1A60 }
+{ @end $47CAC8 }
 
-{ @routine $4B1BEC TStarFieldMGI_RedirectStars }
+{ @routine $47CBC4 TStarFieldMGI_RedirectStars }
 procedure TStarFieldMGI.RedirectStars;
-var Star: PMovingStarPixel; I: Integer; Distance, Speed, DY, DX: Single;
+var Star: PMovingStarPixel; I: Integer; Distance, Speed: Single; Direction: TPointF;
 begin
-  Star := Stars;
-  for I := 0 to StarCount - 1 do
+  with Direction do
   begin
-    DX := Star.Position.X - FocusPoint.X;
-    DY := Star.Position.Y - FocusPoint.Y;
-    Distance := Sqrt(DX * DX + DY * DY);
-    DX := DX / Distance;
-    DY := DY / Distance;
-    Star.Direction.X := DX;
-    Star.Direction.Y := DY;
-    Speed := Sqrt(Star.Velocity.X * Star.Velocity.X + Star.Velocity.Y * Star.Velocity.Y);
-    Star.Velocity.X := Speed * DX;
-    Star.Velocity.Y := Speed * DY;
-    Speed := Sqrt(Star.Acceleration.X * Star.Acceleration.X + Star.Acceleration.Y * Star.Acceleration.Y);
-    Star.Acceleration.X := Speed * DX;
-    Star.Acceleration.Y := Speed * DY;
-    Star := AddPointerOffset(Star, SizeOf(TMovingStarPixel));
+    Star := Stars;
+    for I := 0 to StarCount - 1 do
+    begin
+      X := Star.Position.X - FocusPoint.X;
+      Y := Star.Position.Y - FocusPoint.Y;
+      Distance := Sqrt(X * X + Y * Y);
+      X := X / Distance;
+      Y := Y / Distance;
+      Star.Direction.X := X;
+      Star.Direction.Y := Y;
+      Speed := Sqrt(Star.Velocity.X * Star.Velocity.X + Star.Velocity.Y * Star.Velocity.Y);
+      Star.Velocity.X := Speed * X;
+      Star.Velocity.Y := Speed * Y;
+      Speed := Sqrt(Star.Acceleration.X * Star.Acceleration.X + Star.Acceleration.Y * Star.Acceleration.Y);
+      Star.Acceleration.X := Speed * X;
+      Star.Acceleration.Y := Speed * Y;
+      Star := AddPointerOffset(Star, SizeOf(TMovingStarPixel));
+    end;
   end;
 end;
-{ @end $4B1BEC }
+{ @end $47CBC4 }
 
-{ @routine $4B1D34 TStarFieldMGI_AnimateStars }
-procedure TStarFieldMGI.AnimateStars(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $47CCC0 TStarFieldMGI_AnimateStars }
+procedure TStarFieldMGI.AnimateStars(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Delta: Single;
 begin
   if StarCount > 0 then
@@ -280,19 +281,19 @@ begin
         CurrentFocusDistance := Max(TargetFocusDistance, CurrentFocusDistance - 90)
       else if TargetFocusDistance > CurrentFocusDistance then
         CurrentFocusDistance := Min(TargetFocusDistance, CurrentFocusDistance + 60);
-      FocusPoint.X := Sin(HeadingDegreesToRadians(CurrentHeading)) * CurrentFocusDistance + Cardinal(GameScreenWidth) / 2;
-      FocusPoint.Y := Cardinal(GameScreenHeight) / 2 - Cos(HeadingDegreesToRadians(CurrentHeading)) * CurrentFocusDistance;
+      FocusPoint.X := Sin(HeadingDegreesToRadians(CurrentHeading)) * CurrentFocusDistance + GameScreenWidth / 2;
+      FocusPoint.Y := GameScreenHeight / 2 - Cos(HeadingDegreesToRadians(CurrentHeading)) * CurrentFocusDistance;
       RedirectStars;
     end;
     AdvanceStars;
     Invalidate;
   end;
 end;
-{ @end $4B1D34 }
+{ @end $47CCC0 }
 
-{ @routine $4B2008 TStarFieldMGI_SetViewPosition }
+{ @routine $47CF24 TStarFieldMGI_SetViewPosition }
 procedure TStarFieldMGI.SetViewPosition(Position: TPointF);
-var DY, DX: Single;
+var DX, DY: Single;
 begin
   DX := Position.X - ViewPosition.X;
   DY := Position.Y - ViewPosition.Y;
@@ -302,7 +303,7 @@ begin
     begin
       TargetHeading := RadiansToHeadingDegrees(ArcTan2(DX, -DY));
       if CurrentFocusDistance = 0 then CurrentFocusDistance := TargetFocusDistance;
-      if Cardinal(GameScreenHeight) >= 768 then TargetFocusDistance := 1800
+      if GameScreenHeight >= 768 then TargetFocusDistance := 1800
       else TargetFocusDistance := 1230;
       MotionTicks := 5;
       RedirectStars;
@@ -310,15 +311,15 @@ begin
     ViewPosition := Position;
   end;
 end;
-{ @end $4B2008 }
+{ @end $47CF24 }
 
-{ @routine $4B2134 TStarFieldMGI_Invalidate }
+{ @routine $47D03C TStarFieldMGI_Invalidate }
 procedure TStarFieldMGI.Invalidate;
 begin
 end;
-{ @end $4B2134 }
+{ @end $47D03C }
 
-{ @routine $4B2140 TStarFieldMGI_ErasePreviousFrame }
+{ @routine $47D040 TStarFieldMGI_ErasePreviousFrame }
 procedure TStarFieldMGI.ErasePreviousFrame;
 var Star: PMovingStarPixel; Buffer: Pointer; I: Integer;
 begin
@@ -348,9 +349,9 @@ begin
     end;
   end;
 end;
-{ @end $4B2140 }
+{ @end $47D040 }
 
-{ @routine $4B2248 TStarFieldMGI_PrepareFrameDraw }
+{ @routine $47D0FC TStarFieldMGI_PrepareFrameDraw }
 procedure TStarFieldMGI.PrepareFrameDraw;
 var Star: PMovingStarPixel; I: Integer; Buffer: Pointer;
 begin
@@ -368,16 +369,16 @@ begin
     end;
   end;
 end;
-{ @end $4B2248 }
+{ @end $47D0FC }
 
-{ @routine $4B22F8 TStarFieldMGI_DrawUpdateRects }
+{ @routine $47D178 TStarFieldMGI_DrawUpdateRects }
 procedure TStarFieldMGI.DrawUpdateRects(ClipRect: TRect);
 begin
   Draw(Classes.Rect(0, 0, GameScreenWidth, GameScreenHeight));
 end;
-{ @end $4B22F8 }
+{ @end $47D178 }
 
-{ @routine $4B2340 TStarFieldMGI_Draw }
+{ @routine $47D1B0 TStarFieldMGI_Draw }
 procedure TStarFieldMGI.Draw(ClipRect: TRect);
 var Pixel: PMovingStarPixel; Count: Integer; Buffer: Pointer;
 begin
@@ -404,9 +405,9 @@ begin
     end;
   end;
 end;
-{ @end $4B2340 }
+{ @end $47D1B0 }
 
-{ @routine $4B241C TStarFieldMGI_CommitFrameDraw }
+{ @routine $47D248 TStarFieldMGI_CommitFrameDraw }
 procedure TStarFieldMGI.CommitFrameDraw;
 var Star: PMovingStarPixel; I: Integer;
 begin
@@ -422,6 +423,6 @@ begin
     end;
   end;
 end;
-{ @end $4B241C }
+{ @end $47D248 }
 
 end.

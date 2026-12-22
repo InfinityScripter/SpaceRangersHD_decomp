@@ -13,14 +13,14 @@ type
     Color: Word; // @offset $0C
     Alpha: Byte; // @offset $0E
     Velocity: TPointF; // @offset $10
+    Gap18: array[0..1] of Byte; { @offset 24 }
     Unknown1A: Byte; // @offset $1A  Initialized to zero; unused by this renderer.
   end;
 
   TECutterPalette = array[0..7] of Word;
-  TECutterPalettes = array of TECutterPalette;
 
 var
-  ECutterPalettes: array of TECutterPalette; // @addr $88AEBC
+  ECutterPalettes: array of TECutterPalette; // @addr $81B198
 
 type
   TPSWeapon08ECutter = class(TPSWeaponGI) // @size $150
@@ -30,30 +30,34 @@ type
     ParticleCapacity: Integer; // @offset $138
     OriginalLength: Single; // @offset $13C
     Colors: TECutterPalette; // @offset $140
-
-    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $68E904
-    destructor Destroy; override; // @addr $68EA38
-    procedure Invalidate; override; // @addr $68EA74 @note "Native empty override."
-    procedure SetPosition(Position: TPoint); override; // @addr $68EA80
-    procedure SetTargetPoint(Point: TPoint); override; // @addr $68EABC
-    procedure UpdateHitTestBounds; override; // @addr $68EB08
-    procedure ClearParticles; // @addr $68EB3C
-    procedure GrowParticles; // @addr $68EB84
-    function AddParticle: PECutterParticle; // @addr $68EBBC
-    procedure Advance(Timer: PCallbackTimerGI; UserData: Integer); override; // @addr $68EC14
-    procedure Draw(ClipRect: TRect); override; // @addr $68EEA0
+    procedure UpdateHitTestBounds; override; // @addr $4E63A8
+    procedure SetPosition(Position: TPoint); override; // @addr $4E6340
+    procedure Invalidate; override; // @addr $4E633C @note "Native empty override."
+    procedure Draw(ClipRect: TRect); override; // @addr $4E6660
+    procedure SetTargetPoint(Point: TPoint); override; // @addr $4E636C
+    procedure Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal); override; // @addr $4E6454
+    constructor Create(Owner: TObjectGI; APaletteIndex: Integer); // @addr $4E6224
+    destructor Destroy; override; // @addr $4E6310
+    procedure ClearParticles; // @addr $4E63CC
+    procedure GrowParticles; // @addr $4E63F8
+    function AddParticle: PECutterParticle; // @addr $4E641C
   end;
 
-procedure LoadECutterPalettes; // @addr $68F120
+procedure LoadECutterPalettes; // @addr $4E6898
+
+{$IFDEF DECOMP_METADATA}
+type
+  TECutterPalettes = array of TECutterPalette;
+{$ENDIF}
 
 implementation
 
-// @unit-initialization $87791C
-// @unit-finalization $68F3E4
+// @unit-initialization $80685C
+// @unit-finalization $4E6B20
 
-uses SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
+uses GlobalsV, SysUtils, Math, EC_BlockPar, EC_Str, EC_Mem, GR_Main, GR_DX, aMyFunction, Globals;
 
-{ @routine $68E904 TPSWeapon08ECutter_Create }
+{ @routine $4E6224 TPSWeapon08ECutter_Create }
 constructor TPSWeapon08ECutter.Create(Owner: TObjectGI; APaletteIndex: Integer);
 begin
   inherited Create(Owner);
@@ -68,39 +72,39 @@ begin
   Colors[6] := ECutterPalettes[APaletteIndex][6];
   Colors[7] := ECutterPalettes[APaletteIndex][7];
 end;
-{ @end $68E904 }
+{ @end $4E6224 }
 
-{ @routine $68EA38 TPSWeapon08ECutter_Destroy }
+{ @routine $4E6310 TPSWeapon08ECutter_Destroy }
 destructor TPSWeapon08ECutter.Destroy;
 begin
   ClearParticles;
   inherited Destroy;
 end;
-{ @end $68EA38 }
+{ @end $4E6310 }
 
-{ @routine $68EA74 TPSWeapon08ECutter_Invalidate }
+{ @routine $4E633C TPSWeapon08ECutter_Invalidate }
 procedure TPSWeapon08ECutter.Invalidate;
 begin
 end;
-{ @end $68EA74 }
+{ @end $4E633C }
 
-{ @routine $68EA80 TPSWeapon08ECutter_SetPosition }
+{ @routine $4E6340 TPSWeapon08ECutter_SetPosition }
 procedure TPSWeapon08ECutter.SetPosition(Position: TPoint);
 begin
   if (LocalPosition.X <> Position.X) or (LocalPosition.Y <> Position.Y) then
     inherited SetPosition(Position);
 end;
-{ @end $68EA80 }
+{ @end $4E6340 }
 
-{ @routine $68EABC TPSWeapon08ECutter_SetTargetPoint }
+{ @routine $4E636C TPSWeapon08ECutter_SetTargetPoint }
 procedure TPSWeapon08ECutter.SetTargetPoint(Point: TPoint);
 begin
   if (TargetPoint.X <> Point.X) or (TargetPoint.Y <> Point.Y) then
     TargetPoint := Point;
 end;
-{ @end $68EABC }
+{ @end $4E636C }
 
-{ @routine $68EB08 TPSWeapon08ECutter_UpdateHitTestBounds }
+{ @routine $4E63A8 TPSWeapon08ECutter_UpdateHitTestBounds }
 procedure TPSWeapon08ECutter.UpdateHitTestBounds;
 begin
   HitTestBounds.Left := 0;
@@ -108,9 +112,9 @@ begin
   HitTestBounds.Right := GameScreenWidth;
   HitTestBounds.Bottom := GameScreenHeight;
 end;
-{ @end $68EB08 }
+{ @end $4E63A8 }
 
-{ @routine $68EB3C TPSWeapon08ECutter_ClearParticles }
+{ @routine $4E63CC TPSWeapon08ECutter_ClearParticles }
 procedure TPSWeapon08ECutter.ClearParticles;
 begin
   if Particles <> nil then
@@ -121,27 +125,27 @@ begin
   ParticleCount := 0;
   ParticleCapacity := 0;
 end;
-{ @end $68EB3C }
+{ @end $4E63CC }
 
-{ @routine $68EB84 TPSWeapon08ECutter_GrowParticles }
+{ @routine $4E63F8 TPSWeapon08ECutter_GrowParticles }
 procedure TPSWeapon08ECutter.GrowParticles;
 begin
   Inc(ParticleCapacity, 100);
   Particles := ReAllocREC(Particles, ParticleCapacity * SizeOf(TECutterParticle));
 end;
-{ @end $68EB84 }
+{ @end $4E63F8 }
 
-{ @routine $68EBBC TPSWeapon08ECutter_AddParticle }
+{ @routine $4E641C TPSWeapon08ECutter_AddParticle }
 function TPSWeapon08ECutter.AddParticle: PECutterParticle;
 begin
   if ParticleCount >= ParticleCapacity then GrowParticles;
   Result := AddPointerOffset(Particles, ParticleCount * SizeOf(TECutterParticle));
   Inc(ParticleCount);
 end;
-{ @end $68EBBC }
+{ @end $4E641C }
 
-{ @routine $68EC14 TPSWeapon08ECutter_Advance }
-procedure TPSWeapon08ECutter.Advance(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $4E6454 TPSWeapon08ECutter_Advance }
+procedure TPSWeapon08ECutter.Advance(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Particle: PECutterParticle;
   J, I, K: Integer;
@@ -189,9 +193,9 @@ begin
   end;
   if RemainingTicks > 0 then Dec(RemainingTicks);
 end;
-{ @end $68EC14 }
+{ @end $4E6454 }
 
-{ @routine $68EEA0 TPSWeapon08ECutter_Draw }
+{ @routine $4E6660 TPSWeapon08ECutter_Draw }
 procedure TPSWeapon08ECutter.Draw(ClipRect: TRect);
 var
   X, Y: Integer;
@@ -242,9 +246,9 @@ begin
     end;
   end;
 end;
-{ @end $68EEA0 }
+{ @end $4E6660 }
 
-{ @routine $68F120 LoadECutterPalettes }
+{ @routine $4E6898 LoadECutterPalettes }
 procedure LoadECutterPalettes;
 var
   Block, PaletteBlock: TBlockParEC;
@@ -260,21 +264,19 @@ begin
   for Index := 0 to Count - 1 do
   begin
     Text := IntToStr(Index);
-    if Block.CountBlocks(Text) <> 0 then
-    begin
-      PaletteBlock := Block.GetBlockByPath(Text);
-      for ColorIndex := 0 to 7 do
-        if PaletteBlock.CountParams('Color' + IntToStr(ColorIndex)) > 0 then
-        begin
-          Text := PaletteBlock.GetParam('Color' + IntToStr(ColorIndex));
-          ECutterPalettes[Index][ColorIndex] := CurrentPixelFormat.PackNormalizedRgb(
-            ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 0, ',')),
-            ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 1, ',')),
-            ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 2, ',')));
-        end;
-    end;
+    if Block.CountBlocks(Text) = 0 then Continue;
+    PaletteBlock := Block.GetBlockByPath(Text);
+    for ColorIndex := Low(TECutterPalette) to High(TECutterPalette) do
+      if PaletteBlock.CountParams('Color' + IntToStr(ColorIndex)) > 0 then
+      begin
+        Text := PaletteBlock.GetParam('Color' + IntToStr(ColorIndex));
+        ECutterPalettes[Index][ColorIndex] := CurrentPixelFormat.PackNormalizedRgb(
+          ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 0, ',')),
+          ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 1, ',')),
+          ExtractDecimalToSingleW(ExtractDelimitedPartW(Text, 2, ',')));
+      end;
   end;
 end;
-{ @end $68F120 }
+{ @end $4E6898 }
 
 end.

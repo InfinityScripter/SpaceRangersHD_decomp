@@ -1,13 +1,12 @@
 unit aRuins;
-// Unit bracket (inferred): .text 0x00713DC8..0x0071CE4F; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
+uses aConst, EC_BlockPar, EC_Buf, EC_Struct, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
 
 type
 
-  TStationHullTypes = set of THullType; // @size $02 Offered ht* hull categories.
+  TStationHullTypes = set of THullType; // @size $02 Offered hull_* categories.
 
   TStationHullGeneration = packed record // @size $14
     MinSize: Integer; // @offset $00
@@ -26,7 +25,6 @@ type
     AdvancedLevel: Integer; // @offset $08
     MinimumRange: Integer; // @offset $0C
   end;
-
   TRuins = class(TShip) // @size 0x568
   public
     EquipmentShop: TObjectList; // @offset 0x4D0  Owns equipment offers.
@@ -40,172 +38,172 @@ type
     NoLanding: Boolean; // @offset 0x566
     ShopUpdateMode: TShopUpdateMode; // @offset 0x567
 
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $71A418 @slot $54
-    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $71A8A4 @slot $58
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $716D24 @slot 0x30
-    function GetHomeStar: TStar; override; // @addr $716D4C @slot 0x34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $716D64 @slot 0x3C
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $719CE4 @slot 0x88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $719CFC @slot 0x8C
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $719D14 @slot 0x90
-    procedure ProcessCombatDialogue; override; // @addr $719D2C @slot 0xA0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $719D38 @slot 0xA4
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $719D48 @slot 0xA8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $719DA0 @slot 0xAC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $719DF4 @slot 0xB0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $719E4C @slot 0xB4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $719EA4 @slot 0xB8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $719EF4 @slot 0xBC
-    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $71A3F8 @slot 0x50
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $71998C @slot $7C
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $719788 @slot 0x80
-    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $719604 @slot 0x94
+    constructor Create; // @addr 0x0068AC78
+    destructor Destroy; override; // @addr 0x0068ACF8
+    procedure Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString); // @addr 0x0068B0DC @note "Also registers the station in Star. Type 13 inherits ranger-center defaults."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x0068B938 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x0068BA5C @slot 0x04 @note "Requires a fresh instance. FlyToStar temporarily contains a saved star ID."
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x0068BBFC @slot 0x10 @note "Includes the player's storage at this station and temporarily displayed shop stock."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0068C1C4 @slot 0x14 @note "Applies edits to existing state; can append new shop and player-storage items."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x0068C888 @slot 0x08
+    procedure ClearObjectReferences; override; // @addr 0x0068C8E8 @slot 0x0C @note "Calls inherited, clears shop-item references and FlyToStar; leaves FlyDate unchanged."
+    procedure NextDay; override; // @addr 0x0068C92C @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x0068C9F0 @slot 0x1C
+    function GetName: WideString; override; // @addr 0x0068D298 @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x0068D2AC @slot 0x28
+    function GetColoredFullName(const ColorTag: WideString): WideString; // @addr 0x0068D3B4 @note "Uses the station type's alternate localized caption and colors the individual name."
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $68D4F4 @slot 0x30
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x0068D4F8 @slot 0x38 @note "Always career_trader."
+    function GetHomeStar: TStar; override; // @addr $68D4FC @slot 0x34
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $68D500 @slot 0x3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x0068D504 @slot 0x40 @note "Always zero."
+    procedure RegenerateSatelliteOffer; // @addr 0x0068D508 @note "Invalidates TargetPlanet on the existing offer."
+    procedure RefuelAtLocation; override; // @addr 0x0068D58C @slot 0x48
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x0068D5B4 @slot 0x60 @note "Sponsored stations restore equipment condition without a repair transaction."
+    procedure ReloadWeapons; // @addr 0x0068D6A8 @note "Sponsored stations gain only one round per weapon; other stations refill to capacity."
+    procedure RefreshShopInventory; // @addr 0x0068D6FC @note "Disabled in modes 1 and 3; otherwise follows the station's weekly schedule after initial setup."
+    function CalculateEquipmentShopTargetCount: Integer; // @addr 0x0068D8FC @note "Returns 10..18; advances the station RNG state."
+    function CountEquipmentShopItems(ItemType: TItemType): Integer; // @addr 0x0068D960 @note "Bucket 50 includes all weapon item types 50..68."
+    function FindMostExpensiveShopItem(MinCost: Integer; MaxCost: Integer): TItem; // @addr 0x0068D9B0 @note "Excludes hulls; inclusive cost bounds. Borrowed result, nil when absent."
+    function RemoveSimilarShopItem(Item: TEquipment): Boolean; // @addr 0x0068DA18 @note "Frees at most one existing offer matching type and level; never inserts Item. May also compare size when below the target shop count."
+    function SelectEquipmentOfferSpecialMicroModule(Item: TEquipment; Planet: TPlanet): Integer; // @addr 0x0068DCD8 @note "Returns a zero-based module index or -1; advances the station RNG."
+    function SelectHullOfferSpecialMicroModule(Hull: THull; Planet: TPlanet): Integer; // @addr 0x0068DF1C @note "Returns a zero-based module index or -1; advances the station RNG."
+    function SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon; Planet: TPlanet): Integer; // @addr 0x0068E160 @note "Returns a zero-based module index or -1; advances the station RNG."
+    procedure BuildReachablePlanetQueue; override; // @addr 0x0068E3A4 @slot 0x64 @note "Empty."
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x0068E3A8 @slot 0x68 @note "Always false."
+    procedure SelectEnemyShipInStar; override; // @addr 0x0068E3AC @slot 0x6C @note "Clears EnemyShip."
+    procedure EngageEnemyShip; override; // @addr 0x0068E3B8 @slot 0x70 @note "Empty."
+    procedure AssignWeaponTargetsInStar; override; // @addr 0x0068E3BC @slot 0x20 @note "Targets hostile ships, incoming missiles and nearby asteroids."
 
-    constructor Create; // @addr 0x713EEC
-    destructor Destroy; override; // @addr 0x713F8C
-    procedure Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString); // @addr 0x7143F0 @note "Also registers the station in Star. Type 13 inherits ranger-center defaults."
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x714D2C @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x714EBC @slot 0x04 @note "Requires a fresh instance. FlyToStar temporarily contains a saved star ID."
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x715EDC @slot 0x08
-    procedure ClearObjectReferences; override; // @addr 0x715F68 @slot 0x0C @note "Calls inherited, clears shop-item references and FlyToStar; leaves FlyDate unchanged."
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7150E4 @slot 0x10 @note "Includes the player's storage at this station and temporarily displayed shop stock."
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x715754 @slot 0x14 @note "Applies edits to existing state; can append new shop and player-storage items."
-    procedure NextDay; override; // @addr 0x715FD0 @slot 0x18
-    procedure NextDayLogic; override; // @addr 0x7160D0 @slot 0x1C @calls "0x716010"
-    procedure AssignWeaponTargetsInStar; override; // @addr 0x717FBC @slot 0x20 @note "Targets hostile ships, incoming missiles and nearby asteroids."
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x716D38 @slot 0x38 @note "Always rcTrader."
-    function GetName: WideString; override; // @addr 0x716A8C @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x716AAC @slot 0x28
-    function GetColoredFullName(const ColorTag: WideString): WideString; // @addr 0x716BD0 @note "Uses the station type's alternate localized caption and colors the individual name."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x716D78 @slot 0x40 @note "Always zero."
-    procedure RefuelAtLocation; override; // @addr 0x716E30 @slot 0x48
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr 0x716E60 @slot 0x60 @note "Sponsored stations restore equipment condition without a repair transaction."
-    procedure BuildReachablePlanetQueue; override; // @addr 0x717F74 @slot 0x64 @note "Empty."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x717F80 @slot 0x68 @note "Always false."
-    procedure SelectEnemyShipInStar; override; // @addr 0x717F98 @slot 0x6C @note "Clears EnemyShip."
-    procedure EngageEnemyShip; override; // @addr 0x717FB0 @slot 0x70 @note "Empty."
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x7197B4 @slot 0x74 @note "Floors the stored relation at 50, except for the player when NoLanding is set."
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x719830 @slot 0x78 @note "Positive changes receive the ranger's Charisma bonus; stored relation is clamped to 0..100."
-    function RecomputeFearState: Boolean; override; // @addr 0x719CD0 @slot 0x84 @note "Returns false without changing InFear."
-    procedure RefreshCurrentStanding; override; // @addr 0x71AD30 @slot 0xC4 @note "Script state can force standing 9 or preserve the current value; type 13 has no default assignment."
+    function TryStartAbductionCycle: Boolean; // @addr $68E7B8
+    procedure TryAbductDepartingShip(Ship: TShip); // @addr $68EA9C @note "May redirect a departing ship to this station during its abduction cycle."
+    procedure ReportAbductionOutcome; // @addr $68ED08 @note "Posts the native Pirate Clan success/failure message after the station reappears."
+    function EvaluateLocalForceBalance(Point: TPointF): Single; // @addr $68EFF8
+    function EvaluateRelocationPosition(Point: TPointF): Single; // @addr $68F2D4
+    function TryRepositionInStar: Boolean; // @addr 0x0068F3F8 @note "Successful repositioning initiates a teleport."
+    function TryRelocateToPirateStar: Boolean; // @addr 0x0068F6AC @note "Travel starts next turn; transfers the star's Dominion ownership reference."
+    function AcceptPickupItem(Item: TItem): Boolean; override; // @addr $68F808 @slot 0x94
+    procedure ApplyInventoryMicroModulesToShopItems; // @addr 0x0068F848 @note "Consumes compatible modules from Inventory, skipping index 0; modifies EquipmentShop items."
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $68F960 @slot 0x80
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr 0x0068F974 @slot 0x74 @note "Floors the stored relation at 50, except for the player when NoLanding is set."
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr 0x0068F9D0 @slot 0x78 @note "Positive changes receive the ranger's Charisma bonus; stored relation is clamped to 0..100."
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $68FAF4 @slot $7C
+    function RecomputeFearState: Boolean; override; // @addr 0x0068FD98 @slot 0x84 @note "Returns false without changing InFear."
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $68FD9C @slot 0x88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $68FDA0 @slot 0x8C
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $68FDA4 @slot 0x90
+    procedure ProcessCombatDialogue; override; // @addr $68FDA8 @slot 0xA0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $68FDAC @slot 0xA4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $68FDB0 @slot 0xA8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $68FDFC @slot 0xAC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $68FE40 @slot 0xB0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $68FE8C @slot 0xB4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $68FED8 @slot 0xB8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $68FF1C @slot 0xBC
+    procedure ForceGoodsForSale(GoodsMask: TItemTypeMask); // @addr 0x0068FF60 @ida "void __usercall $name(TRuins *Self@<eax>, TItemTypeMask *GoodsMask@<edx>);" @note "Script.GoodsRuinsForBuy. Restocks selected goods and sets prices near the global minimum."
 
-    function TryStartAbductionCycle: Boolean; // @addr $71842C
-    function EvaluateLocalForceBalance(Point: TPointF): Single; // @addr $718D1C
-    function EvaluateRelocationPosition(Point: TPointF): Single; // @addr $719010
-    procedure TryAbductDepartingShip(Ship: TShip); // @addr $718740 @note "May redirect a departing ship to this station during its abduction cycle."
-    procedure ReportAbductionOutcome; // @addr $718A0C @note "Posts the native Pirate Clan success/failure message after the station reappears."
-    procedure ReloadWeapons; // @addr 0x716FA8 @note "Sponsored stations gain only one round per weapon; other stations refill to capacity."
-    procedure RegenerateSatelliteOffer; // @addr 0x716D90 @note "Invalidates TargetPlanet on the existing offer."
-    procedure RefreshShopInventory; // @addr 0x717024 @note "Disabled in modes 1 and 3; otherwise follows the station's weekly schedule after initial setup."
-    function CalculateEquipmentShopTargetCount: Integer; // @addr 0x717278 @note "Returns 10..18; advances the station RNG state."
-    function CountEquipmentShopItems(ItemType: TItemType): Integer; // @addr 0x717318 @note "Bucket 50 includes all weapon item types 50..68."
-    function FindMostExpensiveShopItem(MinCost, MaxCost: Integer): TItem; // @addr 0x717390 @note "Excludes hulls; inclusive cost bounds. Borrowed result, nil when absent."
-    function RemoveSimilarShopItem(Item: TEquipment): Boolean; // @addr 0x71742C @note "Frees at most one existing offer matching type and level; never inserts Item. May also compare size when below the target shop count."
-    function SelectEquipmentOfferSpecialMicroModule(Item: TEquipment; Planet: TPlanet): Integer; // @addr 0x717710 @note "Returns a zero-based module index or -1; advances the station RNG."
-    function SelectHullOfferSpecialMicroModule(Hull: THull; Planet: TPlanet): Integer; // @addr 0x7179DC @note "Returns a zero-based module index or -1; advances the station RNG."
-    function SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon; Planet: TPlanet): Integer; // @addr 0x717CA8 @note "Returns a zero-based module index or -1; advances the station RNG."
-    procedure ApplyInventoryMicroModulesToShopItems; // @addr 0x71965C @note "Consumes compatible modules from Inventory, skipping index 0; modifies EquipmentShop items."
-    function GeneratePlanetHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x71AD84 @note "Type-13 fallback through the planet's hull generator; may apply a special module."
-    function GenerateHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x71AE50 @note "Returns a newly allocated offer or nil; Planet supplies local technology."
-    function GenerateWeaponOffer(Ship: TObject; Planet: TPlanet): TWeapon; // @addr 0x71B540 @note "Chooses the weapon type; returns a newly allocated offer or nil."
-    function GenerateEquipmentOffer(Ship: TObject; Planet: TPlanet; ItemType: TItemType): TEquipment; // @addr 0x71B938 @note "Accepts types 42..68; weapon types all select the weapon generator. Does not insert the result into EquipmentShop."
-    function GenerateEquipmentOfferBatch(Ship: TShip; UnusedForceGeneratedOffers: Boolean): TObjectList; // @addr 0x71BF18 @note "Returns a new owning list of offers. Ignores the Boolean argument."
-    procedure UpdateGoodsMarketState; // @addr 0x71C0A8 @note "Does nothing in modes 1 and 2."
-    procedure ForceGoodsForSale(GoodsMask: TItemTypeMask); // @addr 0x719F44 @ida "void __usercall $name(TRuins *Self@<eax>, TItemTypeMask *GoodsMask@<edx>);" @note "Script.GoodsRuinsForBuy. Restocks selected goods and sets prices near the global minimum."
+    procedure GenerateCombatSkills; // @addr 0x0069009C @note "Sets base Accuracy and Maneuverability to 0..5 using galaxy technology and war state."
+    procedure RandomizePosition; // @addr 0x0069018C @note "Immediately replaces Position with a sampled arrival point in CurrentStar."
+    function SelectTeleportArrivalPoint(Star: TStar): TPointF; // @addr 0x00690238 @note "Search is limited to 1001 attempts."
+    function AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single; override; // @addr $690314 @slot 0x50
 
-    function CalculateRepairCost(Ship: TShip; out EquipmentCost: Integer): Integer; // @addr 0x71C6A4 @note "Returns the total including eligible artefacts; EquipmentCost excludes the separate artefact pass. Military discount uses the player's rank."
-    function GetRepairCost(Ship: TShip): Integer; // @addr 0x71C88C
-    procedure RepairShipEquipment(Ship: TShip); // @addr 0x71C8B0 @note "Charges the full quote and repairs eligible items only if affordable. Caller refreshes ship statistics."
-    function SelectServiceMicroModule(Kind, Index: Integer; InvertRarity: Boolean): Integer; // @addr 0x71CB70 @note "Zero-based module index. Deterministic chain keyed by station, current turn and player RNG state; Kind 1 selects priorities 31..69, Kind 2 selects 0..20 or 10..30, others 70..100."
-    function GetNodeSaleBatchSize: Integer; // @addr 0x71CA0C @note "Returns min(NodeReserve, 250), without a lower clamp."
-    function FindPirateBaseWithNodes: TRuins; // @addr 0x71CA48 @note "Searches from CurrentStar for a standard pirate base with positive NodeReserve in a peaceful non-Dominator system. Borrowed result or nil."
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $690328 @slot $54
+    function EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single; override; // @addr $69079C @slot $58
+    procedure RefreshCurrentStanding; override; // @addr 0x00690C20 @slot 0xC4 @note "Script state can force standing_custom or preserve the current value; station_custom has no default assignment."
+    function GeneratePlanetHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x00690C5C @note "Type-13 fallback through the planet's hull generator; may apply a special module."
+    function GenerateHullOffer(Ship: TObject; Planet: TPlanet): THull; // @addr 0x00690CF0 @note "Returns a newly allocated offer or nil; Planet supplies local technology."
+    function GenerateWeaponOffer(Ship: TObject; Planet: TPlanet): TWeapon; // @addr 0x006913A0 @note "Chooses the weapon type; returns a newly allocated offer or nil."
+    function GenerateEquipmentOffer(Ship: TObject; Planet: TPlanet; ItemType: TItemType): TEquipment; // @addr 0x00691710 @note "Accepts types 42..68; weapon types all select the weapon generator. Does not insert the result into EquipmentShop."
+    function GenerateEquipmentOfferBatch(Ship: TShip; UnusedForceGeneratedOffers: Boolean): TObjectList; // @addr 0x00691C34 @note "Returns a new owning list of offers. Ignores the Boolean argument."
+    procedure UpdateGoodsMarketState; // @addr 0x00691D68 @note "Does nothing in modes 1 and 2."
 
-    procedure GenerateCombatSkills; // @addr 0x71A0FC @note "Sets base Accuracy and Maneuverability to 0..5 using galaxy technology and war state."
-    procedure RandomizePosition; // @addr 0x71A244 @note "Immediately replaces Position with a sampled arrival point in CurrentStar."
-    function TryRepositionInStar: Boolean; // @addr 0x719160 @note "Successful repositioning initiates a teleport."
-    function TryRelocateToPirateStar: Boolean; // @addr 0x71945C @note "Travel starts next turn; transfers the star's Dominion ownership reference."
-    function SelectTeleportArrivalPoint(Star: TStar): TPointF; // @addr 0x71A310 @note "Search is limited to 1001 attempts."
-    function CanDock(Ship: TShip): Boolean; override; // @addr 0x71CCDC @slot 0xC8
-    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; override; // @addr 0x71CD4C @slot 0xCC @note "Clears Response on success; otherwise supplies a refusal message."
+    function CalculateRepairCost(Ship: TShip; out EquipmentCost: Integer): Integer; // @addr 0x00692228 @note "Returns the total including eligible artefacts; EquipmentCost excludes the separate artefact pass. Military discount uses the player's rank."
+    function GetRepairCost(Ship: TShip): Integer; // @addr 0x006923E4
+    procedure RepairShipEquipment(Ship: TShip); // @addr 0x006923F0 @note "Charges the full quote and repairs eligible items only if affordable. Caller refreshes ship statistics."
+    function GetNodeSaleBatchSize: Integer; // @addr 0x00692500 @note "Returns min(NodeReserve, 250), without a lower clamp."
+    function FindPirateBaseWithNodes: TRuins; // @addr 0x00692518 @note "Searches from CurrentStar for a standard pirate base with positive NodeReserve in a peaceful non-Dominator system. Borrowed result or nil."
+    function SelectServiceMicroModule(Kind: Integer; Index: Integer; InvertRarity: Boolean): Integer; // @addr 0x006925F8 @note "Zero-based module index. Deterministic chain keyed by station, current turn and player RNG state; Kind 1 selects priorities 31..69, Kind 2 selects 0..20 or 10..30, others 70..100."
+    function CanDock(Ship: TShip): Boolean; override; // @addr 0x00692724 @slot 0xC8
+    function CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean; override; // @addr 0x00692778 @slot 0xCC @note "Clears Response on success; otherwise supplies a refusal message."
   end;
 
 const
-  StationPilotRaces: array[rstRangerCenter..rstDominion, 0..1] of TOwnerId = (
-    (oiFeyan, oiGaal),
-    (oiHuman, oiPeleng),
-    (oiMaloc, oiPeleng),
-    (oiFeyan, oiGaal),
-    (oiHuman, oiHuman),
-    (oiGaal, oiGaal),
-    (oiFeyan, oiFeyan)); // @addr $87C040
-  StationHullGeneration: array[rstRangerCenter..rstDominion] of TStationHullGeneration = (
+  StationPilotRaces: array[station_ranger_center..station_dominion] of array[0..1] of TOwnerId = (
+    (owner_feyan, owner_gaal),
+    (owner_human, owner_peleng),
+    (owner_maloc, owner_peleng),
+    (owner_feyan, owner_gaal),
+    (owner_human, owner_human),
+    (owner_gaal, owner_gaal),
+    (owner_feyan, owner_feyan)); // @addr $80F818
+  StationHullGeneration: array[station_ranger_center..station_dominion] of TStationHullGeneration = (
     (MinSize: 900; MaxSize: 1600; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 6),
     (MinSize: 900; MaxSize: 1000; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 5),
     (MinSize: 1200; MaxSize: 1500; TechSizeBonus: 1700; MinLevel: 2; MaxLevel: 7),
     (MinSize: 800; MaxSize: 1200; TechSizeBonus: 1100; MinLevel: 2; MaxLevel: 7),
     (MinSize: 800; MaxSize: 1000; TechSizeBonus: 1100; MinLevel: 2; MaxLevel: 5),
     (MinSize: 800; MaxSize: 1000; TechSizeBonus: 1200; MinLevel: 2; MaxLevel: 5),
-    (MinSize: 900; MaxSize: 1000; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 5)); // @addr $87C050
-  StationDefenseLevels: array[rstRangerCenter..rstDominion] of TStationLevelRange = (
+    (MinSize: 900; MaxSize: 1000; TechSizeBonus: 1500; MinLevel: 2; MaxLevel: 5)); // @addr $80F828
+  StationDefenseLevels: array[station_ranger_center..station_dominion] of TStationLevelRange = (
     (Minimum: 2; Maximum: 6),
     (Minimum: 2; Maximum: 5),
     (Minimum: 2; Maximum: 7),
     (Minimum: 2; Maximum: 8),
     (Minimum: 2; Maximum: 5),
     (Minimum: 2; Maximum: 4),
-    (Minimum: 2; Maximum: 5)); // @addr $87C0DC
-  StationRepairLevels: array[rstRangerCenter..rstDominion] of TStationLevelRange = (
+    (Minimum: 2; Maximum: 5)); // @addr $80F8B4
+  StationRepairLevels: array[station_ranger_center..station_dominion] of TStationLevelRange = (
     (Minimum: 2; Maximum: 5),
     (Minimum: 1; Maximum: 4),
     (Minimum: 2; Maximum: 5),
     (Minimum: 2; Maximum: 6),
     (Minimum: 2; Maximum: 4),
     (Minimum: 2; Maximum: 3),
-    (Minimum: 1; Maximum: 4)); // @addr $87C114
-  StationWeaponGeneration: array[rstRangerCenter..rstDominion] of TStationWeaponGeneration = (
+    (Minimum: 1; Maximum: 4)); // @addr $80F8EC
+  StationWeaponGeneration: array[station_ranger_center..station_dominion] of TStationWeaponGeneration = (
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 450),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 400),
     (BasicLevel: 4; IntermediateLevel: 4; AdvancedLevel: 4; MinimumRange: 470),
     (BasicLevel: 4; IntermediateLevel: 4; AdvancedLevel: 4; MinimumRange: 500),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 300),
     (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 350),
-    (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 400)); // @addr $87C14C
-  StationWeaponTypes: array[rstRangerCenter..rstDominion, 0..2] of TItemType = (
-    (t_Flux, t_FlowBlaster, t_AtomicVision),
-    (t_Flux, t_WavePhaser, t_Disintegrator),
-    (t_Flux, t_Multiresonator, t_FlowBlaster),
-    (t_Flux, t_Treton, t_Turbogravitron),
-    (t_FragmentationCannon, t_ElectronicCutter, t_WavePhaser),
-    (t_IndustrialLaser, t_Treton, t_WavePhaser),
-    (t_Flux, t_WavePhaser, t_Disintegrator)); // @addr $87C1BC
-  StationSkillBonusWeights: array[bonSkill1..bonSkill6] of Integer = (100, 100, 80, 0, 0, 0); // @addr $87C1D4
-  StationOfferHullLevelBonus: array[rstRangerCenter..rstDominion] of Integer = (0,0,1,0,0,0,0); // @addr $87C1EC
-  StationOfferHullTypes: array[rstRangerCenter..rstDominion] of TStationHullTypes = (
-    [htRanger],
-    [htPirate, htTransport],
-    [htRanger, htWarrior],
-    [htRanger..htDiplomat],
-    [htTransport, htLiner],
-    [htTransport..htDiplomat],
-    [htPirate]); // @addr $87C208
-  StationOfferRareHullTypes: array[rstRangerCenter..rstDominion] of TStationHullTypes = (
-    [htRanger],
-    [htPirate],
-    [htWarrior],
-    [htRanger, htTransport..htDiplomat],
-    [htTransport, htLiner],
-    [htTransport..htDiplomat],
-    [htPirate]); // @addr $87C218
-  StationOfferWeaponLevelBonus: array[TStationType] of Integer = (1,1,2,1,1,1,2,1); // @addr $87C228
-  StationOfferEquipmentLevelBonus: array[TStationType,t_FuelTanks..t_DefGenerator] of Integer = (
+    (BasicLevel: 4; IntermediateLevel: 2; AdvancedLevel: 2; MinimumRange: 400)); // @addr $80F924
+  StationWeaponTypes: array[station_ranger_center..station_dominion] of array[0..2] of TItemType = (
+    (item_flux, item_flow_blaster, item_atomic_vision),
+    (item_flux, item_wave_phaser, item_disintegrator),
+    (item_flux, item_multiresonator, item_flow_blaster),
+    (item_flux, item_treton, item_turbogravitron),
+    (item_fragmentation_cannon, item_electronic_cutter, item_wave_phaser),
+    (item_industrial_laser, item_treton, item_wave_phaser),
+    (item_flux, item_wave_phaser, item_disintegrator)); // @addr $80F994
+  StationSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 0, 0, 0); // @addr $80F9AC
+  StationOfferHullLevelBonus: array[station_ranger_center..station_dominion] of Integer = (0,0,1,0,0,0,0); // @addr $80F9C4
+  StationOfferHullTypes: array[station_ranger_center..station_dominion] of TStationHullTypes = (
+    [hull_ranger],
+    [hull_pirate, hull_transport],
+    [hull_ranger, hull_warrior],
+    [hull_ranger..hull_diplomat],
+    [hull_transport, hull_liner],
+    [hull_transport..hull_diplomat],
+    [hull_pirate]); // @addr $80F9E0
+  StationOfferRareHullTypes: array[station_ranger_center..station_dominion] of TStationHullTypes = (
+    [hull_ranger],
+    [hull_pirate],
+    [hull_warrior],
+    [hull_ranger, hull_transport..hull_diplomat],
+    [hull_transport, hull_liner],
+    [hull_transport..hull_diplomat],
+    [hull_pirate]); // @addr $80F9F0
+  StationOfferWeaponLevelBonus: array[TStationType] of Integer = (1,1,2,1,1,1,2,1); // @addr $80FA00
+  StationOfferEquipmentLevelBonus: array[TStationType] of array[item_fuel_tanks..item_defense_generator] of Integer = (
     (1,0,1,0,0,0,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0), (0,0,0,1,0,1,0),
-    (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0)); // @addr $87C248
+    (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,1,0), (0,0,0,0,0,0,0)); // @addr $80FA20
 
 implementation
 
-uses aWarrior, aPlayer, aNormalShip, aPirate, aRanger, aConst, Math, Windows, GR_Main, aGalaxyEvent, SysUtils, Globals, aScript, fEquipmentShop, EC_Str, aAsteroid, aMissile, aTranclucator, GlobalsV;
+uses Classes, aWarrior, aPlayer, aNormalShip, aPirate, aRanger, Math, Windows, GR_Main, aGalaxyEvent, SysUtils, Globals, aScript, fEquipmentShop, EC_Str, aAsteroid, aMissile, aTranclucator, GlobalsV;
 
-{ @routine $713EEC TRuins_Create }
+{ @routine $68AC78 TRuins_Create }
 constructor TRuins.Create;
 begin
   inherited Create;
@@ -217,9 +215,9 @@ begin
   SpecialServiceActive := False;
   if Galaxy <> nil then RegenerateSatelliteOffer;
 end;
-{ @end $713EEC }
+{ @end $68AC78 }
 
-{ @routine $713F8C TRuins_Destroy }
+{ @routine $68ACF8 TRuins_Destroy }
 destructor TRuins.Destroy;
 var
   I: Integer;
@@ -229,7 +227,7 @@ var
 begin
   for I := 0 to Galaxy.Rangers.Count - 1 do
   begin
-    Ranger := TRanger(Galaxy.Rangers[I]);
+    Ranger := Galaxy.Rangers[I];
     if Ranger.LastDockedNonPlanetLocation = Self then Ranger.LastDockedNonPlanetLocation := nil;
   end;
   EquipmentShop.Free;
@@ -250,19 +248,19 @@ begin
   end;
   for I := 0 to Galaxy.Stars.Count - 1 do
   begin
-    Star := TStar(Galaxy.Stars[I]);
+    Star := Galaxy.Stars[I];
     if Star.Dominion = Self then Star.Dominion := nil;
   end;
   inherited Destroy;
 end;
-{ @end $713F8C }
+{ @end $68ACF8 }
 
-{ @routine $7143F0 TRuins_Init }
+{ @routine $68B0DC TRuins_Init }
 procedure TRuins.Init(StationType: TStationType; Star: TStar; TypeNameOverride: WideString);
 var I: Integer; Ranger: TRanger; Event: TGalaxyEvent; Good: Byte; Weapon: TWeapon; Hook: TCargoHook; EquipmentOwner: TOwnerId;
 
-  // @nested $714148 SelectStationName
-  procedure SelectStationName(Config: TBlockParEC); // @addr $714148 @calls "0x714525,0x714554"
+  // @nested $68AE48 SelectStationName
+  procedure SelectStationName(Config: TBlockParEC); // @addr $68AE48 @calls "0x0068B212,0x0068B241"
   var Index, I, J, K, LastName: Integer; Used: Boolean; Ship: TShip; OtherStar: TStar;
   begin
     if Config = nil then Exit;
@@ -275,10 +273,10 @@ var I: Integer; Ranger: TRanger; Event: TGalaxyEvent; Good: Byte; Weapon: TWeapo
       Used := False;
       for J := 0 to Galaxy.Stars.Count - 1 do
       begin
-        OtherStar := TStar(Galaxy.Stars[J]);
+        OtherStar := Galaxy.Stars[J];
         for K := 0 to OtherStar.Ships.Count - 1 do
         begin
-          Ship := TShip(OtherStar.Ships[K]);
+          Ship := OtherStar.Ships[K];
           if (Ship.TypeId = TypeId) and (Ship.Name = Name) and (Ship <> Self) then
           begin
             Used := True;
@@ -293,13 +291,13 @@ var I: Integer; Ranger: TRanger; Event: TGalaxyEvent; Good: Byte; Weapon: TWeapo
     end;
   end;
 
-  // @nested $714398 RandomStationEquipmentSize
-  function RandomStationEquipmentSize(BaseSize: Integer): Integer; // @addr $714398 @calls "0x71484D,0x71486B,0x7148C7,0x714922,0x7149F8,0x714AE5,0x714B7A,0x714C29"
+  // @nested $68B084 RandomStationEquipmentSize
+  function RandomStationEquipmentSize(BaseSize: Integer): Integer; // @addr $68B084 @calls "0x0068B4DA,0x0068B4F5,0x0068B547,0x0068B598,0x0068B660,0x0068B73D,0x0068B7BE,0x0068B848"
   begin
     Result := NextRandomIntRange(Round(BaseSize * EquipmentSizeFactors[2] * 2), Round(BaseSize * EquipmentSizeFactors[1] * 2), RandomState);
   end;
 begin
-  if StationType = rstCustomStation then TypeId := rstRangerCenter else TypeId := StationType;
+  if StationType = station_custom then TypeId := station_ranger_center else TypeId := StationType;
   TypeNameOverrideKey := TypeNameOverride;
   CurrentStar := Star;
   CurrentStar.Ships.Add(Self);
@@ -316,7 +314,7 @@ begin
   if Length(GetName) = 0 then SelectStationName(LanguageDataConfig.GetBlock('RuinName'));
   for I := 0 to Galaxy.Rangers.Count - 1 do
   begin
-    Ranger := TRanger(Galaxy.Rangers[I]);
+    Ranger := Galaxy.Rangers[I];
     RangerRelations.Add(Pointer(OwnerRelations[RaceToOwner(PilotRace), RaceToOwner(Ranger.PilotRace)]));
   end;
   GenerateCombatSkills;
@@ -335,16 +333,16 @@ begin
   RefreshShopInventory;
   for Good := Low(TGoodsIndex) to High(TGoodsIndex) do
   begin
-    ShopGoods[Good].Count := Round(GoodsMarket[Good].BaseStock * StationGoodsFactors[TypeId, Good].StockFactor);
+    ShopGoods[Good].Count := Round(StationGoodsFactors[TypeId, Good].StockFactor * GoodsMarket[Good].BaseStock);
     ShopGoods[Good].PriceState := GoodsMarket[Good].AveragePrice;
     ShopGoods[Good].PurchasePrice := Round(ShopGoods[Good].PriceState);
     ShopGoods[Good].BaseSalePrice := Round(ShopGoods[Good].PriceState * 0.98 - 1);
   end;
-  if CurrentStar.ControlFaction = sfPirates then EquipmentOwner := oiPirate else EquipmentOwner := OwnerId;
+  if CurrentStar.ControlFaction = faction_pirates then EquipmentOwner := owner_pirate else EquipmentOwner := OwnerId;
   CreateAndEquipHull(RoundAndTruncateToTens((NextRandomIntRange(StationHullGeneration[TypeId].MinSize, StationHullGeneration[TypeId].MaxSize, RandomState) +
     Galaxy.ScaleIntByTechLevel(0, StationHullGeneration[TypeId].TechSizeBonus)) * HullCapacityScale),
     Galaxy.ScaleIntByTechLevel(1, NextRandomIntRange(StationHullGeneration[TypeId].MinLevel, StationHullGeneration[TypeId].MaxLevel, RandomState)),
-    OwnerId, -1, CurrentStar.ControlFaction = sfPirates);
+    OwnerId, -1, CurrentStar.ControlFaction = faction_pirates);
   CreateAndEquipFuelTanks(RandomStationEquipmentSize(FuelTanksBaseSize), 1, EquipmentOwner);
   CreateAndEquipEngine(RandomStationEquipmentSize(EngineBaseSize), 1, EquipmentOwner);
   CreateAndEquipDefGenerator(RandomStationEquipmentSize(DefGeneratorBaseSize),
@@ -361,7 +359,7 @@ begin
     Weapon := CreateAndEquipWeapon(StationWeaponTypes[TypeId, 0], RandomStationEquipmentSize(WeaponInfos[StationWeaponTypes[TypeId, 0]].AverageSize),
       Galaxy.ScaleIntByTechLevel(StationWeaponGeneration[TypeId].BasicLevel, NextRandomIntRange(StationWeaponGeneration[TypeId].BasicLevel + 1, 8, RandomState)), EquipmentOwner);
   Weapon.Range := Max(Weapon.Range, StationWeaponGeneration[TypeId].MinimumRange);
-  if TypeId = rstDominion then
+  if TypeId = station_dominion then
   begin
     CurrentStar.Dominion := Self;
     Hook := CreateAndEquipCargoHook(RandomStationEquipmentSize(CargoHookBaseSize), Galaxy.ScaleIntByTechLevel(2, NextRandomIntRange(5, 8, RandomState)), EquipmentOwner);
@@ -372,9 +370,9 @@ begin
   NodeReserve := 0;
   TypeId := StationType;
 end;
-{ @end $7143F0 }
+{ @end $68B0DC }
 
-{ @routine $714D2C TRuins_SaveToBuffer }
+{ @routine $68B938 TRuins_SaveToBuffer }
 procedure TRuins.SaveToBuffer(Buffer: TBufEC);
 var Count, I: Integer; Item: TItem; Good: Byte;
 begin
@@ -383,7 +381,7 @@ begin
   Buffer.AddWideChar(WideChar(Count));
   for I := 0 to Count - 1 do
   begin
-    Item := TItem(EquipmentShop[I]);
+    Item := EquipmentShop[I];
     Buffer.AddAnsiChar(AnsiChar(Item.ItemType));
     Item.SaveToBuffer(Buffer);
   end;
@@ -404,9 +402,9 @@ begin
   Buffer.AddBoolean(NoLanding);
   Buffer.AddAnsiChar(AnsiChar(ShopUpdateMode));
 end;
-{ @end $714D2C }
+{ @end $68B938 }
 
-{ @routine $714EBC TRuins_LoadFromBuffer }
+{ @routine $68BA5C TRuins_LoadFromBuffer }
 procedure TRuins.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var Count, I: Integer; Item: TItem; Good: Byte;
 begin
@@ -442,11 +440,11 @@ begin
   SpecialServiceActive := Buffer.GetBoolean;
   NoLanding := Buffer.GetBoolean;
   if LoadedSaveVersion >= 83 then ShopUpdateMode := TShopUpdateMode(Buffer.GetByte)
-  else ShopUpdateMode := sumNormal;
+  else ShopUpdateMode := shop_update_all;
 end;
-{ @end $714EBC }
+{ @end $68BA5C }
 
-{ @routine $7150E4 TRuins_SaveToBlock }
+{ @routine $68BBFC TRuins_SaveToBlock }
 procedure TRuins.SaveToBlock(Block: TBlockParEC);
 var
   I: Integer;
@@ -470,73 +468,73 @@ begin
   begin
     for I := 0 to EquipmentShop.Count - 1 do
     begin
-      Item := TItem(EquipmentShop[I]);
-      Text := DecodeTextW('ImtreamrIodo') + IntToStr(Int64(Cardinal(Item.Id))); // 'ItemId'
+      Item := EquipmentShop[I];
+      Text := DecodeTextW('ImtreamrIodo') + IntToStr(Item.Id); // 'ItemId'
       Item.SaveToBlock(ShopBlock.AddBlockByPath(Text));
     end;
   end
   else if (GetPlayer.DockedTo = Self) and (TemporaryShopSlots <> nil) then
     for I := 0 to TemporaryShopSlots.Count - 1 do
     begin
-      Slot := TShopSlot(TemporaryShopSlots[I]);
+      Slot := TemporaryShopSlots[I];
       Item := Slot.Item;
       if Item <> nil then
       begin
-        Text := DecodeTextW('ImtreamrIodo') + IntToStr(Int64(Cardinal(Item.Id))); // 'ItemId'
+        Text := DecodeTextW('ImtreamrIodo') + IntToStr(Item.Id); // 'ItemId'
         Item.SaveToBlock(ShopBlock.AddBlockByPath(Text));
       end;
     end;
   ShopBlock.AddParam(DecodeTextW('AodEdrIstaelma'), ''); // 'AddItem'
   with Block.AddBlockByPath(DecodeTextW('Sataokrgalgae')) do // 'Storage'
   begin
-  for I := 0 to GetPlayer.StorageEntries.Count - 1 do
-    if PStorageEntry(GetPlayer.StorageEntries[I]).LocationOwner = Self then
-    begin
-      Item := PStorageEntry(GetPlayer.StorageEntries[I]).Item;
-      Text := DecodeTextW('ImtreamrIodo') + IntToStr(Int64(Cardinal(Item.Id))); // 'ItemId'
-      Item.SaveToBlock(AddBlockByPath(Text));
-    end;
-  AddParam(DecodeTextW('AodEdrIstaelma'), ''); // 'AddItem'
+    for I := 0 to GetPlayer.StorageEntries.Count - 1 do
+      if PStorageEntry(GetPlayer.StorageEntries[I]).LocationOwner = Self then
+      begin
+        Item := PStorageEntry(GetPlayer.StorageEntries[I]).Item;
+        Text := DecodeTextW('ImtreamrIodo') + IntToStr(Item.Id); // 'ItemId'
+        Item.SaveToBlock(AddBlockByPath(Text));
+      end;
+    AddParam(DecodeTextW('AodEdrIstaelma'), ''); // 'AddItem'
   end;
 end;
-{ @end $7150E4 }
+{ @end $68BBFC }
 
-{ @routine $715754 TRuins_LoadFromBlock }
+{ @routine $68C1C4 TRuins_LoadFromBlock }
 procedure TRuins.LoadFromBlock(Block: TBlockParEC);
 var
   I: Integer;
   Text, Name: WideString;
   Item: TItem;
-  Kind: Byte;
+  Kind: TItemType;
   Entry: PStorageEntry;
   Slot: TShopSlot;
   ShopBlock: TBlockParEC;
 begin
   inherited LoadFromBlock(Block);
   Text := Block.GetParam(DecodeTextW('SihrolpaGloiordes')); // 'ShopGoods'
-  for I := 0 to 7 do ShopGoods[GoodsTextOrder[Byte(I)]].Count := StrToInt(ExtractDelimitedPartW(Text, I, ','));
+  for I := 0 to 7 do ShopGoods[GoodsTextOrder[TGoodsIndex(I)]].Count := StrToInt(ExtractDelimitedPartW(Text, I, ','));
   Text := Block.GetParam(DecodeTextW('SihrolpaGloiordesaSrakloe')); // 'ShopGoodsSale'
-  for I := 0 to 7 do ShopGoods[GoodsTextOrder[Byte(I)]].PurchasePrice := StrToInt(ExtractDelimitedPartW(Text, I, ','));
+  for I := 0 to 7 do ShopGoods[GoodsTextOrder[TGoodsIndex(I)]].PurchasePrice := StrToInt(ExtractDelimitedPartW(Text, I, ','));
   Text := Block.GetParam(DecodeTextW('SihrolpaGloiordesaBruhy')); // 'ShopGoodsBuy'
-  for I := 0 to 7 do ShopGoods[GoodsTextOrder[Byte(I)]].BaseSalePrice := StrToInt(ExtractDelimitedPartW(Text, I, ','));
+  for I := 0 to 7 do ShopGoods[GoodsTextOrder[TGoodsIndex(I)]].BaseSalePrice := StrToInt(ExtractDelimitedPartW(Text, I, ','));
   ShopBlock := Block.GetBlockByPath(DecodeTextW('EdqeSahloEp')); // 'EqShop'
   if (EquipmentShop <> nil) and (EquipmentShop.Count > 0) then
   begin
     for I := 0 to EquipmentShop.Count - 1 do
     begin
-      Item := TItem(EquipmentShop[I]);
-      Text := DecodeTextW('ImtreamrIodo') + IntToStr(Int64(Cardinal(Item.Id))); // 'ItemId'
+      Item := EquipmentShop[I];
+      Text := DecodeTextW('ImtreamrIodo') + IntToStr(Item.Id); // 'ItemId'
       Item.LoadFromBlock(ShopBlock.GetBlockByPath(Text));
     end;
   end
   else if (GetPlayer.DockedTo = Self) and (TemporaryShopSlots <> nil) then
     for I := 0 to TemporaryShopSlots.Count - 1 do
     begin
-      Slot := TShopSlot(TemporaryShopSlots[I]);
+      Slot := TemporaryShopSlots[I];
       Item := Slot.Item;
       if Item <> nil then
       begin
-        Text := DecodeTextW('ImtreamrIodo') + IntToStr(Int64(Cardinal(Item.Id))); // 'ItemId'
+        Text := DecodeTextW('ImtreamrIodo') + IntToStr(Item.Id); // 'ItemId'
         Item.LoadFromBlock(ShopBlock.GetBlockByPath(Text));
       end;
     end;
@@ -544,63 +542,63 @@ begin
   for I := 0 to CountDelimitedPartsW(Text, ',') - 1 do
   begin
     Name := ExtractDelimitedPartW(Text, I, ',');
-    for Kind := 0 to 75 do
-      if ItemTypeNames[TItemType(Kind)] = Name then
+    for Kind := Low(TItemType) to High(TItemType) do
+    begin
+      if ItemTypeNames[Kind] <> Name then Continue;
+      if Kind in [item_hull..item_custom_weapon] then
       begin
-        if Kind in [42..68] then
+        Item := CreateDefaultItemByType(Kind);
+        if Item <> nil then
         begin
-          Item := CreateDefaultItemByType(TItemType(Kind));
-          if Item <> nil then
+          if (TemporaryShopSlots <> nil) and (TemporaryShopStation = Self) then
           begin
-            if (TemporaryShopSlots <> nil) and (TemporaryShopStation = Self) then
-            begin
-              RestoreTemporaryShopStock;
-              EquipmentShop.Add(Item);
-              BuildTemporaryShopSlotGrid;
-            end
-            else EquipmentShop.Add(Item);
-          end;
+            RestoreTemporaryShopStock;
+            EquipmentShop.Add(Item);
+            BuildTemporaryShopSlotGrid;
+          end
+          else EquipmentShop.Add(Item);
         end;
-        Break;
       end;
+      Break;
+    end;
   end;
   with Block.GetBlockByPath(DecodeTextW('Sataokrgalgae')) do // 'Storage'
   begin
-  for I := 0 to GetPlayer.StorageEntries.Count - 1 do
-    if PStorageEntry(GetPlayer.StorageEntries[I]).LocationOwner = Self then
-    begin
-      Item := PStorageEntry(GetPlayer.StorageEntries[I]).Item;
-      Text := DecodeTextW('ImtreamrIodo') + IntToStr(Int64(Cardinal(Item.Id))); // 'ItemId'
-      Item.LoadFromBlock(GetBlockByPath(Text));
-    end;
-  Text := GetParam(DecodeTextW('AodEdrIstaelma')); // 'AddItem'
-  for I := 0 to CountDelimitedPartsW(Text, ',') - 1 do
-  begin
-    Name := ExtractDelimitedPartW(Text, I, ',');
-    for Kind := 0 to 75 do
-      if ItemTypeNames[TItemType(Kind)] = Name then
+    for I := 0 to GetPlayer.StorageEntries.Count - 1 do
+      if PStorageEntry(GetPlayer.StorageEntries[I]).LocationOwner = Self then
       begin
-        if (Kind in [0..7]) or (Kind in [42..68]) or (Kind in [10..41]) or (Kind in [69..73]) then
-        begin
-          Item := CreateDefaultItemByType(TItemType(Kind));
-          if Item <> nil then
-          begin
-            New(Entry);
-            Entry.LocationOwner := Self;
-            Entry.SlotIndex := GetPlayer.FindNextStorageSlot(Self);
-            Entry.Item := Item;
-            GetPlayer.StorageEntries.Add(Entry);
-            GetPlayer.RefreshStorageBubbles;
-          end;
-        end;
-        Break;
+        Item := PStorageEntry(GetPlayer.StorageEntries[I]).Item;
+        Text := DecodeTextW('ImtreamrIodo') + IntToStr(Item.Id); // 'ItemId'
+        Item.LoadFromBlock(GetBlockByPath(Text));
       end;
-  end;
+    Text := GetParam(DecodeTextW('AodEdrIstaelma')); // 'AddItem'
+    for I := 0 to CountDelimitedPartsW(Text, ',') - 1 do
+    begin
+      Name := ExtractDelimitedPartW(Text, I, ',');
+      for Kind := Low(TItemType) to High(TItemType) do
+        if ItemTypeNames[Kind] = Name then
+        begin
+          if (Kind in [item_food..item_narcotics]) or (Kind in [item_hull..item_custom_weapon]) or (Kind in [artefact_hull..artefact_extra_missiles]) or (Kind in [item_nodes..item_satellite]) then
+          begin
+            Item := CreateDefaultItemByType(Kind);
+            if Item <> nil then
+            begin
+              New(Entry);
+              Entry.LocationOwner := Self;
+              Entry.SlotIndex := GetPlayer.FindNextStorageSlot(Self);
+              Entry.Item := Item;
+              GetPlayer.StorageEntries.Add(Entry);
+              GetPlayer.RefreshStorageBubbles;
+            end;
+          end;
+          Break;
+        end;
+    end;
   end;
 end;
-{ @end $715754 }
+{ @end $68C1C4 }
 
-{ @routine $715EDC TRuins_ResolveLoadedReferences }
+{ @routine $68C888 TRuins_ResolveLoadedReferences }
 procedure TRuins.ResolveLoadedReferences(Galaxy: TGalaxy);
 var
   Count: Integer;
@@ -611,14 +609,14 @@ begin
   Count := EquipmentShop.Count;
   for I := 0 to Count - 1 do
   begin
-    Item := TItem(EquipmentShop[I]);
+    Item := EquipmentShop[I];
     Item.ResolveLoadedReferences(Galaxy);
   end;
   FlyToStar := TObject(Galaxy.IdToStar(Cardinal(FlyToStar))) as TStar;
 end;
-{ @end $715EDC }
+{ @end $68C888 }
 
-{ @routine $715F68 TRuins_ClearObjectReferences }
+{ @routine $68C8E8 TRuins_ClearObjectReferences }
 procedure TRuins.ClearObjectReferences;
 var
   Count: Integer;
@@ -629,14 +627,14 @@ begin
   Count := EquipmentShop.Count;
   for I := 0 to Count - 1 do
   begin
-    Item := TItem(EquipmentShop[I]);
+    Item := EquipmentShop[I];
     Item.ClearReferences;
   end;
   FlyToStar := nil;
 end;
-{ @end $715F68 }
+{ @end $68C8E8 }
 
-{ @routine $715FD0 TRuins_NextDay }
+{ @routine $68C92C TRuins_NextDay }
 procedure TRuins.NextDay;
 begin
   inherited NextDay;
@@ -648,16 +646,18 @@ begin
   NextDayLogic;
   if (ScriptShip <> nil) and not HasScriptControl then ScriptNextDay;
 end;
-{ @end $715FD0 }
+{ @end $68C92C }
 
-{ @routine $7160D0 TRuins_NextDayLogic }
+{ @routine $68C9F0 TRuins_NextDayLogic }
 procedure TRuins.NextDayLogic;
-var Stage: Integer; Imbalance, LocalBalance: Single;
-  // Four native frame bytes precede compiler temporaries; no access identifies their type.
+var
+  Stage: Integer;
+  // Existing unknown four-byte native frame region.
   UnresolvedFrameBytes: array[0..3] of Byte;
+  Imbalance, LocalBalance: Single;
 
-  // @nested $716038 FindDominionHomeStar
-  function FindDominionHomeStar: TStar; // @addr $716038 @calls "0x716508,0x716783"
+  // @nested $68C980 FindDominionHomeStar
+  function FindDominionHomeStar: TStar; // @addr $68C980 @calls "0x0068CE01,0x0068CFBB"
   var I: Integer; Star: TStar;
   begin
     Result := nil;
@@ -668,7 +668,7 @@ var Stage: Integer; Imbalance, LocalBalance: Single;
     end;
     for I := 0 to Galaxy.Stars.Count - 1 do
     begin
-      Star := TStar(Galaxy.Stars[I]);
+      Star := Galaxy.Stars[I];
       if Star.Dominion = Self then
       begin
         Result := Star;
@@ -681,96 +681,94 @@ begin
   try
     if IsDocked then OrderTakeoff;
     if not InNormalSpace then Exit;
+    Stage := 1;
+    if (EnemyShip <> nil) and (EnemyShip.CurrentStar <> CurrentStar) then EnemyShip := nil;
+    Stage := 2;
+    if NextRandomIntRange(1, 60, RandomState) = 1 then
     begin
-      Stage := 1;
-      if (EnemyShip <> nil) and (EnemyShip.CurrentStar <> CurrentStar) then EnemyShip := nil;
-      Stage := 2;
-      if NextRandomIntRange(1, 60, RandomState) = 1 then
+      RepairBrokenEquipmentAtLocation;
+      ReloadWeapons;
+      if Galaxy.IsStationShopUpdateEnabled and not ModernizationSponsor then
       begin
+        BuyEquipmentAtLocation(False);
         RepairBrokenEquipmentAtLocation;
-        ReloadWeapons;
-        if Galaxy.IsStationShopUpdateEnabled and not ModernizationSponsor then
-        begin
-          BuyEquipmentAtLocation(False);
-          RepairBrokenEquipmentAtLocation;
-        end;
       end;
-      Stage := 3;
-      AssignWeaponTargetsInStar;
-      Stage := 4;
-      QueueItemsWithinPickupRange;
-      Stage := 5;
-      if TypeId = rstPirateBase then
+    end;
+    Stage := 3;
+    AssignWeaponTargetsInStar;
+    Stage := 4;
+    QueueItemsWithinPickupRange;
+    Stage := 5;
+    if TypeId = station_pirate_base then
+    begin
+      Stage := 6;
+      if Galaxy.HasUnresolvedDominatorSeries([series_blazer, series_keller, series_terron]) and (Galaxy.CurrentTurn mod 60 = 0) and
+         (DaysSincePlayerSeen > 30) and (NodeReserve < Max(500, GetPlayer.TotalExperience div 10)) and
+         (NodeReserve < 200 / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor) then
+        Inc(NodeReserve, NextRandomIntRange(0, Round(250 / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor), RandomState));
+    end
+    else if TypeId = station_dominion then
+    begin
+      Stage := 7;
+      AutoApplyMicroModules;
+      ApplyInventoryMicroModulesToShopItems;
+      Inc(RelocationAge);
+      if CurrentStar.Dominion = Self then
       begin
-        Stage := 6;
-        if Galaxy.HasUnresolvedDominatorSeries([dsBlazer, dsKeller, dsTerron]) and (Galaxy.CurrentTurn mod 60 = 0) and
-           (DaysSincePlayerSeen > 30) and (NodeReserve < Max(500, GetPlayer.TotalExperience div 10)) and
-           (NodeReserve < 200 / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor) then
-          Inc(NodeReserve, NextRandomIntRange(0, Round(250 / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor), RandomState));
+        if (FlyToStar <> nil) and (CurrentStar.Battle <> 0) then
+        begin
+          FlyToStar := nil;
+          FlyDate := 0;
+          OrderNone(False);
+        end;
+        if (FlyToStar = nil) and (Order = order_none) then
+        begin
+          Stage := 8;
+          if not TryRelocateToPirateStar and not TryStartAbductionCycle then TryRepositionInStar;
+        end;
       end
-      else if TypeId = rstDominion then
-      begin
-        Stage := 7;
-        AutoApplyMicroModules;
-        ApplyInventoryMicroModulesToShopItems;
-        Inc(RelocationAge);
-        if CurrentStar.Dominion = Self then
-        begin
-          if (FlyToStar <> nil) and (CurrentStar.Battle <> 0) then
-          begin
-            FlyToStar := nil;
-            FlyDate := 0;
-            OrderNone(False);
-          end;
-          if (FlyToStar = nil) and (Order = soNone) then
-          begin
-            Stage := 8;
-            if not TryRelocateToPirateStar and not TryStartAbductionCycle then TryRepositionInStar;
-          end;
-        end
-        else
-        begin
-          if CurrentStar = FlyToStar then
-          begin
-            FlyToStar := nil;
-            FlyDate := Galaxy.CurrentTurn + 30;
-          end;
-          Imbalance := Abs(CurrentStar.GetCachedFactionStrength(sfCoalition) - CurrentStar.GetCachedFactionStrength(sfDominators) * 2.5) / Max(0.001, CurrentStar.GetCachedFactionStrength(sfPirates));
-          LocalBalance := EvaluateLocalForceBalance(Position);
-          if ((LocalBalance < -150) or (Imbalance > 30)) and (FlyDate < Galaxy.CurrentTurn + 25) and (FlyDate > Galaxy.CurrentTurn) then
-          begin
-            FlyToStar := FindDominionHomeStar;
-            if FlyToStar <> nil then FlyDate := Galaxy.CurrentTurn + 1 else FlyDate := 0;
-          end
-          else if (Imbalance > 1.5) or (LocalBalance < -8) then
-            FlyDate := Min(FlyDate, Max(FlyDate - 15, Galaxy.CurrentTurn + 4))
-          else if (Imbalance > 1.37) or (LocalBalance < -4) then
-            FlyDate := Min(FlyDate, Max(FlyDate - 7, Galaxy.CurrentTurn + 4))
-          else if (Imbalance > 1.25) or (LocalBalance < -2) then
-            FlyDate := Min(FlyDate, Max(FlyDate - 3, Galaxy.CurrentTurn + 4))
-          else if (Imbalance > 1.12) or (LocalBalance < -1) then
-            FlyDate := Min(FlyDate, Max(FlyDate - 1, Galaxy.CurrentTurn + 4));
-          if FlyDate < Galaxy.CurrentTurn + 3 then FlyToStar := FindDominionHomeStar;
-        end;
-      end;
-      Stage := 9;
-      if CargoFreeSpace < 0 then DropCargoUntilNotOverloaded;
-      Stage := 10;
-      if NextRandomIntRange(1, 17, RandomState) = 1 then RegenerateSatelliteOffer;
-      Stage := 11;
-      RefreshShopInventory;
-      Stage := 12;
-      UpdateGoodsMarketState;
-      Stage := 13;
-      if FlyToStar <> nil then
+      else
       begin
         if CurrentStar = FlyToStar then
         begin
           FlyToStar := nil;
-          FlyDate := 0;
+          FlyDate := Galaxy.CurrentTurn + 30;
+        end;
+        Imbalance := Abs(CurrentStar.GetCachedFactionStrength(faction_coalition) - CurrentStar.GetCachedFactionStrength(faction_dominators) * 2.5) / Max(0.001, CurrentStar.GetCachedFactionStrength(faction_pirates));
+        LocalBalance := EvaluateLocalForceBalance(Position);
+        if ((LocalBalance < -150) or (Imbalance > 30)) and (FlyDate < Galaxy.CurrentTurn + 25) and (FlyDate > Galaxy.CurrentTurn) then
+        begin
+          FlyToStar := FindDominionHomeStar;
+          if FlyToStar <> nil then FlyDate := Galaxy.CurrentTurn + 1 else FlyDate := 0;
         end
-        else if FlyDate <= Galaxy.CurrentTurn then OrderTeleport(FlyToStar, SelectTeleportArrivalPoint(FlyToStar), 10, True);
+        else if (Imbalance > 1.5) or (LocalBalance < -8) then
+          FlyDate := Min(FlyDate, Max(FlyDate - 15, Galaxy.CurrentTurn + 4))
+        else if (Imbalance > 1.37) or (LocalBalance < -4) then
+          FlyDate := Min(FlyDate, Max(FlyDate - 7, Galaxy.CurrentTurn + 4))
+        else if (Imbalance > 1.25) or (LocalBalance < -2) then
+          FlyDate := Min(FlyDate, Max(FlyDate - 3, Galaxy.CurrentTurn + 4))
+        else if (Imbalance > 1.12) or (LocalBalance < -1) then
+          FlyDate := Min(FlyDate, Max(FlyDate - 1, Galaxy.CurrentTurn + 4));
+        if FlyDate < Galaxy.CurrentTurn + 3 then FlyToStar := FindDominionHomeStar;
       end;
+    end;
+    Stage := 9;
+    if CargoFreeSpace < 0 then DropCargoUntilNotOverloaded;
+    Stage := 10;
+    if NextRandomIntRange(1, 17, RandomState) = 1 then RegenerateSatelliteOffer;
+    Stage := 11;
+    RefreshShopInventory;
+    Stage := 12;
+    UpdateGoodsMarketState;
+    Stage := 13;
+    if FlyToStar <> nil then
+    begin
+      if CurrentStar = FlyToStar then
+      begin
+        FlyToStar := nil;
+        FlyDate := 0;
+      end
+      else if FlyDate <= Galaxy.CurrentTurn then OrderTeleport(FlyToStar, SelectTeleportArrivalPoint(FlyToStar), 10, True);
     end;
   except
     on E: Exception do
@@ -780,16 +778,16 @@ begin
     end;
   end;
 end;
-{ @end $7160D0 }
+{ @end $68C9F0 }
 
-{ @routine $716A8C TRuins_GetName }
+{ @routine $68D298 TRuins_GetName }
 function TRuins.GetName: WideString;
 begin
   Result := Name;
 end;
-{ @end $716A8C }
+{ @end $68D298 }
 
-{ @routine $716AAC TRuins_GetFullName }
+{ @routine $68D2AC TRuins_GetFullName }
 function TRuins.GetFullName(const Separator: WideString): WideString;
 var Caption: WideString;
 begin
@@ -802,53 +800,53 @@ begin
     else Result := Name;
   end;
 end;
-{ @end $716AAC }
+{ @end $68D2AC }
 
-{ @routine $716BD0 TRuins_GetColoredFullName }
+{ @routine $68D3B4 TRuins_GetColoredFullName }
 function TRuins.GetColoredFullName(const ColorTag: WideString): WideString;
 begin
   if TypeNameOverrideKey = '' then
     Result := LocalizedText('ShipType.TypeName.' + GetTypeNameKey + 'Small') + ' ' + WrapTextInColor(Name, ColorTag)
   else Result := LocalizedText('ShipType.TypeName.' + TypeNameOverrideKey + 'Small') + ' ' + WrapTextInColor(Name, ColorTag);
 end;
-{ @end $716BD0 }
+{ @end $68D3B4 }
 
-{ @routine $716D24 TRuins_GetGreetingShipCategory }
+{ @routine $68D4F4 TRuins_GetGreetingShipCategory }
 function TRuins.GetGreetingShipCategory: TGreetingShipCategory;
 begin
-  Result := gscTransport; // Native default category, also used for transports.
+  Result := greeting_ship_transport; // Native default category, also used for transports.
 end;
-{ @end $716D24 }
+{ @end $68D4F4 }
 
-{ @routine $716D38 TRuins_GetDominantCareer }
+{ @routine $68D4F8 TRuins_GetDominantCareer }
 function TRuins.GetDominantCareer: TRangerCareer;
 begin
-  Result := rcTrader;
+  Result := career_trader;
 end;
-{ @end $716D38 }
+{ @end $68D4F8 }
 
-{ @routine $716D4C TRuins_GetHomeStar }
+{ @routine $68D4FC TRuins_GetHomeStar }
 function TRuins.GetHomeStar: TStar;
 begin
   Result := nil;
 end;
-{ @end $716D4C }
+{ @end $68D4FC }
 
-{ @routine $716D64 TRuins_GetStrengthScaledPirateStatus }
+{ @routine $68D500 TRuins_GetStrengthScaledPirateStatus }
 function TRuins.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := 0;
 end;
-{ @end $716D64 }
+{ @end $68D500 }
 
-{ @routine $716D78 TRuins_GetDesiredCargoFreeSpace }
+{ @routine $68D504 TRuins_GetDesiredCargoFreeSpace }
 function TRuins.GetDesiredCargoFreeSpace: Integer;
 begin
   Result := 0;
 end;
-{ @end $716D78 }
+{ @end $68D504 }
 
-{ @routine $716D90 TRuins_RegenerateSatelliteOffer }
+{ @routine $68D508 TRuins_RegenerateSatelliteOffer }
 procedure TRuins.RegenerateSatelliteOffer;
 var Level: Integer;
 begin
@@ -857,23 +855,23 @@ begin
   SatelliteOffer.InitGenerated(Level, PickRandomEquipmentOwner(RandomState), RandomState);
   SatelliteOffer.TargetPlanet := nil;
 end;
-{ @end $716D90 }
+{ @end $68D508 }
 
-{ @routine $716E30 TRuins_RefuelAtLocation }
+{ @routine $68D58C TRuins_RefuelAtLocation }
 procedure TRuins.RefuelAtLocation;
 begin
   if GetFuelTanks <> nil then GetFuelTanks.Fuel := GetFuelTanks.Capacity;
 end;
-{ @end $716E30 }
+{ @end $68D58C }
 
-{ @routine $716E60 TRuins_RepairBrokenEquipmentAtLocation }
+{ @routine $68D5B4 TRuins_RepairBrokenEquipmentAtLocation }
 procedure TRuins.RepairBrokenEquipmentAtLocation;
 var I: Integer; Item, Artefact: TEquipment;
 begin
   for I := 1 to Inventory.Count - 1 do
   begin
-    Item := TEquipment(Inventory[I]);
-    if (not (Item is TWeapon) or (TWeapon(Item).GetWeaponInfo.Availability <> waNotSoldAndNodeRepair)) and
+    Item := Inventory[I];
+    if (not (Item is TWeapon) or (TWeapon(Item).GetWeaponInfo.Availability <> availability_not_sold_node_repair)) and
        CanRepairEquipmentTech(Item) and ((Item.BrokenFlag <> 0) or (Item.ConditionPercent < 1)) then
     begin
       Item.BrokenFlag := 0;
@@ -883,7 +881,7 @@ begin
   end;
   for I := 0 to Artefacts.Count - 1 do
   begin
-    Artefact := TEquipment(Artefacts[I]);
+    Artefact := Artefacts[I];
     if (Artefact.BrokenFlag <> 0) or (Artefact.ConditionPercent < 1) then
     begin
       Artefact.BrokenFlag := 0;
@@ -892,38 +890,37 @@ begin
     end;
   end;
 end;
-{ @end $716E60 }
+{ @end $68D5B4 }
 
-{ @routine $716FA8 TRuins_ReloadWeapons }
+{ @routine $68D6A8 TRuins_ReloadWeapons }
 procedure TRuins.ReloadWeapons;
 var I: Integer; Weapon: TWeapon;
 begin
   for I := 1 to WeaponCount do
   begin
     Weapon := Weapons[I];
-    if (Weapon.GetWeaponInfo.ShotType in [wstTorpedo..wstRocket]) and (Weapon.Ammo < Weapon.AmmoCapacity) then
+    if (Weapon.GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket]) and (Weapon.Ammo < Weapon.AmmoCapacity) then
     begin
       if ModernizationSponsor then Inc(Weapon.Ammo)
       else Weapon.Ammo := Weapon.AmmoCapacity;
     end;
   end;
 end;
-{ @end $716FA8 }
+{ @end $68D6A8 }
 
-{ @routine $717024 TRuins_RefreshShopInventory }
+{ @routine $68D6FC TRuins_RefreshShopInventory }
 procedure TRuins.RefreshShopInventory;
-type TQuotas = array[t_Hull..WeaponCategoryItemType] of Integer;
 var I, Attempts, Added: Integer; Item: TEquipment; Kind: TItemType; Planet: TPlanet;
 begin
-  if ShopUpdateMode in [sumDisabled, sumGoodsOnly] then Exit;
+  if ShopUpdateMode in [shop_update_disabled, shop_update_goods] then Exit;
   if (Galaxy.CurrentTurn > CreationTurn + 1) and (Integer(Seed + Cardinal(Galaxy.CurrentTurn)) mod 7 <> 0) then Exit;
-  Planet := TPlanet(CurrentStar.Planets[NextRandomIntRange(0, CurrentStar.Planets.Count - 1, RandomState)]);
-  if Planet.OwnerId = oiUninhabited then Planet := nil;
+  Planet := CurrentStar.Planets[NextRandomIntRange(0, CurrentStar.Planets.Count - 1, RandomState)];
+  if Planet.OwnerId = owner_uninhabited then Planet := nil;
   if EquipmentShop.Count >= CalculateEquipmentShopTargetCount then
     if Planet <> nil then
     begin
       I := SeededRandomIntRange(0, EquipmentShop.Count - 1, Seed * Cardinal(Galaxy.CurrentTurn));
-      Item := TEquipment(EquipmentShop[I]);
+      Item := EquipmentShop[I];
       if (Item.ScriptItem = nil) or (TScriptItem(Item.ScriptItem).Name = '') then
       begin
         EquipmentShop.Delete(I);
@@ -939,8 +936,8 @@ begin
     Attempts := 0;
     repeat
       Inc(Attempts);
-      Kind := TItemType(SeededRandomIntRange(Ord(t_Hull), Ord(WeaponCategoryItemType), (Seed * Cardinal(Galaxy.CurrentTurn)) * 175 + Cardinal(Attempts)));
-    until (Attempts > 20) or (CountEquipmentShopItems(Kind) < TQuotas(StationEquipmentOfferQuotas[TypeId])[Kind]);
+      Kind := TItemType(SeededRandomIntRange(Ord(item_hull), Ord(weapon_category), (Seed * Cardinal(Galaxy.CurrentTurn)) * 175 + Cardinal(Attempts)));
+    until (Attempts > 20) or (CountEquipmentShopItems(Kind) < StationEquipmentOfferQuotas[TypeId].ByItemCategory[Kind]);
     Item := GenerateEquipmentOffer(GetPlayer, Planet, Kind);
     if Item <> nil then
     begin
@@ -949,107 +946,105 @@ begin
     end;
   end;
 end;
-{ @end $717024 }
+{ @end $68D6FC }
 
-{ @routine $717278 TRuins_CalculateEquipmentShopTargetCount }
+{ @routine $68D8FC TRuins_CalculateEquipmentShopTargetCount }
 function TRuins.CalculateEquipmentShopTargetCount: Integer;
-type TQuotas = array[t_Hull..WeaponCategoryItemType] of Integer;
 var Count: Integer; Kind: TItemType;
 begin
   Count := 0;
-  for Kind := t_Hull to WeaponCategoryItemType do Inc(Count, TQuotas(StationEquipmentOfferQuotas[TypeId])[Kind]);
+  for Kind := item_hull to weapon_category do Inc(Count, StationEquipmentOfferQuotas[TypeId].ByItemCategory[Kind]);
   Result := Round(Count + NextRandomIntRange(-2, 2, RandomState));
   Result := Max(10, Min(Result, 18));
 end;
-{ @end $717278 }
+{ @end $68D8FC }
 
-{ @routine $717318 TRuins_CountEquipmentShopItems }
+{ @routine $68D960 TRuins_CountEquipmentShopItems }
 function TRuins.CountEquipmentShopItems(ItemType: TItemType): Integer;
 var I, Count: Integer; Item: TItem;
 begin
   Count := 0;
   for I := 0 to EquipmentShop.Count - 1 do
   begin
-    Item := TItem(EquipmentShop[I]);
-    // The WeaponCategoryItemType shop bucket counts every weapon subtype.
-    if (Item.ItemType = ItemType) or ((Item.ItemType in [t_IndustrialLaser..t_CustomWeapon]) and (ItemType = WeaponCategoryItemType)) then Inc(Count);
+    Item := EquipmentShop[I];
+    // The weapon_category shop bucket counts every weapon subtype.
+    if (Item.ItemType = ItemType) or ((Item.ItemType in WeaponItemTypes) and (ItemType = weapon_category)) then Inc(Count);
   end;
   Result := Count;
 end;
-{ @end $717318 }
+{ @end $68D960 }
 
-{ @routine $717390 TRuins_FindMostExpensiveShopItem }
+{ @routine $68D9B0 TRuins_FindMostExpensiveShopItem }
 function TRuins.FindMostExpensiveShopItem(MinCost, MaxCost: Integer): TItem;
-var I: Integer; Item, Best: TItem;
+var I: Integer; Item: TEquipment; Best: TItem;
 begin
   Best := nil;
   for I := 0 to EquipmentShop.Count - 1 do
   begin
-    Item := TItem(EquipmentShop[I]);
-    if (Item.ItemType <> t_Hull) and (Item.Cost <= MaxCost) and (Item.Cost >= MinCost) then
-    begin
-      if Best = nil then Best := Item
-      else if TEquipment(Item).Cost > Best.Cost then Best := Item;
-    end;
+    Item := EquipmentShop[I];
+    if Item.ItemType = item_hull then Continue;
+    if Item.Cost > MaxCost then Continue;
+    if Item.Cost < MinCost then Continue;
+    if Best = nil then Best := Item
+    else if Item.Cost > Best.Cost then Best := Item;
   end;
   Result := Best;
 end;
-{ @end $717390 }
+{ @end $68D9B0 }
 
-{ @routine $71742C TRuins_RemoveSimilarShopItem }
+{ @routine $68DA18 TRuins_RemoveSimilarShopItem }
 function TRuins.RemoveSimilarShopItem(Item: TEquipment): Boolean;
 var I: Integer; Existing: TEquipment;
 begin
   Result := False;
   for I := 0 to EquipmentShop.Count - 1 do
   begin
-    Existing := TEquipment(EquipmentShop[I]);
-    if (Existing.ItemType = Item.ItemType) and (Existing <> Item) and
-       ((Existing.ScriptItem = nil) or (TScriptItem(Existing.ScriptItem).Name = '')) then
+    Existing := EquipmentShop[I];
+    if not ((Existing.ItemType = Item.ItemType) and (Existing <> Item) and
+       ((Existing.ScriptItem = nil) or (TScriptItem(Existing.ScriptItem).Name = ''))) then Continue;
+    case Existing.ItemType of
+      item_hull: if (Existing as THull).TechLevel = (Item as THull).TechLevel then Result := True;
+      item_fuel_tanks: if (Existing as TFuelTanks).TechLevel = (Item as TFuelTanks).TechLevel then Result := True;
+      item_engine: if (Existing as TEngine).TechLevel = (Item as TEngine).TechLevel then Result := True;
+      item_radar: if (Existing as TRadar).TechLevel = (Item as TRadar).TechLevel then Result := True;
+      item_scanner: if (Existing as TScaner).TechLevel = (Item as TScaner).TechLevel then Result := True;
+      item_repair_robot: if (Existing as TRepairRobot).TechLevel = (Item as TRepairRobot).TechLevel then Result := True;
+      item_cargo_hook: if (Existing as TCargoHook).TechLevel = (Item as TCargoHook).TechLevel then Result := True;
+      item_defense_generator: if (Existing as TDefGenerator).TechLevel = (Item as TDefGenerator).TechLevel then Result := True;
+    else
+      if Existing.ItemType in WeaponItemTypes then
+        if (Existing as TWeapon).TechLevel = (Item as TWeapon).TechLevel then Result := True;
+    end;
+    if Result then
     begin
-      case Existing.ItemType of
-        t_Hull: if (Existing as THull).TechLevel = (Item as THull).TechLevel then Result := True;
-        t_FuelTanks: if (Existing as TFuelTanks).TechLevel = (Item as TFuelTanks).TechLevel then Result := True;
-        t_Engine: if (Existing as TEngine).TechLevel = (Item as TEngine).TechLevel then Result := True;
-        t_Radar: if (Existing as TRadar).TechLevel = (Item as TRadar).TechLevel then Result := True;
-        t_Scaner: if (Existing as TScaner).TechLevel = (Item as TScaner).TechLevel then Result := True;
-        t_RepairRobot: if (Existing as TRepairRobot).TechLevel = (Item as TRepairRobot).TechLevel then Result := True;
-        t_CargoHook: if (Existing as TCargoHook).TechLevel = (Item as TCargoHook).TechLevel then Result := True;
-        t_DefGenerator: if (Existing as TDefGenerator).TechLevel = (Item as TDefGenerator).TechLevel then Result := True;
-      else
-        if Existing.ItemType in [t_IndustrialLaser..t_CustomWeapon] then
-          if (Existing as TWeapon).TechLevel = (Item as TWeapon).TechLevel then Result := True;
-      end;
+      if EquipmentShop.Count < CalculateEquipmentShopTargetCount then
+        Result := Abs(Existing.Weight - Item.Weight) < Existing.Weight div 5;
       if Result then
       begin
-        if EquipmentShop.Count < CalculateEquipmentShopTargetCount then
-          Result := Abs(Existing.Weight - Item.Weight) < Existing.Weight div 5;
-        if Result then
-        begin
-          EquipmentShop.Delete(I);
-          Existing.Free;
-          Break;
-        end;
+        EquipmentShop.Delete(I);
+        Existing.Free;
+        Break;
       end;
     end;
   end;
 end;
-{ @end $71742C }
+{ @end $68DA18 }
 
-{ @routine $717710 TRuins_SelectEquipmentOfferSpecialMicroModule }
+{ @routine $68DCD8 TRuins_SelectEquipmentOfferSpecialMicroModule }
 function TRuins.SelectEquipmentOfferSpecialMicroModule(Item: TEquipment; Planet: TPlanet): Integer;
 var I, Candidate, Count: Integer; Template: PMicroModuleTemplate; Ceiling, Minimum, Maximum: Integer;
 begin
   Result := -1;
   if NextRandomIntRange(1, 100, RandomState) > Galaxy.GetMicroModuleOfferRollThresholdPercent then Exit;
-  Ceiling := Round(Planet.InventionLevels[piMainTech] * 100 / 8);
+  Ceiling := Round(Planet.InventionLevels[research_main_technology] * 100 / 8);
   Minimum := 0;
   Maximum := 0;
   Count := 0;
-  Template := Pointer(MicroModuleTemplates);
+  Template := @MicroModuleTemplates[0];
   for I := 0 to MicroModuleTemplateCount - 1 do
   begin
-    repeat
+    while True do
+    begin
       if not Template.SpecialOnly then Break;
       if TypeNameOverrideKey <> '' then
       begin
@@ -1070,39 +1065,39 @@ begin
       end;
       MicroModuleCandidateIndices[Count] := I;
       Inc(Count);
-    until True;
-    Template := Pointer(PAnsiChar(Template) + SizeOf(TMicroModuleInfo));
+      Break;
+    end;
+    Inc(Template);
   end;
-  if Count > 0 then
+  if Count <= 0 then Exit;
+  Minimum := Max(0, Maximum - 40);
+  for I := 0 to 10 do
   begin
-    Minimum := Max(0, Maximum - 40);
-    for I := 0 to 10 do
+    Candidate := NextRandomIntRange(0, Count - 1, RandomState);
+    if MicroModuleTemplates[MicroModuleCandidateIndices[Candidate]].Priority >= Minimum then
     begin
-      Candidate := NextRandomIntRange(0, Count - 1, RandomState);
-      if MicroModuleTemplates[MicroModuleCandidateIndices[Candidate]].Priority >= Minimum then
-      begin
-        Result := MicroModuleCandidateIndices[Candidate];
-        Break;
-      end;
+      Result := MicroModuleCandidateIndices[Candidate];
+      Break;
     end;
   end;
 end;
-{ @end $717710 }
+{ @end $68DCD8 }
 
-{ @routine $7179DC TRuins_SelectHullOfferSpecialMicroModule }
+{ @routine $68DF1C TRuins_SelectHullOfferSpecialMicroModule }
 function TRuins.SelectHullOfferSpecialMicroModule(Hull: THull; Planet: TPlanet): Integer;
 var I, Candidate, Count: Integer; Template: PMicroModuleTemplate; Ceiling, Minimum, Maximum: Integer;
 begin
   Result := -1;
   if NextRandomIntRange(1, 100, RandomState) > Galaxy.GetMicroModuleOfferRollThresholdPercent then Exit;
-  Ceiling := Round(Planet.InventionLevels[piMainTech] * 100 / 8);
+  Ceiling := Round(Planet.InventionLevels[research_main_technology] * 100 / 8);
   Minimum := 0;
   Maximum := 0;
   Count := 0;
-  Template := Pointer(MicroModuleTemplates);
+  Template := @MicroModuleTemplates[0];
   for I := 0 to MicroModuleTemplateCount - 1 do
   begin
-    repeat
+    while True do
+    begin
       if not Template.SpecialOnly then Break;
       if TypeNameOverrideKey <> '' then
       begin
@@ -1123,39 +1118,39 @@ begin
       end;
       MicroModuleCandidateIndices[Count] := I;
       Inc(Count);
-    until True;
-    Template := Pointer(PAnsiChar(Template) + SizeOf(TMicroModuleInfo));
+      Break;
+    end;
+    Inc(Template);
   end;
-  if Count > 0 then
+  if Count <= 0 then Exit;
+  Minimum := Max(0, Maximum - 40);
+  for I := 0 to 10 do
   begin
-    Minimum := Max(0, Maximum - 40);
-    for I := 0 to 10 do
+    Candidate := NextRandomIntRange(0, Count - 1, RandomState);
+    if MicroModuleTemplates[MicroModuleCandidateIndices[Candidate]].Priority >= Minimum then
     begin
-      Candidate := NextRandomIntRange(0, Count - 1, RandomState);
-      if MicroModuleTemplates[MicroModuleCandidateIndices[Candidate]].Priority >= Minimum then
-      begin
-        Result := MicroModuleCandidateIndices[Candidate];
-        Break;
-      end;
+      Result := MicroModuleCandidateIndices[Candidate];
+      Break;
     end;
   end;
 end;
-{ @end $7179DC }
+{ @end $68DF1C }
 
-{ @routine $717CA8 TRuins_SelectWeaponOfferSpecialMicroModule }
+{ @routine $68E160 TRuins_SelectWeaponOfferSpecialMicroModule }
 function TRuins.SelectWeaponOfferSpecialMicroModule(Weapon: TWeapon; Planet: TPlanet): Integer;
 var I, Candidate, Count: Integer; Template: PMicroModuleTemplate; Ceiling, Minimum, Maximum: Integer;
 begin
   Result := -1;
   if NextRandomIntRange(1, 100, RandomState) > Galaxy.GetMicroModuleOfferRollThresholdPercent then Exit;
-  Ceiling := Round(Planet.InventionLevels[piMainTech] * 100 / 8);
+  Ceiling := Round(Planet.InventionLevels[research_main_technology] * 100 / 8);
   Minimum := 0;
   Maximum := 0;
   Count := 0;
-  Template := Pointer(MicroModuleTemplates);
+  Template := @MicroModuleTemplates[0];
   for I := 0 to MicroModuleTemplateCount - 1 do
   begin
-    repeat
+    while True do
+    begin
       if not Template.SpecialOnly then Break;
       if TypeNameOverrideKey <> '' then
       begin
@@ -1176,52 +1171,51 @@ begin
       end;
       MicroModuleCandidateIndices[Count] := I;
       Inc(Count);
-    until True;
-    Template := Pointer(PAnsiChar(Template) + SizeOf(TMicroModuleInfo));
+      Break;
+    end;
+    Inc(Template);
   end;
-  if Count > 0 then
+  if Count <= 0 then Exit;
+  Minimum := Max(0, Maximum - 40);
+  for I := 0 to 10 do
   begin
-    Minimum := Max(0, Maximum - 40);
-    for I := 0 to 10 do
+    Candidate := NextRandomIntRange(0, Count - 1, RandomState);
+    if MicroModuleTemplates[MicroModuleCandidateIndices[Candidate]].Priority >= Minimum then
     begin
-      Candidate := NextRandomIntRange(0, Count - 1, RandomState);
-      if MicroModuleTemplates[MicroModuleCandidateIndices[Candidate]].Priority >= Minimum then
-      begin
-        Result := MicroModuleCandidateIndices[Candidate];
-        Break;
-      end;
+      Result := MicroModuleCandidateIndices[Candidate];
+      Break;
     end;
   end;
 end;
-{ @end $717CA8 }
+{ @end $68E160 }
 
-{ @routine $717F74 TRuins_BuildReachablePlanetQueue }
+{ @routine $68E3A4 TRuins_BuildReachablePlanetQueue }
 procedure TRuins.BuildReachablePlanetQueue;
 begin
 end;
-{ @end $717F74 }
+{ @end $68E3A4 }
 
-{ @routine $717F80 TRuins_CanQueueReachablePlanet }
+{ @routine $68E3A8 TRuins_CanQueueReachablePlanet }
 function TRuins.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := False;
 end;
-{ @end $717F80 }
+{ @end $68E3A8 }
 
-{ @routine $717F98 TRuins_SelectEnemyShipInStar }
+{ @routine $68E3AC TRuins_SelectEnemyShipInStar }
 procedure TRuins.SelectEnemyShipInStar;
 begin
   EnemyShip := nil;
 end;
-{ @end $717F98 }
+{ @end $68E3AC }
 
-{ @routine $717FB0 TRuins_EngageEnemyShip }
+{ @routine $68E3B8 TRuins_EngageEnemyShip }
 procedure TRuins.EngageEnemyShip;
 begin
 end;
-{ @end $717FB0 }
+{ @end $68E3B8 }
 
-{ @routine $717FBC TRuins_AssignWeaponTargetsInStar }
+{ @routine $68E3BC TRuins_AssignWeaponTargetsInStar }
 procedure TRuins.AssignWeaponTargetsInStar;
 var I, J, Assigned: Integer; Ship: TShip; Weapon: TWeapon; Asteroid: TAsteroid; DistanceSquared: Single; Missile: TMissile;
 begin
@@ -1232,66 +1226,60 @@ begin
     Weapon.Target := nil;
   end;
   if (GetPlayer.CurrentStar = CurrentStar) or (NextRandomUnitFloat(RandomState) > 0.7) or Galaxy.IsFullStationTargetingEnabled or
-     (CurrentStar.ControlFaction = sfDominators) or (CurrentStar.Status.CustomFaction <> '') then
+     (CurrentStar.ControlFaction = faction_dominators) or (CurrentStar.Status.HostileFaction <> '') then
     for I := 0 to CurrentStar.Ships.Count - 1 do
     begin
-      Ship := TShip(CurrentStar.Ships[I]);
-      if ((Ship.OwnerId = oiDominator) or (Ship.RelationToShip(Self) < RelationBadMin)) and Ship.InNormalSpace and
+      Ship := CurrentStar.Ships[I];
+      if ((Ship.OwnerId = owner_dominator) or (Ship.RelationToShip(Self) < RelationBadMin)) and Ship.InNormalSpace and
          (not HasIndependentScriptFaction or not Ship.HasIndependentScriptFaction or
           (TScriptShip(ScriptShip).StateText <> TScriptShip(Ship.ScriptShip).StateText)) then
         for J := 1 to WeaponCount do
         begin
           Weapon := Weapons[J];
-          if (Weapon.Target = nil) and IsEquipmentUsable(Weapon) and
-             (PointDistanceSquared(Position, Ship.Position) <= Sqr(GetWeaponRange(Weapon))) then
-          begin
-            Weapon.Target := Ship;
-            Inc(Assigned);
-            if Assigned = WeaponCount then Exit;
-          end;
+          if not ((Weapon.Target = nil) and IsEquipmentUsable(Weapon) and
+             (PointDistanceSquared(Position, Ship.Position) <= Sqr(GetWeaponRange(Weapon)))) then Continue;
+          Weapon.Target := Ship;
+          Inc(Assigned);
+          if Assigned = WeaponCount then Exit;
         end;
     end;
   for I := 0 to CurrentStar.Missiles.Count - 1 do
   begin
-    Missile := TMissile(CurrentStar.Missiles[I]);
+    Missile := CurrentStar.Missiles[I];
     if (Missile.OwnerShip <> Self) and (Missile.Target = Self) then
       for J := 1 to WeaponCount do
       begin
         Weapon := Weapons[J];
-        if not (Weapon.GetWeaponInfo.ShotType in [wstTorpedo..wstRocket]) and (Weapon.Target = nil) and IsEquipmentUsable(Weapon) and
-           (PointDistanceSquared(Position, Missile.Position) <= Sqr(GetWeaponRange(Weapon))) then
-        begin
-          Weapon.Target := Missile;
-          Inc(Assigned);
-          if Assigned = WeaponCount then Exit;
-          Break;
-        end;
+        if not (not (Weapon.GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket]) and (Weapon.Target = nil) and IsEquipmentUsable(Weapon) and
+           (PointDistanceSquared(Position, Missile.Position) <= Sqr(GetWeaponRange(Weapon)))) then Continue;
+        Weapon.Target := Missile;
+        Inc(Assigned);
+        if Assigned = WeaponCount then Exit;
+        Break;
       end;
   end;
   if (CurrentStar.Items.Count < 10) and (GetPlayer.CurrentStar = CurrentStar) and GetPlayer.InNormalSpace then
     for I := 0 to CurrentStar.Asteroids.Count - 1 do
     begin
-      Asteroid := TAsteroid(CurrentStar.Asteroids[I]);
+      Asteroid := CurrentStar.Asteroids[I];
       DistanceSquared := PointDistanceSquared(Position, Asteroid.Position);
       if DistanceSquared <= AsteroidTargetRangeSquared then
         for J := 1 to WeaponCount do
         begin
           Weapon := Weapons[J];
-          if ((NextRandomUnitFloat(RandomState) <= 0.9) or (GetHullIntegrityPercent <= 90)) and
-             not (Weapon.GetWeaponInfo.ShotType in [wstAreaDamage..wstRocket]) and IsEquipmentUsable(Weapon) and
-             (Sqr(GetWeaponRange(Weapon)) >= DistanceSquared) then
-          begin
-            Weapon.Target := Asteroid;
-            Inc(Assigned);
-            if Assigned = WeaponCount then Exit;
-            Break;
-          end;
+          if not (((NextRandomUnitFloat(RandomState) <= 0.9) or (GetHullIntegrityPercent <= 90)) and
+             not (Weapon.GetWeaponInfo.ShotType in [shot_area_damage..shot_rocket]) and IsEquipmentUsable(Weapon) and
+             (Sqr(GetWeaponRange(Weapon)) >= DistanceSquared)) then Continue;
+          Weapon.Target := Asteroid;
+          Inc(Assigned);
+          if Assigned = WeaponCount then Exit;
+          Break;
         end;
     end;
 end;
-{ @end $717FBC }
+{ @end $68E3BC }
 
-{ @routine $71842C TRuins_TryStartAbductionCycle }
+{ @routine $68E7B8 TRuins_TryStartAbductionCycle }
 function TRuins.TryStartAbductionCycle: Boolean;
 var I, J, Count: Integer; Ship: TShip; Star: TStar;
 begin
@@ -1305,76 +1293,73 @@ begin
   Count := 0;
   for I := 0 to CurrentStar.Ships.Count - 1 do
   begin
-    Ship := TShip(CurrentStar.Ships[I]);
+    Ship := CurrentStar.Ships[I];
     if Ship.AbductedByPirateClan then Exit;
-    if Ship.InNormalSpace and (Ship is TPirate) and (Ship.ScriptShip = nil) and (Ship.AbsoluteScriptOrder <= 0) and
-       (Ship.Order in [soNone, soMove]) then Inc(Count);
+    if not (Ship.InNormalSpace and (Ship is TPirate) and (Ship.ScriptShip = nil) and (Ship.AbsoluteScriptOrder <= 0) and
+      (Ship.Order in [order_none, order_move])) then Continue;
+    Inc(Count);
   end;
   if Count < 5 then Exit;
   Count := 0;
   for I := 1 to Galaxy.Stars.Count - 1 do
   begin
     if CurrentStar.StarDistances[I].Distance > 40 then Break;
-    Star := CurrentStar.StarDistances[I].Star;
-    if (Star.ControlFaction = sfCoalition) and (Star.Status.CustomFaction = '') then
-      for J := 0 to Star.Ships.Count - 1 do
-      begin
-        Ship := TShip(Star.Ships[J]);
-        if Ship.InNormalSpace and (Ship.Order = soJump) and
-           (TStar(Ship.OrderTarget).ControlFaction = sfCoalition) and (TStar(Ship.OrderTarget).Status.CustomFaction = '') and
-           (Ship.EstimateOrderTravelTurns >= 2) and (Ship is TNormalShip) and (Ship.OwnerId <> oiPirate) and
-           (Ship.TypeId in [stRanger..stTransport]) and (Ship.ScriptShip = nil) and (Ship.AbsoluteScriptOrder <= 0) then Inc(Count);
-      end;
+    Star := TStar(CurrentStar.StarDistances[I].Star);
+    if not ((Star.ControlFaction = faction_coalition) and (Star.Status.HostileFaction = '')) then Continue;
+    for J := 0 to Star.Ships.Count - 1 do
+    begin
+      Ship := Star.Ships[J];
+      if Ship.InNormalSpace and (Ship.Order = order_jump) and
+        (TStar(Ship.OrderTarget).ControlFaction = faction_coalition) and (TStar(Ship.OrderTarget).Status.HostileFaction = '') and
+        (Ship.EstimateOrderTravelTurns >= 2) and (Ship is TNormalShip) and (Ship.OwnerId <> owner_pirate) and
+        (Ship.TypeId in [ship_ranger..ship_transport]) and (Ship.ScriptShip = nil) and (Ship.AbsoluteScriptOrder <= 0) then Inc(Count);
+    end;
   end;
-  if Count > 0 then
-  begin
-    RelocationAge := (RelocationAge - 90) div 2;
-    OrderTeleport(CurrentStar, Position, 10, True);
-    Result := True;
-  end;
+  if Count <= 0 then Exit;
+  RelocationAge := (RelocationAge - 90) div 2;
+  OrderTeleport(CurrentStar, Position, 10, True);
+  Result := True;
 end;
-{ @end $71842C }
+{ @end $68E7B8 }
 
-{ @routine $718740 TRuins_TryAbductDepartingShip }
+{ @routine $68EA9C TRuins_TryAbductDepartingShip }
 procedure TRuins.TryAbductDepartingShip(Ship: TShip);
 var
   Candidate: TNormalShip;
 begin
   if CurrentStar.Dominion <> Self then Exit;
   if not InHyperspace then Exit;
-  if Order <> soTeleport then Exit;
+  if Order <> order_teleport then Exit;
   if OrderTarget <> CurrentStar then Exit;
   if Cardinal(OrderStateData) <= 1 then Exit;
   if Ship.ScriptShip <> nil then Exit;
   if Ship.HasScriptControl then Exit;
-  if Ship.CountActiveArtefacts(t_ArtGiperJump) > 0 then Exit;
+  if Ship.CountActiveArtefacts(artefact_hyperjump) > 0 then Exit;
   if not (Ship is TNormalShip) then Exit;
   Candidate := TNormalShip(Ship);
   if Candidate.AbductedByPirateClan then Exit;
   if Candidate is TPirate then Exit;
-  if Candidate.CurrentStanding in [ssPiratePassive..ssPirateMilitary] then Exit;
+  if Candidate.CurrentStanding in [standing_pirate_passive..standing_pirate_military] then Exit;
   if (GetPlayer <> nil) and (GetPlayer.QuestTargetDefendShip = Candidate) and (NextRandomIntRange(1, 100, RandomState) > 70) then Exit;
   if GetPlayer = Candidate then
   begin
     if Galaxy.CurrentTurn < 200 / GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor + GalaxyWarmupTurns then Exit;
     if NextRandomIntRange(0, 100, RandomState) * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].GoodsEventDurationFactor < 40 then Exit;
   end;
-  if Candidate.TypeId = stTransport then Candidate.AbductedByPirateClan := True
-  else if Candidate.TypeId = stRanger then
+  if Candidate.TypeId = ship_transport then Candidate.AbductedByPirateClan := True
+  else if Candidate.TypeId = ship_ranger then
     case (Candidate as TRanger).GetDominantCareer of
-      rcTrader: Candidate.AbductedByPirateClan := NextRandomIntRange(1, 100, RandomState) > 30;
-      rcWarrior: Candidate.AbductedByPirateClan := NextRandomIntRange(1, 100, RandomState) > 70;
-      rcPirate: Candidate.AbductedByPirateClan := NextRandomIntRange(1, 100, RandomState) > 50;
+      career_trader: Candidate.AbductedByPirateClan := NextRandomIntRange(1, 100, RandomState) > 30;
+      career_warrior: Candidate.AbductedByPirateClan := NextRandomIntRange(1, 100, RandomState) > 70;
+      career_pirate: Candidate.AbductedByPirateClan := NextRandomIntRange(1, 100, RandomState) > 50;
     end;
-  if Candidate.AbductedByPirateClan then
-  begin
-    Candidate.OrderTarget := CurrentStar;
-    Candidate.OrderStateData := OrderStateData + NextRandomIntRange(1, 10, RandomState);
-  end;
+  if not Candidate.AbductedByPirateClan then Exit;
+  Candidate.OrderTarget := CurrentStar;
+  Candidate.OrderStateData := OrderStateData + NextRandomIntRange(1, 10, RandomState);
 end;
-{ @end $718740 }
+{ @end $68EA9C }
 
-{ @routine $718A0C TRuins_ReportAbductionOutcome }
+{ @routine $68ED08 TRuins_ReportAbductionOutcome }
 procedure TRuins.ReportAbductionOutcome;
 var
   Text: WideString;
@@ -1385,19 +1370,19 @@ begin
   Pirates := 0;
   for I := 0 to CurrentStar.Ships.Count - 1 do
   begin
-    Ship := TShip(CurrentStar.Ships[I]);
+    Ship := CurrentStar.Ships[I];
     if Ship.AbductedByPirateClan then Inc(Abducted);
-    if Ship.InNormalSpace and (Ship is TPirate) and (Ship.ScriptShip = nil) and (Ship.Order in [soNone, soMove]) then Inc(Pirates);
+    if Ship.InNormalSpace and (Ship is TPirate) and (Ship.ScriptShip = nil) and (Ship.Order in [order_none, order_move]) then Inc(Pirates);
   end;
   Text := TextHighlightColorTag + GetFullName(' ') + EndColorTag + #13#10;
   if Abducted = 0 then Text := Text + LookupTalkText('Talk.PirateClan.RuinTalkAfterAbduct.Failure')
   else if Pirates = 0 then Text := Text + LookupTalkText('Talk.PirateClan.RuinTalkAfterAbduct.SuccessNoPirate')
   else Text := Text + LookupTalkText('Talk.PirateClan.RuinTalkAfterAbduct.Success');
-  AddOrUpdatePlayerBubble(pmRadio, Galaxy.CurrentTurn, Text, '').Targets[0].ShipId := Id;
+  AddOrUpdatePlayerBubble(message_radio, Galaxy.CurrentTurn, Text, '').Targets[0].ShipId := Id;
 end;
-{ @end $718A0C }
+{ @end $68ED08 }
 
-{ @routine $718D1C TRuins_EvaluateLocalForceBalance }
+{ @routine $68EFF8 TRuins_EvaluateLocalForceBalance }
 function TRuins.EvaluateLocalForceBalance(Point: TPointF): Single;
 var I: Integer; Ship: TShip; ReferenceStrength, RelationFactor, HullFraction: Single;
 begin
@@ -1407,22 +1392,22 @@ begin
   ReferenceStrength := Max(1.0, Strength / (UsableWeaponCount + 7) + Galaxy.AverageRangerStrength * 0.1 * HullFraction);
   for I := 0 to CurrentStar.Ships.Count - 1 do
   begin
-    Ship := TShip(CurrentStar.Ships[I]);
+    Ship := CurrentStar.Ships[I];
     RelationFactor := 1;
     if (Ship.DockedTo = Self) and ((FlyToStar = nil) or (FlyToStar = CurrentStar)) then RelationFactor := 0.75
     else if not Ship.InNormalSpace then Continue;
-    if GetRelationLevelToShip(Ship) = rlHostile then RelationFactor := -1 * RelationFactor
-    else if GetRelationLevelToShip(Ship) = rlExcellent then RelationFactor := 1 * RelationFactor
-    else if GetRelationLevelToShip(Ship) = rlGood then RelationFactor := 0.5 * RelationFactor
+    if GetRelationLevelToShip(Ship) = relation_level_hostile then RelationFactor := -1 * RelationFactor
+    else if GetRelationLevelToShip(Ship) = relation_level_excellent then RelationFactor := 1 * RelationFactor
+    else if GetRelationLevelToShip(Ship) = relation_level_good then RelationFactor := 0.5 * RelationFactor
     else Continue;
     if RelationFactor > 0 then RelationFactor := RelationFactor * HullFraction;
     Result := Result + Ship.Strength / (Ship.UsableWeaponCount + 7) / ReferenceStrength * RelationFactor *
       Min(1.0, Ship.Speed / Max(100, PointDistance(Point, Ship.Position)));
   end;
 end;
-{ @end $718D1C }
+{ @end $68EFF8 }
 
-{ @routine $719010 TRuins_EvaluateRelocationPosition }
+{ @routine $68F2D4 TRuins_EvaluateRelocationPosition }
 function TRuins.EvaluateRelocationPosition(Point: TPointF): Single;
 var I, RangeSquared: Integer; Item: TItem;
 begin
@@ -1432,20 +1417,20 @@ begin
     RangeSquared := GetCargoHookRangeSquared;
     for I := 0 to CurrentStar.Items.Count - 1 do
     begin
-      Item := TItem(CurrentStar.Items[I]);
+      Item := CurrentStar.Items[I];
       if CanCargoHookHandleItem(Item, Self) and (PointDistanceSquared(Point, Item.Position) <= RangeSquared) and AcceptPickupItem(Item) then
         Result := Result + Item.Cost;
     end;
   end;
-  Result := Result / Max(10, Galaxy.ComputeScaledMiniMoney(oiHuman));
+  Result := Result / Max(10, Galaxy.ComputeScaledMiniMoney(owner_human));
   Result := Result * RemapClamped(RelocationAge, 30, 90, 0.3, 1);
   if CurrentStar.Battle <> 0 then Result := Result + EvaluateLocalForceBalance(Point);
 end;
-{ @end $719010 }
+{ @end $68F2D4 }
 
-{ @routine $719160 TRuins_TryRepositionInStar }
+{ @routine $68F3F8 TRuins_TryRepositionInStar }
 function TRuins.TryRepositionInStar: Boolean;
-const StationTypes = [rstRangerCenter..rstCustomStation];
+const StationTypes = [station_ranger_center..station_custom];
 var SavedPoint, BestPoint: TPointF; InitialScore, BestScore, Score, Radius: Single; I: Integer;
 begin
   Result := False;
@@ -1492,9 +1477,9 @@ begin
   OrderTeleport(CurrentStar, BestPoint, 0, True);
   Result := True;
 end;
-{ @end $719160 }
+{ @end $68F3F8 }
 
-{ @routine $71945C TRuins_TryRelocateToPirateStar }
+{ @routine $68F6AC TRuins_TryRelocateToPirateStar }
 function TRuins.TryRelocateToPirateStar: Boolean;
 var I: Integer; Star: TStar; Candidates: TList; Constellation: TConstellation;
 begin
@@ -1507,39 +1492,49 @@ begin
   Constellation := CurrentStar.Constellation;
   for I := 0 to Constellation.Stars.Count - 1 do
   begin
-    Star := TStar(Constellation.Stars[I]);
-    if (Star <> CurrentStar) and (Star.ControlFaction = sfPirates) and (Star.Battle = 0) and
-       not IsStarProtectedByScript(Star) and (Star.Dominion = nil) and (Star.Status.CustomFaction = '') then Candidates.Add(Star);
+    Star := Constellation.Stars[I];
+    if Star = CurrentStar then Continue;
+    if Star.ControlFaction <> faction_pirates then Continue;
+    if Star.Battle <> 0 then Continue;
+    if IsStarProtectedByScript(Star) then Continue;
+    if Star.Dominion <> nil then Continue;
+    if Star.Status.HostileFaction <> '' then Continue;
+    Candidates.Add(Star);
   end;
-  if Candidates.Count = 0 then Candidates.Free
-  else
+  if Candidates.Count = 0 then
   begin
-    Star := TStar(Candidates[NextRandomIntRange(0, Candidates.Count - 1, RandomState)]);
     Candidates.Free;
-    CurrentStar.Dominion := nil;
-    Star.Dominion := Self;
-    FlyToStar := Star;
-    FlyDate := Galaxy.CurrentTurn + 1;
-    RelocationAge := (RelocationAge - 150) div 2;
-    Result := True;
+    Exit;
   end;
-end;
-{ @end $71945C }
-
-{ @routine $719604 TRuins_AcceptPickupItem }
-function TRuins.AcceptPickupItem(Item: TItem): Boolean;
-begin
-  Result := False;
-  if TypeId = rstDominion then
-  begin
-    if not (Item.ItemType in [t_Food..t_ArtefactAntigrav, t_ArtDefToEnergy..t_ArtGiperJump, t_ArtDefToArms1..t_CustomWeapon, t_MicroModule]) then Exit;
-  end
-  else if not ((Item.ItemType in [t_Food..t_Narcotics, t_Hull..t_CustomWeapon]) and (Item.OwnerId <> oiDominator)) then Exit;
+  Star := Candidates[NextRandomIntRange(0, Candidates.Count - 1, RandomState)];
+  Candidates.Free;
+  CurrentStar.Dominion := nil;
+  Star.Dominion := Self;
+  FlyToStar := Star;
+  FlyDate := Galaxy.CurrentTurn + 1;
+  RelocationAge := (RelocationAge - 150) div 2;
   Result := True;
 end;
-{ @end $719604 }
+{ @end $68F6AC }
 
-{ @routine $71965C TRuins_ApplyInventoryMicroModulesToShopItems }
+{ @routine $68F808 TRuins_AcceptPickupItem }
+function TRuins.AcceptPickupItem(Item: TItem): Boolean;
+const
+  DominionPickupTypes = [item_food..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump,
+    artefact_defense_to_weapon_slot..item_custom_weapon, item_micro_module];
+  StationPickupTypes = [item_food..item_narcotics, item_hull..item_custom_weapon];
+begin
+  Result := False;
+  if TypeId = station_dominion then
+  begin
+    if not (Item.ItemType in DominionPickupTypes) then Exit;
+  end
+  else if not ((Item.ItemType in StationPickupTypes) and (Item.OwnerId <> owner_dominator)) then Exit;
+  Result := True;
+end;
+{ @end $68F808 }
+
+{ @routine $68F848 TRuins_ApplyInventoryMicroModulesToShopItems }
 procedure TRuins.ApplyInventoryMicroModulesToShopItems;
 var I, J: Integer; Module: TItem; Item: TEquipment; Applied: Boolean;
 begin
@@ -1549,11 +1544,11 @@ begin
     Applied := False;
     for I := 1 to Inventory.Count - 1 do
     begin
-      Module := TItem(Inventory[I]);
+      Module := Inventory[I];
       if Module is TMicroModule then
         for J := 0 to EquipmentShop.Count - 1 do
         begin
-          Item := TEquipment(EquipmentShop[J]);
+          Item := EquipmentShop[J];
           if (Module as TMicroModule).CanInstallOn(Item) then
           begin
             Applied := True;
@@ -1568,31 +1563,31 @@ begin
     end;
   end;
 end;
-{ @end $71965C }
+{ @end $68F848 }
 
-{ @routine $719788 TRuins_RelationToNonRanger }
+{ @routine $68F960 TRuins_RelationToNonRanger }
 function TRuins.RelationToNonRanger(Ship: TShip): Byte;
 begin
-  if Ship.TypeId in [stKling, stTranclucator] then Result := 50 else Result := 100;
+  if Ship.TypeId in [ship_dominator, ship_tranclucator] then Result := 50 else Result := 100;
 end;
-{ @end $719788 }
+{ @end $68F960 }
 
-{ @routine $7197B4 TRuins_RelationToRanger }
+{ @routine $68F974 TRuins_RelationToRanger }
 function TRuins.RelationToRanger(Ranger: Pointer): Byte;
 begin
   Result := Byte(RangerRelations[Galaxy.Rangers.IndexOf(TObject(Ranger) as TRanger)]);
   if not NoLanding or (GetPlayer <> Ranger) then Result := Max(50, Result);
 end;
-{ @end $7197B4 }
+{ @end $68F974 }
 
-{ @routine $719830 TRuins_ChangeRelationToRanger }
+{ @routine $68F9D0 TRuins_ChangeRelationToRanger }
 procedure TRuins.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 var Relation: Byte; NewRelation, Index: Integer;
 begin
   Index := Galaxy.Rangers.IndexOf(TObject(Ranger) as TRanger);
   Relation := Byte(RangerRelations[Index]);
-  if (Amount > 0) and (TShip(Ranger).GetEffectiveSkillLevel(psCharisma) > 0) then
-    Inc(Amount, Round((TShip(Ranger).GetEffectiveSkillLevel(psCharisma)) * Amount * 0.2));
+  if (Amount > 0) and (TShip(Ranger).GetEffectiveSkillLevel(skill_charisma) > 0) then
+    Inc(Amount, Round((TShip(Ranger).GetEffectiveSkillLevel(skill_charisma)) * Amount * 0.2));
   NewRelation := Relation + Amount;
   if NewRelation < 0 then Relation := 0
   else if NewRelation > 100 then Relation := 100
@@ -1606,146 +1601,146 @@ begin
       GR_Main.CCInterface.SetTamperDetected(True);
   end;
 end;
-{ @end $719830 }
+{ @end $68F9D0 }
 
-{ @routine $71998C TRuins_ReactToAttack }
+{ @routine $68FAF4 TRuins_ReactToAttack }
 procedure TRuins.ReactToAttack(Attacker: TShip);
 var I: Integer; Planet: TPlanet; Independent: Boolean;
 begin
   EnemyShip := Attacker;
-  if CurrentStanding = ssCustom then Exit;
-  Independent := not (CurrentStanding in FactionStandingMasks[CurrentStar.ControlFaction]) or (CurrentStar.Status.CustomFaction <> '');
-  if Attacker.TypeId = stRanger then
+  if CurrentStanding = standing_custom then Exit;
+  Independent := not (CurrentStanding in FactionStandingMasks[CurrentStar.ControlFaction]) or (CurrentStar.Status.HostileFaction <> '');
+  if Attacker.TypeId = ship_ranger then
   begin
     ChangeRelationToRanger(Attacker, -10);
     if Independent then Exit;
-    if (CurrentStar.ControlFaction = sfPirates) and (MainPiratePlanet <> nil) then MainPiratePlanet.ChangeRelationToRanger(Attacker, -10)
-    else if CurrentStar.ControlFaction <> sfDominators then
+    if (CurrentStar.ControlFaction = faction_pirates) and (MainPiratePlanet <> nil) then MainPiratePlanet.ChangeRelationToRanger(Attacker, -10)
+    else if CurrentStar.ControlFaction <> faction_dominators then
       for I := 0 to CurrentStar.Planets.Count - 1 do
       begin
-        Planet := TPlanet(CurrentStar.Planets[I]);
-        if Planet.OwnerId <> oiUninhabited then Planet.ChangeRelationToRanger(Attacker, -10);
+        Planet := CurrentStar.Planets[I];
+        if Planet.OwnerId <> owner_uninhabited then Planet.ChangeRelationToRanger(Attacker, -10);
       end;
   end;
-  if (Attacker.PartnerShip <> nil) and (Attacker.PartnerShip.TypeId = stRanger) then
+  if (Attacker.PartnerShip <> nil) and (Attacker.PartnerShip.TypeId = ship_ranger) then
   begin
     ChangeRelationToRanger(Attacker.PartnerShip, -5);
     if Independent then Exit;
-    if (CurrentStar.ControlFaction = sfPirates) and (MainPiratePlanet <> nil) then MainPiratePlanet.ChangeRelationToRanger(Attacker.PartnerShip, -5)
-    else if CurrentStar.ControlFaction <> sfDominators then
+    if (CurrentStar.ControlFaction = faction_pirates) and (MainPiratePlanet <> nil) then MainPiratePlanet.ChangeRelationToRanger(Attacker.PartnerShip, -5)
+    else if CurrentStar.ControlFaction <> faction_dominators then
       for I := 0 to CurrentStar.Planets.Count - 1 do
       begin
-        Planet := TPlanet(CurrentStar.Planets[I]);
-        if Planet.OwnerId <> oiUninhabited then Planet.ChangeRelationToRanger(Attacker.PartnerShip, -5);
+        Planet := CurrentStar.Planets[I];
+        if Planet.OwnerId <> owner_uninhabited then Planet.ChangeRelationToRanger(Attacker.PartnerShip, -5);
       end;
   end;
-  if (Attacker is TTranclucator) and (TTranclucator(Attacker).OwnerShip <> nil) and (TTranclucator(Attacker).OwnerShip.TypeId = stRanger) then
+  if (Attacker is TTranclucator) and (TTranclucator(Attacker).OwnerShip <> nil) and (TTranclucator(Attacker).OwnerShip.TypeId = ship_ranger) then
   begin
     ChangeRelationToRanger(TTranclucator(Attacker).OwnerShip, -10);
     if Independent then Exit;
-    if (CurrentStar.ControlFaction = sfPirates) and (MainPiratePlanet <> nil) then MainPiratePlanet.ChangeRelationToRanger(TTranclucator(Attacker).OwnerShip, -10)
-    else if CurrentStar.ControlFaction <> sfDominators then
+    if (CurrentStar.ControlFaction = faction_pirates) and (MainPiratePlanet <> nil) then MainPiratePlanet.ChangeRelationToRanger(TTranclucator(Attacker).OwnerShip, -10)
+    else if CurrentStar.ControlFaction <> faction_dominators then
       for I := 0 to CurrentStar.Planets.Count - 1 do
       begin
-        Planet := TPlanet(CurrentStar.Planets[I]);
-        if Planet.OwnerId <> oiUninhabited then Planet.ChangeRelationToRanger(TTranclucator(Attacker).OwnerShip, -10);
+        Planet := CurrentStar.Planets[I];
+        if Planet.OwnerId <> owner_uninhabited then Planet.ChangeRelationToRanger(TTranclucator(Attacker).OwnerShip, -10);
       end;
   end;
   if not Independent and (Attacker is TNormalShip) and
-     (TSystemKillCountArray((Attacker as TNormalShip).CurrentSystemKills)[Ord(CurrentStar.ControlFaction)] = 0) then
-    TSystemKillCountArray((Attacker as TNormalShip).CurrentSystemKills)[Ord(CurrentStar.ControlFaction)] := 1;
+     ((Attacker as TNormalShip).CurrentSystemKills.ByFaction[CurrentStar.ControlFaction] = 0) then
+    (Attacker as TNormalShip).CurrentSystemKills.ByFaction[CurrentStar.ControlFaction] := 1;
 end;
-{ @end $71998C }
+{ @end $68FAF4 }
 
-{ @routine $719CD0 TRuins_RecomputeFearState }
+{ @routine $68FD98 TRuins_RecomputeFearState }
 function TRuins.RecomputeFearState: Boolean;
 begin
   Result := False;
 end;
-{ @end $719CD0 }
+{ @end $68FD98 }
 
-{ @routine $719CE4 TRuins_AcceptsRansomDemandFrom }
+{ @routine $68FD9C TRuins_AcceptsRansomDemandFrom }
 function TRuins.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $719CE4 }
+{ @end $68FD9C }
 
-{ @routine $719CFC TRuins_TrustsAttackRequester }
+{ @routine $68FDA0 TRuins_TrustsAttackRequester }
 function TRuins.TrustsAttackRequester(Ship: TShip): Boolean;
 begin
   Result := True;
 end;
-{ @end $719CFC }
+{ @end $68FDA0 }
 
-{ @routine $719D14 TRuins_AcceptsAppealFrom }
+{ @routine $68FDA4 TRuins_AcceptsAppealFrom }
 function TRuins.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $719D14 }
+{ @end $68FDA4 }
 
-{ @routine $719D2C TRuins_ProcessCombatDialogue }
+{ @routine $68FDA8 TRuins_ProcessCombatDialogue }
 procedure TRuins.ProcessCombatDialogue;
 begin
 end;
-{ @end $719D2C }
+{ @end $68FDA8 }
 
-{ @routine $719D38 TRuins_ReactToExtortionDemand }
+{ @routine $68FDAC TRuins_ReactToExtortionDemand }
 procedure TRuins.ReactToExtortionDemand(Ranger: Pointer);
 begin
 end;
-{ @end $719D38 }
+{ @end $68FDAC }
 
-{ @routine $719D48 TRuins_BuildMoneyExtortionResponse }
+{ @routine $68FDB0 TRuins_BuildMoneyExtortionResponse }
 function TRuins.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $719D48 }
+{ @end $68FDB0 }
 
-{ @routine $719DA0 TRuins_BuildCargoExtortionResponse }
+{ @routine $68FDFC TRuins_BuildCargoExtortionResponse }
 function TRuins.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $719DA0 }
+{ @end $68FDFC }
 
-{ @routine $719DF4 TRuins_BuildTrucePaymentResponse }
+{ @routine $68FE40 TRuins_BuildTrucePaymentResponse }
 function TRuins.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $719DF4 }
+{ @end $68FE40 }
 
-{ @routine $719E4C TRuins_BuildAttackRequestResponse }
+{ @routine $68FE8C TRuins_BuildAttackRequestResponse }
 function TRuins.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $719E4C }
+{ @end $68FE8C }
 
-{ @routine $719EA4 TRuins_AcceptPartnershipOffer }
+{ @routine $68FED8 TRuins_AcceptPartnershipOffer }
 function TRuins.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $719EA4 }
+{ @end $68FED8 }
 
-{ @routine $719EF4 TRuins_BuildPartnershipOfferResponse }
+{ @routine $68FF1C TRuins_BuildPartnershipOfferResponse }
 function TRuins.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $719EF4 }
+{ @end $68FF1C }
 
-{ @routine $719F44 TRuins_ForceGoodsForSale }
+{ @routine $68FF60 TRuins_ForceGoodsForSale }
 procedure TRuins.ForceGoodsForSale(GoodsMask: TItemTypeMask);
 var Good: Byte;
 begin
@@ -1758,47 +1753,47 @@ begin
       ShopGoods[Good].BaseSalePrice := Max(1, Round(ShopGoods[Good].PriceState * 0.98 - 1));
     end;
 end;
-{ @end $719F44 }
+{ @end $68FF60 }
 
-{ @routine $71A0FC TRuins_GenerateCombatSkills }
+{ @routine $69009C TRuins_GenerateCombatSkills }
 procedure TRuins.GenerateCombatSkills;
 var Level, Accuracy, Maneuverability: Integer;
 begin
   Level := Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 4));
-  if Galaxy.GetFactionControlPercent(sfDominators) < 40 then Dec(Level, 2);
-  if Galaxy.GetFactionControlPercent(sfDominators) > 80 then Inc(Level);
-  if Galaxy.WarDeltaWin[1] > -3 then Inc(Level);
-  if Galaxy.WarDeltaWin[1] < 3 then Dec(Level, 2);
+  if Galaxy.GetFactionControlPercent(faction_dominators) < 40 then Dec(Level, 2);
+  if Galaxy.GetFactionControlPercent(faction_dominators) > 80 then Inc(Level);
+  if Galaxy.WarDeltaWin[faction_dominators] > -3 then Inc(Level);
+  if Galaxy.WarDeltaWin[faction_dominators] < 3 then Dec(Level, 2);
   Accuracy := NextRandomIntRange(Level - 1, Level + 1, RandomState);
   Maneuverability := NextRandomIntRange(Level - 1, Level + 1, RandomState);
   Accuracy := Min(5, Max(0, Accuracy));
   Maneuverability := Min(5, Max(0, Maneuverability));
-  BaseSkills[psAccuracy] := Accuracy;
-  BaseSkills[psManeuverability] := Maneuverability;
+  BaseSkills[skill_accuracy] := Accuracy;
+  BaseSkills[skill_maneuverability] := Maneuverability;
 end;
-{ @end $71A0FC }
+{ @end $69009C }
 
-{ @routine $71A244 TRuins_RandomizePosition }
+{ @routine $69018C TRuins_RandomizePosition }
 procedure TRuins.RandomizePosition;
 var Point: TPointF;
 begin
   Point := SelectTeleportArrivalPoint(CurrentStar);
   Position := Point;
 end;
-{ @end $71A244 }
+{ @end $69018C }
 
-{ @routine $71A310 TRuins_SelectTeleportArrivalPoint }
+{ @routine $690238 TRuins_SelectTeleportArrivalPoint }
 function TRuins.SelectTeleportArrivalPoint(Star: TStar): TPointF;
 var Attempts: Integer; Planet: TPlanet; LastPlanet: Integer; Polar: TPolarPoint;
 
-  // @nested $71A274 IsStationArrivalPointClear
-  function IsStationArrivalPointClear(Point: TPointF): Boolean; // @addr $71A274 @calls "0x71A3D6"
+  // @nested $6901B0 IsStationArrivalPointClear
+  function IsStationArrivalPointClear(Point: TPointF): Boolean; // @addr $6901B0 @calls "0x006902F2"
   var I: Integer; Ship: TShip; DistanceSquared: Single;
   begin
     Result := False;
     for I := 0 to Star.Ships.Count - 1 do
     begin
-      Ship := TShip(Star.Ships[I]);
+      Ship := Star.Ships[I];
       if (Ship is TRuins) and (Ship <> Self) then
       begin
         DistanceSquared := PointDistanceSquared(Point, Ship.Position);
@@ -1812,65 +1807,65 @@ begin
   LastPlanet := Star.Planets.Count - 1;
   if Galaxy.AreStationsNearStarsEnabled then LastPlanet := LastPlanet div 2;
   repeat
-    Planet := TPlanet(Star.Planets[NextRandomIntRange(0, LastPlanet, RandomState)]);
+    Planet := Star.Planets[NextRandomIntRange(0, LastPlanet, RandomState)];
     Polar.Radius := Planet.Radius + Planet.Orbit.Radius + 100 + NextRandomIntRange(0, 50, RandomState);
     Polar.AngleDegrees := NextRandomIntRange(0, 359, RandomState);
     Result := PolarToPoint(Polar);
     Inc(Attempts);
   until IsStationArrivalPointClear(Result) or (Attempts > 1000);
 end;
-{ @end $71A310 }
+{ @end $690238 }
 
-{ @routine $71A3F8 TRuins_AdjustItemEvaluation }
+{ @routine $690314 TRuins_AdjustItemEvaluation }
 function TRuins.AdjustItemEvaluation(Item: TItem; PriceMode: Byte; Effectiveness: Single): Single;
 begin
   Result := Effectiveness;
 end;
-{ @end $71A3F8 }
+{ @end $690314 }
 
-{ @routine $71A418 TRuins_EvaluateStatBonus }
+{ @routine $690328 TRuins_EvaluateStatBonus }
 function TRuins.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
-const ScannerFlags = [dkScanBonus..dkDroidBlock];
+const ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
       NoFlags = [];
 begin
   Result := 0;
   if Value = 0 then Exit;
   case BonusKind of
-    bonHull: Result := Value * 300;
-    bonRadar: Result := ShortInt(GetRadar = nil);
-    bonScan: Result := Value * 20 * CountWeaponsByDamageFlags(ScannerFlags);
-    bonDroid: Result := Value * 20 / Max(0.1, GetHull.GetFragilityFactor(NoFlags));
-    bonDef: Result := Value * 8 * 100 / Max(5, 100 - Value) * 45 / Max(5, 45 - Value);
-    bonWEnergy: Result := Value * 10;
-    bonWSplinter: Result := Value * 10;
-    bonWMissile: Result := Value * 10 * (0.1 + ShortInt(GetRadarRange > 0) * 0.9);
-    bonWRadius: Result := Value;
-    bonSkill1..bonSkill6:
+    bonus_armor: Result := Value * 300;
+    bonus_radar_range: Result := ShortInt(GetRadar = nil);
+    bonus_scanner_power: Result := Value * 20 * CountWeaponsByDamageFlags(ScannerFlags);
+    bonus_repair_points: Result := Value * 20 / Max(0.1, GetHull.GetFragilityFactor(NoFlags));
+    bonus_defense: Result := Value * 8 * 100 / Max(5, 100 - Value) * 45 / Max(5, 45 - Value);
+    bonus_energy_damage: Result := Value * 10;
+    bonus_splinter_damage: Result := Value * 10;
+    bonus_missile_damage: Result := Value * 10 * (0.1 + ShortInt(GetRadarRange > 0) * 0.9);
+    bonus_weapon_range: Result := Value;
+    bonus_accuracy..bonus_leadership:
       begin
         if Value > 0 then
-          Result := Min(6 - GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]), Value) * StationSkillBonusWeights[BonusKind];
-        if (Value > 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]) > 6) then
-          Result := Result + (StationSkillBonusWeights[BonusKind] * 0.05) * (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]) - 6);
+          Result := Min(6 - GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]), Value) * StationSkillBonusWeights[BonusKind];
+        if (Value > 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]) > 6) then
+          Result := Result + (StationSkillBonusWeights[BonusKind] * 0.05) * (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]) - 6);
         if Value < 0 then
-          Result := Min(GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]), -Value) * -StationSkillBonusWeights[BonusKind];
-        if (Value < 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]) < 0) then
-          Result := Result + (StationSkillBonusWeights[BonusKind] * 0.03) * (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]));
+          Result := Min(GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]), -Value) * -StationSkillBonusWeights[BonusKind];
+        if (Value < 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]) < 0) then
+          Result := Result + (StationSkillBonusWeights[BonusKind] * 0.03) * (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]));
       end;
   end;
-  if TypeId = rstDominion then
+  if TypeId = station_dominion then
     case BonusKind of
-      bonHook: Result := (Min(Value, HullBaseSize * EquipmentSizeFactors[5]) + Value * 0.1) * 1.0;
-      bonHookRadius: Result := Value * 1.5;
+      bonus_hook_power: Result := (Min(Value, HullBaseSize * EquipmentSizeFactors[5]) + Value * 0.1) * 1.0;
+      bonus_hook_range: Result := Value * 1.5;
     end;
 end;
-{ @end $71A418 }
+{ @end $690328 }
 
-{ @routine $71A8A4 TRuins_EvaluateWeaponDamage }
+{ @routine $69079C TRuins_EvaluateWeaponDamage }
 function TRuins.EvaluateWeaponDamage(Weapon: TWeapon; IncludeAdditiveBonuses: Boolean; BaseDamage: Single): Single;
 const
-  ScannerFlags = [dkScanBonus..dkDroidBlock];
-  ShockFlags = [dkShock];
-  AcidFlags = [dkAcid];
+  ScannerFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
+  ShockFlags = [damage_flag_shock];
+  AcidFlags = [damage_flag_acid];
 var
   ScannerFactor, StatusFactor: Single;
   Flags: TDamageFlagSet;
@@ -1882,19 +1877,19 @@ begin
     ScannerFactor := RemapClamped(GetScannerPower - DefenseDamageFactorToPercent(GetGeneratedDefenseDamageFactor(Galaxy.TechLevel)) + 1, -5, 10, 0.1, 2)
   else ScannerFactor := 0;
   Result := BaseDamage * GetWeaponArtefactDamageFactor(Weapon);
-  if dkDrain in Flags then Result := Result * 1.5;
-  if dkShock in Flags then Result := Result * (1.05 + CountWeaponsByDamageFlags(ShockFlags) * 0.05);
-  if dkAcid in Flags then Result := Result * 1.05;
+  if damage_flag_life_steal in Flags then Result := Result * 1.5;
+  if damage_flag_shock in Flags then Result := Result * (1.05 + CountWeaponsByDamageFlags(ShockFlags) * 0.05);
+  if damage_flag_acid in Flags then Result := Result * 1.05;
   StatusFactor := 1;
-  if dkScanBonus in Flags then StatusFactor := StatusFactor * (1 + ScannerFactor * 0.1);
-  if dkBonusToDamaged in Flags then StatusFactor := StatusFactor * (1 + ScannerFactor * 0.1);
+  if damage_flag_scanner_bonus in Flags then StatusFactor := StatusFactor * (1 + ScannerFactor * 0.1);
+  if damage_flag_bonus_to_damaged_hull in Flags then StatusFactor := StatusFactor * (1 + ScannerFactor * 0.1);
   StatusFactor := StatusFactor - 1;
   if IncludeAdditiveBonuses then
   begin
-    if dkBlockWeapon in Flags then Result := Result + ScannerFactor * 5;
-    if dkDroidBlock in Flags then Result := Result + ScannerFactor * 5;
+    if damage_flag_weapon_block in Flags then Result := Result + ScannerFactor * 5;
+    if damage_flag_droid_block in Flags then Result := Result + ScannerFactor * 5;
     Result := Result + Integer(CountWeaponsByDamageFlags(AcidFlags)) * Weapon.GetShotCount;
-    if dkAcid in Flags then
+    if damage_flag_acid in Flags then
     begin
       ShotTotal := 1;
       for I := 1 to CountEquippedWeapons do Inc(ShotTotal, Weapons[I].GetShotCount);
@@ -1902,34 +1897,34 @@ begin
     end;
   end;
   case Weapon.GetWeaponInfo.ShotType of
-    wstRocket: Result := Result * 1.1 * Weapon.GetShotCount * (1 + StatusFactor);
-    wstMissile: Result := Result * (1.1 + Weapon.GetWeaponInfo.SecondaryDamageRadius * 0.5 * 0.01 + StatusFactor) * Weapon.GetShotCount;
-    wstTorpedo: Result := Result * (1 + Weapon.GetWeaponInfo.SecondaryDamageRadius * 0.5 * 0.01 + StatusFactor);
-    wstChain: Result := Result * (1.1 + (Weapon.GetShotCount - 1) * 0.2) * (1 + StatusFactor);
-    wstSplash: Result := Result * (1 + Weapon.GetWeaponInfo.SecondaryDamageRadius * 1.0 * 0.01 + StatusFactor);
-    wstAreaDamage: Result := Result * (1 + Weapon.Range * 1.3 * 0.01 + StatusFactor);
+    shot_rocket: Result := Result * 1.1 * Weapon.GetShotCount * (1 + StatusFactor);
+    shot_missile: Result := Result * (1.1 + Weapon.GetWeaponInfo.SecondaryDamageRadius * 0.5 * 0.01 + StatusFactor) * Weapon.GetShotCount;
+    shot_torpedo: Result := Result * (1 + Weapon.GetWeaponInfo.SecondaryDamageRadius * 0.5 * 0.01 + StatusFactor);
+    shot_chain: Result := Result * (1.1 + (Weapon.GetShotCount - 1) * 0.2) * (1 + StatusFactor);
+    shot_splash: Result := Result * (1 + Weapon.GetWeaponInfo.SecondaryDamageRadius * 1.0 * 0.01 + StatusFactor);
+    shot_area_damage: Result := Result * (1 + Weapon.Range * 1.3 * 0.01 + StatusFactor);
   else Result := Result * (1 + StatusFactor);
   end;
   Result := Result * Weapon.GetAttackCount;
   HasOtherWeapon := False;
   for I := 1 to CountEquippedWeapons do
-    if not (Weapons[I].GetWeaponInfo.ShotType in [wstAreaDamage..wstRocket]) then HasOtherWeapon := True;
-  if not HasOtherWeapon and (Weapon.GetWeaponInfo.ShotType in [wstAreaDamage..wstRocket]) then Result := Result * 0.5;
+    if not (Weapons[I].GetWeaponInfo.ShotType in [shot_area_damage..shot_rocket]) then HasOtherWeapon := True;
+  if not HasOtherWeapon and (Weapon.GetWeaponInfo.ShotType in [shot_area_damage..shot_rocket]) then Result := Result * 0.5;
 end;
-{ @end $71A8A4 }
+{ @end $69079C }
 
-{ @routine $71AD30 TRuins_RefreshCurrentStanding }
+{ @routine $690C20 TRuins_RefreshCurrentStanding }
 procedure TRuins.RefreshCurrentStanding;
-var StandingMode: TScriptStandingOverrideMode;
+var StandingMode: TStandingOverride;
 begin
   StandingMode := GetScriptStandingOverrideMode;
-  if StandingMode = ssmCustomFaction then CurrentStanding := ssCustom
-  else if StandingMode <> ssmFixed then
-    if TypeId <> rstCustomStation then CurrentStanding := StationDefaultStandings[TypeId];
+  if StandingMode = override_custom_faction then CurrentStanding := standing_custom
+  else if StandingMode <> override_fixed then
+    if TypeId <> station_custom then CurrentStanding := StationDefaultStandings[TypeId];
 end;
-{ @end $71AD30 }
+{ @end $690C20 }
 
-{ @routine $71AD84 TRuins_GeneratePlanetHullOffer }
+{ @routine $690C5C TRuins_GeneratePlanetHullOffer }
 function TRuins.GeneratePlanetHullOffer(Ship: TObject; Planet: TPlanet): THull;
 var Buyer: TShip; ModuleIndex: Integer;
 begin
@@ -1937,114 +1932,106 @@ begin
   if (Planet <> nil) and (Ship <> nil) and (Ship is TShip) then
   begin
     Buyer := TShip(Ship);
-    Result := Planet.GenerateHullOffer(TShip(Ship));
-    if Result <> nil then
+    Result := Planet.GenerateHullOffer(Ship);
+    if Result = nil then Exit;
+    ModuleIndex := Result.SpecialModuleIndex - 1;
+    if ModuleIndex < 0 then
     begin
-      ModuleIndex := Result.SpecialModuleIndex - 1;
-      if ModuleIndex < 0 then
-      begin
-        if Buyer.CanGenerateSpecialHullModule then ModuleIndex := SelectHullOfferSpecialMicroModule(Result, Planet);
-        if (Buyer.GetHull.SpecialModuleIndex > 0) and (GetPlayer <> Buyer) and (ModuleIndex < 0) then
-          ModuleIndex := Buyer.GetHull.SpecialModuleIndex - 1;
-        if ModuleIndex >= 0 then ApplySpecialMicroModule(ModuleIndex, Result);
-      end;
+      if Buyer.CanGenerateSpecialHullModule then ModuleIndex := SelectHullOfferSpecialMicroModule(Result, Planet);
+      if (Buyer.GetHull.SpecialModuleIndex > 0) and (GetPlayer <> Buyer) and (ModuleIndex < 0) then
+        ModuleIndex := Buyer.GetHull.SpecialModuleIndex - 1;
+      if ModuleIndex >= 0 then ApplySpecialMicroModule(ModuleIndex, Result);
     end;
   end;
 end;
-{ @end $71AD84 }
+{ @end $690C5C }
 
-{ @routine $71AE50 TRuins_GenerateHullOffer }
+{ @routine $690CF0 TRuins_GenerateHullOffer }
 function TRuins.GenerateHullOffer(Ship: TObject; Planet: TPlanet): THull;
 var Buyer: TShip; Count, MinLevel, MaxLevel, MinSize, MaxSize, Size: Integer;
   HullType: THullType; Owner: TOwnerId; Series, ModuleIndex: Integer; Flagship: Boolean;
 begin
   Result := nil;
-  if TypeId = rstCustomStation then
+  if TypeId = station_custom then
   begin
     Result := GeneratePlanetHullOffer(Ship, Planet);
     Exit;
   end;
-  if (Ship <> nil) and (Ship is TShip) then
+  if not ((Ship <> nil) and (Ship is TShip)) then Exit;
+  Buyer := TShip(Ship);
+  Count := 0;
+  for HullType := hull_ranger to hull_flagship do if HullType in StationOfferHullTypes[TypeId] then Inc(Count);
+  if Count = 0 then Exit;
+  Count := NextRandomIntRange(1, Count, RandomState);
+  for HullType := hull_ranger to hull_flagship do
   begin
-    Buyer := TShip(Ship);
-    Count := 0;
-    for HullType := htRanger to htFlagship do if HullType in StationOfferHullTypes[TypeId] then Inc(Count);
-    if Count = 0 then Exit;
-    Count := NextRandomIntRange(1, Count, RandomState);
-    for HullType := htRanger to htFlagship do
-    begin
-      if HullType in StationOfferHullTypes[TypeId] then Dec(Count);
-      if Count = 0 then Break;
-    end;
-    Flagship := (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = wtFlagship);
-    if Flagship then HullType := htFlagship;
-    if (GetPlayer = Buyer) or (Buyer.GetHull.HullType = htSpecial) or (Buyer.GetHull.HullType = HullType) then
-    begin
-      MaxLevel := Planet.InventionLevels[EquipmentInventionIndices[t_Hull]];
-      MinLevel := Max(1, MaxLevel div 2 - 1);
-      MaxLevel := Min(8, MaxLevel + StationOfferHullLevelBonus[TypeId]);
-      case Galaxy.GetHullGrowthMod of
-        1:
-          begin
-            Size := Buyer.GetHull.EstimateCapacityWithoutBonuses;
-            if Flagship then Size := Size div 2;
-            MinSize := Size div 2;
-            if HullType in [htTransport, htLiner] then MaxSize := Size + (40 + 10 * Ord(TypeId = rstBusinessCenter)) * Galaxy.TechLevel
-            else case HullType of
-              htDiplomat: MaxSize := Size + 10 * Galaxy.TechLevel;
-            else MaxSize := Size + 25 * Galaxy.TechLevel;
-            end;
-            MinSize := Max(MinSize, Round(HullBaseSize * EquipmentSizeFactors[5 - Ord(TypeId = rstBusinessCenter)]));
-            MaxSize := Galaxy.ScaleIntByTechLevel(Round(HullBaseSize * EquipmentSizeFactors[4]), MaxSize);
-          end;
-        2:
-          begin
-            Size := Buyer.GetHull.Weight;
-            if Flagship then Size := Size div 2;
-            MinSize := Round(HullBaseSize * EquipmentSizeFactors[5 - Ord(TypeId = rstBusinessCenter)]);
-            MaxSize := Min(Size, Round(HullBaseSize * EquipmentSizeFactors[Galaxy.ScaleIntByTechLevel(5, 1)]));
-          end;
-      else
-        begin
-          Size := Buyer.GetHull.Weight;
-          if Flagship then Size := Size div 2;
-          MinSize := Size div 2;
-          if HullType in [htTransport, htLiner] then MaxSize := Size + 300 + 100 * Ord(TypeId = rstBusinessCenter)
-          else case HullType of
-            htDiplomat: MaxSize := Size + 50;
-          else MaxSize := Size + 200;
-          end;
-          MinSize := Max(MinSize, Round(HullBaseSize * EquipmentSizeFactors[5 - Ord(TypeId = rstBusinessCenter)]));
-          MaxSize := Min(MaxSize, Round(HullBaseSize * EquipmentSizeFactors[Galaxy.ScaleIntByTechLevel(3, 1)]));
-        end;
-      end;
-      Owner := PickRandomEquipmentOwner(RandomState);
-      if (Buyer.GetHull.OwnerId = Owner) or (GetPlayer = Buyer) then
+    if HullType in StationOfferHullTypes[TypeId] then Dec(Count);
+    if Count = 0 then Break;
+  end;
+  Flagship := (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = warrior_flagship);
+  if Flagship then HullType := hull_flagship;
+  if not ((GetPlayer = Buyer) or (Buyer.GetHull.HullType = hull_special) or (Buyer.GetHull.HullType = HullType)) then Exit;
+  MaxLevel := Planet.InventionLevels[EquipmentInventionIndices[item_hull]];
+  MinLevel := Max(1, MaxLevel div 2 - 1);
+  MaxLevel := Min(8, MaxLevel + StationOfferHullLevelBonus[TypeId]);
+  case Galaxy.GetHullGrowthMod of
+    1:
       begin
-        Result := THull.Create;
-        Series := -1;
-        ModuleIndex := -1;
-        Result.OwnerId := Owner;
-        Result.PirateBuilt := (CurrentStar.ControlFaction = sfPirates) and (CurrentStar.Status.CustomFaction = '');
-        if Buyer.CanGenerateSpecialHullModule then ModuleIndex := SelectHullOfferSpecialMicroModule(Result, Planet);
-        if ModuleIndex < 0 then
-        begin
-          if Buyer.CanGenerateSpecialHullModule then ModuleIndex := SelectHullOfferSpecialMicroModule(Result, Planet);
-          if HullType in StationOfferRareHullTypes[TypeId] then Series := Galaxy.SelectHullSeries(Owner, HullType, 1, 100)
-          else Series := Galaxy.SelectHullSeries(Owner, HullType, 1, 30);
+        Size := Buyer.GetHull.EstimateCapacityWithoutBonuses;
+        if Flagship then Size := Size div 2;
+        MinSize := Size div 2;
+        if HullType in [hull_transport, hull_liner] then MaxSize := Size + (40 + 10 * Ord(TypeId = station_business_center)) * Galaxy.TechLevel
+        else case HullType of
+          hull_diplomat: MaxSize := Size + 10 * Galaxy.TechLevel;
+        else MaxSize := Size + 25 * Galaxy.TechLevel;
         end;
-        if Flagship then Result.Init(NextRandomIntRange(MinSize * 2, MaxSize * 2, RandomState), NextRandomIntRange(MinLevel, MaxLevel, RandomState), Owner, htFlagship, Series, Result.PirateBuilt)
-        else Result.Init(NextRandomIntRange(MinSize, MaxSize, RandomState), NextRandomIntRange(MinLevel, MaxLevel, RandomState), Owner, HullType, Series, Result.PirateBuilt);
-        if (Buyer.GetHull.SpecialModuleIndex > 0) and (GetPlayer <> Buyer) and (ModuleIndex < 0) then
-          ModuleIndex := Buyer.GetHull.SpecialModuleIndex - 1;
-        if ModuleIndex >= 0 then ApplySpecialMicroModule(ModuleIndex, Result);
+        MinSize := Max(MinSize, Round(HullBaseSize * EquipmentSizeFactors[5 - Ord(TypeId = station_business_center)]));
+        MaxSize := Galaxy.ScaleIntByTechLevel(Round(HullBaseSize * EquipmentSizeFactors[4]), MaxSize);
       end;
+    2:
+      begin
+        Size := Buyer.GetHull.Weight;
+        if Flagship then Size := Size div 2;
+        MinSize := Round(HullBaseSize * EquipmentSizeFactors[5 - Ord(TypeId = station_business_center)]);
+        MaxSize := Min(Size, Round(HullBaseSize * EquipmentSizeFactors[Galaxy.ScaleIntByTechLevel(5, 1)]));
+      end;
+  else
+    begin
+      Size := Buyer.GetHull.Weight;
+      if Flagship then Size := Size div 2;
+      MinSize := Size div 2;
+      if HullType in [hull_transport, hull_liner] then MaxSize := Size + 300 + 100 * Ord(TypeId = station_business_center)
+      else case HullType of
+        hull_diplomat: MaxSize := Size + 50;
+      else MaxSize := Size + 200;
+      end;
+      MinSize := Max(MinSize, Round(HullBaseSize * EquipmentSizeFactors[5 - Ord(TypeId = station_business_center)]));
+      MaxSize := Min(MaxSize, Round(HullBaseSize * EquipmentSizeFactors[Galaxy.ScaleIntByTechLevel(3, 1)]));
     end;
   end;
+  Owner := PickRandomEquipmentOwner(RandomState);
+  if not ((Buyer.GetHull.OwnerId = Owner) or (GetPlayer = Buyer)) then Exit;
+  Result := THull.Create;
+  Series := -1;
+  ModuleIndex := -1;
+  Result.OwnerId := Owner;
+  Result.PirateBuilt := (CurrentStar.ControlFaction = faction_pirates) and (CurrentStar.Status.HostileFaction = '');
+  if Buyer.CanGenerateSpecialHullModule then ModuleIndex := SelectHullOfferSpecialMicroModule(Result, Planet);
+  if ModuleIndex < 0 then
+  begin
+    if Buyer.CanGenerateSpecialHullModule then ModuleIndex := SelectHullOfferSpecialMicroModule(Result, Planet);
+    if HullType in StationOfferRareHullTypes[TypeId] then Series := Galaxy.SelectHullSeries(Owner, HullType, 1, 100)
+    else Series := Galaxy.SelectHullSeries(Owner, HullType, 1, 30);
+  end;
+  if Flagship then Result.Init(NextRandomIntRange(MinSize * 2, MaxSize * 2, RandomState), NextRandomIntRange(MinLevel, MaxLevel, RandomState), Owner, hull_flagship, Series, Result.PirateBuilt)
+  else Result.Init(NextRandomIntRange(MinSize, MaxSize, RandomState), NextRandomIntRange(MinLevel, MaxLevel, RandomState), Owner, HullType, Series, Result.PirateBuilt);
+  if (Buyer.GetHull.SpecialModuleIndex > 0) and (GetPlayer <> Buyer) and (ModuleIndex < 0) then
+    ModuleIndex := Buyer.GetHull.SpecialModuleIndex - 1;
+  if ModuleIndex >= 0 then ApplySpecialMicroModule(ModuleIndex, Result);
 end;
-{ @end $71AE50 }
+{ @end $690CF0 }
 
-{ @routine $71B540 TRuins_GenerateWeaponOffer }
+{ @routine $6913A0 TRuins_GenerateWeaponOffer }
 function TRuins.GenerateWeaponOffer(Ship: TObject; Planet: TPlanet): TWeapon;
 var Buyer: TShip; Attempts, MinLevel, MaxLevel, MinSize, MaxSize: Integer;
   Availability: TWeaponAvailabilityMask; Info: PWeaponInfo; Owner, CandidateOwner: TOwnerId; ModuleIndex: Integer;
@@ -2053,84 +2040,82 @@ begin
   if (Ship <> nil) and (Ship is TShip) then
   begin
     Buyer := TShip(Ship);
-    Availability := [waFree];
-    if (Buyer.TypeId = stKling) and (OwnerId in PlanetOwnerMasks.Dominators) then Availability := Availability + [waNotSoldAndNodeRepair];
-    if (Buyer.TypeId in [stRanger, stPirate]) and (CurrentStanding in FactionStandingMasks[sfPirates]) and
-       ((CurrentStar.ControlFaction = sfPirates) or not (CurrentStanding in FactionStandingMasks[sfCoalition])) then
-      Availability := Availability + [waPirateOnly];
-    if (Buyer.TypeId in [stRanger..stWarrior]) and (CurrentStanding in FactionStandingMasks[sfCoalition]) and
-       ((CurrentStar.ControlFaction = sfCoalition) or not (CurrentStanding in FactionStandingMasks[sfPirates])) then
-      Availability := Availability + [waCoalitionOnly, waMalocOnly..waGaalOnly];
-    // The native counter guard has no back edge: only one offer is generated.
+    Availability := [availability_unrestricted];
+    if (Buyer.TypeId = ship_dominator) and (OwnerId in PlanetOwnerMasks.Dominators) then Availability := Availability + [availability_not_sold_node_repair];
+    if (Buyer.TypeId in [ship_ranger, ship_pirate]) and (CurrentStanding in FactionStandingMasks[faction_pirates]) and
+       ((CurrentStar.ControlFaction = faction_pirates) or not (CurrentStanding in FactionStandingMasks[faction_coalition])) then
+      Availability := Availability + [availability_pirate_only];
+    if (Buyer.TypeId in [ship_ranger..ship_warrior]) and (CurrentStanding in FactionStandingMasks[faction_coalition]) and
+       ((CurrentStar.ControlFaction = faction_coalition) or not (CurrentStanding in FactionStandingMasks[faction_pirates])) then
+      Availability := Availability + [availability_coalition_only, availability_maloc_only..availability_gaal_only];
+    // This is a single selection pass: Continue reaches the always-true condition.
     Attempts := 0;
-    if Attempts <= 100 then
-    begin
+    repeat
+      if Attempts > 100 then Exit;
       Inc(Attempts);
-      Info := Galaxy.SelectWeaponInfo(RandomState, Availability, Planet.InventionLevels[piMainTech], 1);
+      Info := Galaxy.SelectWeaponInfo(RandomState, Availability, Planet.InventionLevels[research_main_technology], 1);
       AdvanceRandomSeed(RandomState);
-      if not (Buyer.TypeId in [stRanger, stPirate]) and (Info.ShotType in [wstTorpedo..wstRocket]) then
-      begin
-        if Buyer.CountDirectFireWeapons > Buyer.CountMissileWeapons then;
-      end;
-      MinSize := Round(Info.AverageSize * EquipmentSizeFactors[5]);
-      MaxSize := Round(Info.AverageSize * EquipmentSizeFactors[1]);
-      if (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = wtFlagship) then
-      begin
-        MinSize := MinSize * 2;
-        MaxSize := MaxSize * 2;
-      end;
-      MinLevel := 1;
-      MaxLevel := Min(Planet.InventionLevels[piMainTech], Planet.InventionLevels[Info.InventionIndex]);
-      MinLevel := Max(MinLevel, MaxLevel div 2 - 1);
-      MaxLevel := Min(8, MaxLevel + StationOfferWeaponLevelBonus[TypeId]);
-      Owner := PickRandomEquipmentOwner(RandomState);
-      if (CurrentStar.ControlFaction = sfPirates) and (CurrentStanding in FactionStandingMasks[sfPirates]) and
-         ((NextRandomIntRange(1, 100, RandomState) < 70) or (Galaxy.CoalitionDefeatedTurn <> 0)) then Owner := oiPirate;
-      for CandidateOwner := oiMaloc to oiPirate do if OwnerWeaponAvailability[CandidateOwner] = Info.Availability then
-      begin
-        Owner := CandidateOwner;
-        Break;
-      end;
-      Result := CreateGeneratedWeapon(Info, NextRandomIntRange(MinSize, MaxSize, RandomState), NextRandomIntRange(MinLevel, MaxLevel, RandomState), Owner);
-      if (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = wtFlagship) then
-      begin
-        Result.DetailImprovement := 3;
-        Result.Improve(ikAny);
-      end
-      else if Buyer.CanGenerateMicroModuleForLoadout then
-      begin
-        ModuleIndex := SelectWeaponOfferSpecialMicroModule(Result, Planet);
-        if ModuleIndex >= 0 then ApplySpecialMicroModule(ModuleIndex, Result);
-      end;
+      if not (Buyer.TypeId in [ship_ranger, ship_pirate]) and (Info.ShotType in [shot_torpedo..shot_rocket]) and
+        (Buyer.CountDirectFireWeapons > Buyer.CountMissileWeapons) then Continue;
+    until True;
+    MinSize := Round(Info.AverageSize * EquipmentSizeFactors[5]);
+    MaxSize := Round(Info.AverageSize * EquipmentSizeFactors[1]);
+    if (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = warrior_flagship) then
+    begin
+      MinSize := MinSize * 2;
+      MaxSize := MaxSize * 2;
+    end;
+    MinLevel := 1;
+    MaxLevel := Min(Planet.InventionLevels[research_main_technology], Planet.InventionLevels[Info.InventionIndex]);
+    MinLevel := Max(MinLevel, MaxLevel div 2 - 1);
+    MaxLevel := Min(8, MaxLevel + StationOfferWeaponLevelBonus[TypeId]);
+    Owner := PickRandomEquipmentOwner(RandomState);
+    if (CurrentStar.ControlFaction = faction_pirates) and (CurrentStanding in FactionStandingMasks[faction_pirates]) and
+       ((NextRandomIntRange(1, 100, RandomState) < 70) or (Galaxy.CoalitionDefeatedTurn <> 0)) then Owner := owner_pirate;
+    for CandidateOwner := owner_maloc to owner_pirate do if OwnerWeaponAvailability[CandidateOwner] = Info.Availability then
+    begin
+      Owner := CandidateOwner;
+      Break;
+    end;
+    Result := CreateGeneratedWeapon(Info, NextRandomIntRange(MinSize, MaxSize, RandomState), NextRandomIntRange(MinLevel, MaxLevel, RandomState), Owner);
+    if (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = warrior_flagship) then
+    begin
+      Result.DetailImprovement := 3;
+      Result.Improve(upgrade_random);
+    end
+    else if Buyer.CanGenerateMicroModuleForLoadout then
+    begin
+      ModuleIndex := SelectWeaponOfferSpecialMicroModule(Result, Planet);
+      if ModuleIndex >= 0 then ApplySpecialMicroModule(ModuleIndex, Result);
     end;
   end;
 end;
-{ @end $71B540 }
+{ @end $6913A0 }
 
-{ @routine $71B938 TRuins_GenerateEquipmentOffer }
+{ @routine $691710 TRuins_GenerateEquipmentOffer }
 function TRuins.GenerateEquipmentOffer(Ship: TObject; Planet: TPlanet; ItemType: TItemType): TEquipment;
 var Buyer: TShip; Attempts, Priority, ModuleIndex, MinLevel, MaxLevel, MinSize, MaxSize, SpecialModule: Integer; Owner: TOwnerId;
 begin
   Result := nil;
   if (Ship = nil) or not (Ship is TShip) then Exit;
   Buyer := TShip(Ship);
-  if ItemType in [t_FuelTanks..t_DefGenerator] then
+  if ItemType in UtilityEquipmentTypes then
   begin
-    if not (ItemType in [t_FuelTanks,t_Engine]) and (Buyer.GetSlotCountForItemType(ItemType) = 0) and (GetPlayer <> Buyer) then Exit;
+    if not (ItemType in [item_fuel_tanks,item_engine]) and (Buyer.GetSlotCountForItemType(ItemType) = 0) and (GetPlayer <> Buyer) then Exit;
     MinLevel := 1;
     MaxLevel := Planet.InventionLevels[EquipmentInventionIndices[ItemType]];
     MinLevel := Max(MinLevel, MaxLevel div 2 - 1);
     MaxLevel := Min(8, MaxLevel + StationOfferEquipmentLevelBonus[TypeId, ItemType]);
     MinSize := Round(GetAverageItemSize(ItemType) * EquipmentSizeFactors[5]);
     MaxSize := Round(GetAverageItemSize(ItemType) * EquipmentSizeFactors[1]);
-    if (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = wtFlagship) then
+    if (Buyer is TWarrior) and ((Buyer as TWarrior).WarriorType = warrior_flagship) then
     begin
       MinSize := MinSize * 2;
       MaxSize := MaxSize * 2;
     end;
     Owner := PickRandomEquipmentOwner(RandomState);
-    if (CurrentStar.ControlFaction = sfPirates) and (CurrentStanding in FactionStandingMasks[sfPirates]) and
-       ((NextRandomIntRange(1, 100, RandomState) < 70) or (Galaxy.CoalitionDefeatedTurn <> 0)) then Owner := oiPirate;
+    if (CurrentStar.ControlFaction = faction_pirates) and (CurrentStanding in FactionStandingMasks[faction_pirates]) and
+       ((NextRandomIntRange(1, 100, RandomState) < 70) or (Galaxy.CoalitionDefeatedTurn <> 0)) then Owner := owner_pirate;
     Result := CreateGeneratedEquipment(ItemType, NextRandomIntRange(MinSize, MaxSize, RandomState), NextRandomIntRange(MinLevel, MaxLevel, RandomState), Owner);
     if Buyer.CanGenerateMicroModuleForLoadout then
     begin
@@ -2138,41 +2123,41 @@ begin
       if SpecialModule >= 0 then ApplySpecialMicroModule(SpecialModule, Result);
     end;
   end
-  else if ItemType in [t_IndustrialLaser..t_CustomWeapon] then Result := GenerateWeaponOffer(Ship, Planet)
-  else if ItemType = t_Hull then Result := GenerateHullOffer(Ship, Planet);
+  else if ItemType in WeaponItemTypes then Result := GenerateWeaponOffer(Ship, Planet)
+  else if ItemType = item_hull then Result := GenerateHullOffer(Ship, Planet);
   if Result = nil then Exit;
   case TypeId of
-    rstBusinessCenter:
+    station_business_center:
       begin
         Result.Cost := Min(Int64(MaxMonetaryValue), Round(Result.Cost * 1.2));
         Result.ConditionPercent := NextRandomIntRange(70, 100, RandomState);
       end;
-    rstMedicalBase: Result.ConditionPercent := NextRandomIntRange(1, 100, RandomState);
-    rstPirateBase: Result.ConditionPercent := NextRandomIntRange(0, 60, RandomState);
-    rstMilitaryBase: Result.ConditionPercent := NextRandomIntRange(60, 100, RandomState);
-    rstDominion: Result.ConditionPercent := NextRandomIntRange(0, 60, RandomState);
+    station_medical_base: Result.ConditionPercent := NextRandomIntRange(1, 100, RandomState);
+    station_pirate_base: Result.ConditionPercent := NextRandomIntRange(0, 60, RandomState);
+    station_military_base: Result.ConditionPercent := NextRandomIntRange(60, 100, RandomState);
+    station_dominion: Result.ConditionPercent := NextRandomIntRange(0, 60, RandomState);
   end;
   if Result.CanImprove then
-    if TypeId = rstScienceBase then
+    if TypeId = station_science_base then
       case NextRandomIntRange(0, 100, RandomState) of
-        0..70: Result.Improve(ikMinor);
-        71..90: Result.Improve(ikMedium);
-        91..100: Result.Improve(ikMajor);
+        0..70: Result.Improve(upgrade_minor);
+        71..90: Result.Improve(upgrade_medium);
+        91..100: Result.Improve(upgrade_major);
       end
-    else if TypeId = rstRangerCenter then
+    else if TypeId = station_ranger_center then
       case NextRandomIntRange(0, 100, RandomState) of
-        0..10: Result.Improve(ikMinor);
-        11..20: Result.Improve(ikMedium);
-        21..22: Result.Improve(ikMajor);
+        0..10: Result.Improve(upgrade_minor);
+        11..20: Result.Improve(upgrade_medium);
+        21..22: Result.Improve(upgrade_major);
       end
     else
       case NextRandomIntRange(0, 100, RandomState) of
-        0..10: Result.Improve(ikMinor);
-        11..20: Result.Improve(ikMedium);
-        21..23: Result.Improve(ikMajor);
+        0..10: Result.Improve(upgrade_minor);
+        11..20: Result.Improve(upgrade_medium);
+        21..23: Result.Improve(upgrade_major);
       end;
   Attempts := 0;
-  if (TypeId = rstDominion) and (NextRandomIntRange(0, 100, RandomState) > 50) then
+  if (TypeId = station_dominion) and (NextRandomIntRange(0, 100, RandomState) > 50) then
     repeat
       Priority := Round(RemapClamped(Galaxy.TechLevel, 3, 7, 70, 0));
       ModuleIndex := Galaxy.SelectMicroModule(Priority + Attempts div 5, Min(100, Priority + 20 + Attempts * 4), AdvanceRandomSeed(RandomState), Self);
@@ -2184,11 +2169,10 @@ begin
       Inc(Attempts);
     until Attempts > 50;
 end;
-{ @end $71B938 }
+{ @end $691710 }
 
-{ @routine $71BF18 TRuins_GenerateEquipmentOfferBatch }
+{ @routine $691C34 TRuins_GenerateEquipmentOfferBatch }
 function TRuins.GenerateEquipmentOfferBatch(Ship: TShip; UnusedForceGeneratedOffers: Boolean): TObjectList;
-type TQuotasByItemType = array[t_Hull..WeaponCategoryItemType] of Integer;
 var
   Item: TEquipment;
   I, J: Integer;
@@ -2199,13 +2183,13 @@ begin
   for J := 1 to StationEquipmentOfferQuotas[TypeId].Hulls do
   begin
     Planet := TPlanet(CurrentStar.SelectRandomInhabitedPlanet);
-    Item := GenerateEquipmentOffer(Ship, Planet, t_Hull);
+    Item := GenerateEquipmentOffer(Ship, Planet, item_hull);
     if Item <> nil then Result.Add(Item);
   end;
-  for I := 1 to CountItemTypesInMask([Ord(t_FuelTanks)..Ord(t_DefGenerator)]) do
+  for I := 1 to CountItemTypesInMask(UtilityEquipmentTypes) do
   begin
-    Kind := TItemType(GetItemTypeFromMask([Ord(t_FuelTanks)..Ord(t_DefGenerator)], I));
-    for J := 1 to TQuotasByItemType(StationEquipmentOfferQuotas[TypeId])[Kind] do
+    Kind := GetItemTypeFromMask(UtilityEquipmentTypes, I);
+    for J := 1 to StationEquipmentOfferQuotas[TypeId].ByItemCategory[Kind] do
     begin
       Planet := TPlanet(CurrentStar.SelectRandomInhabitedPlanet);
       Item := GenerateEquipmentOffer(Ship, Planet, Kind);
@@ -2215,17 +2199,17 @@ begin
   for I := 1 to StationEquipmentOfferQuotas[TypeId].Weapons do
   begin
     Planet := TPlanet(CurrentStar.SelectRandomInhabitedPlanet);
-    Item := GenerateEquipmentOffer(Ship, Planet, WeaponCategoryItemType);
+    Item := GenerateEquipmentOffer(Ship, Planet, weapon_category);
     if Item <> nil then Result.Add(Item);
   end;
 end;
-{ @end $71BF18 }
+{ @end $691C34 }
 
-{ @routine $71C0A8 TRuins_UpdateGoodsMarketState }
+{ @routine $691D68 TRuins_UpdateGoodsMarketState }
 procedure TRuins.UpdateGoodsMarketState;
 var Good: Byte; TargetPrice, PriceStep: Single; TargetCount, CountStep: Integer; Race: TOwnerId;
 begin
-  if ShopUpdateMode in [sumDisabled, sumEquipmentOnly] then Exit;
+  if ShopUpdateMode in [shop_update_disabled, shop_update_equipment] then Exit;
   Race := PilotRace;
   for Good := Low(TGoodsIndex) to High(TGoodsIndex) do
   begin
@@ -2257,48 +2241,49 @@ begin
     if ShopGoods[Good].Count < 0 then ShopGoods[Good].Count := 0;
   end;
 end;
-{ @end $71C0A8 }
+{ @end $691D68 }
 
-{ @routine $71C6A4 TRuins_CalculateRepairCost }
+{ @routine $692228 TRuins_CalculateRepairCost }
 function TRuins.CalculateRepairCost(Ship: TShip; out EquipmentCost: Integer): Integer;
 var I: Integer; Item: TEquipment; EquipmentFactor, ArtefactFactor: Single;
 begin
   Result := 0;
   EquipmentFactor := 1;
-  // Keep the native byte load followed by signed extension under DCC32 O-.
-  if TypeId = rstMilitaryBase then EquipmentFactor := RemapClamped(Ord(GetPlayer.Rank), 0, 7, 0.9, 0.2);
-  if TypeId = rstPirateBase then EquipmentFactor := 0.84;
+  if TypeId = station_military_base then EquipmentFactor := RemapClamped(Ord(GetPlayer.Rank), 0, 7, 0.9, 0.2);
+  if TypeId = station_pirate_base then EquipmentFactor := 0.84;
   for I := 0 to Ship.Inventory.Count - 1 do
   begin
-    Item := TEquipment(Ship.Inventory[I]);
-    if (not (Item is TWeapon) or (TWeapon(Item).GetWeaponInfo.Availability <> waNotSoldAndNodeRepair) or CanRepairArtefactsAtLocation) and
-       CanRepairEquipmentTech(Item) and ((Item.ItemType = t_Hull) or ((Item.EquippedFlag <> 0) and (Item.ConditionPercent < 90))) then
-      Inc(Result, Round(Item.CalculateRepairCost * EquipmentFactor));
+    Item := Ship.Inventory[I];
+    if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = availability_not_sold_node_repair) and
+      not CanRepairArtefactsAtLocation then Continue;
+    if not CanRepairEquipmentTech(Item) then Continue;
+    if not ((Item.ItemType = item_hull) or ((Item.EquippedFlag <> 0) and (Item.ConditionPercent < 90))) then Continue;
+    Inc(Result, Round(Item.CalculateRepairCost * EquipmentFactor));
   end;
   EquipmentCost := Result;
-  if CanRepairArtefactsAtLocation then
+  if not CanRepairArtefactsAtLocation then Exit;
+  ArtefactFactor := 1;
+  if TypeId = station_science_base then ArtefactFactor := 0.84;
+  if TypeId = station_pirate_base then ArtefactFactor := 0.84;
+  for I := 0 to Ship.Artefacts.Count - 1 do
   begin
-    ArtefactFactor := 1;
-    if TypeId = rstScienceBase then ArtefactFactor := 0.84;
-    if TypeId = rstPirateBase then ArtefactFactor := 0.84;
-    for I := 0 to Ship.Artefacts.Count - 1 do
-    begin
-      Item := TEquipment(Ship.Artefacts[I]);
-      if (Item.EquippedFlag <> 0) and (Item.ConditionPercent < 90) then Inc(Result, Round(Item.CalculateRepairCost * ArtefactFactor));
-    end;
+    Item := Ship.Artefacts[I];
+    if Item.EquippedFlag = 0 then Continue;
+    if not (Item.ConditionPercent < 90) then Continue;
+    Inc(Result, Round(Item.CalculateRepairCost * ArtefactFactor));
   end;
 end;
-{ @end $71C6A4 }
+{ @end $692228 }
 
-{ @routine $71C88C TRuins_GetRepairCost }
+{ @routine $6923E4 TRuins_GetRepairCost }
 function TRuins.GetRepairCost(Ship: TShip): Integer;
 var EquipmentCost: Integer;
 begin
   Result := CalculateRepairCost(Ship, EquipmentCost);
 end;
-{ @end $71C88C }
+{ @end $6923E4 }
 
-{ @routine $71C8B0 TRuins_RepairShipEquipment }
+{ @routine $6923F0 TRuins_RepairShipEquipment }
 procedure TRuins.RepairShipEquipment(Ship: TShip);
 var I: Integer; Item: TEquipment;
 begin
@@ -2306,27 +2291,32 @@ begin
   Ship.SetMoney(Ship.Money - GetRepairCost(Ship));
   for I := 0 to Ship.Inventory.Count - 1 do
   begin
-    Item := TEquipment(Ship.Inventory[I]);
-    if (not (Item is TWeapon) or (TWeapon(Item).GetWeaponInfo.Availability <> waNotSoldAndNodeRepair) or CanRepairArtefactsAtLocation) and
-       CanRepairEquipmentTech(Item) and ((Item.ItemType = t_Hull) or ((Item.EquippedFlag <> 0) and (Item.ConditionPercent < 90))) then Item.Repair;
+    Item := Ship.Inventory[I];
+    if (Item is TWeapon) and (TWeapon(Item).GetWeaponInfo.Availability = availability_not_sold_node_repair) and
+      not CanRepairArtefactsAtLocation then Continue;
+    if not CanRepairEquipmentTech(Item) then Continue;
+    if not ((Item.ItemType = item_hull) or ((Item.EquippedFlag <> 0) and (Item.ConditionPercent < 90))) then Continue;
+    Item.Repair;
   end;
-  if CanRepairArtefactsAtLocation then
-    for I := 0 to Ship.Artefacts.Count - 1 do
-    begin
-      Item := TEquipment(Ship.Artefacts[I]);
-      if (Item.EquippedFlag <> 0) and (Item.ConditionPercent < 90) then Item.Repair;
-    end;
+  if not CanRepairArtefactsAtLocation then Exit;
+  for I := 0 to Ship.Artefacts.Count - 1 do
+  begin
+    Item := Ship.Artefacts[I];
+    if Item.EquippedFlag = 0 then Continue;
+    if not (Item.ConditionPercent < 90) then Continue;
+    Item.Repair;
+  end;
 end;
-{ @end $71C8B0 }
+{ @end $6923F0 }
 
-{ @routine $71CA0C TRuins_GetNodeSaleBatchSize }
+{ @routine $692500 TRuins_GetNodeSaleBatchSize }
 function TRuins.GetNodeSaleBatchSize: Integer;
 begin
   Result := Min(NodeReserve, 250);
 end;
-{ @end $71CA0C }
+{ @end $692500 }
 
-{ @routine $71CA48 TRuins_FindPirateBaseWithNodes }
+{ @routine $692518 TRuins_FindPirateBaseWithNodes }
 function TRuins.FindPirateBaseWithNodes: TRuins;
 var I, J, Index: Integer; Star: TStar; Ship: TShip;
 begin
@@ -2334,23 +2324,26 @@ begin
   for I := 0 to Galaxy.Stars.Count - 1 do
   begin
     IncrementWrapped(Index, 0, Galaxy.Stars.Count - 1);
-    Star := TStar(Galaxy.Stars[Index]);
-    if (Star.Battle = 0) and (Star.ControlFaction <> sfDominators) and (Star.Status.CustomFaction = '') and (Star.ShipTypeCounts[rstPirateBase] <> 0) then
-      for J := 0 to Star.Ships.Count - 1 do
-      begin
-        Ship := TShip(Star.Ships[J]);
-        if (Ship.TypeId = rstPirateBase) and (Ship.TypeNameOverrideKey = '') and (Ship.NodeReserve > 0) then
-        begin
-          Result := Ship as TRuins;
-          Exit;
-        end;
-      end;
+    Star := Galaxy.Stars[Index];
+    if Star.Battle <> 0 then Continue;
+    if Star.ControlFaction = faction_dominators then Continue;
+    if Star.Status.HostileFaction <> '' then Continue;
+    if Star.ShipTypeCounts[station_pirate_base] = 0 then Continue;
+    for J := 0 to Star.Ships.Count - 1 do
+    begin
+      Ship := Star.Ships[J];
+      if Ship.TypeId <> station_pirate_base then Continue;
+      if Ship.TypeNameOverrideKey <> '' then Continue;
+      if Ship.NodeReserve <= 0 then Continue;
+      Result := Ship as TRuins;
+      Exit;
+    end;
   end;
   Result := nil;
 end;
-{ @end $71CA48 }
+{ @end $692518 }
 
-{ @routine $71CB70 TRuins_SelectServiceMicroModule }
+{ @routine $6925F8 TRuins_SelectServiceMicroModule }
 function TRuins.SelectServiceMicroModule(Kind, Index: Integer; InvertRarity: Boolean): Integer;
 var
   ChainIndex: Integer;
@@ -2366,30 +2359,36 @@ begin
   else Result := Galaxy.SelectMicroModule(70, 100, Galaxy.CurrentTurn div 57 + 17 * ChainIndex + Id, Self);
   end;
 end;
-{ @end $71CB70 }
+{ @end $6925F8 }
 
-{ @routine $71CCDC TRuins_CanDock }
+{ @routine $692724 TRuins_CanDock }
 function TRuins.CanDock(Ship: TShip): Boolean;
 begin
   Result := False;
-  if InNormalSpace and (Ship.EnemyShip <> Self) and (GetRelationLevelToShip(Ship) > rlHostile) and not NoLanding and
-     (not (CurrentStanding in [ssPirateActive..ssPirateMilitary]) or (Ship.CurrentStanding in [ssPiratePassive..ssPirateMilitary])) then Result := True;
+  if InNormalSpace and (Ship.EnemyShip <> Self) and (GetRelationLevelToShip(Ship) > relation_level_hostile) and not NoLanding and
+     (not (CurrentStanding in [standing_pirate_active..standing_pirate_military]) or (Ship.CurrentStanding in [standing_pirate_passive..standing_pirate_military])) then Result := True;
 end;
-{ @end $71CCDC }
+{ @end $692724 }
 
-{ @routine $71CD4C TRuins_CheckDockingPermission }
+{ @routine $692778 TRuins_CheckDockingPermission }
 function TRuins.CheckDockingPermission(Ship: TShip; var Response: WideString): Boolean;
 begin
   Result := False;
-  if NoLanding or not InNormalSpace then Response := LookupLocalizedTextByKey('Help.LandingCancelScript')
-  else if (CurrentStanding in [ssPirateActive..ssPirateMilitary]) and not (Ship.CurrentStanding in [ssPiratePassive..ssPirateMilitary]) then Response := LookupLocalizedTextByKey('Help.LandingCancelPirate')
-  else if (Ship.EnemyShip = Self) or (GetRelationLevelToShip(Ship) <= rlHostile) then Response := LookupLocalizedTextByKey('Help.LandingCancelWar')
-  else
-  begin
-    Response := '';
-    Result := True;
+  if NoLanding or not InNormalSpace then begin
+    Response := LookupLocalizedTextByKey('Help.LandingCancelScript');
+    Exit;
   end;
+  if (CurrentStanding in [standing_pirate_active..standing_pirate_military]) and not (Ship.CurrentStanding in [standing_pirate_passive..standing_pirate_military]) then begin
+    Response := LookupLocalizedTextByKey('Help.LandingCancelPirate');
+    Exit;
+  end;
+  if (Ship.EnemyShip = Self) or (GetRelationLevelToShip(Ship) <= relation_level_hostile) then begin
+    Response := LookupLocalizedTextByKey('Help.LandingCancelWar');
+    Exit;
+  end;
+  Response := '';
+  Result := True;
 end;
-{ @end $71CD4C }
+{ @end $692778 }
 
 end.

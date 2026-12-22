@@ -1,21 +1,19 @@
 unit EC_BlockPar;
-// Unit bracket (inferred): .text 0x0084665C..0x00849E6E; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses EC_Buf, EC_Struct;
 
 type
-  TBlockParKind = (bpkText = 0, bpkString = 1, bpkBlock = 2); // @size 0x04
   TBlockParEC = class;
-  PBlockParEC = ^TBlockParEC;
-
+  {$Z4}
+  TConfigEntryKind = (config_comment = 0, config_parameter = 1, config_block = 2); // @size 0x04
   TBlockParElEC = class(TObjectEx) // @size 0x2C
   public
     Prev: TBlockParElEC; // @offset 0x04
     Next: TBlockParElEC; // @offset 0x08
     OwnerBlock: TBlockParEC; // @offset 0x0C
-    ItemType: TBlockParKind; // @offset 0x10
+    ItemType: TConfigEntryKind; // @offset 0x10
     Name: WideString; // @offset 0x14
     StringValue: WideString; // @offset 0x18
     Comment: WideString; // @offset 0x1C
@@ -24,13 +22,12 @@ type
     GroupIndex: Integer; // @offset 0x24
     GroupCount: Integer; // @offset 0x28
 
-    constructor Create; // @addr 0x846794
-    destructor Destroy; override; // @addr 0x8467D8
-    procedure Clear; // @addr 0x846814 @note "Frees ChildBlock; links and index metadata remain unchanged."
-    procedure MakeChildBlock; // @addr 0x846864 @note "Replaces the owned child; caller must update owner counts and index."
-    procedure CopyFrom(Source: TBlockParElEC); // @addr 0x8468B4 @note "Deep-copies ChildBlock; links and index metadata remain unchanged."
+    constructor Create; // @addr 0x007B1E9C
+    destructor Destroy; override; // @addr 0x007B1ED4
+    procedure Clear; // @addr 0x007B1F00 @note "Frees ChildBlock; links and index metadata remain unchanged."
+    procedure MakeChildBlock; // @addr 0x007B1F34 @note "Replaces the owned child; caller must update owner counts and index."
+    procedure CopyFrom(Source: TBlockParElEC); // @addr 0x007B1F68 @note "Deep-copies ChildBlock; links and index metadata remain unchanged."
   end;
-  PBlockParElEC = ^TBlockParElEC;
 
   TBlockParEC = class(TObjectEx) // @size 0x24
   public
@@ -44,114 +41,142 @@ type
     SortedEntries: array of TBlockParElEC; // @offset 0x1C
     SortedEntryCount: Integer; // @offset 0x20
 
-    constructor Create; // @addr 0x846940
-    destructor Destroy; override; // @addr 0x846988
-    procedure Clear; // @addr 0x8469C4 @note "Preserves UseSortedIndex."
-    procedure CopyFrom(Source: TBlockParEC); // @addr 0x846A40
-    function AddEntry: TBlockParElEC; // @addr 0x846ACC @note "Caller must maintain kind counts and the sorted index."
-    procedure DeleteEntry(Entry: TBlockParElEC); // @addr 0x846B44 @note "Frees Entry but leaves its sorted-index entry intact."
-    function FindEntryByPath(const Path: WideString; RaiseIfMissing: Boolean): TBlockParElEC; // @addr 0x846DB0 @note "Dot, slash and backslash separate components; a :number suffix selects a zero-based occurrence."
-    function FindSortedNameRangeStartIndex(const EntryName: WideString): Integer; // @addr 0x84704C @note "Returns -1 when absent."
-    function PrepareSortedInsertion(Entry: TBlockParElEC): Integer; // @addr 0x847100 @note "Also updates duplicate-group metadata."
-    procedure InsertIntoSortedIndex(Entry: TBlockParElEC); // @addr 0x847234
-    procedure RemoveFromSortedIndex(Entry: TBlockParElEC); // @addr 0x8472DC
+    constructor Create; // @addr 0x007B1FC8
+    destructor Destroy; override; // @addr 0x007B2004
+    procedure Clear; // @addr 0x007B2030 @note "Preserves UseSortedIndex."
+    procedure CopyFrom(Source: TBlockParEC); // @addr 0x007B207C
+    function AddEntry: TBlockParElEC; // @addr 0x007B20DC @note "Caller must maintain kind counts and the sorted index."
+    procedure DeleteEntry(Entry: TBlockParElEC); // @addr 0x007B2114 @note "Frees Entry but leaves its sorted-index entry intact."
+    function FindEntryByPath(const Path: WideString; RaiseIfMissing: Boolean): TBlockParElEC; // @addr 0x007B22E0 @note "Dot, slash and backslash separate components; a :number suffix selects a zero-based occurrence."
+    function FindSortedNameRangeStartIndex(const EntryName: WideString): Integer; // @addr 0x007B2520 @note "Returns -1 when absent."
+    function PrepareSortedInsertion(Entry: TBlockParElEC): Integer; // @addr 0x007B25B8 @note "Also updates duplicate-group metadata."
+    procedure InsertIntoSortedIndex(Entry: TBlockParElEC); // @addr 0x007B26C0
+    procedure RemoveFromSortedIndex(Entry: TBlockParElEC); // @addr 0x007B2728
 
     // Params are string entries; blocks have separate accessors. ByPath traverses
     // subtrees, while ParamName addresses a direct child. OrMarker returns
     // '[name]' or '[path]' when missing; ordinary getters raise instead.
-    function GetParamByPath(const Path: WideString): WideString; // @addr 0x8473FC
-    function GetParamByPathOrMarker(const Path: WideString): WideString; // @addr 0x8474C8 @note "Returns a marker containing Path when lookup fails, including caught exceptions."
-    function CountParamsByPath(const Path: WideString): Integer; // @addr 0x847580 @note "Creates missing intermediate subtrees."
-    function AddParam(const ParamName, ParamValue: WideString): TBlockParElEC; // @addr 0x847650
-    procedure SetParam(const ParamName, ParamValue: WideString); // @addr 0x8476B8 @note "Only the first match is affected; raises when absent."
-    procedure SetOrAddParam(const ParamName, ParamValue: WideString); // @addr 0x8477BC
-    procedure DeleteParam(const ParamName: WideString); // @addr 0x847824 @note "Only the first match is affected; raises when absent."
-    procedure DeleteChildBlock(const BlockName: WideString); // @addr 0x847938 @note "Only the first match is affected; raises when absent."
-    function GetParam(const ParamName: WideString): WideString; // @addr 0x847A50
-    function GetParamOrMarker(const ParamName: WideString): WideString; // @addr 0x847B54
-    function GetParamCount: Integer; // @addr 0x847BD8
-    function CountParams(const ParamName: WideString): Integer; // @addr 0x847BF4
+    function GetParamByPath(const Path: WideString): WideString; // @addr 0x007B2804
+    function GetParamByPathOrMarker(const Path: WideString): WideString; // @addr 0x007B28BC @note "Returns a marker containing Path when lookup fails, including caught exceptions."
+    function CountParamsByPath(const Path: WideString): Integer; // @addr 0x007B2964 @note "Creates missing intermediate subtrees."
+    function AddParam(const ParamName: WideString; const ParamValue: WideString): TBlockParElEC; // @addr 0x007B2A18
+    procedure SetParam(const ParamName: WideString; const ParamValue: WideString); // @addr 0x007B2A60 @note "Only the first match is affected; raises when absent."
+    procedure SetOrAddParam(const ParamName: WideString; const ParamValue: WideString); // @addr 0x007B2B40
+    procedure DeleteParam(const ParamName: WideString); // @addr 0x007B2B88 @note "Only the first match is affected; raises when absent."
+    procedure DeleteChildBlock(const BlockName: WideString); // @addr 0x007B2C78 @note "Only the first match is affected; raises when absent."
+    function GetParam(const ParamName: WideString): WideString; // @addr 0x007B2D6C
+    function GetParamOrMarker(const ParamName: WideString): WideString; // @addr 0x007B2E4C
+    function GetParamCount: Integer; // @addr 0x007B2EAC
+    function CountParams(const ParamName: WideString): Integer; // @addr 0x007B2EB0
     // GetParamValue/GetParamName take zero-based string-entry indexes.
     // Kind-specific indexes use sorted order only when all entries have that kind.
-    function GetParamValue(Index: Integer): WideString; // @addr 0x847CB8
-    function GetParamName(Index: Integer): WideString; // @addr 0x847DC8
-    function AddBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x847EDC @note "Nested insertion updates the receiver's index and block count."
-    function GetBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x847FE0 @note "Raises when Path is absent or is not a block."
-    function FindBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x8480C8
-    function GetOrAddBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x84810C
-    function AddChildBlock(const BlockName: WideString): TBlockParEC; // @addr 0x848144
-    function GetBlock(const BlockName: WideString): TBlockParEC; // @addr 0x84819C @note "Raises when absent."
-    function FindBlock(const BlockName: WideString): TBlockParEC; // @addr 0x84829C
-    function GetBlockCount: Integer; // @addr 0x8482F8
-    function CountBlocks(const BlockName: WideString): Integer; // @addr 0x848314
-    function GetBlockByIndex(Index: Integer): TBlockParEC; // @addr 0x8483D8
-    function GetBlockNameByIndex(Index: Integer): WideString; // @addr 0x8484DC
+    function GetParamValue(Index: Integer): WideString; // @addr 0x007B2F1C
+    function GetParamName(Index: Integer): WideString; // @addr 0x007B2FFC
+    function AddBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x007B30E0 @note "Nested insertion updates the receiver's index and block count."
+    function GetBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x007B31C4 @note "Raises when Path is absent or is not a block."
+    function FindBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x007B3290
+    function GetOrAddBlockByPath(const Path: WideString): TBlockParEC; // @addr 0x007B32A8
+    function AddChildBlock(const BlockName: WideString): TBlockParEC; // @addr 0x007B32C8
+    function GetBlock(const BlockName: WideString): TBlockParEC; // @addr 0x007B3304 @note "Raises when absent."
+    function FindBlock(const BlockName: WideString): TBlockParEC; // @addr 0x007B33E0
+    function GetBlockCount: Integer; // @addr 0x007B3414
+    function CountBlocks(const BlockName: WideString): Integer; // @addr 0x007B3418
+    function GetBlockByIndex(Index: Integer): TBlockParEC; // @addr 0x007B3484
+    function GetBlockNameByIndex(Index: Integer): WideString; // @addr 0x007B3550
 
-    function GetEntryCount: Integer; // @addr 0x8485F0
+    function GetEntryCount: Integer; // @addr 0x007B3634
     // Mixed-kind indexes use the sorted array only when it covers every entry.
-    function GetEntryKindByIndex(Index: Integer): TBlockParKind; // @addr 0x84860C
-    function GetEntryBlockByIndex(Index: Integer): TBlockParEC; // @addr 0x848708
-    function GetEntryStringByIndex(Index: Integer): WideString; // @addr 0x848880
-    function GetEntryNameByIndex(Index: Integer): WideString; // @addr 0x8489FC
+    function GetEntryKindByIndex(Index: Integer): TConfigEntryKind; // @addr 0x007B3638
+    function GetEntryBlockByIndex(Index: Integer): TBlockParEC; // @addr 0x007B3700
+    function GetEntryStringByIndex(Index: Integer): WideString; // @addr 0x007B3834
+    function GetEntryNameByIndex(Index: Integer): WideString; // @addr 0x007B3974
 
     // Text writers append at Dest.Position. Sorted applies only with UseSortedIndex.
-    procedure WriteWideText(Dest: TBufEC; Indent: Integer; Sorted: Boolean); // @addr 0x848DF8 @note "Uses four spaces per indentation level and CRLF line endings."
-    procedure WriteAnsiText(Dest: TBufEC; Indent: Integer; Sorted: Boolean); // @addr 0x84914C @note "Uses tabs for indentation and CRLF line endings."
-    procedure WriteTextBuffer(Dest: TBufEC; AnsiText, Sorted: Boolean); // @addr 0x8491C8 @note "Wide output starts with a UTF-16LE BOM."
-    procedure SaveTextFile(FileName: PWideChar; AnsiText, Sorted: Boolean); // @addr 0x849214 @note "Creates or truncates FileName."
+    procedure WriteWideText(Dest: TBufEC; Indent: Integer; Sorted: Boolean); // @addr 0x007B3CAC @note "Uses four spaces per indentation level and CRLF line endings."
+    procedure WriteAnsiText(Dest: TBufEC; Indent: Integer; Sorted: Boolean); // @addr 0x007B3F70 @note "Uses tabs for indentation and CRLF line endings."
+    procedure WriteTextBuffer(Dest: TBufEC; AnsiText: Boolean; Sorted: Boolean); // @addr 0x007B3FE4 @note "Wide output starts with a UTF-16LE BOM."
+    procedure SaveTextFile(FileName: PWideChar; AnsiText: Boolean; Sorted: Boolean); // @addr 0x007B4024 @note "Creates or truncates FileName."
     // Text parsers append entries; they do not clear the existing tree.
-    procedure ParseTextBuffer(Buf: TBufEC; const InitialText: WideString; AnsiText, PreserveComments: Boolean); // @addr 0x8492F8
-    procedure LoadFromTextBufferWithEncodingProbe(Buf: TBufEC; PreserveComments: Boolean); // @addr 0x849714 @note "Does nothing with at most two bytes remaining; otherwise consumes a UTF-16LE BOM or parses ANSI text."
-    procedure LoadFromTextFileWithEncodingProbe(FileName: PWideChar; PreserveComments: Boolean); // @addr 0x849780
-    procedure MergeFrom(Source: TBlockParEC); // @addr 0x8497E8 @note "Replaces all same-name string parameters; matches duplicate child blocks by occurrence and merges them recursively."
-    function ConcatenateValues: WideString; // @addr 0x8499BC @note "Omits names and wraps child values in braces; text-only entries are not accepted."
-    procedure LoadFromDecodedBuffer(Buf: TBufEC); // @addr 0x849A9C @note "Replaces existing contents; trusts sorted-group metadata from the stream."
-    procedure LoadFromEncryptedDatFile(const FileName: WideString); // @addr 0x849C34 @note "An inner checksum mismatch leaves the tree unchanged."
+    procedure ParseTextBuffer(Buf: TBufEC; const InitialText: WideString; AnsiText: Boolean; PreserveComments: Boolean); // @addr 0x007B4108
+    procedure LoadFromTextBufferWithEncodingProbe(Buf: TBufEC; PreserveComments: Boolean); // @addr 0x007B4514 @note "Does nothing with at most two bytes remaining; otherwise consumes a UTF-16LE BOM or parses ANSI text."
+    procedure LoadFromTextFileWithEncodingProbe(FileName: PWideChar; PreserveComments: Boolean); // @addr 0x007B4564
+    procedure MergeFrom(Source: TBlockParEC); // @addr 0x007B45C8 @note "Replaces all same-name string parameters; matches duplicate child blocks by occurrence and merges them recursively."
+    function ConcatenateValues: WideString; // @addr 0x007B4738 @note "Omits names and wraps child values in braces; text-only entries are not accepted."
+    procedure LoadFromDecodedBuffer(Buf: TBufEC); // @addr 0x007B4808 @note "Replaces existing contents; trusts sorted-group metadata from the stream."
+    procedure LoadFromEncryptedDatFile(const FileName: WideString); // @addr 0x007B494C @note "An inner checksum mismatch leaves the tree unchanged."
+
+    property ParamCount: Integer read GetParamCount;
+    property Params[const Name: WideString]: WideString read GetParam write SetParam;
+    property ParamNames[Index: Integer]: WideString read GetParamName;
+    property ParamValues[Index: Integer]: WideString read GetParamValue;
+    property BlockCount: Integer read GetBlockCount;
+    property Blocks[Index: Integer]: TBlockParEC read GetBlockByIndex;
+    property BlockNames[Index: Integer]: WideString read GetBlockNameByIndex;
+    property Count: Integer read GetEntryCount;
+    property EntryKinds[Index: Integer]: TConfigEntryKind read GetEntryKindByIndex;
+    property EntryNames[Index: Integer]: WideString read GetEntryNameByIndex;
+    property EntryStrings[Index: Integer]: WideString read GetEntryStringByIndex;
+    property EntryBlocks[Index: Integer]: TBlockParEC read GetEntryBlockByIndex;
   end;
 
 const
-  BlockDatSeedKey: Cardinal = $B1E8C689; // @addr $88271C
-  BlockDatCrcKey1: Cardinal = $7DB6C99D; // @addr $882720
-  BlockDatCrcKey2: Cardinal = $C83FCBF3; // @addr $882724
+  BlockDatSeedKey: Cardinal = $B1E8C689; // @addr $812F04
+  BlockDatCrcKey1: Cardinal = $7DB6C99D; // @addr $812F08
+  BlockDatCrcKey2: Cardinal = $C83FCBF3; // @addr $812F0C
 
 implementation
 
 uses EC_File, aMyFunction, BlockParException, GR_Main, EC_Str, GlobalsV, SysUtils, Windows;
 
-{ @routine $846794 TBlockParElEC_Create }
+const
+  Utf16LittleEndianBom = $FEFF;
+  WideTextIndentWidth = 4;
+
+{ @routine $7B1E9C TBlockParElEC_Create }
 constructor TBlockParElEC.Create;
-begin inherited Create end;
-{ @end $846794 }
+begin
+  inherited Create;
+end;
+{ @end $7B1E9C }
 
-{ @routine $8467D8 TBlockParElEC_Destroy }
+{ @routine $7B1ED4 TBlockParElEC_Destroy }
 destructor TBlockParElEC.Destroy;
-begin Clear; inherited Destroy end;
-{ @end $8467D8 }
+begin
+  Clear;
+  inherited Destroy;
+end;
+{ @end $7B1ED4 }
 
-{ @routine $846814 TBlockParElEC_Clear }
+{ @routine $7B1F00 TBlockParElEC_Clear }
 procedure TBlockParElEC.Clear;
 begin
   if ChildBlock <> nil then
-  begin ChildBlock.Free; ChildBlock := nil end;
-  ItemType := bpkText;
+  begin
+    ChildBlock.Free;
+    ChildBlock := nil;
+  end;
+  ItemType := config_comment;
   Name := '';
   StringValue := '';
   Comment := '';
 end;
-{ @end $846814 }
+{ @end $7B1F00 }
 
-{ @routine $846864 TBlockParElEC_MakeChildBlock }
+{ @routine $7B1F34 TBlockParElEC_MakeChildBlock }
 procedure TBlockParElEC.MakeChildBlock;
 begin
   if ChildBlock <> nil then
-  begin ChildBlock.Free; ChildBlock := nil end;
+  begin
+    ChildBlock.Free;
+    ChildBlock := nil;
+  end;
   ChildBlock := TBlockParEC.Create;
-  ItemType := bpkBlock;
+  ItemType := config_block;
   StringValue := '';
 end;
-{ @end $846864 }
+{ @end $7B1F34 }
 
-{ @routine $8468B4 TBlockParElEC_CopyFrom }
+{ @routine $7B1F68 TBlockParElEC_CopyFrom }
 procedure TBlockParElEC.CopyFrom(Source: TBlockParElEC);
 begin
   Clear;
@@ -166,19 +191,25 @@ begin
     ChildBlock.CopyFrom(Source.ChildBlock);
   end;
 end;
-{ @end $8468B4 }
+{ @end $7B1F68 }
 
-{ @routine $846940 TBlockParEC_Create }
+{ @routine $7B1FC8 TBlockParEC_Create }
 constructor TBlockParEC.Create;
-begin inherited Create; UseSortedIndex := True end;
-{ @end $846940 }
+begin
+  inherited Create;
+  UseSortedIndex := True;
+end;
+{ @end $7B1FC8 }
 
-{ @routine $846988 TBlockParEC_Destroy }
+{ @routine $7B2004 TBlockParEC_Destroy }
 destructor TBlockParEC.Destroy;
-begin Clear; inherited Destroy end;
-{ @end $846988 }
+begin
+  Clear;
+  inherited Destroy;
+end;
+{ @end $7B2004 }
 
-{ @routine $8469C4 TBlockParEC_Clear }
+{ @routine $7B2030 TBlockParEC_Clear }
 procedure TBlockParEC.Clear;
 var Entry, Removed: TBlockParElEC;
 begin
@@ -197,9 +228,9 @@ begin
   SortedEntries := nil;
   SortedEntryCount := 0;
 end;
-{ @end $8469C4 }
+{ @end $7B2030 }
 
-{ @routine $846A40 TBlockParEC_CopyFrom }
+{ @routine $7B207C TBlockParEC_CopyFrom }
 procedure TBlockParEC.CopyFrom(Source: TBlockParEC);
 var Entry, Added: TBlockParElEC;
 begin
@@ -211,14 +242,14 @@ begin
     Added := AddEntry;
     Added.CopyFrom(Entry);
     if UseSortedIndex then InsertIntoSortedIndex(Added);
-    if Entry.ItemType = bpkString then Inc(StringParamCount)
-    else if Entry.ItemType = bpkBlock then Inc(ChildBlockCount);
+    if Entry.ItemType = config_parameter then Inc(StringParamCount)
+    else if Entry.ItemType = config_block then Inc(ChildBlockCount);
     Entry := Entry.Next;
   end;
 end;
-{ @end $846A40 }
+{ @end $7B207C }
 
-{ @routine $846ACC TBlockParEC_AddEntry }
+{ @routine $7B20DC TBlockParEC_AddEntry }
 function TBlockParEC.AddEntry: TBlockParElEC;
 var Entry: TBlockParElEC;
 begin
@@ -232,9 +263,9 @@ begin
   Inc(EntryCount);
   Result := Entry;
 end;
-{ @end $846ACC }
+{ @end $7B20DC }
 
-{ @routine $846B44 TBlockParEC_DeleteEntry }
+{ @routine $7B2114 TBlockParEC_DeleteEntry }
 procedure TBlockParEC.DeleteEntry(Entry: TBlockParElEC);
 begin
   if Entry.Prev <> nil then Entry.Prev.Next := Entry.Next;
@@ -242,13 +273,13 @@ begin
   if LastEntry = Entry then LastEntry := Entry.Prev;
   if FirstEntry = Entry then FirstEntry := Entry.Next;
   Dec(EntryCount);
-  if Entry.ItemType = bpkString then Dec(StringParamCount)
-  else if Entry.ItemType = bpkBlock then Dec(ChildBlockCount);
+  if Entry.ItemType = config_parameter then Dec(StringParamCount)
+  else if Entry.ItemType = config_block then Dec(ChildBlockCount);
   Entry.Free;
 end;
-{ @end $846B44 }
+{ @end $7B2114 }
 
-{ @routine $846DB0 TBlockParEC_FindEntryByPath }
+{ @routine $7B22E0 TBlockParEC_FindEntryByPath }
 function TBlockParEC.FindEntryByPath(const Path: WideString; RaiseIfMissing: Boolean): TBlockParElEC;
 var
   Cursor, PathLength, Start, PartLength, Occurrence: Integer;
@@ -256,14 +287,17 @@ var
   Entry: TBlockParElEC;
   Block: TBlockParEC;
 
-  // @nested $846BE0 NextBlockPathComponent
-  function NextBlockPathComponent: Boolean; // @addr 0x846BE0 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.FindEntryByPath."
+  // @nested $7B2168 NextBlockPathComponent
+  function NextBlockPathComponent: Boolean; // @addr 0x007B2168 @ida "bool __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.FindEntryByPath."
   var
     Ch: WideChar;
     i: Integer;
   begin
     if Cursor >= PathLength then
-    begin Result := False; Exit end;
+    begin
+      Result := False;
+      Exit;
+    end;
     Start := Cursor;
     i := Start;
     while PathLength > i do
@@ -277,8 +311,8 @@ var
     Result := True;
   end;
 
-  // @nested $846C74 ParseBlockPathOccurrence
-  procedure ParseBlockPathOccurrence; // @addr 0x846C74 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.FindEntryByPath."
+  // @nested $7B21D8 ParseBlockPathOccurrence
+  procedure ParseBlockPathOccurrence; // @addr 0x007B21D8 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.FindEntryByPath."
   var i, Limit: Integer;
       Ch: WideChar;
   begin
@@ -303,11 +337,11 @@ var
     end;
   end;
 
-  // @nested $846D24 MatchBlockPathComponent
-  function MatchBlockPathComponent(Name: WideString): Boolean; // @addr 0x846D24 @ida "bool __usercall $name@<al>(unsigned __int16 *Name@<eax>, void *ParentFrame);" @note "Nested helper of TBlockParEC.FindEntryByPath; native clones its value parameter."
+  // @nested $7B2258 MatchBlockPathComponent
+  function MatchBlockPathComponent(Name: WideString): Boolean; // @addr 0x007B2258 @ida "bool __usercall $name@<al>(unsigned __int16 *Name@<eax>, void *ParentFrame);" @note "Nested helper of TBlockParEC.FindEntryByPath; native clones its value parameter."
   begin
     if Length(Name) <> PartLength then Result := False
-    else Result := SysUtils.CompareMem(Pointer(PAnsiChar(PWideChar(Path)) + Start * SizeOf(WideChar)), PWideChar(Name), PartLength * 2);
+    else Result := SysUtils.CompareMem(PWideChar(Path) + Start, PWideChar(Name), PartLength * SizeOf(WideChar));
   end;
 
 begin
@@ -357,7 +391,7 @@ begin
       Exit;
     end;
     if Cursor >= PathLength then Break;
-    if Entry.ItemType <> bpkBlock then
+    if Entry.ItemType <> config_block then
     begin
       if RaiseIfMissing then raise EBlockPar.Create('GetEl. Path=' + Path, False);
       Result := nil;
@@ -373,30 +407,38 @@ begin
   end;
   Result := Entry;
 end;
-{ @end $846DB0 }
+{ @end $7B22E0 }
 
-{ @routine $84704C TBlockParEC_FindSortedNameRangeStartIndex }
+{ @routine $7B2520 TBlockParEC_FindSortedNameRangeStartIndex }
 function TBlockParEC.FindSortedNameRangeStartIndex(const EntryName: WideString): Integer;
 var Low, High, Middle, Order: Integer;
     Entry: TBlockParElEC;
 begin
   if SortedEntryCount < 1 then
-  begin Result := -1; Exit end;
+  begin
+    Result := -1;
+    Exit;
+  end;
   Low := 0;
   High := SortedEntryCount - 1;
-  repeat
+  while True do
+  begin
     Middle := (High - Low) div 2 + Low;
     Entry := SortedEntries[Middle];
     Order := CompareWideChars(PWideChar(EntryName), PWideChar(Entry.Name));
     if Order = 0 then
-    begin Result := Middle - Entry.GroupIndex; Exit end;
-    if Order < 0 then High := Middle - 1 else Low := Middle + 1;
-  until High < Low;
+    begin
+      Result := Middle - Entry.GroupIndex;
+      Exit;
+    end
+    else if Order < 0 then High := Middle - 1 else Low := Middle + 1;
+    if High < Low then Break;
+  end;
   Result := -1;
 end;
-{ @end $84704C }
+{ @end $7B2520 }
 
-{ @routine $847100 TBlockParEC_PrepareSortedInsertion }
+{ @routine $7B25B8 TBlockParEC_PrepareSortedInsertion }
 function TBlockParEC.PrepareSortedInsertion(Entry: TBlockParElEC): Integer;
 var Low, High, Middle, Order: Integer;
     Existing: TBlockParElEC;
@@ -410,7 +452,8 @@ begin
   end;
   Low := 0;
   High := SortedEntryCount - 1;
-  repeat
+  while True do
+  begin
     Middle := (High - Low) shr 1 + Low;
     Existing := SortedEntries[Middle];
     Order := CompareWideChars(PWideChar(Entry.Name), PWideChar(Existing.Name));
@@ -429,14 +472,15 @@ begin
       Exit;
     end;
     if Order < 0 then High := Middle - 1 else Low := Middle + 1;
-  until High < Low;
+    if High < Low then Break;
+  end;
   if Order < 0 then Result := Middle else Result := Middle + 1;
   Entry.GroupIndex := 0;
   Entry.GroupCount := 1;
 end;
-{ @end $847100 }
+{ @end $7B25B8 }
 
-{ @routine $847234 TBlockParEC_InsertIntoSortedIndex }
+{ @routine $7B26C0 TBlockParEC_InsertIntoSortedIndex }
 procedure TBlockParEC.InsertIntoSortedIndex(Entry: TBlockParElEC);
 var Index: Integer;
 begin
@@ -446,15 +490,17 @@ begin
   begin
     SortedEntries[SortedEntryCount] := Entry;
     Inc(SortedEntryCount);
-    Exit;
+  end
+  else
+  begin
+    Windows.MoveMemory(@SortedEntries[Index + 1], @SortedEntries[Index], (SortedEntryCount - Index) * SizeOf(SortedEntries[0]));
+    SortedEntries[Index] := Entry;
+    Inc(SortedEntryCount);
   end;
-  Windows.MoveMemory(@SortedEntries[Index + 1], @SortedEntries[Index], (SortedEntryCount - Index) * SizeOf(SortedEntries[0]));
-  SortedEntries[Index] := Entry;
-  Inc(SortedEntryCount);
 end;
-{ @end $847234 }
+{ @end $7B26C0 }
 
-{ @routine $8472DC TBlockParEC_RemoveFromSortedIndex }
+{ @routine $7B2728 TBlockParEC_RemoveFromSortedIndex }
 procedure TBlockParEC.RemoveFromSortedIndex(Entry: TBlockParElEC);
 var i, Index: Integer;
     Head: TBlockParElEC;
@@ -479,19 +525,19 @@ begin
     Inc(Index);
   end;
 end;
-{ @end $8472DC }
+{ @end $7B2728 }
 
-{ @routine $8473FC TBlockParEC_GetParamByPath }
+{ @routine $7B2804 TBlockParEC_GetParamByPath }
 function TBlockParEC.GetParamByPath(const Path: WideString): WideString;
 var Entry: TBlockParElEC;
 begin
   Entry := FindEntryByPath(Path, True);
-  if Entry.ItemType <> bpkString then raise Exception.Create('Par_Get. Path=' + Path);
+  if Entry.ItemType <> config_parameter then raise Exception.Create('Par_Get. Path=' + Path);
   Result := Entry.StringValue;
 end;
-{ @end $8473FC }
+{ @end $7B2804 }
 
-{ @routine $8474C8 TBlockParEC_GetParamByPathOrMarker }
+{ @routine $7B28BC TBlockParEC_GetParamByPathOrMarker }
 function TBlockParEC.GetParamByPathOrMarker(const Path: WideString): WideString;
 var Entry: TBlockParElEC;
 begin
@@ -501,12 +547,12 @@ begin
     Result := '[' + Path + ']';
     Exit;
   end;
-  if (Entry <> nil) and (Entry.ItemType = bpkString) then Result := Entry.StringValue
+  if (Entry <> nil) and (Entry.ItemType = config_parameter) then Result := Entry.StringValue
   else Result := '[' + Path + ']';
 end;
-{ @end $8474C8 }
+{ @end $7B28BC }
 
-{ @routine $847580 TBlockParEC_CountParamsByPath }
+{ @routine $7B2964 TBlockParEC_CountParamsByPath }
 function TBlockParEC.CountParamsByPath(const Path: WideString): Integer;
 var Count: Integer;
     Part: WideString;
@@ -525,30 +571,30 @@ begin
   end;
   Result := Block.CountParams(Part);
 end;
-{ @end $847580 }
+{ @end $7B2964 }
 
-{ @routine $847650 TBlockParEC_AddParam }
+{ @routine $7B2A18 TBlockParEC_AddParam }
 function TBlockParEC.AddParam(const ParamName, ParamValue: WideString): TBlockParElEC;
 var Entry: TBlockParElEC;
 begin
   Entry := AddEntry;
-  Entry.ItemType := bpkString;
+  Entry.ItemType := config_parameter;
   Entry.Name := ParamName;
   Entry.StringValue := ParamValue;
   if UseSortedIndex then InsertIntoSortedIndex(Entry);
   Inc(StringParamCount);
   Result := Entry;
 end;
-{ @end $847650 }
+{ @end $7B2A18 }
 
-{ @routine $8476B8 TBlockParEC_SetParam }
+{ @routine $7B2A60 TBlockParEC_SetParam }
 procedure TBlockParEC.SetParam(const ParamName, ParamValue: WideString);
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = ParamName) and (Entry.ItemType = bpkString) then
+    if (Entry.Name = ParamName) and (Entry.ItemType = config_parameter) then
     begin
       Entry.StringValue := ParamValue;
       Exit;
@@ -557,16 +603,16 @@ begin
   end;
   raise Exception.Create('TBlockParEC.Par_Set. name=' + ParamName);
 end;
-{ @end $8476B8 }
+{ @end $7B2A60 }
 
-{ @routine $8477BC TBlockParEC_SetOrAddParam }
+{ @routine $7B2B40 TBlockParEC_SetOrAddParam }
 procedure TBlockParEC.SetOrAddParam(const ParamName, ParamValue: WideString);
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = ParamName) and (Entry.ItemType = bpkString) then
+    if (Entry.Name = ParamName) and (Entry.ItemType = config_parameter) then
     begin
       Entry.StringValue := ParamValue;
       Exit;
@@ -575,16 +621,16 @@ begin
   end;
   AddParam(ParamName, ParamValue);
 end;
-{ @end $8477BC }
+{ @end $7B2B40 }
 
-{ @routine $847824 TBlockParEC_DeleteParam }
+{ @routine $7B2B88 TBlockParEC_DeleteParam }
 procedure TBlockParEC.DeleteParam(const ParamName: WideString);
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = ParamName) and (Entry.ItemType = bpkString) then
+    if (Entry.Name = ParamName) and (Entry.ItemType = config_parameter) then
     begin
       if UseSortedIndex then RemoveFromSortedIndex(Entry);
       DeleteEntry(Entry);
@@ -594,16 +640,16 @@ begin
   end;
   raise Exception.Create('TBlockParEC.Par_Delete. name=' + ParamName);
 end;
-{ @end $847824 }
+{ @end $7B2B88 }
 
-{ @routine $847938 TBlockParEC_DeleteChildBlock }
+{ @routine $7B2C78 TBlockParEC_DeleteChildBlock }
 procedure TBlockParEC.DeleteChildBlock(const BlockName: WideString);
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = BlockName) and (Entry.ItemType = bpkBlock) then
+    if (Entry.Name = BlockName) and (Entry.ItemType = config_block) then
     begin
       if UseSortedIndex then RemoveFromSortedIndex(Entry);
       DeleteEntry(Entry);
@@ -613,16 +659,16 @@ begin
   end;
   raise Exception.Create('TBlockParEC.Block_Delete. name=' + BlockName);
 end;
-{ @end $847938 }
+{ @end $7B2C78 }
 
-{ @routine $847A50 TBlockParEC_GetParam }
+{ @routine $7B2D6C TBlockParEC_GetParam }
 function TBlockParEC.GetParam(const ParamName: WideString): WideString;
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = ParamName) and (Entry.ItemType = bpkString) then
+    if (Entry.Name = ParamName) and (Entry.ItemType = config_parameter) then
     begin
       Result := Entry.StringValue;
       Exit;
@@ -631,16 +677,16 @@ begin
   end;
   raise Exception.Create('TBlockParEC.Par_Get. name=' + ParamName);
 end;
-{ @end $847A50 }
+{ @end $7B2D6C }
 
-{ @routine $847B54 TBlockParEC_GetParamOrMarker }
+{ @routine $7B2E4C TBlockParEC_GetParamOrMarker }
 function TBlockParEC.GetParamOrMarker(const ParamName: WideString): WideString;
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = ParamName) and (Entry.ItemType = bpkString) then
+    if (Entry.Name = ParamName) and (Entry.ItemType = config_parameter) then
     begin
       Result := Entry.StringValue;
       Exit;
@@ -649,14 +695,16 @@ begin
   end;
   Result := '[' + ParamName + ']';
 end;
-{ @end $847B54 }
+{ @end $7B2E4C }
 
-{ @routine $847BD8 TBlockParEC_GetParamCount }
+{ @routine $7B2EAC TBlockParEC_GetParamCount }
 function TBlockParEC.GetParamCount: Integer;
-begin Result := StringParamCount end;
-{ @end $847BD8 }
+begin
+  Result := StringParamCount;
+end;
+{ @end $7B2EAC }
 
-{ @routine $847BF4 TBlockParEC_CountParams }
+{ @routine $7B2EB0 TBlockParEC_CountParams }
 function TBlockParEC.CountParams(const ParamName: WideString): Integer;
 var Entry: TBlockParElEC;
     Count, Index, Limit: Integer;
@@ -671,7 +719,7 @@ begin
       while Index < Limit do
       begin
         Entry := SortedEntries[Index];
-        if Entry.ItemType = bpkString then Inc(Result);
+        if Entry.ItemType = config_parameter then Inc(Result);
         Inc(Index);
       end;
     end;
@@ -682,61 +730,69 @@ begin
     Count := 0;
     while Entry <> nil do
     begin
-      if (Entry.ItemType = bpkString) and (Entry.Name = ParamName) then Inc(Count);
+      if (Entry.ItemType = config_parameter) and (Entry.Name = ParamName) then Inc(Count);
       Entry := Entry.Next;
     end;
     Result := Count;
   end;
 end;
-{ @end $847BF4 }
+{ @end $7B2EB0 }
 
-{ @routine $847CB8 TBlockParEC_GetParamValue }
+{ @routine $7B2F1C TBlockParEC_GetParamValue }
 function TBlockParEC.GetParamValue(Index: Integer): WideString;
 var Entry: TBlockParElEC;
 begin
-  if UseSortedIndex and (EntryCount = StringParamCount) then Result := SortedEntries[Index].StringValue
-  else
+  if UseSortedIndex and (EntryCount = StringParamCount) then
   begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Entry.ItemType = bpkString then
-      begin
-        if Index = 0 then
-        begin Result := Entry.StringValue; Exit end;
-        Dec(Index);
-      end;
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.Par_Get. no=' + SysUtils.IntToStr(Index));
+    Result := SortedEntries[Index].StringValue;
+    Exit;
   end;
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Entry.ItemType = config_parameter then
+    begin
+      if Index = 0 then
+      begin
+        Result := Entry.StringValue;
+        Exit;
+      end;
+      Dec(Index);
+    end;
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.Par_Get. no=' + SysUtils.IntToStr(Index));
 end;
-{ @end $847CB8 }
+{ @end $7B2F1C }
 
-{ @routine $847DC8 TBlockParEC_GetParamName }
+{ @routine $7B2FFC TBlockParEC_GetParamName }
 function TBlockParEC.GetParamName(Index: Integer): WideString;
 var Entry: TBlockParElEC;
 begin
-  if UseSortedIndex and (EntryCount = StringParamCount) then Result := SortedEntries[Index].Name
-  else
+  if UseSortedIndex and (EntryCount = StringParamCount) then
   begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Entry.ItemType = bpkString then
-      begin
-        if Index = 0 then
-        begin Result := Entry.Name; Exit end;
-        Dec(Index);
-      end;
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.Par_GetName. no=' + SysUtils.IntToStr(Index));
+    Result := SortedEntries[Index].Name;
+    Exit;
   end;
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Entry.ItemType = config_parameter then
+    begin
+      if Index = 0 then
+      begin
+        Result := Entry.Name;
+        Exit;
+      end;
+      Dec(Index);
+    end;
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.Par_GetName. no=' + SysUtils.IntToStr(Index));
 end;
-{ @end $847DC8 }
+{ @end $7B2FFC }
 
-{ @routine $847EDC TBlockParEC_AddBlockByPath }
+{ @routine $7B30E0 TBlockParEC_AddBlockByPath }
 function TBlockParEC.AddBlockByPath(const Path: WideString): TBlockParEC;
 var Count: Integer;
     Part: WideString;
@@ -761,38 +817,41 @@ begin
   Inc(ChildBlockCount);
   Result := Entry.ChildBlock;
 end;
-{ @end $847EDC }
+{ @end $7B30E0 }
 
-{ @routine $847FE0 TBlockParEC_GetBlockByPath }
+{ @routine $7B31C4 TBlockParEC_GetBlockByPath }
 function TBlockParEC.GetBlockByPath(const Path: WideString): TBlockParEC;
 var Entry: TBlockParElEC;
 begin
   Entry := FindEntryByPath(Path, True);
-  if Entry.ItemType <> bpkBlock then raise Exception.Create('TBlockParEC.BlockPath_Get. Path=' + Path);
+  if Entry.ItemType <> config_block then raise Exception.Create('TBlockParEC.BlockPath_Get. Path=' + Path);
   Result := Entry.ChildBlock;
 end;
-{ @end $847FE0 }
+{ @end $7B31C4 }
 
-{ @routine $8480C8 TBlockParEC_FindBlockByPath }
+{ @routine $7B3290 TBlockParEC_FindBlockByPath }
 function TBlockParEC.FindBlockByPath(const Path: WideString): TBlockParEC;
 var Entry: TBlockParElEC;
 begin
   Entry := FindEntryByPath(Path, False);
-  if (Entry = nil) or (Entry.ItemType <> bpkBlock) then
-  begin Result := nil; Exit end;
+  if (Entry = nil) or (Entry.ItemType <> config_block) then
+  begin
+    Result := nil;
+    Exit;
+  end;
   Result := Entry.ChildBlock;
 end;
-{ @end $8480C8 }
+{ @end $7B3290 }
 
-{ @routine $84810C TBlockParEC_GetOrAddBlockByPath }
+{ @routine $7B32A8 TBlockParEC_GetOrAddBlockByPath }
 function TBlockParEC.GetOrAddBlockByPath(const Path: WideString): TBlockParEC;
 begin
   Result := FindBlockByPath(Path);
   if Result = nil then Result := AddBlockByPath(Path);
 end;
-{ @end $84810C }
+{ @end $7B32A8 }
 
-{ @routine $848144 TBlockParEC_AddChildBlock }
+{ @routine $7B32C8 TBlockParEC_AddChildBlock }
 function TBlockParEC.AddChildBlock(const BlockName: WideString): TBlockParEC;
 var Entry: TBlockParElEC;
 begin
@@ -803,16 +862,16 @@ begin
   Inc(ChildBlockCount);
   Result := Entry.ChildBlock;
 end;
-{ @end $848144 }
+{ @end $7B32C8 }
 
-{ @routine $84819C TBlockParEC_GetBlock }
+{ @routine $7B3304 TBlockParEC_GetBlock }
 function TBlockParEC.GetBlock(const BlockName: WideString): TBlockParEC;
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = BlockName) and (Entry.ItemType = bpkBlock) then
+    if (Entry.Name = BlockName) and (Entry.ItemType = config_block) then
     begin
       Result := Entry.ChildBlock;
       Exit;
@@ -821,16 +880,16 @@ begin
   end;
   raise Exception.Create('TBlockParEC.Block_Get. name=' + BlockName);
 end;
-{ @end $84819C }
+{ @end $7B3304 }
 
-{ @routine $84829C TBlockParEC_FindBlock }
+{ @routine $7B33E0 TBlockParEC_FindBlock }
 function TBlockParEC.FindBlock(const BlockName: WideString): TBlockParEC;
 var Entry: TBlockParElEC;
 begin
   Entry := FirstEntry;
   while Entry <> nil do
   begin
-    if (Entry.Name = BlockName) and (Entry.ItemType = bpkBlock) then
+    if (Entry.Name = BlockName) and (Entry.ItemType = config_block) then
     begin
       Result := Entry.ChildBlock;
       Exit;
@@ -839,14 +898,16 @@ begin
   end;
   Result := nil;
 end;
-{ @end $84829C }
+{ @end $7B33E0 }
 
-{ @routine $8482F8 TBlockParEC_GetBlockCount }
+{ @routine $7B3414 TBlockParEC_GetBlockCount }
 function TBlockParEC.GetBlockCount: Integer;
-begin Result := ChildBlockCount end;
-{ @end $8482F8 }
+begin
+  Result := ChildBlockCount;
+end;
+{ @end $7B3414 }
 
-{ @routine $848314 TBlockParEC_CountBlocks }
+{ @routine $7B3418 TBlockParEC_CountBlocks }
 function TBlockParEC.CountBlocks(const BlockName: WideString): Integer;
 var Entry: TBlockParElEC;
     Count, Index, Limit: Integer;
@@ -861,7 +922,7 @@ begin
       while Index < Limit do
       begin
         Entry := SortedEntries[Index];
-        if Entry.ItemType = bpkBlock then Inc(Result);
+        if Entry.ItemType = config_block then Inc(Result);
         Inc(Index);
       end;
     end;
@@ -872,196 +933,198 @@ begin
     Count := 0;
     while Entry <> nil do
     begin
-      if (Entry.ItemType = bpkBlock) and (Entry.Name = BlockName) then Inc(Count);
+      if (Entry.ItemType = config_block) and (Entry.Name = BlockName) then Inc(Count);
       Entry := Entry.Next;
     end;
     Result := Count;
   end;
 end;
-{ @end $848314 }
+{ @end $7B3418 }
 
-{ @routine $8483D8 TBlockParEC_GetBlockByIndex }
+{ @routine $7B3484 TBlockParEC_GetBlockByIndex }
 function TBlockParEC.GetBlockByIndex(Index: Integer): TBlockParEC;
 var Entry: TBlockParElEC;
 begin
-  if UseSortedIndex and (EntryCount = ChildBlockCount) then Result := SortedEntries[Index].ChildBlock
-  else
+  if UseSortedIndex and (EntryCount = ChildBlockCount) then
   begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Entry.ItemType = bpkBlock then
-      begin
-        if Index = 0 then
-        begin Result := Entry.ChildBlock; Exit end;
-        Dec(Index);
-      end;
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.Block_Get. no=' + SysUtils.IntToStr(Index));
+    Result := SortedEntries[Index].ChildBlock;
+    Exit;
   end;
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Entry.ItemType = config_block then
+    begin
+      if Index = 0 then
+      begin
+        Result := Entry.ChildBlock;
+        Exit;
+      end;
+      Dec(Index);
+    end;
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.Block_Get. no=' + SysUtils.IntToStr(Index));
 end;
-{ @end $8483D8 }
+{ @end $7B3484 }
 
-{ @routine $8484DC TBlockParEC_GetBlockNameByIndex }
+{ @routine $7B3550 TBlockParEC_GetBlockNameByIndex }
 function TBlockParEC.GetBlockNameByIndex(Index: Integer): WideString;
 var Entry: TBlockParElEC;
 begin
-  if UseSortedIndex and (EntryCount = ChildBlockCount) then Result := SortedEntries[Index].Name
-  else
+  if UseSortedIndex and (EntryCount = ChildBlockCount) then
   begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Entry.ItemType = bpkBlock then
-      begin
-        if Index = 0 then
-        begin Result := Entry.Name; Exit end;
-        Dec(Index);
-      end;
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.Block_GetName. no=' + SysUtils.IntToStr(Index));
+    Result := SortedEntries[Index].Name;
+    Exit;
   end;
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Entry.ItemType = config_block then
+    begin
+      if Index = 0 then
+      begin
+        Result := Entry.Name;
+        Exit;
+      end;
+      Dec(Index);
+    end;
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.Block_GetName. no=' + SysUtils.IntToStr(Index));
 end;
-{ @end $8484DC }
+{ @end $7B3550 }
 
-{ @routine $8485F0 TBlockParEC_GetEntryCount }
+{ @routine $7B3634 TBlockParEC_GetEntryCount }
 function TBlockParEC.GetEntryCount: Integer;
-begin Result := EntryCount end;
-{ @end $8485F0 }
+begin
+  Result := EntryCount;
+end;
+{ @end $7B3634 }
 
-{ @routine $84860C TBlockParEC_GetEntryKindByIndex }
-function TBlockParEC.GetEntryKindByIndex(Index: Integer): TBlockParKind;
+{ @routine $7B3638 TBlockParEC_GetEntryKindByIndex }
+function TBlockParEC.GetEntryKindByIndex(Index: Integer): TConfigEntryKind;
 var Entry: TBlockParElEC;
 begin
   if UseSortedIndex and (EntryCount = SortedEntryCount) then
   begin
     Result := SortedEntries[Index].ItemType;
-  end
-  else
-  begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Index = 0 then
-      begin
-
-        Result := Entry.ItemType;
-        Exit;
-      end;
-      Dec(Index);
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.All_GetTip. no=' + SysUtils.IntToStr(Index));
+    Exit;
   end;
-end;
-{ @end $84860C }
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Index = 0 then
+    begin
 
-{ @routine $848708 TBlockParEC_GetEntryBlockByIndex }
+      Result := Entry.ItemType;
+      Exit;
+    end;
+    Dec(Index);
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.All_GetTip. no=' + SysUtils.IntToStr(Index));
+end;
+{ @end $7B3638 }
+
+{ @routine $7B3700 TBlockParEC_GetEntryBlockByIndex }
 function TBlockParEC.GetEntryBlockByIndex(Index: Integer): TBlockParEC;
 var Entry: TBlockParElEC;
 begin
   if UseSortedIndex and (EntryCount = SortedEntryCount) then
   begin
     Entry := SortedEntries[Index];
-    if Entry.ItemType <> bpkBlock then raise Exception.Create('TBlockParEC.All_GetBlock. Error tip.');
+    if Entry.ItemType <> config_block then raise Exception.Create('TBlockParEC.All_GetBlock. Error tip.');
     Result := Entry.ChildBlock;
-  end
-  else
-  begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Index = 0 then
-      begin
-        if Entry.ItemType <> bpkBlock then raise Exception.Create('TBlockParEC.All_GetBlock. Error tip.');
-        Result := Entry.ChildBlock;
-        Exit;
-      end;
-      Dec(Index);
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.All_GetBlock. no=' + SysUtils.IntToStr(Index));
+    Exit;
   end;
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Index = 0 then
+    begin
+      if Entry.ItemType <> config_block then raise Exception.Create('TBlockParEC.All_GetBlock. Error tip.');
+      Result := Entry.ChildBlock;
+      Exit;
+    end;
+    Dec(Index);
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.All_GetBlock. no=' + SysUtils.IntToStr(Index));
 end;
-{ @end $848708 }
+{ @end $7B3700 }
 
-{ @routine $848880 TBlockParEC_GetEntryStringByIndex }
+{ @routine $7B3834 TBlockParEC_GetEntryStringByIndex }
 function TBlockParEC.GetEntryStringByIndex(Index: Integer): WideString;
 var Entry: TBlockParElEC;
 begin
   if UseSortedIndex and (EntryCount = SortedEntryCount) then
   begin
     Entry := SortedEntries[Index];
-    if Entry.ItemType <> bpkString then raise Exception.Create('TBlockParEC.All_GetPar. Error tip.');
+    if Entry.ItemType <> config_parameter then raise Exception.Create('TBlockParEC.All_GetPar. Error tip.');
     Result := Entry.StringValue;
-  end
-  else
-  begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Index = 0 then
-      begin
-        if Entry.ItemType <> bpkString then raise Exception.Create('TBlockParEC.All_GetPar. Error tip.');
-        Result := Entry.StringValue;
-        Exit;
-      end;
-      Dec(Index);
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.All_GetPar. no=' + SysUtils.IntToStr(Index));
+    Exit;
   end;
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Index = 0 then
+    begin
+      if Entry.ItemType <> config_parameter then raise Exception.Create('TBlockParEC.All_GetPar. Error tip.');
+      Result := Entry.StringValue;
+      Exit;
+    end;
+    Dec(Index);
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.All_GetPar. no=' + SysUtils.IntToStr(Index));
 end;
-{ @end $848880 }
+{ @end $7B3834 }
 
-{ @routine $8489FC TBlockParEC_GetEntryNameByIndex }
+{ @routine $7B3974 TBlockParEC_GetEntryNameByIndex }
 function TBlockParEC.GetEntryNameByIndex(Index: Integer): WideString;
 var Entry: TBlockParElEC;
 begin
   if UseSortedIndex and (EntryCount = SortedEntryCount) then
   begin
     Entry := SortedEntries[Index];
-    if (Entry.ItemType <> bpkString) and (Entry.ItemType <> bpkBlock) then raise Exception.Create('TBlockParEC.All_GetName. Error tip.');
+    if (Entry.ItemType <> config_parameter) and (Entry.ItemType <> config_block) then raise Exception.Create('TBlockParEC.All_GetName. Error tip.');
     Result := Entry.Name;
-  end
-  else
-  begin
-    Entry := FirstEntry;
-    while Entry <> nil do
-    begin
-      if Index = 0 then
-      begin
-        if (Entry.ItemType <> bpkString) and (Entry.ItemType <> bpkBlock) then raise Exception.Create('TBlockParEC.All_GetName. Error tip.');
-        Result := Entry.Name;
-        Exit;
-      end;
-      Dec(Index);
-      Entry := Entry.Next;
-    end;
-    raise Exception.Create('TBlockParEC.All_GetName. no=' + SysUtils.IntToStr(Index));
+    Exit;
   end;
+  Entry := FirstEntry;
+  while Entry <> nil do
+  begin
+    if Index = 0 then
+    begin
+      if (Entry.ItemType <> config_parameter) and (Entry.ItemType <> config_block) then raise Exception.Create('TBlockParEC.All_GetName. Error tip.');
+      Result := Entry.Name;
+      Exit;
+    end;
+    Dec(Index);
+    Entry := Entry.Next;
+  end;
+  raise Exception.Create('TBlockParEC.All_GetName. no=' + SysUtils.IntToStr(Index));
 end;
-{ @end $8489FC }
+{ @end $7B3974 }
 
-{ @routine $848DF8 TBlockParEC_WriteWideText }
+{ @routine $7B3CAC TBlockParEC_WriteWideText }
 procedure TBlockParEC.WriteWideText(Dest: TBufEC; Indent: Integer; Sorted: Boolean);
 var Entry: TBlockParElEC;
     i: Integer;
-  // @nested $848B8C WriteWideBlockEntry
-  procedure WriteWideBlockEntry; // @addr 0x848B8C @ida "void __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.WriteWideText."
+  // @nested $7B3AC8 WriteWideBlockEntry
+  procedure WriteWideBlockEntry; // @addr 0x007B3AC8 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.WriteWideText."
   var j: Integer;
   begin
-    if Entry.ItemType = bpkText then
+    if Entry.ItemType = config_comment then
     begin
       if Entry.Comment <> '' then Dest.AddWideStringRaw(Entry.Comment);
       Dest.AddWord(13);
       Dest.AddWord(10);
     end
-    else if Entry.ItemType = bpkString then
+    else if Entry.ItemType = config_parameter then
     begin
-      for j := 1 to Indent * 4 do Dest.AddWord(Ord(' '));
+      for j := 1 to Indent * WideTextIndentWidth do Dest.AddWord(Ord(' '));
       Dest.AddWideStringRaw(Entry.Name);
       Dest.AddWord(Ord('='));
       Dest.AddWideStringRaw(Entry.StringValue);
@@ -1071,7 +1134,7 @@ var Entry: TBlockParElEC;
     end
     else
     begin
-      for j := 1 to Indent * 4 do Dest.AddWord(Ord(' '));
+      for j := 1 to Indent * WideTextIndentWidth do Dest.AddWord(Ord(' '));
       Dest.AddWideStringRaw(Entry.Name);
       Dest.AddWord(Ord(' '));
       if UseSortedIndex then Dest.AddWord(Ord('^')) else Dest.AddWord(Ord('~'));
@@ -1079,7 +1142,7 @@ var Entry: TBlockParElEC;
       Dest.AddWord(13);
       Dest.AddWord(10);
       Entry.ChildBlock.WriteWideText(Dest, Indent + 1, Sorted);
-      for j := 1 to Indent * 4 do Dest.AddWord(Ord(' '));
+      for j := 1 to Indent * WideTextIndentWidth do Dest.AddWord(Ord(' '));
       Dest.AddWord(Ord('}'));
       if Entry.Comment <> '' then Dest.AddWideStringRaw(Entry.Comment);
       Dest.AddWord(13);
@@ -1103,23 +1166,23 @@ begin
     end;
   end;
 end;
-{ @end $848DF8 }
+{ @end $7B3CAC }
 
-{ @routine $84914C TBlockParEC_WriteAnsiText }
+{ @routine $7B3F70 TBlockParEC_WriteAnsiText }
 procedure TBlockParEC.WriteAnsiText(Dest: TBufEC; Indent: Integer; Sorted: Boolean);
 var Entry: TBlockParElEC;
     i: Integer;
-  // @nested $848E74 WriteAnsiBlockEntry
-  procedure WriteAnsiBlockEntry; // @addr 0x848E74 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.WriteAnsiText."
+  // @nested $7B3D20 WriteAnsiBlockEntry
+  procedure WriteAnsiBlockEntry; // @addr 0x007B3D20 @ida "void __cdecl $name(void *ParentFrame);" @note "Nested helper of TBlockParEC.WriteAnsiText."
   var j: Integer;
   begin
-    if Entry.ItemType = bpkText then
+    if Entry.ItemType = config_comment then
     begin
       if Entry.Comment <> '' then Dest.AddAnsiStringRaw(WideCharToString(PWideChar(Entry.Comment)));
       Dest.AddByte(13);
       Dest.AddByte(10);
     end
-    else if Entry.ItemType = bpkString then
+    else if Entry.ItemType = config_parameter then
     begin
       for j := 1 to Indent do Dest.AddByte(9);
       Dest.AddAnsiStringRaw(WideCharToString(PWideChar(Entry.Name)));
@@ -1163,21 +1226,21 @@ begin
     end;
   end;
 end;
-{ @end $84914C }
+{ @end $7B3F70 }
 
-{ @routine $8491C8 TBlockParEC_WriteTextBuffer }
+{ @routine $7B3FE4 TBlockParEC_WriteTextBuffer }
 procedure TBlockParEC.WriteTextBuffer(Dest: TBufEC; AnsiText, Sorted: Boolean);
 begin
   if not AnsiText then
   begin
-    Dest.AddWord($FEFF);
+    Dest.AddWord(Utf16LittleEndianBom);
     WriteWideText(Dest, 0, Sorted);
   end
   else WriteAnsiText(Dest, 0, Sorted);
 end;
-{ @end $8491C8 }
+{ @end $7B3FE4 }
 
-{ @routine $849214 TBlockParEC_SaveTextFile }
+{ @routine $7B4024 TBlockParEC_SaveTextFile }
 procedure TBlockParEC.SaveTextFile(FileName: PWideChar; AnsiText, Sorted: Boolean);
 var FileObj: TFileEC;
     Buf: TBufEC;
@@ -1195,11 +1258,11 @@ begin
     Buf.Free;
   end;
 end;
-{ @end $849214 }
+{ @end $7B4024 }
 
-{ @routine $8492F8 TBlockParEC_ParseTextBuffer }
+{ @routine $7B4108 TBlockParEC_ParseTextBuffer }
 procedure TBlockParEC.ParseTextBuffer(Buf: TBufEC; const InitialText: WideString; AnsiText, PreserveComments: Boolean);
-var Text, Name, IncludeFile, Comment: WideString;
+var Text, Name, Value, Comment: WideString;
     Child: TBlockParEC;
     PartCount: Integer;
     Entry: TBlockParElEC;
@@ -1233,17 +1296,17 @@ begin
           Name := TrimWideString(Name);
         end;
       end;
-      IncludeFile := '';
+      Value := '';
       if CountDelimitedPartsW(Name, '=') = 2 then
       begin
-        IncludeFile := TrimWideString(ExtractDelimitedPartW(Name, 1, '='));
+        Value := TrimWideString(ExtractDelimitedPartW(Name, 1, '='));
         Name := TrimWideString(ExtractDelimitedPartW(Name, 0, '='));
       end;
       Child := AddChildBlock(Name);
       Child.UseSortedIndex := ChildSorted;
       Name := TrimWideString(ExtractDelimitedRangeW(Text, 1, PartCount - 1, '{'));
       Child.ParseTextBuffer(Buf, Name, AnsiText, PreserveComments);
-      if IncludeFile <> '' then Child.LoadFromTextFileWithEncodingProbe(PWideChar(IncludeFile), False);
+      if Value <> '' then Child.LoadFromTextFileWithEncodingProbe(PWideChar(Value), False);
     end
     else
     begin
@@ -1252,36 +1315,36 @@ begin
       if PartCount > 1 then
       begin
         Name := TrimWideString(ExtractDelimitedPartW(Text, 0, '='));
-        IncludeFile := ExtractDelimitedRangeW(Text, 1, PartCount - 1, '=');
-        if PreserveComments then AddParam(Name, IncludeFile).Comment := Comment
-        else AddParam(Name, IncludeFile);
+        Value := ExtractDelimitedRangeW(Text, 1, PartCount - 1, '=');
+        if PreserveComments then AddParam(Name, Value).Comment := Comment
+        else AddParam(Name, Value);
       end
       else if PreserveComments then
       begin
         Entry := AddEntry;
-        Entry.ItemType := bpkText;
+        Entry.ItemType := config_comment;
         Entry.Comment := Comment;
       end;
     end;
     Text := '';
   end;
 end;
-{ @end $8492F8 }
+{ @end $7B4108 }
 
-{ @routine $849714 TBlockParEC_LoadFromTextBufferWithEncodingProbe }
+{ @routine $7B4514 TBlockParEC_LoadFromTextBufferWithEncodingProbe }
 procedure TBlockParEC.LoadFromTextBufferWithEncodingProbe(Buf: TBufEC; PreserveComments: Boolean);
 begin
-  if Buf.DataSize - Buf.Position <= 2 then Exit;
-  if Buf.GetWord <> $FEFF then
+  if Buf.DataSize - Buf.Position <= SizeOf(WideChar) then Exit;
+  if Buf.GetWord <> Utf16LittleEndianBom then
   begin
-    Buf.SetPosition(Buf.Position - 2);
+    Buf.SetPosition(Buf.Position - SizeOf(WideChar));
     ParseTextBuffer(Buf, '', True, PreserveComments);
   end
   else ParseTextBuffer(Buf, '', False, PreserveComments);
 end;
-{ @end $849714 }
+{ @end $7B4514 }
 
-{ @routine $849780 TBlockParEC_LoadFromTextFileWithEncodingProbe }
+{ @routine $7B4564 TBlockParEC_LoadFromTextFileWithEncodingProbe }
 procedure TBlockParEC.LoadFromTextFileWithEncodingProbe(FileName: PWideChar; PreserveComments: Boolean);
 var Buf: TBufEC;
 begin
@@ -1293,9 +1356,9 @@ begin
     Buf.Free;
   end;
 end;
-{ @end $849780 }
+{ @end $7B4564 }
 
-{ @routine $8497E8 TBlockParEC_MergeFrom }
+{ @routine $7B45C8 TBlockParEC_MergeFrom }
 procedure TBlockParEC.MergeFrom(Source: TBlockParEC);
 var Incoming, Removed, Cursor, Existing: TBlockParElEC;
     Child: TBlockParEC;
@@ -1304,28 +1367,26 @@ begin
   Incoming := Source.FirstEntry;
   while Incoming <> nil do
   begin
-    if Incoming.ItemType <> bpkText then
-      if Incoming.ItemType = bpkString then
+    if Incoming.ItemType <> config_comment then
+      if Incoming.ItemType = config_parameter then
       begin
         Cursor := FirstEntry;
         while Cursor <> nil do
         begin
           Removed := Cursor;
           Cursor := Cursor.Next;
-          if (Removed.ItemType = Incoming.ItemType) and (Removed.Name = Incoming.Name) then
-          begin
-            if UseSortedIndex then RemoveFromSortedIndex(Removed);
-            DeleteEntry(Removed);
-          end;
+          if (Removed.ItemType <> Incoming.ItemType) or (Removed.Name <> Incoming.Name) then Continue;
+          if UseSortedIndex then RemoveFromSortedIndex(Removed);
+          DeleteEntry(Removed);
         end;
       end
-      else if Incoming.ItemType = bpkBlock then
+      else if Incoming.ItemType = config_block then
       begin
         Occurrence := 0;
         Cursor := Source.FirstEntry;
         while Cursor <> Incoming do
         begin
-          if (Cursor.ItemType = bpkBlock) and (Cursor.Name = Incoming.Name) then Inc(Occurrence);
+          if (Cursor.ItemType = config_block) and (Cursor.Name = Incoming.Name) then Inc(Occurrence);
           Cursor := Cursor.Next;
         end;
         Inc(Occurrence);
@@ -1333,7 +1394,7 @@ begin
         Existing := FirstEntry;
         while Existing <> nil do
         begin
-          if (Existing.ItemType = bpkBlock) and (Existing.Name = Incoming.Name) then Inc(Seen);
+          if (Existing.ItemType = config_block) and (Existing.Name = Incoming.Name) then Inc(Seen);
           if Seen = Occurrence then Break;
           Existing := Existing.Next;
         end;
@@ -1353,25 +1414,25 @@ begin
   Incoming := Source.FirstEntry;
   while Incoming <> nil do
   begin
-    if Incoming.ItemType = bpkString then AddParam(Incoming.Name, Incoming.StringValue);
+    if Incoming.ItemType = config_parameter then AddParam(Incoming.Name, Incoming.StringValue);
     Incoming := Incoming.Next;
   end;
 end;
-{ @end $8497E8 }
+{ @end $7B45C8 }
 
-{ @routine $8499BC TBlockParEC_ConcatenateValues }
+{ @routine $7B4738 TBlockParEC_ConcatenateValues }
 function TBlockParEC.ConcatenateValues: WideString;
 var i: Integer;
 begin
   Result := '';
-  for i := 0 to GetEntryCount - 1 do
-    if GetEntryKindByIndex(i) = bpkBlock then
-      Result := Result + '{' + GetEntryBlockByIndex(i).ConcatenateValues + '}'
-    else Result := Result + GetEntryStringByIndex(i);
+  for i := 0 to Count - 1 do
+    if EntryKinds[i] = config_block then
+      Result := Result + '{' + EntryBlocks[i].ConcatenateValues + '}'
+    else Result := Result + EntryStrings[i];
 end;
-{ @end $8499BC }
+{ @end $7B4738 }
 
-{ @routine $849A9C TBlockParEC_LoadFromDecodedBuffer }
+{ @routine $7B4808 TBlockParEC_LoadFromDecodedBuffer }
 procedure TBlockParEC.LoadFromDecodedBuffer(Buf: TBufEC);
 var i, Count: Integer;
     Entry: TBlockParElEC;
@@ -1392,15 +1453,15 @@ begin
       Entry.GroupIndex := Buf.GetInt32;
       Entry.GroupCount := Buf.GetInt32;
     end;
-    Entry.ItemType := TBlockParKind(Buf.GetByte);
+    Entry.ItemType := TConfigEntryKind(Buf.GetByte);
     Entry.Name := Buf.ReadWideString;
-    if Entry.ItemType = bpkString then
+    if Entry.ItemType = config_parameter then
     begin
       Entry.StringValue := Buf.ReadWideString;
       Inc(StringParamCount);
       if UseSortedIndex then SortedEntries[i] := Entry;
     end
-    else if Entry.ItemType = bpkBlock then
+    else if Entry.ItemType = config_block then
     begin
       Entry.MakeChildBlock;
       if UseSortedIndex then SortedEntries[i] := Entry;
@@ -1409,9 +1470,9 @@ begin
     end;
   end;
 end;
-{ @end $849A9C }
+{ @end $7B4808 }
 
-{ @routine $849C34 TBlockParEC_LoadFromEncryptedDatFile }
+{ @routine $7B494C TBlockParEC_LoadFromEncryptedDatFile }
 procedure TBlockParEC.LoadFromEncryptedDatFile(const FileName: WideString);
 var Buf: TBufEC;
     FileObj: TFileEC;
@@ -1430,10 +1491,10 @@ begin
   if FileObj.GetSize - FileObj.GetPointer = Cardinal(ByteCount) then
   begin
     Buf := TBufEC.Create;
-    Buf.SetSize(ByteCount + 4);
+    Buf.SetSize(ByteCount + SizeOf(Crc));
     Position := FileObj.GetPointer;
-    FileObj.ReadBuffer(Pointer(PAnsiChar(Buf.Data) + 4), Buf.DataSize - 4);
-    Crc := Buf.ComputeCrc32Range(4, Buf.DataSize) xor BlockDatCrcKey1;
+    FileObj.ReadBuffer(PAnsiChar(Buf.Data) + SizeOf(Crc), Buf.DataSize - SizeOf(Crc));
+    Crc := Buf.ComputeCrc32Range(SizeOf(Crc), Buf.DataSize) xor BlockDatCrcKey1;
     PCardinal(Buf.Data)^ := Crc;
     Crc := Buf.ComputeCrc32 xor BlockDatCrcKey2;
     Buf.Free;
@@ -1446,7 +1507,7 @@ begin
   FileObj.ReadBuffer(@Seed, SizeOf(Seed));
   Seed := Seed xor BlockDatSeedKey;
   Buf := TBufEC.Create;
-  Buf.SetSize(ByteCount - 4 - 4);
+  Buf.SetSize(ByteCount - SizeOf(Crc) - SizeOf(Seed));
   FileObj.ReadBuffer(Buf.Data, Buf.DataSize);
   Buf.ApplyDatXorCipher(Seed);
   if Buf.ComputeCrc32 = Crc then
@@ -1458,6 +1519,6 @@ begin
   Buf.Free;
   FileObj.Free;
 end;
-{ @end $849C34 }
+{ @end $7B494C }
 
 end.

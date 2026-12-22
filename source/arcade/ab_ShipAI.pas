@@ -1,18 +1,16 @@
 unit ab_ShipAI;
-// Unit bracket (inferred): .text 0x004FE24C..0x005015A1; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses GI_Tail, ab_Global, ab_Object, ab_Ship, ab_Zone, ab_Item, aItem;
 
 const
-  // Native DecideActions ($4FF9A4) selects and dispatches these maneuvers.
-  amUnselected = -1;
-  amApproach = 0;
-  amCloseEvasion = 1;
-  amFlank = 2;
-  amReverseTurn = 3;
-  amFollowReverse = 4;
+  maneuver_unselected = -1;
+  maneuver_approach = 0;
+  maneuver_evade_close = 1;
+  maneuver_flank = 2;
+  maneuver_reverse_turn = 3;
+  maneuver_match_reverse = 4;
 
 type
   TabShipAI = class(TabShip) // @size $388
@@ -46,51 +44,51 @@ type
     IncomingThreat: Boolean; // @offset $384
     RetreatRequested: Boolean; // @offset $385
     AIEnabled: Boolean; // @offset $386
-    constructor Create; // @addr $4FE2B8
-    destructor Destroy; override; // @addr $4FE310
-    function GetRewardItem(Preview: Boolean): TItem; // @addr $4FE368
-    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $4FE8AC
-    procedure UpdateState; override; // @addr $4FF4D8
-    procedure Advance; override; // @addr $4FF574
-    procedure ResetIntent; // @addr $4FF940
-    procedure DecideActions; // @addr $4FF9A4
-    procedure SetDirectDestination(Longitude, PolarAngle: Single); // @addr $500568
-    procedure FollowDirectDestination; // @addr $50065C
-    procedure AvoidImmediateObstacle; // @addr $5006E4
-    procedure ClearRoute; // @addr $500770
-    procedure SetRoute(Target: PabZone); // @addr $500790
-    procedure FollowRoute; // @addr $500800
-    function TryMoveToDestination(Zone: PabZone; Longitude, PolarAngle: Double): Boolean; // @addr $5010E4
-    procedure SetAndFollowRoute(Target: PabZone); // @addr $501200
-    procedure FollowDestinationRoute; // @addr $50128C
-    procedure ApproachTarget; // @addr $500B24
-    function ScoreApproach: Integer; // @addr $500BF8
-    procedure EvadeCloseTarget; // @addr $500C24
-    function ScoreCloseEvasion: Integer; // @addr $500C94
-    procedure FlankTarget; // @addr $500D08
-    function ScoreFlanking: Integer; // @addr $500DC0
-    procedure ReverseTowardTarget; // @addr $500F08
-    function ScoreReverseTurn: Integer; // @addr $500F40
-    procedure MatchReversingTarget; // @addr $50100C
-    function ScoreReverseFollowing: Integer; // @addr $501020
-    procedure NoticeCollision; // @addr $4FF8C8
-    procedure NoticeDamagingZone(Zone: PabZone); // @addr $4FF914
+    procedure ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean); override; // @addr $6488D8
+    procedure UpdateState; override; // @addr $649414
+    procedure Advance; override; // @addr $649484
+    constructor Create; // @addr $64837C
+    destructor Destroy; override; // @addr $6483C4
+    function GetRewardItem(Preview: Boolean): TItem; // @addr $648400
+    procedure NoticeCollision; // @addr $6496F4
+    procedure NoticeDamagingZone(Zone: PabZone); // @addr $64972C
+    procedure ResetIntent; // @addr $64974C
+    procedure DecideActions; // @addr $64978C
+    procedure SetDirectDestination(Longitude: Single; PolarAngle: Single); // @addr $64A0F8
+    procedure FollowDirectDestination; // @addr $64A1BC
+    procedure AvoidImmediateObstacle; // @addr $64A22C
+    procedure ClearRoute; // @addr $64A290
+    procedure SetRoute(Target: PabZone); // @addr $64A2A0
+    procedure FollowRoute; // @addr $64A2EC
+    procedure ApproachTarget; // @addr $64A594
+    function ScoreApproach: Integer; // @addr $64A648
+    procedure EvadeCloseTarget; // @addr $64A668
+    function ScoreCloseEvasion: Integer; // @addr $64A6C4
+    procedure FlankTarget; // @addr $64A71C
+    function ScoreFlanking: Integer; // @addr $64A7B8
+    procedure ReverseTowardTarget; // @addr $64A8C8
+    function ScoreReverseTurn: Integer; // @addr $64A8F4
+    procedure MatchReversingTarget; // @addr $64A994
+    function ScoreReverseFollowing: Integer; // @addr $64A99C
+    function TryMoveToDestination(Zone: PabZone; Longitude: Double; PolarAngle: Double): Boolean; // @addr $64AA3C
+    procedure SetAndFollowRoute(Target: PabZone); // @addr $64AB34
+    procedure FollowDestinationRoute; // @addr $64AB94
   end;
 
 implementation
 
 uses Math, aMyFunction, ab_StopLine, GlobalsV, Globals, aGalaxy, aGalaxyEvent, aGalaxyStruct, aPlayer, aShip, aConst, aTranclucator, ab_Space, fShip2, Achievements, aNormalShip;
 
-{ @routine $4FE2B8 TabShipAI_Create }
+{ @routine $64837C TabShipAI_Create }
 constructor TabShipAI.Create;
 begin
   inherited Create;
-  CombatManeuver := amUnselected;
+  CombatManeuver := maneuver_unselected;
   AIEnabled := True;
 end;
-{ @end $4FE2B8 }
+{ @end $64837C }
 
-{ @routine $4FE310 TabShipAI_Destroy }
+{ @routine $6483C4 TabShipAI_Destroy }
 destructor TabShipAI.Destroy;
 begin
   if RewardObject <> nil then
@@ -100,9 +98,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4FE310 }
+{ @end $6483C4 }
 
-{ @routine $4FE368 TabShipAI_GetRewardItem }
+{ @routine $648400 TabShipAI_GetRewardItem }
 function TabShipAI.GetRewardItem(Preview: Boolean): TItem;
 var
   Reward: TItem;
@@ -127,12 +125,12 @@ begin
     begin
       UsedSubportal := False;
       RepeatPenalty := 0;
-      if (GetPlayer.Order = soJumpHole) and (GetPlayer.OrderTarget <> nil) and (GetPlayer.OrderTarget is THole) then
+      if (GetPlayer.Order = order_black_hole) and (GetPlayer.OrderTarget <> nil) and (GetPlayer.OrderTarget is THole) then
       begin
         Hole := GetPlayer.OrderTarget as THole;
         for Index := Galaxy.GalaxyEvents.Count - 1 downto 0 do
         begin
-          Event := TGalaxyEvent(Galaxy.GalaxyEvents[Index]);
+          Event := Galaxy.GalaxyEvents[Index];
           if (Event.EventType = 'PlayerUsesSubportal') and (Event.GetData(0) = Integer(Hole.Id)) and (Event.GetData(1) = Hole.CreatedTurn) then
           begin
             UsedSubportal := True;
@@ -143,7 +141,7 @@ begin
       if UsedSubportal then
         for Index := Galaxy.GalaxyEvents.Count - 1 downto 0 do
         begin
-          Event := TGalaxyEvent(Galaxy.GalaxyEvents[Index]);
+          Event := Galaxy.GalaxyEvents[Index];
           if Event.Turn + SubportalRewardPenaltyTurns < Galaxy.CurrentTurn then Break;
           if Event.EventType = 'PlayerJumpsThroughSubportal' then Inc(RepeatPenalty, SubportalRewardPenalty);
         end;
@@ -166,14 +164,14 @@ begin
         Galaxy.CustomRules.ChaoticRandom := False;
         SavedNextItemId := Galaxy.NextItemId;
       end;
-      if (ArcadeKellerDefeats = 0) and not KellerPresent and (GetPlayer.Order = soJumpHole) and
+      if (ArcadeKellerDefeats = 0) and not KellerPresent and (GetPlayer.Order = order_black_hole) and
         ((LivingEnemies = 0) or Preview) and
         ((LivingEnemies + GetPlayer.BlackHoleKillCount < 20) or (RandomRange(0, 100) > RepeatPenalty + 30)) then
       begin
         while Reward = nil do
         begin
           Inc(Index);
-          Reward := CreateRandomLootItem(ilpArcadeBattle, oiUninhabited, AdvanceRandomSeed(RandomState));
+          Reward := CreateRandomLootItem(loot_arcade_battle, owner_uninhabited, AdvanceRandomSeed(RandomState));
           if GetPlayer.HasMatchingArtefactOrCustomItem(Reward) and (Index < 5) then
           begin
             Reward.Free;
@@ -190,7 +188,7 @@ begin
           else Break;
         end;
         if Reward is TArtefactTranclucator then
-          (TObject((Reward as TArtefactTranclucator).Ship) as TTranclucator).OwnerShip := GetPlayer;
+          ((Reward as TArtefactTranclucator).Ship as TTranclucator).OwnerShip := GetPlayer;
       end;
       RandomState := SavedRandomState;
       if Galaxy <> nil then
@@ -202,9 +200,9 @@ begin
       Result := Reward;
     end;
 end;
-{ @end $4FE368 }
+{ @end $648400 }
 
-{ @routine $4FE8AC TabShipAI_ApplyDamage }
+{ @routine $6488D8 TabShipAI_ApplyDamage }
 procedure TabShipAI.ApplyDamage(Amount: Integer; Source: TabObject; Disrupt: Boolean);
 var
   Index, Attempts: Integer;
@@ -225,157 +223,160 @@ var
   MinSize, MaxSize: Single;
   MinLevel, MaxLevel, WeaponTech: Integer;
 
-  // @nested $4FE88C AddArcadeRewardToList
-  procedure AddArcadeRewardToList(Item: TObject); // @addr $4FE88C @calls "0x4febc2,0x4fec53,0x4ff186,0x4ff35c"
+  // @nested $6488C0 AddArcadeRewardToList
+  procedure AddArcadeRewardToList(Item: TObject); // @addr $6488C0 @calls "0x00648B92,0x00648C0F,0x006490FC,0x006492BC"
   begin
     ArcadeBattleScreen.ListedObjects.Add(Item);
   end;
 
 begin
-  if Health > 0 then
+  if Health <= 0 then Exit;
+  if (Galaxy <> nil) and (Galaxy.KellerLeaveTurn > 0) and (KellerArcadeShip = Self) then Exit;
+  inherited ApplyDamage(Amount, Source, Disrupt);
+  LastDamageTick := ArcadeTickCount;
+  Inc(RecentHitCount);
+  if (GetPlayer <> nil) and (Health <= 0) and (PlayerArcadeShip <> nil) and (Enemies.IndexOf(PlayerArcadeShip) < 0) then
   begin
-    if (Galaxy <> nil) and (Galaxy.KellerLeaveTurn > 0) and (KellerArcadeShip = Self) then Exit;
-    inherited ApplyDamage(Amount, Source, Disrupt);
-    LastDamageTick := ArcadeTickCount;
-    Inc(RecentHitCount);
-    if (GetPlayer <> nil) and (Health <= 0) and (PlayerArcadeShip <> nil) and (Enemies.IndexOf(PlayerArcadeShip) < 0) then
-    begin
-      if Galaxy <> nil then
-        if ScriptLabel <> '' then
-        begin
-          Event := AddGalaxyEvent('LabeledShipKilledInAB');
-          Event.AddTextData(ScriptLabel);
-        end;
-    end
-    else if (GetPlayer <> nil) and (Health <= 0) and (PlayerArcadeShip <> nil) and (Enemies.IndexOf(PlayerArcadeShip) >= 0) then
-    begin
-      Galaxy.CheckIntegrityChecksum1(619);
-      LivingEnemies := 0;
-      for Index := 0 to PlayerArcadeShip.Enemies.Count - 1 do
-        if (TObject(PlayerArcadeShip.Enemies[Index]) is TabShip) and (TabShip(PlayerArcadeShip.Enemies[Index]).Health > 0) then Inc(LivingEnemies);
-      RandomState := InitialRandomSeed;
-      if GetPlayer.Order = soJumpHole then
-      begin
-        Inc(GetPlayer.BlackHoleKillCount);
-        TryAddAchievementProgress('HOLEMAN', 1);
-      end
-      else
-      begin
-        Inc(GetPlayer.HyperspaceKillCount);
-        TryAddAchievementProgress('HOLEMAN', 1);
-        if GetPlayer.InHyperspace and (GetPlayer.OwnerId <> oiPirate) then GetPlayer.AddRankPoints(2);
-      end;
-      if (Galaxy <> nil) and (ScriptLabel <> '') then
+    if Galaxy <> nil then
+      if ScriptLabel <> '' then
       begin
         Event := AddGalaxyEvent('LabeledShipKilledInAB');
         Event.AddTextData(ScriptLabel);
       end;
-      Reward := GetRewardItem(False);
-      if Reward <> nil then
+    Exit;
+  end;
+  if (GetPlayer <> nil) and (Health <= 0) and (PlayerArcadeShip <> nil) and (Enemies.IndexOf(PlayerArcadeShip) >= 0) then
+  begin
+    Galaxy.CheckIntegrityChecksum1(619);
+    LivingEnemies := 0;
+    for Index := 0 to PlayerArcadeShip.Enemies.Count - 1 do
+      if (TObject(PlayerArcadeShip.Enemies[Index]) is TabShip) and (TabShip(PlayerArcadeShip.Enemies[Index]).Health > 0) then Inc(LivingEnemies);
+    RandomState := InitialRandomSeed;
+    if GetPlayer.Order = order_black_hole then
+    begin
+      Inc(GetPlayer.BlackHoleKillCount);
+      TryAddAchievementProgress('HOLEMAN', 1);
+    end
+    else
+    begin
+      Inc(GetPlayer.HyperspaceKillCount);
+      TryAddAchievementProgress('HOLEMAN', 1);
+      if GetPlayer.InHyperspace and (GetPlayer.OwnerId <> owner_pirate) then GetPlayer.AddRankPoints(2);
+    end;
+    if (Galaxy <> nil) and (ScriptLabel <> '') then
+    begin
+      Event := AddGalaxyEvent('LabeledShipKilledInAB');
+      Event.AddTextData(ScriptLabel);
+    end;
+    Reward := GetRewardItem(False);
+    if Reward <> nil then
+    begin
+      if KellerArcadeShip = Self then
       begin
-        if KellerArcadeShip = Self then
+        GetPlayer.ScriptItemsAct(event_arcade_item_drop, Reward, nil, 0);
+        ArcadeKellerReward := Reward;
+      end
+      else
+      begin
+        ClearPlayerHoldEntries;
+        GetPlayer.ScriptItemsAct(event_arcade_item_drop, Reward, nil, 0);
+        if Reward is TArtefact then GetPlayer.Artefacts.Insert(0, Reward)
+        else GetPlayer.Inventory.Add(Reward);
+      end;
+      AddArcadeRewardToList(Reward);
+    end
+    else if RewardObject <> nil then
+    begin
+      ClearPlayerHoldEntries;
+      GetPlayer.ScriptItemsAct(event_arcade_item_drop, RewardObject, nil, 0);
+      if RewardObject is TArtefact then GetPlayer.Artefacts.Insert(0, RewardObject)
+      else GetPlayer.Inventory.Add(RewardObject);
+      AddArcadeRewardToList(RewardObject);
+      RewardObject := nil;
+      GetPlayer.RefreshDerivedStats(True);
+    end
+    else if ((LivingEnemies = 0) or
+      ((LivingEnemies = 1) and (RandomRange(0, 100) * LuckScale > 50)) or
+      ((LivingEnemies >= 2) and (RandomRange(0, 100) * LuckScale > 60))) and not RandomRewardsDisabled then
+    begin
+      Attempts := 0;
+      RewardScale := Galaxy.GetArcadeDropValueModifier * RemapClamped(LivingEnemies, 0, 5, 1.56, 0.26) *
+        GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].ArcadeRewardScale;
+      if GetPlayer.Order = order_black_hole then
+      begin
+        if LivingEnemies = 0 then RewardScale := RewardScale * 3
+        else RewardScale := 1.2 * RewardScale;
+      end
+      else RewardScale := RemapClamped(CurrentArcadeSpace.Danger + CurrentArcadeSpace.ApproachDanger, 50, 250, 0.3, 2) * RewardScale;
+      MinSize := RemapClamped(Galaxy.TechLevel, 3, 8, EquipmentSizeFactors[4], EquipmentSizeFactors[5]);
+      MaxSize := RemapClamped(Galaxy.TechLevel, 3, 8, EquipmentSizeFactors[2], EquipmentSizeFactors[4]);
+      MinLevel := Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 0.75) * 7 + 1);
+      MaxLevel := Round(RemapClamped(Galaxy.TechLevel, 1, 7, 0.5, 1) * 7 + 1);
+      SavedNextItemId := Galaxy.NextItemId;
+      while True do
+      begin
+        if RandomRange(1, 110) > 70 then
         begin
-          GetPlayer.ScriptItemsAct(satOnABItemDrop, Reward, nil, 0);
-          ArcadeKellerReward := Reward;
+          WeaponTech := RandomRange(Max(1, Galaxy.TechLevel - 1), Min(8, Galaxy.TechLevel + 1));
+          Info := Galaxy.SelectWeaponInfo(RandomRange(1, 100000), [availability_unrestricted],
+            Min(WeaponTech + 1, 8), Max(1, WeaponTech - 1));
+          Weight := RandomRange(Round(Info.AverageSize * MinSize), Round(Info.AverageSize * MaxSize));
+          Level := RandomRange(MinLevel, MaxLevel);
+          Item := CreateGeneratedWeapon(Info, Weight, Level, owner_uninhabited);
         end
         else
         begin
-          ClearPlayerHoldEntries;
-          GetPlayer.ScriptItemsAct(satOnABItemDrop, Reward, nil, 0);
-          if Reward is TArtefact then GetPlayer.Artefacts.Insert(0, Reward)
-          else GetPlayer.Inventory.Add(Reward);
+          ItemType := TItemType(PickRandomItemType([item_fuel_tanks..item_defense_generator]));
+          Weight := RandomRange(Round(GetAverageItemSize(ItemType) * MinSize), Round(GetAverageItemSize(ItemType) * MaxSize));
+          Level := RandomRange(MinLevel, MaxLevel);
+          Item := CreateGeneratedEquipment(ItemType, Weight, Level, owner_uninhabited);
         end;
-        AddArcadeRewardToList(Reward);
-      end
-      else if RewardObject <> nil then
-      begin
-        ClearPlayerHoldEntries;
-        GetPlayer.ScriptItemsAct(satOnABItemDrop, RewardObject, nil, 0);
-        if RewardObject is TArtefact then GetPlayer.Artefacts.Insert(0, RewardObject)
-        else GetPlayer.Inventory.Add(RewardObject);
-        AddArcadeRewardToList(RewardObject);
-        RewardObject := nil;
-        GetPlayer.RefreshDerivedStats(True);
-      end
-      else if ((LivingEnemies = 0) or
-        ((LivingEnemies = 1) and (RandomRange(0, 100) * LuckScale > 50)) or
-        ((LivingEnemies >= 2) and (RandomRange(0, 100) * LuckScale > 60))) and not RandomRewardsDisabled then
-      begin
-        Attempts := 0;
-        RewardScale := Galaxy.GetArcadeDropValueModifier * RemapClamped(LivingEnemies, 0, 5, 1.56, 0.26) *
-          GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].ArcadeRewardScale;
-        if GetPlayer.Order = soJumpHole then
+        Item.ConditionPercent := SeededRandomFloatRange(Item.Id * (Attempts + 11) * 123, 10, 100);
+        Inc(Attempts);
+        if Attempts > 10000 then
         begin
-          if LivingEnemies = 0 then RewardScale := RewardScale * 3
-          else RewardScale := 1.2 * RewardScale;
-        end
-        else RewardScale := RemapClamped(CurrentArcadeSpace.Danger + CurrentArcadeSpace.ApproachDanger, 50, 250, 0.3, 2) * RewardScale;
-        MinSize := RemapClamped(Galaxy.TechLevel, 3, 8, EquipmentSizeFactors[4], EquipmentSizeFactors[5]);
-        MaxSize := RemapClamped(Galaxy.TechLevel, 3, 8, EquipmentSizeFactors[2], EquipmentSizeFactors[4]);
-        MinLevel := Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 0.75) * 7 + 1);
-        MaxLevel := Round(RemapClamped(Galaxy.TechLevel, 1, 7, 0.5, 1) * 7 + 1);
-        SavedNextItemId := Galaxy.NextItemId;
-        while True do
+          ClearPlayerHoldEntries;
+          GetPlayer.ScriptItemsAct(event_arcade_item_drop, Item, nil, 0);
+          GetPlayer.Inventory.Insert(1, Item);
+          GetPlayer.RefreshDerivedStats(True);
+          AddArcadeRewardToList(Item);
+          Break;
+        end;
+        if (GetPlayer.GetBaseCargoHookPower > 0) and (GetPlayer.GetBaseCargoHookPower < Item.Weight) and
+          (GetPlayer.BlackHoleKillCount + GetPlayer.HyperspaceKillCount < 17) then
         begin
-          if RandomRange(1, 110) > 70 then
-          begin
-            WeaponTech := RandomRange(Max(1, Galaxy.TechLevel - 1), Min(8, Galaxy.TechLevel + 1));
-            Info := Galaxy.SelectWeaponInfo(RandomRange(1, 100000), [waFree],
-              Min(WeaponTech + 1, 8), Max(1, WeaponTech - 1));
-            Weight := RandomRange(Round(Info.AverageSize * MinSize), Round(Info.AverageSize * MaxSize));
-            Level := RandomRange(MinLevel, MaxLevel);
-            Item := CreateGeneratedWeapon(Info, Weight, Level, oiUninhabited);
-          end
-          else
-          begin
-            ItemType := TItemType(PickRandomItemType([Ord(t_FuelTanks)..Ord(t_DefGenerator)]));
-            Weight := RandomRange(Round(GetAverageItemSize(ItemType) * MinSize), Round(GetAverageItemSize(ItemType) * MaxSize));
-            Level := RandomRange(MinLevel, MaxLevel);
-            Item := CreateGeneratedEquipment(ItemType, Weight, Level, oiUninhabited);
-          end;
-          Item.ConditionPercent := SeededRandomFloatRange(Item.Id * (Attempts + 11) * 123, 10, 100);
-          Inc(Attempts);
-          if Attempts > 10000 then
-          begin
-            ClearPlayerHoldEntries;
-            GetPlayer.ScriptItemsAct(satOnABItemDrop, Item, nil, 0);
-            GetPlayer.Inventory.Insert(1, Item);
-            GetPlayer.RefreshDerivedStats(True);
-            AddArcadeRewardToList(Item);
-            Break;
-          end;
-          if (GetPlayer.GetBaseCargoHookPower > 0) and (GetPlayer.GetBaseCargoHookPower < Item.Weight) and
-            (GetPlayer.BlackHoleKillCount + GetPlayer.HyperspaceKillCount < 17) then
-          begin
-            Item.Free;
-            Galaxy.NextItemId := SavedNextItemId;
-            Continue;
-          end;
-          if ((Item.GetConditionAdjustedCost < Max(800, GetPlayer.Wealth * RemapClamped(Attempts, 0, 500, 0.01 * RewardScale, 0.03 * RewardScale))) and
-            ((Item.GetConditionAdjustedCost > GetPlayer.Wealth * 0.008 * RewardScale) or (Attempts > 500))) <> False then
-          begin
-            ClearPlayerHoldEntries;
-            GetPlayer.ScriptItemsAct(satOnABItemDrop, Item, nil, 0);
-            GetPlayer.Inventory.Insert(1, Item);
-            GetPlayer.RefreshDerivedStats(True);
-            AddArcadeRewardToList(Item);
-            Break;
-          end;
           Item.Free;
           Galaxy.NextItemId := SavedNextItemId;
+          Continue;
         end;
+        if ((Item.GetConditionAdjustedCost < Max(800, GetPlayer.Wealth * RemapClamped(Attempts, 0, 500, 0.01 * RewardScale, 0.03 * RewardScale))) and
+          ((Item.GetConditionAdjustedCost > GetPlayer.Wealth * 0.008 * RewardScale) or (Attempts > 500))) <> False then
+        begin
+          ClearPlayerHoldEntries;
+          GetPlayer.ScriptItemsAct(event_arcade_item_drop, Item, nil, 0);
+          GetPlayer.Inventory.Insert(1, Item);
+          GetPlayer.RefreshDerivedStats(True);
+          AddArcadeRewardToList(Item);
+          Break;
+        end;
+        Item.Free;
+        Galaxy.NextItemId := SavedNextItemId;
       end;
-      if KellerArcadeShip = Self then Inc(ArcadeKellerDefeats);
-      Galaxy.PrimeIntegrityChecksum1(620);
-    end
-    else if Source <> nil then
-      if (TargetShip <> Source) and (Source is TabShip) and (Enemies.IndexOf(Source) >= 0) then
-        if (TargetShip = nil) or (DistanceTo(TargetShip) > MaximumWeaponRange) then TargetShip := Source as TabShip;
+    end;
+    if KellerArcadeShip = Self then Inc(ArcadeKellerDefeats);
+    Galaxy.PrimeIntegrityChecksum1(620);
+    Exit;
+  end;
+  if Source <> nil then
+  begin
+    if (TargetShip <> Source) and (Source is TabShip) and (Enemies.IndexOf(Source) >= 0) then
+      if (TargetShip = nil) or (DistanceTo(TargetShip) > MaximumWeaponRange) then TargetShip := Source as TabShip;
+    Exit;
   end;
 end;
-{ @end $4FE8AC }
+{ @end $6488D8 }
 
-{ @routine $4FF4D8 TabShipAI_UpdateState }
+{ @routine $649414 TabShipAI_UpdateState }
 procedure TabShipAI.UpdateState;
 begin
   inherited UpdateState;
@@ -386,56 +387,52 @@ begin
     if not InsideCurrentZone then
       HeadingInsideCurrentZone := ab_Zone_IsHeadingInside(State, CurrentZone, CurrentZoneBearing, CurrentZoneAngularRadius);
 end;
-{ @end $4FF4D8 }
+{ @end $649414 }
 
-{ @routine $4FF574 TabShipAI_Advance }
+{ @routine $649484 TabShipAI_Advance }
 procedure TabShipAI.Advance;
 var
   ForwardDistance, BackwardDistance: Double;
   Attempt, Index: Integer;
 begin
   inherited Advance;
-  if AIEnabled and (Health > 0) then
-  begin
-    if (ArcadeTickCount and 31) = 0 then RecentHitCount := 0;
-    if (PlayerArcadeShip <> Self) or ArcadeAutopilotEnabled then
+  if not AIEnabled or (Health <= 0) then Exit;
+  if (ArcadeTickCount and 31) = 0 then RecentHitCount := 0;
+  if (PlayerArcadeShip = Self) and not ArcadeAutopilotEnabled then Exit;
+  if (WeaponCount > 1) and ((ArcadeTickCount and 31) = 0) and
+    (Weapons[PrimaryWeapon].Ammo < Weapons[PrimaryWeapon].MaxAmmo / 4) then
+    for Attempt := 0 to WeaponCount - 2 do
     begin
-      if (WeaponCount > 1) and ((ArcadeTickCount and 31) = 0) and
-        (Weapons[PrimaryWeapon].Ammo < Weapons[PrimaryWeapon].MaxAmmo / 4) then
-        for Attempt := 0 to WeaponCount - 2 do
-        begin
-          Index := RandomRange(0, WeaponCount - 1);
-          if (Weapons[Index].Ammo > Weapons[Index].MaxAmmo * 0.9) or
-            (((Weapons[Index].Kind = 13) or (Weapons[Index].Kind = 14)) and
-            (Weapons[Index].Ammo > Weapons[Index].MaxAmmo * 0.7)) then
-          begin
-            SelectWeapon(Index);
-            Break;
-          end;
-        end;
-      if (TargetShip <> nil) and (Enemies.IndexOf(TargetShip) < 0) then TargetShip := nil;
-      if (TargetShip <> nil) and (TargetShip.Health <= 0) then TargetShip := nil;
-      if (TargetShip <> nil) and (TargetShip.BonusTicks[abkInvisibility] > 0) and (TargetShip.RevealTicks <= 0) then TargetShip := nil;
-      if TargetShip = nil then TargetShip := FindNearestEnemy(Self);
-      if TargetShip <> nil then
+      Index := RandomRange(0, WeaponCount - 1);
+      if (Weapons[Index].Ammo > Weapons[Index].MaxAmmo * 0.9) or
+        (((Weapons[Index].Kind = 13) or (Weapons[Index].Kind = 14)) and
+        (Weapons[Index].Ammo > Weapons[Index].MaxAmmo * 0.7)) then
       begin
-        TargetBearing := BearingAndDistanceTo(TargetShip);
-        ReverseTargetBearing := TargetShip.BearingAndDistanceTo(Self);
+        SelectWeapon(Index);
+        Break;
       end;
-      TargetPathClear := False;
-      if TargetShip <> nil then
-      begin
-        ab_StopLine_GetDistances(MakeSphericalBearingState(State.LongitudeDegrees, State.PolarAngleDegrees,
-          WrapHeadingDegrees(State.BearingDegrees + TargetBearing.BearingDeltaDegrees)), ForwardDistance, BackwardDistance);
-        TargetPathClear := TargetBearing.Distance < ForwardDistance;
-      end;
-      DecideActions;
     end;
+  if (TargetShip <> nil) and (Enemies.IndexOf(TargetShip) < 0) then TargetShip := nil;
+  if (TargetShip <> nil) and (TargetShip.Health <= 0) then TargetShip := nil;
+  if (TargetShip <> nil) and (TargetShip.BonusTicks[arcade_effect_invisibility] > 0) and (TargetShip.RevealTicks <= 0) then TargetShip := nil;
+  if TargetShip = nil then TargetShip := FindNearestEnemy(Self);
+  if TargetShip <> nil then
+  begin
+    TargetBearing := BearingAndDistanceTo(TargetShip);
+    ReverseTargetBearing := TargetShip.BearingAndDistanceTo(Self);
   end;
+  TargetPathClear := False;
+  if TargetShip <> nil then
+  begin
+    ab_StopLine_GetDistances(MakeSphericalBearingState(State.LongitudeDegrees, State.PolarAngleDegrees,
+      WrapHeadingDegrees(State.BearingDegrees + TargetBearing.BearingDeltaDegrees)), ForwardDistance, BackwardDistance);
+    TargetPathClear := TargetBearing.Distance < ForwardDistance;
+  end;
+  DecideActions;
 end;
-{ @end $4FF574 }
+{ @end $649484 }
 
-{ @routine $4FF8C8 TabShipAI_NoticeCollision }
+{ @routine $6496F4 TabShipAI_NoticeCollision }
 procedure TabShipAI.NoticeCollision;
 begin
   if (PlayerArcadeShip = Self) or (CurrentZone = nil) then
@@ -445,16 +442,16 @@ begin
   end;
   AvoidanceZone := ab_Zone_RandomRoute(CurrentZone, 2);
 end;
-{ @end $4FF8C8 }
+{ @end $6496F4 }
 
-{ @routine $4FF914 TabShipAI_NoticeDamagingZone }
+{ @routine $64972C TabShipAI_NoticeDamagingZone }
 procedure TabShipAI.NoticeDamagingZone(Zone: PabZone);
 begin
   if RandomIntRange(0, 10) = 0 then DamagingZone := Zone;
 end;
-{ @end $4FF914 }
+{ @end $64972C }
 
-{ @routine $4FF940 TabShipAI_ResetIntent }
+{ @routine $64974C TabShipAI_ResetIntent }
 procedure TabShipAI.ResetIntent;
 begin
   Intent := 0;
@@ -466,10 +463,13 @@ begin
   LastDamageTick := 0;
   RetreatRequested := False;
 end;
-{ @end $4FF940 }
+{ @end $64974C }
 
-{ @routine $4FF9A4 TabShipAI_DecideActions }
+{ @routine $64978C TabShipAI_DecideActions }
 procedure TabShipAI.DecideActions;
+const
+  // These weapons wait until thrust drops or the ship starts turning.
+  WeaponsRestrictedWhileCruising = [1, 2, 6, 8];
 var
   Index, Score, BestScore: Integer;
   Enemy: TabObject;
@@ -486,7 +486,7 @@ begin
     NearestDistance := 1E30;
     for Index := 0 to Enemies.Count - 1 do
     begin
-      Enemy := TabObject(Enemies[Index]);
+      Enemy := Enemies[Index];
       Info := Enemy.BearingAndDistanceTo(Self);
       with Info do
       begin
@@ -500,12 +500,12 @@ begin
   FollowDirectDestination;
   if TargetPathClear then
   begin
-    if ArcadeTickCount > ManeuverUntilTick then CombatManeuver := amUnselected;
-    if (CombatManeuver = amApproach) and (ScoreApproach < 0) then CombatManeuver := amUnselected;
-    if (CombatManeuver = amCloseEvasion) and (ScoreCloseEvasion < 0) then CombatManeuver := amUnselected;
-    if (CombatManeuver = amFlank) and (ScoreFlanking < 0) then CombatManeuver := amUnselected;
-    if (CombatManeuver = amReverseTurn) and (ScoreReverseTurn < 0) then CombatManeuver := amUnselected;
-    if (CombatManeuver = amFollowReverse) and (ScoreReverseFollowing < 0) then CombatManeuver := amUnselected;
+    if ArcadeTickCount > ManeuverUntilTick then CombatManeuver := maneuver_unselected;
+    if (CombatManeuver = maneuver_approach) and (ScoreApproach < 0) then CombatManeuver := maneuver_unselected;
+    if (CombatManeuver = maneuver_evade_close) and (ScoreCloseEvasion < 0) then CombatManeuver := maneuver_unselected;
+    if (CombatManeuver = maneuver_flank) and (ScoreFlanking < 0) then CombatManeuver := maneuver_unselected;
+    if (CombatManeuver = maneuver_reverse_turn) and (ScoreReverseTurn < 0) then CombatManeuver := maneuver_unselected;
+    if (CombatManeuver = maneuver_match_reverse) and (ScoreReverseFollowing < 0) then CombatManeuver := maneuver_unselected;
     if CombatManeuver < 0 then
     begin
       BestScore := 0;
@@ -513,68 +513,71 @@ begin
       if Score > BestScore then
       begin
         BestScore := Score;
-        CombatManeuver := amApproach;
+        CombatManeuver := maneuver_approach;
         ManeuverUntilTick := ArcadeTickCount + 100;
       end;
       Score := ScoreCloseEvasion;
       if Score > BestScore then
       begin
         BestScore := Score;
-        CombatManeuver := amCloseEvasion;
+        CombatManeuver := maneuver_evade_close;
         ManeuverUntilTick := ArcadeTickCount + 100;
       end;
       Score := ScoreFlanking;
       if Score > BestScore then
       begin
         BestScore := Score;
-        CombatManeuver := amFlank;
+        CombatManeuver := maneuver_flank;
         ManeuverUntilTick := ArcadeTickCount + 100;
       end;
       Score := ScoreReverseTurn;
       if Score > BestScore then
       begin
         BestScore := Score;
-        CombatManeuver := amReverseTurn;
+        CombatManeuver := maneuver_reverse_turn;
         ManeuverUntilTick := ArcadeTickCount + 100;
       end;
       Score := ScoreReverseFollowing;
       if Score > BestScore then
       begin
-        CombatManeuver := amFollowReverse;
+        CombatManeuver := maneuver_match_reverse;
         ManeuverUntilTick := ArcadeTickCount + 500;
       end;
     end;
-    if CombatManeuver = amApproach then ApproachTarget
-    else if CombatManeuver = amCloseEvasion then EvadeCloseTarget
-    else if CombatManeuver = amFlank then FlankTarget
-    else if CombatManeuver = amReverseTurn then ReverseTowardTarget
-    else if CombatManeuver = amFollowReverse then MatchReversingTarget;
+    if CombatManeuver = maneuver_approach then ApproachTarget
+    else if CombatManeuver = maneuver_evade_close then EvadeCloseTarget
+    else if CombatManeuver = maneuver_flank then FlankTarget
+    else if CombatManeuver = maneuver_reverse_turn then ReverseTowardTarget
+    else if CombatManeuver = maneuver_match_reverse then MatchReversingTarget;
   end
   else
   begin
-    CombatManeuver := amUnselected;
+    CombatManeuver := maneuver_unselected;
     ManeuverUntilTick := 0;
     FollowRoute;
   end;
   if (AvoidanceZone = nil) and (ArcadeTickCount - LastDamageTick < 100) and
     ((RandomIntRange(0, 120) = 0) or
-     ((BonusTicks[abkWeaponLock] > 0) and (RandomIntRange(0, 20) = 0)) or
+     ((BonusTicks[arcade_effect_weapons_disabled] > 0) and (RandomIntRange(0, 20) = 0)) or
      ((TargetShip = nil) and (RandomIntRange(0, 20) = 0)) or
      ((PlayerArcadeShip = Self) and (Health < MaxHealth * 0.3) and (RandomIntRange(0, 20) = 0))) then
     AvoidanceZone := ab_Zone_RandomRoute(CurrentZone, 2);
   if (AvoidanceZone <> nil) and
     ((AvoidanceZone = CurrentZone) or IncomingThreat or (RandomIntRange(0, 100) = 0) or (RecentHitCount >= 3) or
      not TryMoveToDestination(AvoidanceZone, AvoidanceZone.Longitude, AvoidanceZone.PolarAngle)) then AvoidanceZone := nil;
-  if RetreatRequested and (RandomIntRange(0, 50) = 0) then
+  while True do
   begin
+    if not RetreatRequested then Break;
+    if RandomIntRange(0, 50) <> 0 then Break;
     repeat
       Zone := ab_Zone_RandomRoute(CurrentZone, RandomIntRange(3, 4));
     until Zone <> AvoidanceZone;
     AvoidanceZone := Zone;
+    Break;
   end;
   if (TargetBonus = nil) and not RetreatRequested and
     (((TargetShip = nil) and (RandomIntRange(0, 20) = 0)) or
-     ((BonusTicks[abkWeaponLock] > 0) and (RandomIntRange(0, 20) = 0)) or
+     ((BonusTicks[arcade_effect_weapons_disabled] > 0) and (RandomIntRange(0, 20) = 0)) or
      ((PlayerArcadeShip <> Self) and (RandomIntRange(0, 500) = 0)) or
      ((Health < MaxHealth * 0.4) and (RandomIntRange(0, 80) = 0))) then
   begin
@@ -622,8 +625,8 @@ begin
   end;
   if DamagingZone <> nil then
   begin
-    ComputeSphericalBearingAndDistance(ZoneInfo.BearingDeltaDegrees, ZoneInfo.Distance, State.LongitudeDegrees, State.PolarAngleDegrees,
-      State.BearingDegrees, DamagingZone.Longitude, DamagingZone.PolarAngle, SphereRadius);
+    ComputeSphericalBearingAndDistance(State.LongitudeDegrees, State.PolarAngleDegrees,
+      State.BearingDegrees, DamagingZone.Longitude, DamagingZone.PolarAngle, SphereRadius, ZoneInfo.BearingDeltaDegrees, ZoneInfo.Distance);
     if Abs(ZoneInfo.BearingDeltaDegrees) < 90 then StopThrust else StartThrust;
     if ZoneInfo.Distance > (DamagingZone.Radius + ZoneRadius) * 1.4 then DamagingZone := nil
     else SetTurnInput(-ZoneInfo.BearingDeltaDegrees);
@@ -631,7 +634,7 @@ begin
   AvoidImmediateObstacle;
   for Index := 0 to Enemies.Count - 1 do
   begin
-    Enemy := TabObject(Enemies[Index]);
+    Enemy := Enemies[Index];
     Info := BearingAndDistanceTo(Enemy);
     with Info do
     begin
@@ -642,7 +645,7 @@ begin
         else if Weapons[PrimaryWeapon].Kind = 12 then FirePrimaryAt(Enemy)
         else if Weapons[PrimaryWeapon].Kind = 17 then FirePrimary
         else if Abs(BearingDeltaDegrees) < 5 then
-          if not (Weapons[PrimaryWeapon].Kind in [1, 2, 6, 8]) or (Thrust <= 1.25) or (Abs(TurnInput) >= 0.01) then FirePrimaryAt(Enemy);
+          if not (Weapons[PrimaryWeapon].Kind in WeaponsRestrictedWhileCruising) or (Thrust <= 1.25) or (Abs(TurnInput) >= 0.01) then FirePrimaryAt(Enemy);
       end;
       if SecondaryWeapon >= 0 then
       begin
@@ -650,14 +653,14 @@ begin
         else if Weapons[SecondaryWeapon].Kind = 14 then FireSecondaryAt(Enemy)
         else if Weapons[SecondaryWeapon].Kind = 12 then FireSecondaryAt(Enemy)
         else if Abs(BearingDeltaDegrees) < 5 then
-          if not (Weapons[SecondaryWeapon].Kind in [1, 2, 6, 8]) or (Thrust <= 1.25) or (Abs(TurnInput) >= 0.01) then FireSecondaryAt(Enemy);
+          if not (Weapons[SecondaryWeapon].Kind in WeaponsRestrictedWhileCruising) or (Thrust <= 1.25) or (Abs(TurnInput) >= 0.01) then FireSecondaryAt(Enemy);
       end;
     end;
   end;
 end;
-{ @end $4FF9A4 }
+{ @end $64978C }
 
-{ @routine $500568 TabShipAI_SetDirectDestination }
+{ @routine $64A0F8 TabShipAI_SetDirectDestination }
 procedure TabShipAI.SetDirectDestination(Longitude, PolarAngle: Single);
 var
   ForwardDistance, BackwardDistance: Double;
@@ -665,48 +668,43 @@ begin
   DirectTargetLongitude := Longitude;
   DirectTargetPolarAngle := PolarAngle;
   DirectPathClear := False;
-  ComputeSphericalBearingAndDistance(DirectBearing.BearingDeltaDegrees, DirectBearing.Distance,
-    State.LongitudeDegrees, State.PolarAngleDegrees, State.BearingDegrees,
-    DirectTargetLongitude, DirectTargetPolarAngle, SphereRadius);
+  ComputeSphericalBearingAndDistance(State.LongitudeDegrees, State.PolarAngleDegrees, State.BearingDegrees,
+    DirectTargetLongitude, DirectTargetPolarAngle, SphereRadius, DirectBearing.BearingDeltaDegrees, DirectBearing.Distance);
   ab_StopLine_GetDistances(MakeSphericalBearingState(State.LongitudeDegrees, State.PolarAngleDegrees,
     WrapHeadingDegrees(State.BearingDegrees + DirectBearing.BearingDeltaDegrees)), ForwardDistance, BackwardDistance);
   DirectPathClear := DirectBearing.Distance < ForwardDistance;
 end;
-{ @end $500568 }
+{ @end $64A0F8 }
 
-{ @routine $50065C TabShipAI_FollowDirectDestination }
+{ @routine $64A1BC TabShipAI_FollowDirectDestination }
 procedure TabShipAI.FollowDirectDestination;
 begin
-  if DirectPathClear then
-  begin
-    SetTurnInput(DirectBearing.BearingDeltaDegrees);
-    if Abs(DirectBearing.BearingDeltaDegrees) < 45 then
-      Thrust := RemapClamped(Abs(DirectBearing.BearingDeltaDegrees), 0, 45, 2.5, 0)
-    else StopThrust;
-  end;
+  if not DirectPathClear then Exit;
+  SetTurnInput(DirectBearing.BearingDeltaDegrees);
+  if Abs(DirectBearing.BearingDeltaDegrees) < 45 then
+    Thrust := RemapClamped(Abs(DirectBearing.BearingDeltaDegrees), 0, 45, 2.5, 0)
+  else StopThrust;
 end;
-{ @end $50065C }
+{ @end $64A1BC }
 
-{ @routine $5006E4 TabShipAI_AvoidImmediateObstacle }
+{ @routine $64A22C TabShipAI_AvoidImmediateObstacle }
 procedure TabShipAI.AvoidImmediateObstacle;
 begin
-  if (Thrust > 0) and ((ObstacleLevels[0] >= 3) or (ObstacleLevels[1] >= 3) or (ObstacleLevels[7] >= 3)) then
-  begin
-    if ObstacleLevels[1] < ObstacleLevels[7] then SetTurnInput(100)
-    else if ObstacleLevels[7] < ObstacleLevels[1] then SetTurnInput(-100);
-  end;
+  if not ((Thrust > 0) and ((ObstacleLevels[0] >= 3) or (ObstacleLevels[1] >= 3) or (ObstacleLevels[7] >= 3))) then Exit;
+  if ObstacleLevels[1] < ObstacleLevels[7] then SetTurnInput(100)
+  else if ObstacleLevels[7] < ObstacleLevels[1] then SetTurnInput(-100);
 end;
-{ @end $5006E4 }
+{ @end $64A22C }
 
-{ @routine $500770 TabShipAI_ClearRoute }
+{ @routine $64A290 TabShipAI_ClearRoute }
 procedure TabShipAI.ClearRoute;
 begin
   RouteZone := nil;
   HeadingInsideRoute := False;
 end;
-{ @end $500770 }
+{ @end $64A290 }
 
-{ @routine $500790 TabShipAI_SetRoute }
+{ @routine $64A2A0 TabShipAI_SetRoute }
 procedure TabShipAI.SetRoute(Target: PabZone);
 begin
   RouteZone := ab_Zone_GetRoute(CurrentZone, Target);
@@ -714,57 +712,55 @@ begin
   if RouteZone <> nil then
     HeadingInsideRoute := ab_Zone_IsHeadingInside(State, RouteZone, RouteBearing, RouteAngularRadius);
 end;
-{ @end $500790 }
+{ @end $64A2A0 }
 
-{ @routine $500800 TabShipAI_FollowRoute }
+{ @routine $64A2EC TabShipAI_FollowRoute }
 procedure TabShipAI.FollowRoute;
 begin
-  if RouteZone <> nil then
+  if RouteZone = nil then Exit;
+  if HeadingInsideRoute and (RouteZone <> nil) then
   begin
-    if HeadingInsideRoute and (RouteZone <> nil) then
+    StartThrust;
+    if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
+    else if RouteBearing < 0 then SetTurnInput(-100)
+    else if RouteBearing > 0 then SetTurnInput(100);
+    Exit;
+  end;
+  if (RouteZone <> nil) and not ab_StopLine_IsBlocked(State.LongitudeDegrees,
+    State.PolarAngleDegrees, RouteZone.Longitude, RouteZone.PolarAngle) then
+  begin
+    if RouteBearing < 45 then StartThrust else StopThrust;
+    if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
+    else if RouteBearing < 0 then SetTurnInput(-100)
+    else if RouteBearing > 0 then SetTurnInput(100);
+    Exit;
+  end;
+  if not InsideCurrentZone then
+  begin
+    if HeadingInsideCurrentZone then
     begin
       StartThrust;
-      if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
-      else if RouteBearing < 0 then SetTurnInput(-100)
-      else if RouteBearing > 0 then SetTurnInput(100);
-      Exit;
-    end;
-    if (RouteZone <> nil) and not ab_StopLine_IsBlocked(State.LongitudeDegrees,
-      State.PolarAngleDegrees, RouteZone.Longitude, RouteZone.PolarAngle) then
-    begin
-      if RouteBearing < 45 then StartThrust else StopThrust;
-      if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
-      else if RouteBearing < 0 then SetTurnInput(-100)
-      else if RouteBearing > 0 then SetTurnInput(100);
-      Exit;
-    end;
-    if not InsideCurrentZone then
-    begin
-      if HeadingInsideCurrentZone then
-      begin
-        StartThrust;
-        if Abs(CurrentZoneBearing) < CurrentZoneAngularRadius / 2 then SetTurnInput(0)
-        else if CurrentZoneBearing < 0 then SetTurnInput(-100)
-        else if CurrentZoneBearing > 0 then SetTurnInput(100);
-        Exit;
-      end;
-      if CurrentZoneBearing < 0 then SetTurnInput(-100)
+      if Abs(CurrentZoneBearing) < CurrentZoneAngularRadius / 2 then SetTurnInput(0)
+      else if CurrentZoneBearing < 0 then SetTurnInput(-100)
       else if CurrentZoneBearing > 0 then SetTurnInput(100);
       Exit;
     end;
-    if RouteZone <> nil then
-    begin
-      if RouteBearing < 0 then SetTurnInput(-100)
-      else if RouteBearing > 0 then SetTurnInput(100);
-    end;
+    if CurrentZoneBearing < 0 then SetTurnInput(-100)
+    else if CurrentZoneBearing > 0 then SetTurnInput(100);
+    Exit;
+  end;
+  if RouteZone <> nil then
+  begin
+    if RouteBearing < 0 then SetTurnInput(-100)
+    else if RouteBearing > 0 then SetTurnInput(100);
   end;
 end;
-{ @end $500800 }
+{ @end $64A2EC }
 
-{ @routine $500B24 TabShipAI_ApproachTarget }
+{ @routine $64A594 TabShipAI_ApproachTarget }
 procedure TabShipAI.ApproachTarget;
 begin
-  CombatManeuver := amApproach;
+  CombatManeuver := maneuver_approach;
   SetTurnInput(TargetBearing.BearingDeltaDegrees);
   if MinimumWeaponRange * 0.8 < TargetBearing.Distance then
   begin
@@ -774,27 +770,27 @@ begin
   end;
   StartReverseThrust;
 end;
-{ @end $500B24 }
+{ @end $64A594 }
 
-{ @routine $500BF8 TabShipAI_ScoreApproach }
+{ @routine $64A648 TabShipAI_ScoreApproach }
 function TabShipAI.ScoreApproach: Integer;
 begin
   Result := 1;
   Inc(Result, RandomRange(-1, 1));
 end;
-{ @end $500BF8 }
+{ @end $64A648 }
 
-{ @routine $500C24 TabShipAI_EvadeCloseTarget }
+{ @routine $64A668 TabShipAI_EvadeCloseTarget }
 procedure TabShipAI.EvadeCloseTarget;
 begin
-  CombatManeuver := amCloseEvasion;
+  CombatManeuver := maneuver_evade_close;
   if Abs(ReverseTargetBearing.BearingDeltaDegrees) < 20 then SetTurnInput(-TargetBearing.BearingDeltaDegrees)
   else SetTurnInput(TargetBearing.BearingDeltaDegrees);
   StartReverseThrust;
 end;
-{ @end $500C24 }
+{ @end $64A668 }
 
-{ @routine $500C94 TabShipAI_ScoreCloseEvasion }
+{ @routine $64A6C4 TabShipAI_ScoreCloseEvasion }
 function TabShipAI.ScoreCloseEvasion: Integer;
 begin
   Result := 0;
@@ -805,20 +801,20 @@ begin
   end
   else if Abs(TargetBearing.BearingDeltaDegrees) > 90 then Result := -1;
 end;
-{ @end $500C94 }
+{ @end $64A6C4 }
 
-{ @routine $500D08 TabShipAI_FlankTarget }
+{ @routine $64A71C TabShipAI_FlankTarget }
 procedure TabShipAI.FlankTarget;
 begin
-  CombatManeuver := amFlank;
+  CombatManeuver := maneuver_flank;
   if TargetBearing.BearingDeltaDegrees > 0 then SetTurnInput(TargetBearing.BearingDeltaDegrees - 65)
   else SetTurnInput(TargetBearing.BearingDeltaDegrees + 65);
   StartThrust;
   Thrust := RemapClamped(TargetBearing.Distance, 100, 1000, 0.5, 1) * Thrust;
 end;
-{ @end $500D08 }
+{ @end $64A71C }
 
-{ @routine $500DC0 TabShipAI_ScoreFlanking }
+{ @routine $64A7B8 TabShipAI_ScoreFlanking }
 function TabShipAI.ScoreFlanking: Integer;
 begin
   Result := RandomRange(0, 2);
@@ -833,18 +829,18 @@ begin
   if TargetBearing.Distance > 500 then Dec(Result);
   if Health > MaxHealth * 0.7 then Dec(Result, 2);
 end;
-{ @end $500DC0 }
+{ @end $64A7B8 }
 
-{ @routine $500F08 TabShipAI_ReverseTowardTarget }
+{ @routine $64A8C8 TabShipAI_ReverseTowardTarget }
 procedure TabShipAI.ReverseTowardTarget;
 begin
-  CombatManeuver := amReverseTurn;
+  CombatManeuver := maneuver_reverse_turn;
   SetTurnInput(TargetBearing.BearingDeltaDegrees);
   StartReverseThrust;
 end;
-{ @end $500F08 }
+{ @end $64A8C8 }
 
-{ @routine $500F40 TabShipAI_ScoreReverseTurn }
+{ @routine $64A8F4 TabShipAI_ScoreReverseTurn }
 function TabShipAI.ScoreReverseTurn: Integer;
 begin
   Result := 0;
@@ -857,16 +853,16 @@ begin
   end
   else Result := -1;
 end;
-{ @end $500F40 }
+{ @end $64A8F4 }
 
-{ @routine $50100C TabShipAI_MatchReversingTarget }
+{ @routine $64A994 TabShipAI_MatchReversingTarget }
 procedure TabShipAI.MatchReversingTarget;
 begin
   StartReverseThrust;
 end;
-{ @end $50100C }
+{ @end $64A994 }
 
-{ @routine $501020 TabShipAI_ScoreReverseFollowing }
+{ @routine $64A99C TabShipAI_ScoreReverseFollowing }
 function TabShipAI.ScoreReverseFollowing: Integer;
 begin
   Result := 0;
@@ -879,16 +875,16 @@ begin
   end
   else Result := -1;
 end;
-{ @end $501020 }
+{ @end $64A99C }
 
-{ @routine $5010E4 TabShipAI_TryMoveToDestination }
+{ @routine $64AA3C TabShipAI_TryMoveToDestination }
 function TabShipAI.TryMoveToDestination(Zone: PabZone; Longitude, PolarAngle: Double): Boolean;
 var
   ForwardDistance, BackwardDistance, Distance, Bearing: Double;
 begin
   SetAndFollowRoute(Zone);
-  ComputeSphericalBearingAndDistance(Bearing, Distance, State.LongitudeDegrees,
-    State.PolarAngleDegrees, State.BearingDegrees, Longitude, PolarAngle, SphereRadius);
+  ComputeSphericalBearingAndDistance(State.LongitudeDegrees,
+    State.PolarAngleDegrees, State.BearingDegrees, Longitude, PolarAngle, SphereRadius, Bearing, Distance);
   ab_StopLine_GetDistances(MakeSphericalBearingState(State.LongitudeDegrees, State.PolarAngleDegrees,
     WrapHeadingDegrees(State.BearingDegrees + Bearing)), ForwardDistance, BackwardDistance);
   if Distance >= ForwardDistance then Result := RouteZone <> nil
@@ -900,9 +896,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $5010E4 }
+{ @end $64AA3C }
 
-{ @routine $501200 TabShipAI_SetAndFollowRoute }
+{ @routine $64AB34 TabShipAI_SetAndFollowRoute }
 procedure TabShipAI.SetAndFollowRoute(Target: PabZone);
 begin
   if Target = nil then RouteZone := nil
@@ -912,51 +908,49 @@ begin
     HeadingInsideRoute := ab_Zone_IsHeadingInside(State, RouteZone, RouteBearing, RouteAngularRadius);
   FollowDestinationRoute;
 end;
-{ @end $501200 }
+{ @end $64AB34 }
 
-{ @routine $50128C TabShipAI_FollowDestinationRoute }
+{ @routine $64AB94 TabShipAI_FollowDestinationRoute }
 procedure TabShipAI.FollowDestinationRoute;
 begin
-  if RouteZone <> nil then
+  if RouteZone = nil then Exit;
+  if HeadingInsideRoute and (RouteZone <> nil) then
   begin
-    if HeadingInsideRoute and (RouteZone <> nil) then
+    StartThrust;
+    if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
+    else if RouteBearing < 0 then SetTurnInput(-100)
+    else if RouteBearing > 0 then SetTurnInput(100);
+    Exit;
+  end;
+  if (RouteZone <> nil) and not ab_StopLine_IsBlocked(State.LongitudeDegrees,
+    State.PolarAngleDegrees, RouteZone.Longitude, RouteZone.PolarAngle) then
+  begin
+    if RouteBearing < 45 then StartThrust else StopThrust;
+    if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
+    else if RouteBearing < 0 then SetTurnInput(-100)
+    else if RouteBearing > 0 then SetTurnInput(100);
+    Exit;
+  end;
+  if not InsideCurrentZone then
+  begin
+    if HeadingInsideCurrentZone then
     begin
       StartThrust;
-      if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
-      else if RouteBearing < 0 then SetTurnInput(-100)
-      else if RouteBearing > 0 then SetTurnInput(100);
-      Exit;
-    end;
-    if (RouteZone <> nil) and not ab_StopLine_IsBlocked(State.LongitudeDegrees,
-      State.PolarAngleDegrees, RouteZone.Longitude, RouteZone.PolarAngle) then
-    begin
-      if RouteBearing < 45 then StartThrust else StopThrust;
-      if Abs(RouteBearing) < RouteAngularRadius / 2 then SetTurnInput(0)
-      else if RouteBearing < 0 then SetTurnInput(-100)
-      else if RouteBearing > 0 then SetTurnInput(100);
-      Exit;
-    end;
-    if not InsideCurrentZone then
-    begin
-      if HeadingInsideCurrentZone then
-      begin
-        StartThrust;
-        if Abs(CurrentZoneBearing) < CurrentZoneAngularRadius / 2 then SetTurnInput(0)
-        else if CurrentZoneBearing < 0 then SetTurnInput(-100)
-        else if CurrentZoneBearing > 0 then SetTurnInput(100);
-        Exit;
-      end;
-      if CurrentZoneBearing < 0 then SetTurnInput(-100)
+      if Abs(CurrentZoneBearing) < CurrentZoneAngularRadius / 2 then SetTurnInput(0)
+      else if CurrentZoneBearing < 0 then SetTurnInput(-100)
       else if CurrentZoneBearing > 0 then SetTurnInput(100);
       Exit;
     end;
-    if RouteZone <> nil then
-    begin
-      if RouteBearing < 0 then SetTurnInput(-100)
-      else if RouteBearing > 0 then SetTurnInput(100);
-    end;
+    if CurrentZoneBearing < 0 then SetTurnInput(-100)
+    else if CurrentZoneBearing > 0 then SetTurnInput(100);
+    Exit;
+  end;
+  if RouteZone <> nil then
+  begin
+    if RouteBearing < 0 then SetTurnInput(-100)
+    else if RouteBearing > 0 then SetTurnInput(100);
   end;
 end;
-{ @end $50128C }
+{ @end $64AB94 }
 
 end.

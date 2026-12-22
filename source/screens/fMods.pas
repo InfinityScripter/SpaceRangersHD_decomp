@@ -1,5 +1,4 @@
 unit fMods;
-// Unit bracket (inferred): .text 0x0067B5E4..0x0068148F; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -18,44 +17,44 @@ type
     ErrorCounts: array of Integer; // @offset $EC
     InvalidSelections: array of Boolean; // @offset $F0
     NeedsValidation: Boolean; // @offset $F4
-    destructor Destroy; override; // @addr $67B79C
-    procedure InitializeLayout; override; // @addr $67C518
-    procedure OnOpen; override; // @addr $67D8D8
-    procedure SelectMusic; override; // @addr $6812AC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $67EAA0
-    procedure TabClick(Sender: TObjectGI); // @addr $67DC70
-    procedure UpdateTabDisplay; // @addr $67DD38
-    procedure ValidateSelection; // @addr $67DF70
-    procedure ClearSelectionClick(Sender: TObjectGI); // @addr $67E1A4
-    procedure SelectAll; // @addr $67E1FC
-    procedure DeselectAll; // @addr $67E470
-    procedure CloseClick(Sender: TObjectGI); // @addr $67E644
-    procedure ApplyClick(Sender: TObjectGI); // @addr $67E67C
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $67EA2C
-    procedure SwitchMouseEnter(Sender: TObjectGI); // @addr $67EB58
-    procedure SwitchMouseLeave(Sender: TObjectGI); // @addr $67EC28
-    procedure SwitchMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $67F190
-    procedure SetModSelected(Sender: TObjectGI; Value: Boolean); // @addr $68016C
-    procedure UpdateModSwitch(Sender: TObjectGI); // @addr $6802DC
-    procedure ShowInfoClick(Sender: TObjectGI); // @addr $680490
-    procedure ShowProblemsClick(Sender: TObjectGI); // @addr $6809A8
+    procedure OnOpen; override; // @addr $51B8CC
+    procedure SelectMusic; override; // @addr $51ED54
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $51C848
+    procedure InitializeLayout; override; // @addr $51A6D4
+    destructor Destroy; override; // @addr $519A64
+    procedure TabClick(Sender: TObjectGI); // @addr $51BBE8
+    procedure UpdateTabDisplay; // @addr $51BC88
+    procedure ValidateSelection; // @addr $51BE4C
+    procedure ClearSelectionClick(Sender: TObjectGI); // @addr $51C060
+    procedure SelectAll; // @addr $51C0A0
+    procedure DeselectAll; // @addr $51C2BC
+    procedure CloseClick(Sender: TObjectGI); // @addr $51C480
+    procedure ApplyClick(Sender: TObjectGI); // @addr $51C498
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $51C7E8
+    procedure SwitchMouseEnter(Sender: TObjectGI); // @addr $51C8CC
+    procedure SwitchMouseLeave(Sender: TObjectGI); // @addr $51C990
+    procedure SwitchMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $51CEAC
+    procedure SetModSelected(Sender: TObjectGI; Value: Boolean); // @addr $51DD88
+    procedure UpdateModSwitch(Sender: TObjectGI); // @addr $51DE80
+    procedure ShowInfoClick(Sender: TObjectGI); // @addr $51DFF4
+    procedure ShowProblemsClick(Sender: TObjectGI); // @addr $51E4E8
   end;
 
 var
-  ModsManagerScreen: TfModsManager = nil; // @addr $87BF34
-  ModTabColor: Cardinal; // @addr $88AA6C
-  ModTabDownColor: Cardinal; // @addr $88AA70
-  ModSelectedColor: Cardinal; // @addr $88AA74
-  ModWarningColor: Cardinal; // @addr $88AA78
-  ModErrorColor: Cardinal; // @addr $88AA7C
+  ModsManagerScreen: TfModsManager = nil; // @addr $80E954
+  ModTabColor: Cardinal; // @addr $81B5E8
+  ModTabDownColor: Cardinal; // @addr $81B5EC
+  ModSelectedColor: Cardinal; // @addr $81B5F0
+  ModWarningColor: Cardinal; // @addr $81B5F4
+  ModErrorColor: Cardinal; // @addr $81B5F8
 
-function ShowModsManager(Parent: TMessageLoopGI): Integer; // @addr $6812D8
+function ShowModsManager(Parent: TMessageLoopGI): Integer; // @addr $51ED78
 
 implementation
 
-uses Windows, EC_Str, GR_Main, GI_PanelScrollBar, GI_ScrollBar, GI_Label, GI_MessageBox, GI_Main, Globals, aConst, GI_GraphBuf, EC_BlockPar, aMyFunction, fListBox;
+uses GlobalsV, Windows, EC_Str, GR_Main, GI_PanelScrollBar, GI_ScrollBar, GI_Label, GI_MessageBox, GI_Main, Globals, aConst, GI_GraphBuf, EC_BlockPar, aMyFunction, fListBox;
 
-{ @routine $67B79C TfModsManager_Destroy }
+{ @routine $519A64 TfModsManager_Destroy }
 destructor TfModsManager.Destroy;
 begin
   SetLength(TabButtons, 0);
@@ -67,9 +66,9 @@ begin
   SetLength(InvalidSelections, 0);
   inherited Destroy;
 end;
-{ @end $67B79C }
+{ @end $519A64 }
 
-{ @routine $67C518 TfModsManager_InitializeLayout }
+{ @routine $51A6D4 TfModsManager_InitializeLayout }
 procedure TfModsManager.InitializeLayout;
 var
   ButtonWidth, I, J, GroupIndex, SeparateGroups, Weight, CandidateWeight,
@@ -82,14 +81,14 @@ var
   Missing, Anonymous, NoSection, Groups, Group, Weights: TList;
   GroupIndices, Dependents, Block: TBlockParEC;
 
-  // @nested $67B898 AlignModRowHeight
-  function AlignModRowHeight(Height, Step: Integer): Integer; // @addr $67B898 @calls "0x67BAD4,0x67C03D,0x67C1CB"
+  // @nested $519B48 AlignModRowHeight
+  function AlignModRowHeight(Height, Step: Integer): Integer; // @addr $519B48 @calls "0x00519D47,0x0051A23F,0x0051A3B9"
   begin
     Result := Round(Height / Step + 0.501) * Step;
   end;
 
-  // @nested $67B8D4 AddModSectionTitle
-  procedure AddModSectionTitle(Text: WideString; Tab: Integer); // @addr $67B8D4 @calls "0x67D3D1,0x67D502"
+  // @nested $519B84 AddModSectionTitle
+  procedure AddModSectionTitle(Text: WideString; Tab: Integer); // @addr $519B84 @calls "0x0051B429,0x0051B52C"
   var Image: TImageGI; LabelControl: TLabelGI;
   begin
     if TabHeights[Tab] <> 0 then
@@ -98,7 +97,7 @@ var
       Image.SetImagePath('GI,Bm.FormOptions2.2Line');
       Image.SetPosition(Point(0, TabHeights[Tab]));
       Image.SetSize(Point(TabPanels[Tab].ClientSize.X, Image.GetContentSize.Y + 2));
-      Image.SetImageKindX(ikxLeftFill);
+      Image.SetImageKindX(image_x_tile_left);
       Inc(TabHeights[Tab], Image.ClientSize.Y);
     end
     else Inc(TabHeights[Tab], 10);
@@ -108,17 +107,17 @@ var
     LabelControl.SetWordWrapEnabled(False);
     LabelControl.SetPosition(Point(0, TabHeights[Tab]));
     LabelControl.SetSize(Point(TabPanels[Tab].ClientSize.X, 1));
-    LabelControl.SetTextAlignX(taxLeft);
-    LabelControl.SetTextAlignY(tayAuto);
+    LabelControl.SetTextAlignX(text_x_left);
+    LabelControl.SetTextAlignY(text_y_fit_height);
     LabelControl.SetTextColor(ModTabColor);
     LabelControl.SetText(Text);
-    LabelControl.SetTextAlignY(tayTop);
+    LabelControl.SetTextAlignY(text_y_top);
     LabelControl.SetSize(Point(LabelControl.ClientSize.X, LabelControl.ClientSize.Y + 1));
     TabHeights[Tab] := TabHeights[Tab] + AlignModRowHeight(LabelControl.ClientSize.Y, 10) + 2;
   end;
 
-  // @nested $67BB5C AddModRow
-  procedure AddModRow(Info: TModInfo; Tab: Integer); // @addr $67BB5C @calls "0x67C462"
+  // @nested $519DC8 AddModRow
+  procedure AddModRow(Info: TModInfo; Tab: Integer); // @addr $519DC8 @calls "0x0051A633"
   var
     Switch, Line: TImageGI;
     InfoButton: TGraphButtonGI;
@@ -129,7 +128,7 @@ var
       Line.SetImagePath('GI,Bm.FormOptions2.2Line');
       Line.SetPosition(Point(0, TabHeights[Tab]));
       Line.SetSize(Point(TabPanels[Tab].ClientSize.X, Line.GetContentSize.Y + 2));
-      Line.SetImageKindX(ikxLeftFill);
+      Line.SetImageKindX(image_x_tile_left);
       Inc(TabHeights[Tab], Line.ClientSize.Y);
     end
     else Inc(TabHeights[Tab], 10);
@@ -140,7 +139,7 @@ var
     Switch.SetSize(Switch.GetContentSize);
     ButtonWidth := Switch.ClientSize.X;
     Switch.SetPosition(Point(TabPanels[Tab].ClientSize.X - ButtonWidth - 0, TabHeights[Tab] + 10));
-    Switch.SetImageKindY(ikyCenter);
+    Switch.SetImageKindY(image_y_center);
     Switch.LeftButtonDownCallback := SwitchMouseDown;
     Switch.MouseEnterCallback := SwitchMouseEnter;
     Switch.MouseLeaveCallback := SwitchMouseLeave;
@@ -174,10 +173,10 @@ var
       SetWordWrapEnabled(True);
       SetPosition(Point(0, TabHeights[Tab]));
       SetSize(Point(TabPanels[Tab].ClientSize.X - ButtonWidth, 1));
-      SetTextAlignX(taxLeft);
-      SetTextAlignY(tayAuto);
+      SetTextAlignX(text_x_left);
+      SetTextAlignY(text_y_fit_height);
       SetText(Info.GetDisplayName);
-      SetTextAlignY(tayTop);
+      SetTextAlignY(text_y_top);
       SetSize(Point(ClientSize.X, ClientSize.Y + 1));
       TabHeights[Tab] := TabHeights[Tab] + AlignModRowHeight(ClientSize.Y, 20) + 2;
     end;
@@ -188,32 +187,32 @@ var
       SetWordWrapEnabled(True);
       SetPosition(Point(0, TabHeights[Tab]));
       SetSize(Point(TabPanels[Tab].ClientSize.X - ButtonWidth, 1));
-      SetTextAlignX(taxLeft);
-      SetTextAlignY(tayAuto);
+      SetTextAlignX(text_x_left);
+      SetTextAlignY(text_y_fit_height);
       SetTextColor(CurrentPixelFormat.PackRgbBytes(205, 205, 205));
-      if Info.SmallDescription <> '' then SetText(Info.SmallDescription)
-      else if Info.FullDescription <> '' then SetText(Info.FullDescription)
-      else SetText(LocalizedText('FormMods.NoDescription'));
-      SetTextAlignY(tayTop);
+      if Info.SmallDescription <> '' then Text := Info.SmallDescription
+      else if Info.FullDescription <> '' then Text := Info.FullDescription
+      else Text := LocalizedText('FormMods.NoDescription');
+      SetTextAlignY(text_y_top);
       SetSize(Point(ClientSize.X, ClientSize.Y + 1));
       TabHeights[Tab] := TabHeights[Tab] + AlignModRowHeight(ClientSize.Y, 20) + 5;
     end;
     UpdateModSwitch(Switch);
   end;
 
-  // @nested $67C428 AddModRows
-  procedure AddModRows(List: TList; Tab: Integer); // @addr $67C428 @calls "0x67D293,0x67D3DE,0x67D510"
+  // @nested $51A60C AddModRows
+  procedure AddModRows(List: TList; Tab: Integer); // @addr $51A60C @calls "0x0051B315,0x0051B434,0x0051B539"
   var I: Integer; Info: TModInfo;
   begin
     for I := 0 to List.Count - 1 do
     begin
-      Info := TModInfo(List[I]);
+      Info := List[I];
       AddModRow(Info, Tab);
     end;
   end;
 
-  // @nested $67C474 ConfigureModTab
-  procedure ConfigureModTab(Text: WideString; Tab: Integer); // @addr $67C474 @calls "0x67D2B3,0x67D3EB,0x67D540"
+  // @nested $51A644 ConfigureModTab
+  procedure ConfigureModTab(Text: WideString; Tab: Integer); // @addr $51A644 @calls "0x0051B334,0x0051B440,0x0051B563"
   begin
     with TabButtons[Tab] do
     begin
@@ -286,7 +285,7 @@ begin
   GroupIndices := TBlockParEC.Create;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     if Info.MissingFolder then Missing.Add(Info)
     else if (Info.Name = '') and (Info.Section = '') then Anonymous.Add(Info)
     else if Info.Section = '' then NoSection.Add(Info)
@@ -303,25 +302,29 @@ begin
   Dependents := TBlockParEC.Create;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
-    if not Info.MissingFolder then
-      for J := 0 to Info.DependencyCount - 1 do
+    Info := ModInfos[I];
+    if Info.MissingFolder then Continue;
+    for J := 0 to Info.DependencyCount - 1 do
+    begin
+      Dependency := Info.Dependencies[J];
+      if Dependency <> nil then
       begin
-        Dependency := Info.Dependencies[J];
-        if Dependency <> nil then
+        if Dependents.CountBlocks(Dependency.Name) > 0 then Block := Dependents.GetBlock(Dependency.Name)
+        else Block := Dependents.AddChildBlock(Dependency.Name);
+        if Info.Section <> '' then SectionName := Info.Section else SectionName := '{';
+        if Block.CountParams(SectionName) > 0 then
         begin
-          if Dependents.CountBlocks(Dependency.Name) > 0 then Block := Dependents.GetBlock(Dependency.Name)
-          else Block := Dependents.AddChildBlock(Dependency.Name);
-          if Info.Section <> '' then SectionName := Info.Section else SectionName := '{';
-          if Block.CountParams(SectionName) > 0 then Block.SetOrAddParam(SectionName, IntToWideString(ExtractDigitsToIntW(Block.GetParam(SectionName)) + 1))
-          else Block.AddParam(SectionName, '1');
+          Block.SetOrAddParam(SectionName, IntToWideString(ExtractDigitsToIntW(Block.GetParam(SectionName)) + 1));
+          Continue;
         end;
+        Block.AddParam(SectionName, '1');
       end;
+    end;
   end;
   for I := 0 to Groups.Count - 1 do Weights.Add(Pointer(TList(Groups[I]).Count));
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     if Info.MissingFolder or (Info.Name = '') or (Dependents.CountBlocks(Info.Name) <= 0) then Continue;
     if not Info.DuplicateName then
     begin
@@ -414,7 +417,7 @@ begin
     end;
     GroupIndex := ExtractDigitsToIntW(GroupIndices.GetParamValue(BestIndex));
     Weights[GroupIndex] := nil;
-    Group := TList(Groups[GroupIndex]);
+    Group := Groups[GroupIndex];
     GroupName := GroupIndices.GetParamName(BestIndex);
     if GroupName = '{}' then GroupName := LocalizedText('FormMods.GroupNameForMisc');
     AddModSectionTitle(GroupName, J);
@@ -439,7 +442,7 @@ begin
       end;
       GroupIndex := ExtractDigitsToIntW(GroupIndices.GetParamValue(BestIndex));
       Weights[GroupIndex] := nil;
-      Group := TList(Groups[GroupIndex]);
+      Group := Groups[GroupIndex];
       GroupName := GroupIndices.GetParamName(BestIndex);
       if GroupName = '{}' then GroupName := LocalizedText('FormMods.GroupNameForMisc');
       AddModSectionTitle(GroupName, AvailableTabs - 1);
@@ -458,9 +461,9 @@ begin
   Weights.Free;
   GroupIndices.Free;
 end;
-{ @end $67C518 }
+{ @end $51A6D4 }
 
-{ @routine $67D8D8 TfModsManager_OnOpen }
+{ @routine $51B8CC TfModsManager_OnOpen }
 procedure TfModsManager.OnOpen;
 var
   FileName: WideString;
@@ -477,7 +480,7 @@ begin
   end;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     Info.SwitchImage.UserIndex := Ord(Info.Selected);
     if (Info.ConflictCount = 0) and (Info.DependencyCount = 0) then UpdateModSwitch(Info.SwitchImage);
     Tab := Info.SwitchImage.Parent.UserValue;
@@ -485,15 +488,17 @@ begin
     if Info.DuplicateName or Info.Misplaced or (Info.UnsupportedLanguage and Info.Selected) then
       Inc(WarningCounts[Tab]);
     if Info.MissingFolder or Info.MissingDependency then
+    begin
       if Info.Selected then Inc(ErrorCounts[Tab]) else Inc(WarningCounts[Tab]);
+    end;
   end;
   ValidateSelection;
   SelectedTab := -1;
   TabClick(TabButtons[0]);
   if (UserSettingsConfig.CountParams('WeWarnedUserAboutMods') = 0) or
-     not ParseEnabledNameGI(TrimWideString(UserSettingsConfig.GetParamByPathOrMarker('WeWarnedUserAboutMods'))) then
+    not ParseEnabledNameGI(TrimWideString(UserSettingsConfig.GetParamByPathOrMarker('WeWarnedUserAboutMods'))) then
   begin
-    ShowMessageBoxGI(Self, LocalizedColorText('FormMods.WarningAchievements'), mbgCancel or mbgUnused04);
+    ShowMessageBoxGI(Self, LocalizedColorText('FormMods.WarningAchievements'), messagebox_cancel or messagebox_info);
     if UserSettingsConfig.CountParams('WeWarnedUserAboutMods') = 0 then
       UserSettingsConfig.AddParam('WeWarnedUserAboutMods', 'True')
     else UserSettingsConfig.SetOrAddParam('WeWarnedUserAboutMods', 'True');
@@ -501,9 +506,9 @@ begin
     UserSettingsConfig.SaveTextFile(PWideChar(FileName), True, False);
   end;
 end;
-{ @end $67D8D8 }
+{ @end $51B8CC }
 
-{ @routine $67DC70 TfModsManager_TabClick }
+{ @routine $51BBE8 TfModsManager_TabClick }
 procedure TfModsManager.TabClick(Sender: TObjectGI);
 var Index: Integer;
 begin
@@ -521,9 +526,9 @@ begin
     end;
   end;
 end;
-{ @end $67DC70 }
+{ @end $51BBE8 }
 
-{ @routine $67DD38 TfModsManager_UpdateTabDisplay }
+{ @routine $51BC88 TfModsManager_UpdateTabDisplay }
 procedure TfModsManager.UpdateTabDisplay;
 var I: Integer;
 begin
@@ -553,9 +558,9 @@ begin
         TabPanels[I].SetActive(I = SelectedTab);
       end;
 end;
-{ @end $67DD38 }
+{ @end $51BC88 }
 
-{ @routine $67DF70 TfModsManager_ValidateSelection }
+{ @routine $51BE4C TfModsManager_ValidateSelection }
 procedure TfModsManager.ValidateSelection;
 var
   I, J, VariantIndex: Integer;
@@ -566,84 +571,80 @@ begin
   for I := 0 to TabCount - 1 do InvalidSelections[I] := False;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
-    if (Info.ConflictCount <> 0) or (Info.DependencyCount <> 0) then
+    Info := ModInfos[I];
+    if (Info.ConflictCount = 0) and (Info.DependencyCount = 0) then Continue;
+    Switch := Info.SwitchImage;
+    UpdateModSwitch(Switch);
+    if Switch.UserIndex = 0 then Continue;
+    if InvalidSelections[Switch.Parent.UserValue] then Continue;
+    Invalid := False;
+    for J := 0 to Info.ConflictCount - 1 do
     begin
-      Switch := Info.SwitchImage;
-      UpdateModSwitch(Switch);
-      if Switch.UserIndex <> 0 then
-        if not InvalidSelections[Switch.Parent.UserValue] then
+      VariantIndex := 0;
+      Related := Info.Conflicts[J];
+      if Related <> nil then
+        while True do
         begin
-          Invalid := False;
-          for J := 0 to Info.ConflictCount - 1 do
+          RelatedSwitch := Related.SwitchImage;
+          if RelatedSwitch.UserIndex = 1 then
           begin
-            VariantIndex := 0;
-            Related := Info.Conflicts[J];
-            if Related <> nil then
-              while True do
-              begin
-                RelatedSwitch := Related.SwitchImage;
-                if RelatedSwitch.UserIndex = 1 then
-                begin
-                  Invalid := True;
-                  Break;
-                end;
-                if not Related.DuplicateName then Break;
-                Inc(VariantIndex);
-                Related := Info.GetConflict(J, VariantIndex);
-                if Related = nil then Break;
-              end;
-            if Invalid then Break;
+            Invalid := True;
+            Break;
           end;
-          if not Invalid then
-            for J := 0 to Info.DependencyCount - 1 do
-            begin
-              Found := False;
-              VariantIndex := 0;
-              Related := Info.Dependencies[J];
-              if Related <> nil then
-                while True do
-                begin
-                  RelatedSwitch := Related.SwitchImage;
-                if RelatedSwitch.UserIndex = 1 then
-                  begin
-                    Found := True;
-                    Break;
-                  end;
-                  if not Related.DuplicateName then Break;
-                  Inc(VariantIndex);
-                  Related := Info.GetDependency(J, VariantIndex);
-                  if Related = nil then Break;
-                end;
-              if not Found then
-              begin
-                Invalid := True;
-                Break;
-              end;
-            end;
-          if Invalid then
-          begin
-            InvalidSelections[Switch.Parent.UserValue] := True;
-            TLabelGI(Switch.UserState).SetTextColor(ModErrorColor);
-            TObjectGI(Switch.UserData).SetActive(Invalid);
-          end;
+          if not Related.DuplicateName then Break;
+          Inc(VariantIndex);
+          Related := Info.GetConflict(J, VariantIndex);
+          if Related = nil then Break;
         end;
+      if Invalid then Break;
+    end;
+    if not Invalid then
+      for J := 0 to Info.DependencyCount - 1 do
+      begin
+        Found := False;
+        VariantIndex := 0;
+        Related := Info.Dependencies[J];
+        if Related <> nil then
+          while True do
+          begin
+            RelatedSwitch := Related.SwitchImage;
+            if RelatedSwitch.UserIndex = 1 then
+            begin
+              Found := True;
+              Break;
+            end;
+            if not Related.DuplicateName then Break;
+            Inc(VariantIndex);
+            Related := Info.GetDependency(J, VariantIndex);
+            if Related = nil then Break;
+          end;
+        if not Found then
+        begin
+          Invalid := True;
+          Break;
+        end;
+      end;
+    if Invalid then
+    begin
+      InvalidSelections[Switch.Parent.UserValue] := True;
+      TLabelGI(Switch.UserState).SetTextColor(ModErrorColor);
+      TObjectGI(Switch.UserData).SetActive(Invalid);
     end;
   end;
   NeedsValidation := False;
 end;
-{ @end $67DF70 }
+{ @end $51BE4C }
 
-{ @routine $67E1A4 TfModsManager_ClearSelectionClick }
+{ @routine $51C060 TfModsManager_ClearSelectionClick }
 procedure TfModsManager.ClearSelectionClick(Sender: TObjectGI);
 var I: Integer;
 begin
   for I := 0 to ModInfos.Count - 1 do SetModSelected(TModInfo(ModInfos[I]).SwitchImage, False);
   UpdateTabDisplay;
 end;
-{ @end $67E1A4 }
+{ @end $51C060 }
 
-{ @routine $67E1FC TfModsManager_SelectAll }
+{ @routine $51C0A0 TfModsManager_SelectAll }
 procedure TfModsManager.SelectAll;
 var
   I, J, K: Integer;
@@ -655,83 +656,81 @@ begin
     Changed := False;
     for I := 0 to ModInfos.Count - 1 do
     begin
-      Info := TModInfo(ModInfos[I]);
-      if not Info.MissingFolder and not Info.MissingDependency then
+      Info := ModInfos[I];
+      if Info.MissingFolder or Info.MissingDependency then Continue;
+      Switch := Info.SwitchImage;
+      if (Switch.UserIndex <> 1) and (Switch.Parent.UserValue = SelectedTab) then
       begin
-        Switch := Info.SwitchImage;
-        if (Switch.UserIndex <> 1) and (Switch.Parent.UserValue = SelectedTab) then
+        Invalid := False;
+        for J := 0 to Info.ConflictCount - 1 do
         begin
-          Invalid := False;
-          for J := 0 to Info.ConflictCount - 1 do
+          Related := Info.Conflicts[J];
+          K := 0;
+          if Related <> nil then
+            while True do
+            begin
+              if Related.SwitchImage.UserIndex = 1 then
+              begin
+                Invalid := True;
+                Break;
+              end;
+              if not Related.DuplicateName then Break;
+              Inc(K);
+              Related := Info.GetConflict(J, K);
+              if Related = nil then Break;
+            end;
+        end;
+        if not Invalid then
+        begin
+          for J := 0 to Info.DependencyCount - 1 do
           begin
-            Related := Info.Conflicts[J];
+            Related := Info.Dependencies[J];
+            Found := False;
             K := 0;
             if Related <> nil then
               while True do
               begin
                 if Related.SwitchImage.UserIndex = 1 then
                 begin
-                  Invalid := True;
+                  Found := True;
                   Break;
                 end;
                 if not Related.DuplicateName then Break;
                 Inc(K);
-                Related := Info.GetConflict(J, K);
+                Related := Info.GetDependency(J, K);
                 if Related = nil then Break;
               end;
+            if not Found then
+            begin
+              Invalid := True;
+              Break;
+            end;
           end;
           if not Invalid then
           begin
-            for J := 0 to Info.DependencyCount - 1 do
-            begin
-              Related := Info.Dependencies[J];
-              Found := False;
-              K := 0;
-              if Related <> nil then
-                while True do
-                begin
-                  if Related.SwitchImage.UserIndex = 1 then
-                  begin
-                    Found := True;
-                    Break;
-                  end;
-                  if not Related.DuplicateName then Break;
-                  Inc(K);
-                  Related := Info.GetDependency(J, K);
-                  if Related = nil then Break;
-                end;
-              if not Found then
+            if Info.ReferencedAsConflict then
+              for J := 0 to ModInfos.Count - 1 do
               begin
-                Invalid := True;
-                Break;
+                Related := ModInfos[J];
+                if Related.SwitchImage.UserIndex <> 0 then
+                begin
+                  for K := 0 to Related.ConflictCount - 1 do
+                  begin
+                    Conflict := Related.Conflicts[K];
+                    if Conflict <> nil then
+                      if Conflict.Name = Info.Name then
+                      begin
+                        Invalid := True;
+                        Break;
+                      end;
+                  end;
+                  if Invalid then Break;
+                end;
               end;
-            end;
             if not Invalid then
             begin
-              if Info.ReferencedAsConflict then
-                for J := 0 to ModInfos.Count - 1 do
-                begin
-                  Related := TModInfo(ModInfos[J]);
-                  if Related.SwitchImage.UserIndex <> 0 then
-                  begin
-                    for K := 0 to Related.ConflictCount - 1 do
-                    begin
-                      Conflict := Related.Conflicts[K];
-                      if Conflict <> nil then
-                        if Conflict.Name = Info.Name then
-                        begin
-                          Invalid := True;
-                          Break;
-                        end;
-                    end;
-                    if Invalid then Break;
-                  end;
-                end;
-              if not Invalid then
-              begin
-                Changed := True;
-                SetModSelected(Switch, True);
-              end;
+              Changed := True;
+              SetModSelected(Switch, True);
             end;
           end;
         end;
@@ -740,9 +739,9 @@ begin
   until not Changed;
   UpdateTabDisplay;
 end;
-{ @end $67E1FC }
+{ @end $51C0A0 }
 
-{ @routine $67E470 TfModsManager_DeselectAll }
+{ @routine $51C2BC TfModsManager_DeselectAll }
 procedure TfModsManager.DeselectAll;
 var
   I, J, K, VariantIndex: Integer;
@@ -754,73 +753,66 @@ begin
     Changed := False;
     for I := 0 to ModInfos.Count - 1 do
     begin
-      Info := TModInfo(ModInfos[I]);
+      Info := ModInfos[I];
       Switch := Info.SwitchImage;
-      if (Switch.UserIndex <> 0) and (Switch.Parent.UserValue = SelectedTab) then
-      begin
-        UniqueName := not Info.DuplicateName;
-        Required := False;
-        if Info.ReferencedAsDependency then
-          for J := 0 to ModInfos.Count - 1 do
+      if (Switch.UserIndex = 0) or (Switch.Parent.UserValue <> SelectedTab) then Continue;
+      UniqueName := not Info.DuplicateName;
+      Required := False;
+      if Info.ReferencedAsDependency then
+        for J := 0 to ModInfos.Count - 1 do
+        begin
+          Related := ModInfos[J];
+          if Related.SwitchImage.UserIndex = 0 then Continue;
+          for K := 0 to Related.DependencyCount - 1 do
           begin
-            Related := TModInfo(ModInfos[J]);
-            if Related.SwitchImage.UserIndex <> 0 then
+            Dependency := Related.Dependencies[K];
+            if Dependency = nil then Continue;
+            if UniqueName then
             begin
-              for K := 0 to Related.DependencyCount - 1 do
-              begin
-                Dependency := Related.Dependencies[K];
-                if Dependency <> nil then
-                begin
-                  if UniqueName then
-                  begin
-                    Required := Dependency = Info;
-                    if Required then Break;
-                  end
-                  else if Dependency.Name = Info.Name then
-                  begin
-                    Found := False;
-                    VariantIndex := 0;
-                    while Dependency <> nil do
-                    begin
-                      if (Dependency <> Info) and (Dependency.SwitchImage.UserIndex = 1) then
-                      begin
-                        Found := True;
-                        Break;
-                      end;
-                      Inc(VariantIndex);
-                      Dependency := Related.GetDependency(K, VariantIndex);
-                    end;
-                    if not Found then
-                    begin
-                      Required := True;
-                      Break;
-                    end;
-                  end;
-                end;
-              end;
+              Required := Dependency = Info;
               if Required then Break;
+              Continue;
+            end;
+            if Dependency.Name <> Info.Name then Continue;
+            Found := False;
+            VariantIndex := 0;
+            while Dependency <> nil do
+            begin
+              if (Dependency <> Info) and (Dependency.SwitchImage.UserIndex = 1) then
+              begin
+                Found := True;
+                Break;
+              end;
+              Inc(VariantIndex);
+              Dependency := Related.GetDependency(K, VariantIndex);
+            end;
+            if not Found then
+            begin
+              Required := True;
+              Break;
             end;
           end;
-        if not Required then
-        begin
-          Changed := True;
-          SetModSelected(Switch, False);
+          if Required then Break;
         end;
+      if not Required then
+      begin
+        Changed := True;
+        SetModSelected(Switch, False);
       end;
     end;
   until not Changed;
   UpdateTabDisplay;
 end;
-{ @end $67E470 }
+{ @end $51C2BC }
 
-{ @routine $67E644 TfModsManager_CloseClick }
+{ @routine $51C480 TfModsManager_CloseClick }
 procedure TfModsManager.CloseClick(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(2) else RequestClose(ExitCode);
 end;
-{ @end $67E644 }
+{ @end $51C480 }
 
-{ @routine $67E67C TfModsManager_ApplyClick }
+{ @routine $51C498 TfModsManager_ApplyClick }
 procedure TfModsManager.ApplyClick(Sender: TObjectGI);
 var
   I, J: Integer;
@@ -833,7 +825,7 @@ begin
   Unchanged := True;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     if (Info.SwitchImage.UserIndex = 1) <> Info.Selected then
     begin
       Unchanged := False;
@@ -850,7 +842,7 @@ begin
         Break;
       end;
     if Ordered or
-       (ShowMessageBoxGI(GetInnermostScreenLoop, LocalizedText('FormMods.QueryWrongOrderFix'), mbgOK or mbgCancel or mbgWarning) <> mbgResultOK) then
+      (ShowMessageBoxGI(GetInnermostScreenLoop, LocalizedText('FormMods.QueryWrongOrderFix'), messagebox_ok or messagebox_cancel or messagebox_warning) <> messagebox_result_ok) then
     begin
       if ExitCode = 0 then RequestClose(2) else RequestClose(ExitCode);
       Exit;
@@ -859,7 +851,7 @@ begin
   List := TList.Create;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     if Info.SwitchImage.UserIndex = 1 then List.Add(Info);
   end;
   Folders := '';
@@ -869,7 +861,7 @@ begin
       for J := 0 to List.Count - 1 - I do
         if TModInfo(List[J]).Priority > TModInfo(List[J + 1]).Priority then
         begin
-          Info := TModInfo(List[J]);
+          Info := List[J];
           List[J] := List[J + 1];
           List[J + 1] := Info;
         end;
@@ -884,9 +876,9 @@ begin
   ReloadModsRequested := True;
   if ExitCode = 0 then RequestClose(2) else RequestClose(ExitCode);
 end;
-{ @end $67E67C }
+{ @end $51C498 }
 
-{ @routine $67EA2C TfModsManager_KeyDown }
+{ @routine $51C7E8 TfModsManager_KeyDown }
 procedure TfModsManager.KeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_RETURN then ApplyClick(nil)
@@ -894,34 +886,34 @@ begin
   else if (Key = Ord('A')) and IsVirtualKeyDown(VK_CONTROL) then SelectAll
   else if (Key = Ord('Z')) and IsVirtualKeyDown(VK_CONTROL) then DeselectAll;
 end;
-{ @end $67EA2C }
+{ @end $51C7E8 }
 
-{ @routine $67EAA0 TfModsManager_ProcessMouseWheel }
+{ @routine $51C848 TfModsManager_ProcessMouseWheel }
 procedure TfModsManager.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with GetByName('PanelSet') as TPanelScrollBarGI do
     if Delta = WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position - VerticalScrollBar.SmallChange)
     else if Delta = -WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position + VerticalScrollBar.SmallChange);
 end;
-{ @end $67EAA0 }
+{ @end $51C848 }
 
-{ @routine $67EB58 TfModsManager_SwitchMouseEnter }
+{ @routine $51C8CC TfModsManager_SwitchMouseEnter }
 procedure TfModsManager.SwitchMouseEnter(Sender: TObjectGI);
 begin
   if Sender.UserIndex <> 1 then
-    (Sender as TImageGI).SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA');
+    (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA';
 end;
-{ @end $67EB58 }
+{ @end $51C8CC }
 
-{ @routine $67EC28 TfModsManager_SwitchMouseLeave }
+{ @routine $51C990 TfModsManager_SwitchMouseLeave }
 procedure TfModsManager.SwitchMouseLeave(Sender: TObjectGI);
 begin
   if Sender.UserIndex <> 1 then
-    (Sender as TImageGI).SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN');
+    (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN';
 end;
-{ @end $67EC28 }
+{ @end $51C990 }
 
-{ @routine $67F190 TfModsManager_SwitchMouseDown }
+{ @routine $51CEAC TfModsManager_SwitchMouseDown }
 procedure TfModsManager.SwitchMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   EnableIndices, KnownNames: TBlockParEC;
@@ -934,8 +926,8 @@ var
   DisableIndices, DisableNames: TBlockParEC;
   Changed, PassChanged, Alternative: Boolean;
 
-  // @nested $67ECF8 CollectModDependencies
-  function CollectModDependencies(Info: TModInfo): Boolean; // @addr $67ECF8 @calls "0x67EE39,0x67F010,0x67F63C"
+  // @nested $51CA54 CollectModDependencies
+  function CollectModDependencies(Info: TModInfo): Boolean; // @addr $51CA54 @calls "0x0051CB80,0x0051CD29,0x0051D31C"
   var
     Name, Caption: WideString;
     Related: TModInfo;
@@ -952,61 +944,55 @@ var
       begin
         Name := LocalizedText('FormMods.ErrorNoDependency');
         ReplaceTextToken(Name, '<ModName>', TextHighlightColorTag + TrimWideString(ExtractDelimitedPartW(Info.DependencyNames, PartIndex, ',')) + EndColorTag, '');
-        ShowMessageBoxGI(Self, Name, mbgOK or mbgError);
+        ShowMessageBoxGI(Self, Name, messagebox_ok or messagebox_error);
         Exit;
       end;
       Name := Related.Name;
       if KnownNames.CountParams(Name) > 0 then Continue;
       KnownNames.AddParam(Name, '');
-      if Related.SwitchImage.UserIndex <> 1 then
+      if Related.SwitchImage.UserIndex = 1 then Continue;
+      if not Related.DuplicateName then
       begin
-        if not Related.DuplicateName then
-        begin
-          if not CollectModDependencies(Related) then Exit;
-        end
-        else
-        begin
-          Found := False;
-          VariantIndex := 1;
-          Related := Info.GetDependency(PartIndex, VariantIndex);
-          while Related <> nil do
-          begin
-            if Related.SwitchImage.UserIndex = 1 then
-            begin
-              Found := True;
-              Break;
-            end;
-            Inc(VariantIndex);
-            Related := Info.GetDependency(PartIndex, VariantIndex);
-          end;
-          if not Found then
-          begin
-            if AskBeforeDependency then
-            begin
-              AskBeforeDependency := False;
-              if ShowMessageBoxGI(GetInnermostScreenLoop, LocalizedText('FormMods.QuerySelectDependencyFirst'), mbgOK or mbgCancel or mbgUnused04) <> mbgResultOK then Exit;
-            end;
-            if Choices = nil then Choices := TList.Create;
-            I := 0;
-            Related := Info.Dependencies[PartIndex];
-            while Related <> nil do
-            begin
-              New(Choice);
-              Choice^ := Related.Folder;
-              Choices.Add(Choice);
-              Inc(I);
-              Related := Info.GetDependency(PartIndex, I);
-            end;
-            Caption := LocalizedText('FormMods.QuerySelectDependency');
-            ReplaceTextToken(Caption, '<ModName>', Name, '');
-            if ShowListDialog(GetInnermostScreenLoop, SelectedIndex, Caption, Choices, 0, 0) <> 1 then SelectedIndex := -1;
-            for I := 0 to Choices.Count - 1 do Dispose(Pointer(Choices[I]));
-            Choices.Clear;
-            if SelectedIndex < 0 then Exit;
-            if not CollectModDependencies(Info.GetDependency(PartIndex, SelectedIndex)) then Exit;
-          end;
-        end;
+        if not CollectModDependencies(Related) then Exit;
+        Continue;
       end;
+      Found := False;
+      VariantIndex := 1;
+      Related := Info.GetDependency(PartIndex, VariantIndex);
+      while Related <> nil do
+      begin
+        if Related.SwitchImage.UserIndex = 1 then
+        begin
+          Found := True;
+          Break;
+        end;
+        Inc(VariantIndex);
+        Related := Info.GetDependency(PartIndex, VariantIndex);
+      end;
+      if Found then Continue;
+      if AskBeforeDependency then
+      begin
+        AskBeforeDependency := False;
+        if ShowMessageBoxGI(GetInnermostScreenLoop, LocalizedText('FormMods.QuerySelectDependencyFirst'), messagebox_ok or messagebox_cancel or messagebox_info) <> messagebox_result_ok then Exit;
+      end;
+      if Choices = nil then Choices := TList.Create;
+      I := 0;
+      Related := Info.Dependencies[PartIndex];
+      while Related <> nil do
+      begin
+        New(Choice);
+        Choice^ := Related.Folder;
+        Choices.Add(Choice);
+        Inc(I);
+        Related := Info.GetDependency(PartIndex, I);
+      end;
+      Caption := LocalizedText('FormMods.QuerySelectDependency');
+      ReplaceTextToken(Caption, '<ModName>', Name, '');
+      if ShowListDialog(GetInnermostScreenLoop, SelectedIndex, Caption, Choices, 0, 0) <> 1 then SelectedIndex := -1;
+      for I := 0 to Choices.Count - 1 do Dispose(Pointer(Choices[I]));
+      Choices.Clear;
+      if SelectedIndex < 0 then Exit;
+      if not CollectModDependencies(Info.GetDependency(PartIndex, SelectedIndex)) then Exit;
     end;
     Result := True;
   end;
@@ -1038,39 +1024,38 @@ begin
         PassChanged := False;
         for I := 0 to ModInfos.Count - 1 do
         begin
-          Related := TModInfo(ModInfos[I]);
-          if Related.SwitchImage.UserIndex <> 0 then
-            if Related.DependencyCount <> 0 then
-              if DisableIndices.CountParams(IntToWideString(I)) <= 0 then
-                for J := 0 to Related.DependencyCount - 1 do
+          Related := ModInfos[I];
+          if Related.SwitchImage.UserIndex = 0 then Continue;
+          if Related.DependencyCount = 0 then Continue;
+          if DisableIndices.CountParams(IntToWideString(I)) > 0 then Continue;
+          for J := 0 to Related.DependencyCount - 1 do
+          begin
+            Dependency := Related.Dependencies[J];
+            if Dependency = nil then Continue;
+            if DisableNames.CountParams(Dependency.Name) <= 0 then Continue;
+            Alternative := False;
+            if Dependency.DuplicateName then
+            begin
+              VariantIndex := 0;
+              while Dependency <> nil do
+              begin
+                if (Dependency.SwitchImage.UserIndex = 1) and (DisableIndices.CountParams(Dependency.IndexText) <= 0) then
                 begin
-                  Dependency := Related.Dependencies[J];
-                  if (Dependency <> nil) and (DisableNames.CountParams(Dependency.Name) > 0) then
-                  begin
-                    Alternative := False;
-                    if Dependency.DuplicateName then
-                    begin
-                      VariantIndex := 0;
-                      while Dependency <> nil do
-                      begin
-                        if (Dependency.SwitchImage.UserIndex = 1) and (DisableIndices.CountParams(Dependency.IndexText) <= 0) then
-                        begin
-                          Alternative := True;
-                          Break;
-                        end;
-                        Inc(VariantIndex);
-                        Dependency := Related.GetDependency(J, VariantIndex);
-                      end;
-                    end;
-                    if not Alternative then
-                    begin
-                      PassChanged := True;
-                      DisableIndices.AddParam(IntToWideString(I), '');
-                      if DisableNames.CountParams(Related.Name) <= 0 then DisableNames.AddParam(Related.Name, '');
-                      Break;
-                    end;
-                  end;
+                  Alternative := True;
+                  Break;
                 end;
+                Inc(VariantIndex);
+                Dependency := Related.GetDependency(J, VariantIndex);
+              end;
+            end;
+            if not Alternative then
+            begin
+              PassChanged := True;
+              DisableIndices.AddParam(IntToWideString(I), '');
+              if DisableNames.CountParams(Related.Name) <= 0 then DisableNames.AddParam(Related.Name, '');
+              Break;
+            end;
+          end;
         end;
       until not PassChanged;
       if DisableIndices.GetParamCount = 1 then
@@ -1083,17 +1068,15 @@ begin
       for I := 0 to DisableIndices.GetParamCount - 1 do
       begin
         Text := DisableIndices.GetParamName(I);
-        if Text <> Info.IndexText then
-        begin
-          Index := ExtractDigitsToIntW(Text);
-          if Value = '' then Value := TModInfo(ModInfos[Index]).Name
-          else Value := Value + ', ' + TModInfo(ModInfos[Index]).Name;
-        end;
+        if Text = Info.IndexText then Continue;
+        Index := ExtractDigitsToIntW(Text);
+        if Value = '' then Value := TModInfo(ModInfos[Index]).Name
+        else Value := Value + ', ' + TModInfo(ModInfos[Index]).Name;
       end;
       Text := LocalizedText('FormMods.QueryTurnOffWithExtra');
       ReplaceTextToken(Text, '<ModName>', TextHighlightColorTag + Info.Name + EndColorTag, '');
       ReplaceTextToken(Text, '<ModsList>', TextHighlightColorTag + Value + EndColorTag, '');
-      if ShowMessageBoxGI(GetInnermostScreenLoop, Text, mbgOK or mbgCancel or mbgQuestion) <> mbgResultOK then Exit;
+      if ShowMessageBoxGI(GetInnermostScreenLoop, Text, messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then Exit;
       for I := 0 to DisableIndices.GetParamCount - 1 do
       begin
         Index := ExtractDigitsToIntW(DisableIndices.GetParamName(I));
@@ -1117,106 +1100,99 @@ begin
       if not CollectModDependencies(Info) then Exit;
       for I := 0 to EnableIndices.GetParamCount - 1 do
       begin
-        Related := TModInfo(ModInfos[ExtractDigitsToIntW(EnableIndices.GetParamName(I))]);
+        Related := ModInfos[ExtractDigitsToIntW(EnableIndices.GetParamName(I))];
         for J := 0 to Related.ConflictCount - 1 do
         begin
           Dependency := Related.Conflicts[J];
-          if (Dependency <> nil) and (DisableNames.CountParams(Dependency.Name) <= 0) then
+          if not ((Dependency <> nil) and (DisableNames.CountParams(Dependency.Name) <= 0)) then Continue;
+          if KnownNames.CountParams(Dependency.Name) > 0 then
           begin
-            if KnownNames.CountParams(Dependency.Name) > 0 then
-            begin
-              Text := LocalizedText('FormMods.ErrorInvalidConfiguration');
-              ReplaceTextToken(Text, '<ModName>', Dependency.Name, '');
-              ShowMessageBoxGI(Self, Text, mbgOK or mbgError);
-              Exit;
-            end;
-            DisableNames.AddParam(Dependency.Name, '');
-            VariantIndex := 0;
-            while Dependency <> nil do
-            begin
-              if Dependency.SwitchImage.UserIndex = 1 then DisableIndices.AddParam(Dependency.IndexText, '');
-              if not Dependency.DuplicateName then Break;
-              Inc(VariantIndex);
-              Dependency := Related.GetConflict(J, VariantIndex);
-            end;
+            Text := LocalizedText('FormMods.ErrorInvalidConfiguration');
+            ReplaceTextToken(Text, '<ModName>', Dependency.Name, '');
+            ShowMessageBoxGI(Self, Text, messagebox_ok or messagebox_error);
+            Exit;
+          end;
+          DisableNames.AddParam(Dependency.Name, '');
+          VariantIndex := 0;
+          while Dependency <> nil do
+          begin
+            if Dependency.SwitchImage.UserIndex = 1 then DisableIndices.AddParam(Dependency.IndexText, '');
+            if not Dependency.DuplicateName then Break;
+            Inc(VariantIndex);
+            Dependency := Related.GetConflict(J, VariantIndex);
           end;
         end;
       end;
       for I := 0 to ModInfos.Count - 1 do
       begin
-        Related := TModInfo(ModInfos[I]);
-        if Related.ConflictCount <> 0 then
-        begin
-          Text := IntToWideString(I);
-          if ((Related.SwitchImage.UserIndex <> 0) or (EnableIndices.CountParams(Text) > 0)) and
-             (DisableIndices.CountParams(Text) <= 0) then
-            for J := 0 to Related.ConflictCount - 1 do
-            begin
-              Dependency := Related.Conflicts[J];
-              if Dependency <> nil then
-                if KnownNames.CountParams(Dependency.Name) > 0 then
+        Related := ModInfos[I];
+        if Related.ConflictCount = 0 then Continue;
+        Text := IntToWideString(I);
+        if ((Related.SwitchImage.UserIndex <> 0) or (EnableIndices.CountParams(Text) > 0)) and
+          (DisableIndices.CountParams(Text) <= 0) then
+          for J := 0 to Related.ConflictCount - 1 do
+          begin
+            Dependency := Related.Conflicts[J];
+            if Dependency <> nil then
+              if KnownNames.CountParams(Dependency.Name) > 0 then
+              begin
+                if EnableIndices.CountParams(Text) > 0 then
                 begin
-                  if EnableIndices.CountParams(Text) > 0 then
-                  begin
-                    Text := LocalizedText('FormMods.ErrorInvalidConfiguration');
-                    ReplaceTextToken(Text, '<ModName>', Related.Name, '');
-                    ShowMessageBoxGI(Self, Text, mbgOK or mbgError);
-                  end;
-                  DisableIndices.AddParam(Text, '');
-                  if DisableNames.CountParams(Related.Name) <= 0 then DisableNames.AddParam(Related.Name, '');
-                  Break;
+                  Text := LocalizedText('FormMods.ErrorInvalidConfiguration');
+                  ReplaceTextToken(Text, '<ModName>', Related.Name, '');
+                  ShowMessageBoxGI(Self, Text, messagebox_ok or messagebox_error);
                 end;
-            end;
-        end;
+                DisableIndices.AddParam(Text, '');
+                if DisableNames.CountParams(Related.Name) <= 0 then DisableNames.AddParam(Related.Name, '');
+                Break;
+              end;
+          end;
       end;
       repeat
         PassChanged := False;
         for I := 0 to ModInfos.Count - 1 do
         begin
-          Related := TModInfo(ModInfos[I]);
-          if Related.DependencyCount <> 0 then
+          Related := ModInfos[I];
+          if Related.DependencyCount = 0 then Continue;
+          Value := IntToWideString(I);
+          if (Related.SwitchImage.UserIndex = 0) and (EnableIndices.CountParams(Value) <= 0) then Continue;
+          if DisableIndices.CountParams(Value) > 0 then Continue;
+          for J := 0 to Related.DependencyCount - 1 do
           begin
-            Value := IntToWideString(I);
-            if ((Related.SwitchImage.UserIndex <> 0) or (EnableIndices.CountParams(Value) > 0)) and
-               (DisableIndices.CountParams(Value) <= 0) then
-              for J := 0 to Related.DependencyCount - 1 do
+            Dependency := Related.Dependencies[J];
+            if Dependency = nil then Continue;
+            if DisableNames.CountParams(Dependency.Name) <= 0 then Continue;
+            Alternative := False;
+            if Dependency.DuplicateName then
+            begin
+              VariantIndex := 0;
+              while Dependency <> nil do
               begin
-                Dependency := Related.Dependencies[J];
-                if (Dependency <> nil) and (DisableNames.CountParams(Dependency.Name) > 0) then
+                if (Dependency.SwitchImage.UserIndex = 1) and (DisableIndices.CountParams(Dependency.IndexText) <= 0) then
                 begin
-                  Alternative := False;
-                  if Dependency.DuplicateName then
-                  begin
-                    VariantIndex := 0;
-                    while Dependency <> nil do
-                    begin
-                      if (Dependency.SwitchImage.UserIndex = 1) and (DisableIndices.CountParams(Dependency.IndexText) <= 0) then
-                      begin
-                        Alternative := True;
-                        Break;
-                      end;
-                      Inc(VariantIndex);
-                      Dependency := Related.GetDependency(J, VariantIndex);
-                    end;
-                  end;
-                  if not Alternative then
-                  begin
-                    PassChanged := True;
-                    Temp := IntToWideString(I);
-                    if EnableIndices.CountParams(Temp) > 0 then
-                    begin
-                      Text := LocalizedText('FormMods.ErrorInvalidConfiguration');
-                      if Related <> Info then ReplaceTextToken(Text, '<ModName>', Related.Name, '')
-                      else ReplaceTextToken(Text, '<ModName>', Info.Folder, '');
-                      ShowMessageBoxGI(Self, Text, mbgOK or mbgError);
-                      Exit;
-                    end;
-                    DisableIndices.AddParam(Temp, '');
-                    if DisableNames.CountParams(Related.Name) <= 0 then DisableNames.AddParam(Related.Name, '');
-                    Break;
-                  end;
+                  Alternative := True;
+                  Break;
                 end;
+                Inc(VariantIndex);
+                Dependency := Related.GetDependency(J, VariantIndex);
               end;
+            end;
+            if not Alternative then
+            begin
+              PassChanged := True;
+              Temp := IntToWideString(I);
+              if EnableIndices.CountParams(Temp) > 0 then
+              begin
+                Text := LocalizedText('FormMods.ErrorInvalidConfiguration');
+                if Related <> Info then ReplaceTextToken(Text, '<ModName>', Related.Name, '')
+                else ReplaceTextToken(Text, '<ModName>', Info.Folder, '');
+                ShowMessageBoxGI(Self, Text, messagebox_ok or messagebox_error);
+                Exit;
+              end;
+              DisableIndices.AddParam(Temp, '');
+              if DisableNames.CountParams(Related.Name) <= 0 then DisableNames.AddParam(Related.Name, '');
+              Break;
+            end;
           end;
         end;
       until not PassChanged;
@@ -1237,12 +1213,10 @@ begin
       for I := 0 to EnableIndices.GetParamCount - 1 do
       begin
         Temp := EnableIndices.GetParamName(I);
-        if Temp <> Info.IndexText then
-        begin
-          Index := ExtractDigitsToIntW(Temp);
-          if Text = '' then Text := TModInfo(ModInfos[Index]).Name
-          else Text := Text + ', ' + TModInfo(ModInfos[Index]).Name;
-        end;
+        if Temp = Info.IndexText then Continue;
+        Index := ExtractDigitsToIntW(Temp);
+        if Text = '' then Text := TModInfo(ModInfos[Index]).Name
+        else Text := Text + ', ' + TModInfo(ModInfos[Index]).Name;
       end;
       if Value <> '' then
       begin
@@ -1259,7 +1233,7 @@ begin
       if (Temp <> '') and (Value <> '') then Value := Value + #13#10 + Temp
       else Value := Value + Temp;
       Temp := LocalizedText('FormMods.QueryTurnOnWithExtra0') + #13#10 + Value + #13#10 + LocalizedText('FormMods.QueryTurnOnWithExtra3');
-      if ShowMessageBoxGI(GetInnermostScreenLoop, Temp, mbgOK or mbgCancel or mbgQuestion) <> mbgResultOK then Exit;
+      if ShowMessageBoxGI(GetInnermostScreenLoop, Temp, messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then Exit;
       Changed := True;
       for I := 0 to DisableIndices.GetParamCount - 1 do
       begin
@@ -1282,9 +1256,9 @@ begin
     SwitchMouseLeave(Sender);
   end;
 end;
-{ @end $67F190 }
+{ @end $51CEAC }
 
-{ @routine $68016C TfModsManager_SetModSelected }
+{ @routine $51DD88 TfModsManager_SetModSelected }
 procedure TfModsManager.SetModSelected(Sender: TObjectGI; Value: Boolean);
 var
   Info: TModInfo;
@@ -1319,11 +1293,11 @@ begin
   end;
   UpdateModSwitch(Sender);
   if (Info.ConflictCount > 0) or (Info.DependencyCount > 0) or
-     Info.ReferencedAsConflict or Info.ReferencedAsDependency then NeedsValidation := True;
+    Info.ReferencedAsConflict or Info.ReferencedAsDependency then NeedsValidation := True;
 end;
-{ @end $68016C }
+{ @end $51DD88 }
 
-{ @routine $6802DC TfModsManager_UpdateModSwitch }
+{ @routine $51DE80 TfModsManager_UpdateModSwitch }
 procedure TfModsManager.UpdateModSwitch(Sender: TObjectGI);
 var
   Info: TModInfo;
@@ -1333,8 +1307,8 @@ begin
   Selected := Sender.UserIndex = 1;
   Warning := Info.DuplicateName or Info.Misplaced or
     (Info.UnsupportedLanguage and Selected) or Info.MissingFolder or Info.MissingDependency;
-  if Selected then (Sender as TImageGI).SetImagePath('GI,Bm.FormOptions2.2SwitchD')
-  else (Sender as TImageGI).SetImagePath('GI,Bm.FormOptions2.2SwitchN');
+  if Selected then (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.2SwitchD'
+  else (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.2SwitchN';
   TObjectGI(Sender.UserData).SetActive(Warning or Info.UnsupportedLanguage);
   with TLabelGI(Sender.UserState) do
     if (Info.MissingFolder or Info.MissingDependency) and Selected then SetTextColor(ModErrorColor)
@@ -1342,9 +1316,9 @@ begin
     else if Selected then SetTextColor(ModSelectedColor)
     else SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 234, 118));
 end;
-{ @end $6802DC }
+{ @end $51DE80 }
 
-{ @routine $680490 TfModsManager_ShowInfoClick }
+{ @routine $51DFF4 TfModsManager_ShowInfoClick }
 procedure TfModsManager.ShowInfoClick(Sender: TObjectGI);
 var
   Info: TModInfo;
@@ -1376,11 +1350,11 @@ begin
   Text := LocalizedText('FormMods.InfoPath');
   ReplaceTextToken(Text, '<Path>', TextHighlightColorTag + Info.Folder + EndColorTag, '');
   Body := Body + Text;
-  ShowMessageBoxGI(Self, Body, mbgOK or mbgUnused04 or mbgLeftAlign);
+  ShowMessageBoxGI(Self, Body, messagebox_ok or messagebox_info or messagebox_align_left);
 end;
-{ @end $680490 }
+{ @end $51DFF4 }
 
-{ @routine $6809A8 TfModsManager_ShowProblemsClick }
+{ @routine $51E4E8 TfModsManager_ShowProblemsClick }
 procedure TfModsManager.ShowProblemsClick(Sender: TObjectGI);
 var
   I, J, VariantIndex: Integer;
@@ -1411,9 +1385,11 @@ begin
       Value := '';
       for I := 0 to ModInfos.Count - 1 do
       begin
-        Related := TModInfo(ModInfos[I]);
+        Related := ModInfos[I];
         if Related.DuplicateName and (Related.Name = Info.Name) and (Related <> Info) then
+        begin
           if Value = '' then Value := Related.Folder else Value := Value + ', ' + Related.Folder;
+        end;
       end;
       if Info.ReferencedAsConflict or Info.ReferencedAsDependency then
       begin
@@ -1434,7 +1410,9 @@ begin
         while Related <> nil do
         begin
           if Related.SwitchImage.UserIndex = 1 then
+          begin
             if Text = '' then Text := Related.Folder else Text := Text + ', ' + Related.Folder;
+          end;
           if not Related.DuplicateName then Break;
           Inc(VariantIndex);
           Related := Info.GetConflict(J, VariantIndex);
@@ -1477,8 +1455,10 @@ begin
             Related := Info.GetDependency(J, VariantIndex);
           end;
           if not Found then
+          begin
             if Text = '' then Text := Info.Dependencies[J].Name
             else Text := Text + ', ' + Info.Dependencies[J].Name;
+          end;
         end;
       end;
       if Text <> '' then
@@ -1491,18 +1471,18 @@ begin
     end;
   end;
   if Critical then Options := $20 else Options := $08;
-  ShowMessageBoxGI(Self, Body, Options or (mbgOK or mbgUnused04));
+  ShowMessageBoxGI(Self, Body, Options or (messagebox_ok or messagebox_info));
 end;
-{ @end $6809A8 }
+{ @end $51E4E8 }
 
-{ @routine $6812AC TfModsManager_SelectMusic }
+{ @routine $51ED54 TfModsManager_SelectMusic }
 procedure TfModsManager.SelectMusic;
 begin
   MusicManager.PlayCategory('Base');
 end;
-{ @end $6812AC }
+{ @end $51ED54 }
 
-{ @routine $6812D8 ShowModsManager }
+{ @routine $51ED78 ShowModsManager }
 function ShowModsManager(Parent: TMessageLoopGI): Integer;
 var State: TCursorStateGI;
 begin
@@ -1514,13 +1494,13 @@ begin
   InitializeModInfos;
   if ModInfos.Count <= 0 then
   begin
-    ShowMessageBoxGI(Parent, LocalizedText('FormMods.NoMods'), mbgOK or mbgUnused04);
+    ShowMessageBoxGI(Parent, LocalizedText('FormMods.NoMods'), messagebox_ok or messagebox_info);
     Result := 0;
     Exit;
   end;
   Parent.RootUiObject.OnModalSuspend;
   Parent.CaptureCursorState(@State);
-  Parent.SetCursorActive(False);
+  Parent.ShowCursor := False;
   Parent.DrawQueuedUpdateRects;
   CaptureScreenBackground(True, 0);
   if ModsManagerScreen = nil then
@@ -1542,6 +1522,6 @@ begin
   Parent.UpdateCursorPosition;
   Parent.RootUiObject.OnModalResume;
 end;
-{ @end $6812D8 }
+{ @end $51ED78 }
 
 end.

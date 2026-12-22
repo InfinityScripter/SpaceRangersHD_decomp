@@ -1,6 +1,4 @@
 unit ab_W18;
-// Unit bracket (inferred): .text 0x004FB2AC..0x004FBA29; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native TabW18 projectile family: $4FB314..$4FBA2A.
 
 interface
 
@@ -16,18 +14,18 @@ type
     OrbitAngle: Single; // @offset $C0
     AngleCorrection: Single; // @offset $C4
     OrbitRadius: Single; // @offset $C8
-    constructor Create; // @addr $4FB314
-    destructor Destroy; override; // @addr $4FB3A0
-    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $4FB3F8
-    procedure Advance; override; // @addr $4FB524
-    procedure UpdateVisuals; override; // @addr $4FBA18
+    procedure Advance; override; // @addr $53E65C
+    procedure UpdateVisuals; override; // @addr $53EA98
+    constructor Create; // @addr $53E4B4
+    destructor Destroy; override; // @addr $53E524
+    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single); // @addr $53E560
   end;
 
 implementation
 
-uses GlobalsV, ab_Ship;
+uses aMyFunction, GlobalsV, ab_Ship;
 
-{ @routine $4FB314 TabW18_Create }
+{ @routine $53E4B4 TabW18_Create }
 constructor TabW18.Create;
 begin
   inherited Create;
@@ -38,9 +36,9 @@ begin
   CollisionRadius := 1;
   Collidable := False;
 end;
-{ @end $4FB314 }
+{ @end $53E4B4 }
 
-{ @routine $4FB3A0 TabW18_Destroy }
+{ @routine $53E524 TabW18_Destroy }
 destructor TabW18.Destroy;
 begin
   if Image <> nil then
@@ -50,9 +48,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4FB3A0 }
+{ @end $53E524 }
 
-{ @routine $4FB3F8 TabW18_Launch }
+{ @routine $53E560 TabW18_Launch }
 procedure TabW18.Launch(Owner: TabObject; Amount: Integer; Angle: Single);
 begin
   SourceObject := Owner;
@@ -63,12 +61,12 @@ begin
   Velocity := Owner.Velocity;
   ExpireTick := ArcadeTickCount + 1000;
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w18_f', 'GAI,Bm.AB.w18_s', False);
-  ab_WorldImage_SetFrameMode(Image, afmRandomStart);
+  ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $4FB3F8 }
+{ @end $53E560 }
 
-{ @routine $4FB524 TabW18_Advance }
+{ @routine $53E65C TabW18_Advance }
 procedure TabW18.Advance;
 var
   Collision, NextNeighbor, Obj: TabObject;
@@ -145,13 +143,13 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $4FB524 }
+{ @end $53E65C }
 
-{ @routine $4FBA18 TabW18_UpdateVisuals }
+{ @routine $53EA98 TabW18_UpdateVisuals }
 procedure TabW18.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $4FBA18 }
+{ @end $53EA98 }
 
 end.

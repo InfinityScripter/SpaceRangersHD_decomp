@@ -1,31 +1,29 @@
 unit ab_MainForm;
-// Unit bracket (inferred): .text 0x0053B550..0x0054BE3F; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses aGalaxyStruct, Classes, aItem, EC_Buf, EC_Struct, aScript, aMyFunction, ab_Space, GI_GAI, GI_Image, GI_Label, GI_StarField, GI_Window, GI_GraphButton, GI_MessageLoop, GI_Panel, GI_PolyLine, SE_Space, fLoad, fPanelLoad, aPath, ab_Item, ab_Zone;
+uses Types, aGalaxyStruct, Classes, aItem, EC_Buf, EC_Struct, aScript, aMyFunction, ab_Space, GI_GAI, GI_Image, GI_Label, GI_StarField, GI_Window, GI_GraphButton, GI_MessageLoop, GI_Panel, GI_PolyLine, SE_Space, fLoad, fPanelLoad, aPath, ab_Item, ab_Zone;
 
 type
-  // Variable-length map-color blocks read by LoadMap and used at
-  // $544150/$5433D8. Offsets are relative to the start of each color block.
-  // PInteger(@Field)^ below preserves the native separate address calculation.
+  PArcadeMapColorHeader = ^TArcadeMapColorHeader;
+  PArcadeMapColorSequence = ^TArcadeMapColorSequence;
+  PArcadeMapColorVariant = ^TArcadeMapColorVariant;
+  // Variable-length map-color blocks read by LoadMap.
+  // Offsets are relative to the start of each color block.
   TArcadeMapColorHeader = packed record // @size $10
     CurrentColor: Integer; // @offset $00
     VariantCount: Integer; // @offset $04
     SelectedVariant: Integer; // @offset $08
     ByteSize: Integer; // @offset $0C
   end;
-  PArcadeMapColorHeader = ^TArcadeMapColorHeader;
   TArcadeMapColorVariant = packed record // @size $08
     SequenceOffset: Integer; // @offset $00 Relative to the containing color header.
     AppearanceTag: Integer; // @offset $04
   end;
-  PArcadeMapColorVariant = ^TArcadeMapColorVariant;
   TArcadeMapColorSequence = packed record // @size $08
     FrameIndex: Integer; // @offset $00
     FrameCount: Integer; // @offset $04 Followed by FrameCount packed 32-bit colors.
   end;
-  PArcadeMapColorSequence = ^TArcadeMapColorSequence;
 
   TArcadeMapDrag = packed record // @size $09
     Active: Boolean; // @offset $00
@@ -51,17 +49,18 @@ type
     ShipPath: TSPath; // @offset $10C
     RouteSpaces: TList; // @offset $110
     MapDrag: TArcadeMapDrag; // @offset $114
-    ScrollTimer: PCallbackTimerGI; // @offset $120
+    ScrollTimer: TCallbackTimerIdGI; // @offset $120
     MapBackgroundPath: WideString; // @offset $124
     WeaponButtons: array[0..4] of TObjectGI; // @offset $128 Native access includes explicit graph-button casts.
     WeaponIcons: array[0..4] of TImageGI; // @offset $13C
     WeaponChargeImages: array[0..4] of TImageGI; // @offset $150
     WeaponPrimaryImages: array[0..4] of TImageGI; // @offset $164
     WeaponSecondaryImages: array[0..4] of TImageGI; // @offset $178
+    Gap18C: array[0..3] of Byte; { @offset 396 }
     PlayButton: TGraphButtonGI; // @offset $190
     PauseButton: TGraphButtonGI; // @offset $194
     WorldLines: TPolyLineGI; // @offset $198
-    UpdateTimer: PCallbackTimerGI; // @offset $19C Simulation callback TimerTakt.
+    UpdateTimer: TCallbackTimerIdGI; // @offset $19C Simulation callback TimerTakt.
     WorldCenterX: Integer; // @offset $1A0
     WorldCenterY: Integer; // @offset $1A4
     BonusIcons: array[0..7] of TImageGI; // @offset $1A8
@@ -83,7 +82,9 @@ type
     GridLines: TList; // @offset $2C4 Borrowed nodes owned by the world-line list.
     MapState2C8: Integer; // @offset $2C8 Reset by ClearBattle; remaining meaning unresolved.
     Text2CC: WideString; // @offset $2CC Native managed field; role unresolved.
+    Gap2D0: array[0..15] of Byte; { @offset 720 }
     OverlaySegments: array[0..3] of PPolyLineSegmentGI; // @offset $2E0
+    Gap2F0: array[0..31] of Byte; { @offset 752 }
     TransitionSpeed: Double; // @offset $310 Set to 10 by BeginMapTransition.
     CampaignTransitionStarted: Boolean; // @offset $318
     CampaignLoadStarted: Boolean; // @offset $319
@@ -100,109 +101,107 @@ type
     RandomSeed: Cardinal; // @offset $340
     ViewModeBeforeDefeat: Byte; // @offset $344
     SimulationPaused: Boolean; // @offset $345 P/Pause toggles; distinct from route pause.
-    VictoryTimer: PCallbackTimerGI; // @offset $348
+    VictoryTimer: TCallbackTimerIdGI; // @offset $348
     ListedObjects: TList; // @offset $34C Owned list; borrowed objects supply text to the battle list controls.
     LoadPanel: TfPanelLoad; // @offset $350 Owned.
     SelectedMapName: WideString; // @offset $354 Arena Map value supplied by the standalone selector.
-
-    constructor Create; // @addr $53B604
-    destructor Destroy; override; // @addr $53B670
-    function ScreenPointToSphere(Point: TPoint; var Longitude, PolarAngle: Double): Boolean; // @addr $53EF60
-    function RandomRange(BoundA, BoundB: Integer): Integer; // @addr $54B6E8
-    function RandomFloat(BoundA, BoundB: Double): Double; // @addr $54B774
-    procedure UpdateHelp(Sender: TObjectGI; Show: Boolean); // @addr $54B808
-    procedure ControlMouseEnter(Sender: TObjectGI); // @addr $54B848
-    procedure ControlMouseLeave(Sender: TObjectGI); // @addr $54B868
-    procedure HideHelp; // @addr $54B880
-    procedure HideObjectInfo; // @addr $54A114
-    procedure TogglePause(Sender: TObjectGI); // @addr $54115C
-    procedure WeaponSelect(Sender: TObjectGI); // @addr $540E1C
-    procedure ToggleWeaponGroup(Sender: TObjectGI); // @addr $540E74
-    procedure WeaponButtonClick(Sender: TObjectGI); // @addr $540F70
-    procedure NormalizeWeaponSelection; // @addr $540F8C
-    procedure ClearWeaponPanel; // @addr $540318
-    procedure InvalidateFrame; // @addr $546854
-    procedure DrawShipHealthBars; // @addr $5468DC
-    procedure UpdateShipStatusIcons; // @addr $546E08
-    procedure WeaponStateChanged(Sender: TObjectGI); // @addr $53FEC0
-    procedure UpdateWeaponPanel; // @addr $53F12C
-    procedure UpdateWeaponHighlights(Force: Boolean); // @addr $540534
-    procedure OpenShipEquipment(Sender: TObjectGI); // @addr $54B0A8
-    procedure RequestExit(Sender: TObjectGI); // @addr $53D8F4
-    procedure BeginKellerDialogTransition; // @addr $548FA0
-    procedure FinishCampaignTransition; // @addr $546658
-    procedure ReportSurvivingShips; // @addr $541208
-    procedure BeginBattleExit; // @addr $548FC0
-    procedure SyncWeaponInventory; // @addr $54B290
-    procedure EnterMapView; // @addr $542FC4
-    procedure AdvanceMapColors; // @addr $544150
-    procedure EnterCurrentSpace; // @addr $5433D8
-    procedure BattleKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $53DAA4
-    procedure BattleKeyUp(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $53E478
-    procedure BattleMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $53E654
-    procedure BattleMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $53E9B8
-    procedure BattleRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $53E9DC
-    procedure BattleRightMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $53EA84
-    procedure BattleMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $53EB08
-    procedure BuildSpaceRoute(Route: TList; Origin, Destination: TabSpace); // @addr $548808
-    procedure AppendShipPathArc(Destination: TPointF); // @addr $5481D8
-    procedure AppendShipPathLine(Destination: TPointF); // @addr $5484D8
-    procedure AppendShipPath(Destination: TPointF); // @addr $548784
-    procedure UpdateShipPathImages; // @addr $548DDC
-    procedure RebuildShipPath; // @addr $548A6C
-    procedure BuildShipPathImages; // @addr $548AD8
-    procedure ShowSpaceInfo(Space: TabSpace); // @addr $54916C
-    procedure ShowItemInfo(Item: TabItem); // @addr $54A198
-    procedure UpdateAutopilotButtons; // @addr $5410E8
-    procedure ToggleAutopilot(Sender: TObjectGI); // @addr $541124
-    procedure ResetBattleControls; // @addr $542E64
-    procedure BeginMapTransition; // @addr $542F4C
-    procedure CancelCargoPickup; // @addr $54B024
-    procedure PickUpItem(Item: TabItem); // @addr $54B450
-    procedure ShowVictory; // @addr $54B89C
-    procedure CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $54BD88
-    procedure ClearEnemyStatus(Index: Integer); // @addr $546CC0
-    procedure ClearTrackedShipStatus(Index: Integer); // @addr $546D94
-    procedure ClearShipPath; // @addr $548F24
-    procedure DrawFrame; override; // @addr $547F2C
-    procedure OnOpen; override; // @addr $53C610
-    procedure OnClose; override; // @addr $53D730
-    procedure SelectMusic; override; // @addr $54BE0C
-    procedure InitializeLayout; override; // @addr $53B6EC
-    procedure ABSpaceBuild(GridSize: Integer; Angle: Single); // @addr 0x541B60
-    procedure WorldImageCycleComplete(Sender: TObjectGI); // @addr $54819C
-    procedure ClearOverlaySegments; // @addr $53EF08
-    procedure ClearBattle; // @addr $5413C8
-    procedure ClearMap; // @addr $541440
-    procedure LoadMap(Buffer: TBufEC; LoadPolygons: Boolean); // @addr $541490
-    procedure LoadMapResource(Path: WideString; LoadPolygons: Boolean); // @addr $5415BC
-    procedure LoadMapFile(Path: WideString; LoadPolygons: Boolean); // @addr $541744
-    procedure ClearGrid; // @addr $541870
-    procedure BuildGrid; // @addr $5418DC
-    procedure ScrollMapTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $5463C4
-    procedure TimerTakt(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x544214
+    procedure DrawFrame; override; // @addr $661194
+    procedure OnOpen; override; // @addr $656B98
+    procedure OnClose; override; // @addr $657ADC
+    procedure SelectMusic; override; // @addr $664958
+    procedure InitializeLayout; override; // @addr $655E20
+    constructor Create; // @addr $655D70
+    destructor Destroy; override; // @addr $655DCC
+    procedure RequestExit(Sender: TObjectGI); // @addr $657C28
+    procedure BattleKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $657DC0
+    procedure BattleKeyUp(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $658710
+    procedure BattleMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6588B8
+    procedure BattleMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658BB8
+    procedure BattleRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658BD0
+    procedure BattleRightMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658C68
+    procedure BattleMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $658CE0
+    procedure ClearOverlaySegments; // @addr $65907C
+    function ScreenPointToSphere(Point: TPoint; var Longitude: Double; var PolarAngle: Double): Boolean; // @addr $6590AC
+    procedure UpdateWeaponPanel; // @addr $659250
+    procedure WeaponStateChanged(Sender: TObjectGI); // @addr $659F24
+    procedure ClearWeaponPanel; // @addr $65A304
+    procedure UpdateWeaponHighlights(Force: Boolean); // @addr $65A44C
+    procedure WeaponSelect(Sender: TObjectGI); // @addr $65AC70
+    procedure ToggleWeaponGroup(Sender: TObjectGI); // @addr $65ACB0
+    procedure WeaponButtonClick(Sender: TObjectGI); // @addr $65AD88
+    procedure NormalizeWeaponSelection; // @addr $65AD90
+    procedure UpdateAutopilotButtons; // @addr $65AE68
+    procedure ToggleAutopilot(Sender: TObjectGI); // @addr $65AE98
+    procedure TogglePause(Sender: TObjectGI); // @addr $65AEC4
+    procedure ReportSurvivingShips; // @addr $65AF4C
+    procedure ClearBattle; // @addr $65B0B4
+    procedure ClearMap; // @addr $65B114
+    procedure LoadMap(Buffer: TBufEC; LoadPolygons: Boolean); // @addr $65B15C
+    procedure LoadMapResource(Path: WideString; LoadPolygons: Boolean); // @addr $65B26C
+    procedure LoadMapFile(Path: WideString; LoadPolygons: Boolean); // @addr $65B3EC
+    procedure ClearGrid; // @addr $65B514
+    procedure BuildGrid; // @addr $65B55C
+    procedure ABSpaceBuild(GridSize: Integer; Angle: Single); // @addr 0x0065B7EC
+    procedure ResetBattleControls; // @addr $65C94C
+    procedure BeginMapTransition; // @addr $65CA10
+    procedure EnterMapView; // @addr $65CA6C
+    procedure EnterCurrentSpace; // @addr $65CDE4
+    procedure AdvanceMapColors; // @addr $65D9EC
+    procedure TimerTakt(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0065DA80
+    procedure ScrollMapTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $65F9C4
+    procedure FinishCampaignTransition; // @addr $65FC34
+    procedure InvalidateFrame; // @addr $65FE10
+    procedure DrawShipHealthBars; // @addr $65FE84
+    procedure ClearEnemyStatus(Index: Integer); // @addr $660230
+    procedure ClearTrackedShipStatus(Index: Integer); // @addr $6602A0
+    procedure UpdateShipStatusIcons; // @addr $6602DC
+    procedure WorldImageCycleComplete(Sender: TObjectGI); // @addr $6613B8
+    procedure AppendShipPathArc(Destination: TPointF); // @addr $6613D4
+    procedure AppendShipPathLine(Destination: TPointF); // @addr $6616BC
+    procedure AppendShipPath(Destination: TPointF); // @addr $66196C
+    procedure BuildSpaceRoute(Route: TList; Origin: TabSpace; Destination: TabSpace); // @addr $6619E0
+    procedure RebuildShipPath; // @addr $661BBC
+    procedure BuildShipPathImages; // @addr $661C10
+    procedure UpdateShipPathImages; // @addr $661EE8
+    procedure ClearShipPath; // @addr $66200C
+    procedure BeginKellerDialogTransition; // @addr $662080
+    procedure BeginBattleExit; // @addr $662094
+    procedure ShowSpaceInfo(Space: TabSpace); // @addr $662220
+    procedure HideObjectInfo; // @addr $663038
+    procedure ShowItemInfo(Item: TabItem); // @addr $6630AC
+    procedure CancelCargoPickup; // @addr $663D84
+    procedure OpenShipEquipment(Sender: TObjectGI); // @addr $663DEC
+    procedure SyncWeaponInventory; // @addr $663F88
+    procedure PickUpItem(Item: TabItem); // @addr $6640EC
+    function RandomRange(BoundA: Integer; BoundB: Integer): Integer; // @addr $66433C
+    function RandomFloat(BoundA: Double; BoundB: Double): Double; // @addr $664390
+    procedure UpdateHelp(Sender: TObjectGI; Show: Boolean); // @addr $664414
+    procedure ControlMouseEnter(Sender: TObjectGI); // @addr $664440
+    procedure ControlMouseLeave(Sender: TObjectGI); // @addr $664448
+    procedure HideHelp; // @addr $664450
+    procedure ShowVictory; // @addr $664460
+    procedure CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal); // @addr $6648F8
   end;
 
 var
-  ActiveArcadeRequestShips: TObjectList = nil; // @addr $87AEDC Borrowed ActiveArcadeRequest.Ships.
-  ActiveArcadeRequest: PScriptABRequest = nil; // @addr $87AEE0 Borrowed head of QueuedArcadeBattles.
+  ActiveArcadeRequestShips: TObjectList = nil; // @addr $80F798 Borrowed ActiveArcadeRequest.Ships.
+  ActiveArcadeRequest: PScriptABRequest = nil; // @addr $80F79C Borrowed head of QueuedArcadeBattles.
 
 implementation
 
-uses EC_CacheBitmap, aKling, Windows, SysUtils, Math, GI_Tail, ab_Global, GlobalsV, GR_Main, GR_Music, GI_Main, ab_WorldImage, ab_Ship, aConst, aItem, aPlayer, aGalaxy,
-  EC_CacheBuf, GR_DX, GR_Rect, GI_MultiImage, ab_Polygon, ab_StopLine, ab_WorldLine, ab_Object, ab_ShipAI, ab_W, aSaveLoad, GI_MessageBox, EC_BlockPar, SE_Process, SE_Ship2, SE_Ruins, ab_Hit, aShip, abWall, Globals, fShip2, fTalk, fStarMap, ThreadCalc, aCalc, aGalaxyEvent, aTranclucator, EC_Str, GI_RotateImage5, GI_GraphBuf, aPlanet, aRuins, SE_Star, SE_Planet;
+uses EC_Thread, GI_GI, EC_CacheBitmap, aKling, Windows, SysUtils, Math, GI_Tail, ab_Global, GlobalsV, GR_Main, GR_Music, GI_Main, ab_WorldImage, ab_Ship, aConst, aPlayer, aGalaxy, EC_CacheBuf, GR_DX, GR_Rect, GI_MultiImage, ab_Polygon, ab_StopLine, ab_WorldLine, ab_Object, ab_ShipAI, ab_W, aSaveLoad, GI_MessageBox, EC_BlockPar, SE_Process, SE_Ship2, SE_Ruins, ab_Hit, aShip, abWall, Globals, fShip2, fTalk, fStarMap, ThreadCalc, aCalc, aGalaxyEvent, aTranclucator, EC_Str, GI_RotateImage5, GI_GraphBuf, aPlanet, aRuins, SE_Star, SE_Planet;
 
 
-{ @routine $53B604 TfAB_Create }
+{ @routine $655D70 TfAB_Create }
 constructor TfAB.Create;
 begin
   inherited Create;
   ListedObjects := TList.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $53B604 }
+{ @end $655D70 }
 
-{ @routine $53B670 TfAB_Destroy }
+{ @routine $655DCC TfAB_Destroy }
 destructor TfAB.Destroy;
 begin
   if ListedObjects <> nil then
@@ -217,9 +216,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $53B670 }
+{ @end $655DCC }
 
-{ @routine $53B6EC TfAB_InitializeLayout }
+{ @routine $655E20 TfAB_InitializeLayout }
 procedure TfAB.InitializeLayout;
 var
   Index: Integer;
@@ -229,46 +228,46 @@ begin
   ViewportRect := Classes.Rect(0, 0, GameScreenWidth, GameScreenHeight);
   with GetByName('MainPanel') do
   begin
-    SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
+    ObjectSize := Classes.Point(GameScreenWidth, GameScreenHeight);
     with FindByNameRecursive('Map') do
     begin
-      SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
+      ObjectSize := Classes.Point(GameScreenWidth, GameScreenHeight);
       with FindByNameRecursive('SE') do
       begin
-        SetPosition(Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1));
-        SetOrigin(Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1));
-        SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
+        Pos := Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1);
+        Sme := Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1);
+        ObjectSize := Classes.Point(GameScreenWidth, GameScreenHeight);
       end;
       with FindByNameRecursive('UpdateObj') do
       begin
-        SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
+        ObjectSize := Classes.Point(GameScreenWidth, GameScreenHeight);
         with FindByNameRecursive('FPS') do
-          SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2, LocalPosition.Y));
+          Pos := Classes.Point(LocalPosition.X + ExtraScreenWidth div 2, LocalPosition.Y);
         with FindByNameRecursive('LInfo') do
         begin
-          SetPosition(Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight));
-          SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
+          Pos := Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight);
+          ObjectSize := Classes.Point(GameScreenWidth, ClientSize.Y);
         end;
         with FindByNameRecursive('LHelp') do
         begin
-          SetPosition(Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight));
-          SetSize(Classes.Point(GameScreenWidth - 10, ClientSize.Y));
+          Pos := Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight);
+          ObjectSize := Classes.Point(GameScreenWidth - 10, ClientSize.Y);
         end;
         if GiResourceVariant = 2 then
           with FindByNameRecursive('ABInfo') do SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
         with FindByNameRecursive('PanelWeapon') do
-          SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2, LocalPosition.Y + ExtraScreenHeight));
+          Pos := Classes.Point(LocalPosition.X + ExtraScreenWidth div 2, LocalPosition.Y + ExtraScreenHeight);
         with FindByNameRecursive('PRight') do
-          SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2, LocalPosition.Y + ExtraScreenHeight));
+          Pos := Classes.Point(LocalPosition.X + ExtraScreenWidth div 2, LocalPosition.Y + ExtraScreenHeight);
         with FindByNameRecursive('PItem') do
-          SetPosition(Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight));
+          Pos := Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight);
         with FindByNameRecursive('PanelWin') do
         begin
-          SetPosition(Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight));
-          SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
+          Pos := Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight);
+          ObjectSize := Classes.Point(GameScreenWidth, ClientSize.Y);
           with FindByNameRecursive('PanelWinHide') do
           begin
-            SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
+            ObjectSize := Classes.Point(GameScreenWidth, ClientSize.Y);
             with FindByNameRecursive('WinText') do SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
             with FindByNameRecursive('WinItem') do SetSize(Classes.Point(GameScreenWidth - 4, ClientSize.Y));
             with FindByNameRecursive('WinShr') do SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
@@ -276,11 +275,11 @@ begin
         end;
         with FindByNameRecursive('PanelMenuLose') do
         begin
-          SetPosition(Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight));
-          SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
+          Pos := Classes.Point(LocalPosition.X, LocalPosition.Y + ExtraScreenHeight);
+          ObjectSize := Classes.Point(GameScreenWidth, ClientSize.Y);
           with FindByNameRecursive('PanelLoseHide') do
           begin
-            SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
+            ObjectSize := Classes.Point(GameScreenWidth, ClientSize.Y);
             with FindByNameRecursive('PanelLose') do SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
             with FindByNameRecursive('LoseKeyPress') do SetSize(Classes.Point(GameScreenWidth - 4, ClientSize.Y));
             with FindByNameRecursive('LoseShr') do SetSize(Classes.Point(GameScreenWidth, ClientSize.Y));
@@ -289,9 +288,9 @@ begin
       end;
       with FindByNameRecursive('StarField') do
       begin
-        SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
-        SetPosition(Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1));
-        SetOrigin(Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1));
+        ObjectSize := Classes.Point(GameScreenWidth, GameScreenHeight);
+        Pos := Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1);
+        Sme := Classes.Point(GameScreenWidth shr 1, GameScreenHeight shr 1);
       end;
     end;
   end;
@@ -338,9 +337,9 @@ begin
   PauseButton.UpCallback := TogglePause;
   SelectedMapName := '';
 end;
-{ @end $53B6EC }
+{ @end $655E20 }
 
-{ @routine $53C610 TfAB_OnOpen }
+{ @routine $656B98 TfAB_OnOpen }
 procedure TfAB.OnOpen;
 var
   Ship, ShipX0, ShipX1: TabShip;
@@ -373,7 +372,7 @@ begin
     DepartureTurn := Galaxy.CurrentTurn;
     ArrivalTurn := DepartureTurn + (GetPlayer.OrderStateData and $FFFF);
   end;
-  GetByName('LInfo').SetActive(False);
+  GetByName('LInfo').IsActive := False;
   ShipPath := TSPath.Create;
   RouteSpaces := TList.Create;
   if ArcadeSpaceProcess <> nil then
@@ -389,25 +388,25 @@ begin
   ArcadeSpaceProcess.OpenSpace(WorldPanel, Self);
   ArcadeSpaceProcess.Space.AlphaShift := 0;
   if GetPlayer <> nil then
-    if GetPlayer.IsHealthEffectActive(heBlindness) then ArcadeSpaceProcess.Space.AlphaShift := 2;
+    if GetPlayer.IsHealthEffectActive(disease_blindness) then ArcadeSpaceProcess.Space.AlphaShift := 2;
   SkipSavedPixelRestore := True;
   StarField.Stars.Clear;
   StarField.BackgroundScale := 8;
   WorldLines := TPolyLineGI.Create(MapPanel);
   WorldLines.SetDepth(200);
   WorldLines.NormalizeBounds := False;
-  WorldLines.SetPosition(StarField.LocalPosition);
-  WorldLines.SetSize(StarField.ClientSize);
-  WorldLines.SetOrigin(StarField.OriginPoint);
+  WorldLines.Pos := StarField.LocalPosition;
+  WorldLines.ObjectSize := StarField.ClientSize;
+  WorldLines.Sme := StarField.OriginPoint;
   WorldLines.AutoRebuildBounds := True;
-  WorldLines.SetPositionModeW(True);
-  WorldLines.SetActive(True);
+  WorldLines.World := True;
+  WorldLines.IsActive := True;
   WorldCenterX := MapPanel.ClientSize.X div 2;
   WorldCenterY := MapPanel.ClientSize.Y div 2;
   if GetPlayer = nil then
   begin
     RetainSpaceObject(PlayerVisual, CreateSpaceObjectByName('Ship2', 'Ship.People.Ranger', Classes.Point(0, 0)));
-    PlayerVisual.SetSize(Classes.Point(GiScalePixels(64), GiScalePixels(64)));
+    PlayerVisual.ObjectSize := Classes.Point(GiScalePixels(64), GiScalePixels(64));
   end
   else
   begin
@@ -415,9 +414,9 @@ begin
       RetainSpaceObject(PlayerVisual, CreateSpaceObjectByName('Ship2', GetPlayer.Graphic.GraphKey, Classes.Point(0, 0)))
     else
       RetainSpaceObject(PlayerVisual, CreateSpaceObjectByName('Ruins', GetPlayer.Graphic.GraphKey, Classes.Point(0, 0)));
-    PlayerVisual.SetSize(Classes.Point(GetPlayer.Graphic.Size.X, GetPlayer.Graphic.Size.Y));
+    PlayerVisual.ObjectSize := Classes.Point(GetPlayer.Graphic.Size.X, GetPlayer.Graphic.Size.Y);
   end;
-  PlayerVisual.SetAlpha(255);
+  PlayerVisual.Alpha := 255;
   if PlayerVisual is TShip2SE then
   begin
     TShip2SE(PlayerVisual).TailEmitIntervalMs := 10;
@@ -437,7 +436,7 @@ begin
       Ship.CreateShipVisual(GetPlayer.Graphic.GraphKey, GetPlayer.Graphic.Size.X)
     else
       Ship.CreateShipVisual(GetPlayer.Graphic.GraphKey, Round((GetPlayer.Graphic.Size.X shl 10) / 800));
-    GetPlayer.ScriptItemsAct(satOnStartAB, Ship, nil, 0);
+    GetPlayer.ScriptItemsAct(event_arcade_start, Ship, nil, 0);
   end;
   Ship.MaxSpeed := 11;
   Ship.TurnSpeed := PlayerInitialTurnSpeed;
@@ -447,16 +446,16 @@ begin
     Ship.MaxHealth := 1000;
     Ship.Health := 1000;
     Ship.WeaponCount := 5;
-    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
+    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([item_industrial_laser..item_lirecron]));
     Ship.Weapons[0].SlotData := 0;
-    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
+    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([item_industrial_laser..item_lirecron]));
     Ship.Weapons[1].SlotData := 1;
-    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
+    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([item_industrial_laser..item_lirecron]));
     Ship.Weapons[2].SlotData := 2;
-    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    Ship.Weapons[3].SlotData := 3 or EquipmentSecondaryFireFlag;
-    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    Ship.Weapons[4].SlotData := 4 or EquipmentSecondaryFireFlag;
+    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    Ship.Weapons[3].SlotData := 3 or equipment_secondary_fire;
+    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    Ship.Weapons[4].SlotData := 4 or equipment_secondary_fire;
     Ship.PrimaryWeapon := -1;
     Ship.SecondaryWeapon := -1;
     NormalizeWeaponSelection;
@@ -465,7 +464,7 @@ begin
   begin
     Ship.MaxHealth := GetPlayer.GetHull.Weight;
     Ship.Health := GetPlayer.GetHull.HullPoints;
-    for Index := 0 to 4 do CampaignWeapons[Index] := nil;
+    for Index := Low(CampaignWeapons) to High(CampaignWeapons) do CampaignWeapons[Index] := nil;
     SyncWeaponInventory;
     for Index := 0 to Ship.WeaponCount - 1 do Ship.Weapons[Index].Ammo := Ship.Weapons[Index].MaxAmmo;
     Ship.PrimaryWeapon := -1;
@@ -483,11 +482,11 @@ begin
     Ship.Health := 500;
     Ship.MaxHealth := 500;
     Ship.WeaponCount := 5;
-    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
+    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([item_industrial_laser..item_lirecron]));
     Ship.PrimaryWeapon := 0;
     ShipX0 := Ship;
     Ship := TabShipAI.Create;
@@ -499,11 +498,11 @@ begin
     Ship.Health := 500;
     Ship.MaxHealth := 500;
     Ship.WeaponCount := 5;
-    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
+    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([item_industrial_laser..item_lirecron]));
     Ship.PrimaryWeapon := 0;
     ShipX1 := Ship;
     Ship := TabShipAI.Create;
@@ -515,11 +514,11 @@ begin
     Ship.Health := 500;
     Ship.MaxHealth := 500;
     Ship.WeaponCount := 5;
-    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
-    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([Ord(t_IndustrialLaser)..Ord(t_Lirecron)]));
+    ab_Weapon_Initialize(@Ship.Weapons[0], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[1], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[2], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[3], PickRandomItemType([item_industrial_laser..item_lirecron]));
+    ab_Weapon_Initialize(@Ship.Weapons[4], PickRandomItemType([item_industrial_laser..item_lirecron]));
     Ship.PrimaryWeapon := 0;
     for Index := 0 to 3 do
     begin
@@ -540,7 +539,7 @@ begin
     ABSpaceBuild(RandomIntRange(3, 8), HeadingDegreesToRadians(RandomRange(0, 355)))
   else if ActiveArcadeRequest <> nil then
     ABSpaceBuild(1, HeadingDegreesToRadians(RandomRange(0, 355)))
-  else if GetPlayer.Order = soJumpHole then
+  else if GetPlayer.Order = order_black_hole then
   begin
     if GetPlayer.TransitOriginStar <> nil then
       ABSpaceBuild(1, HeadingDegreesToRadians(PointBearingDegrees(GetPlayer.TransitOriginStar.Position, GetPlayer.CurrentStar.Position)))
@@ -560,8 +559,8 @@ begin
   SecondaryFireKeyDown := False;
   ArcadePaused := False;
   ArcadePauseWithShift := False;
-  PlayButton.SetActive(not ArcadePaused);
-  PauseButton.SetActive(ArcadePaused);
+  PlayButton.IsActive := not ArcadePaused;
+  PauseButton.IsActive := ArcadePaused;
   CampaignTransitionStarted := False;
   CampaignLoadStarted := False;
   CampaignLoadFinished := False;
@@ -577,7 +576,7 @@ begin
     Galaxy.PrimeIntegrityChecksum1(607);
     Galaxy.PrimeIntegrityChecksum2(608);
   end;
-  if (GetPlayer = nil) or (GetPlayer.Order = soJumpHole) or (ActiveArcadeRequest <> nil) or
+  if (GetPlayer = nil) or (GetPlayer.Order = order_black_hole) or (ActiveArcadeRequest <> nil) or
     ((Galaxy <> nil) and not Galaxy.IsOldHyperspaceEnabled) then
   begin
     CurrentArcadeSpace := NextArcadeSpace;
@@ -589,12 +588,12 @@ begin
   ArcadeTickCount := 0;
   UpdateTimer := ScheduleCallbackTimer(ArcadeTickMs, ArcadeTickMs, TimerTakt);
   ScrollTimer := ScheduleCallbackTimer(ScrollTime, ScrollTime, ScrollMapTimer);
-  TimerTakt(nil, 0);
+  TimerTakt(0, 0);
   HideHelp;
 end;
-{ @end $53C610 }
+{ @end $656B98 }
 
-{ @routine $53D730 TfAB_OnClose }
+{ @routine $657ADC TfAB_OnClose }
 procedure TfAB.OnClose;
 var
   Index: Integer;
@@ -606,20 +605,20 @@ begin
   ab_Space_Clear;
   if CacheLoader <> nil then
   begin
-    CacheLoader.ClearFlag18;
+    CacheLoader.ClearPauseRequest;
     CacheLoader.Free;
     CacheLoader := nil;
   end;
   if PlayerVisual <> nil then ReleaseSpaceObject(PlayerVisual);
-  if ScrollTimer <> nil then
+  if ScrollTimer <> 0 then
   begin
     CancelCallbackTimer(ScrollTimer);
-    ScrollTimer := nil;
+    ScrollTimer := 0;
   end;
-  if UpdateTimer <> nil then
+  if UpdateTimer <> 0 then
   begin
     CancelCallbackTimer(UpdateTimer);
-    UpdateTimer := nil;
+    UpdateTimer := 0;
   end;
   if WorldLines <> nil then
   begin
@@ -646,21 +645,21 @@ begin
     ArcadeMapColorBuffer.Free;
     ArcadeMapColorBuffer := nil;
   end;
-  for Index := 0 to 7 do ClearEnemyStatus(Index);
-  for Index := 0 to 7 do ClearTrackedShipStatus(Index);
+  for Index := Low(EnemyIcons) to High(EnemyIcons) do ClearEnemyStatus(Index);
+  for Index := Low(TrackedShipIcons) to High(TrackedShipIcons) do ClearTrackedShipStatus(Index);
   CloseVictory(nil, 0);
 end;
-{ @end $53D730 }
+{ @end $657ADC }
 
-{ @routine $53D8F4 TfAB_RequestExit }
+{ @routine $657C28 TfAB_RequestExit }
 procedure TfAB.RequestExit(Sender: TObjectGI);
 var
   Standalone: Boolean;
 begin
-  if ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormGameMenu.QExit'), mbgOK or mbgCancel) = mbgResultOK then
+  if ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormGameMenu.QExit'), messagebox_ok or messagebox_cancel) = messagebox_result_ok then
   begin
     Standalone := Galaxy = nil;
-    if CacheLoader <> nil then CacheLoader.ClearFlag18;
+    if CacheLoader <> nil then CacheLoader.ClearPauseRequest;
     ClearShipPath;
     PlayerArcadeShip := nil;
     ab_Object_Clear;
@@ -670,10 +669,10 @@ begin
     if (Galaxy <> nil) and not Galaxy.Destroying then Galaxy.Free;
     Galaxy := nil;
     ScreenLoadMode := 4;
-    PostLoadScreenId := screenMainMenu;
-    if Standalone then PostLoadScreenId := screenLoadArcade
-    else PostLoadScreenId := screenMainMenu;
-    RequestedScreenId := screenLoad;
+    PostLoadScreenId := screen_main_menu;
+    if Standalone then PostLoadScreenId := screen_arcade_selection
+    else PostLoadScreenId := screen_main_menu;
+    RequestedScreenId := screen_asset_loading;
     ClearPendingScriptRequests;
     ActiveArcadeRequest := nil;
     ActiveArcadeRequestShips := nil;
@@ -687,9 +686,9 @@ begin
     BreakUiMessage;
   end;
 end;
-{ @end $53D8F4 }
+{ @end $657C28 }
 
-{ @routine $53DAA4 TfAB_BattleKeyDown }
+{ @routine $657DC0 TfAB_BattleKeyDown }
 procedure TfAB.BattleKeyDown(Sender: TObjectGI; VirtualKey: Cardinal);
 var
   Index: Integer;
@@ -702,17 +701,17 @@ begin
   begin
     if (GetPlayer <> nil) and (GetPlayer.GetHull.HullPoints > 0) and VictoryPanel.Active then
     begin
-      if ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormAB.QueryExit'), mbgOK or mbgCancel or mbgQuestion) = mbgResultOK then
+      if ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormAB.QueryExit'), messagebox_ok or messagebox_cancel or messagebox_question) = messagebox_result_ok then
       begin
-        if (GetPlayer.Order = soJumpHole) or (ActiveArcadeRequest <> nil) then BeginBattleExit
+        if (GetPlayer.Order = order_black_hole) or (ActiveArcadeRequest <> nil) then BeginBattleExit
         else BeginMapTransition;
       end;
     end
     else if Galaxy = nil then
     begin
       ScreenLoadMode := 4;
-      PostLoadScreenId := screenLoadArcade;
-      RequestedScreenId := screenLoad;
+      PostLoadScreenId := screen_arcade_selection;
+      RequestedScreenId := screen_asset_loading;
       RequestClose(1);
     end
     else CloseVictory(nil, 0);
@@ -739,8 +738,8 @@ begin
   else if (VirtualKey = VK_SPACE) and (ArcadeViewMode = 2) then
   begin
     ArcadePaused := not ArcadePaused;
-    PlayButton.SetActive(not ArcadePaused);
-    PauseButton.SetActive(ArcadePaused);
+    PlayButton.IsActive := not ArcadePaused;
+    PauseButton.IsActive := ArcadePaused;
     ArcadePauseWithShift := IsVirtualKeyDown(VK_SHIFT);
   end
   else if (VirtualKey = VK_RETURN) and (ArcadeViewMode = 2) and (NextArcadeSpace = nil) and
@@ -765,9 +764,9 @@ begin
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[2], 52);
     PlayerArcadeShip.Weapons[2].SlotData := 2;
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[3], 53);
-    PlayerArcadeShip.Weapons[3].SlotData := 3 or EquipmentSecondaryFireFlag;
+    PlayerArcadeShip.Weapons[3].SlotData := 3 or equipment_secondary_fire;
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[4], 54);
-    PlayerArcadeShip.Weapons[4].SlotData := 4 or EquipmentSecondaryFireFlag;
+    PlayerArcadeShip.Weapons[4].SlotData := 4 or equipment_secondary_fire;
     NormalizeWeaponSelection;
     UpdateWeaponPanel;
   end
@@ -780,9 +779,9 @@ begin
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[2], 57);
     PlayerArcadeShip.Weapons[2].SlotData := 2;
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[3], 58);
-    PlayerArcadeShip.Weapons[3].SlotData := 3 or EquipmentSecondaryFireFlag;
+    PlayerArcadeShip.Weapons[3].SlotData := 3 or equipment_secondary_fire;
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[4], 59);
-    PlayerArcadeShip.Weapons[4].SlotData := 4 or EquipmentSecondaryFireFlag;
+    PlayerArcadeShip.Weapons[4].SlotData := 4 or equipment_secondary_fire;
     NormalizeWeaponSelection;
     UpdateWeaponPanel;
   end
@@ -795,9 +794,9 @@ begin
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[2], 62);
     PlayerArcadeShip.Weapons[2].SlotData := 2;
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[3], 63);
-    PlayerArcadeShip.Weapons[3].SlotData := 3 or EquipmentSecondaryFireFlag;
+    PlayerArcadeShip.Weapons[3].SlotData := 3 or equipment_secondary_fire;
     ab_Weapon_Initialize(@PlayerArcadeShip.Weapons[4], 64);
-    PlayerArcadeShip.Weapons[4].SlotData := 4 or EquipmentSecondaryFireFlag;
+    PlayerArcadeShip.Weapons[4].SlotData := 4 or equipment_secondary_fire;
     NormalizeWeaponSelection;
     UpdateWeaponPanel;
   end
@@ -858,9 +857,9 @@ begin
   else if (VirtualKey = Ord('S')) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_CONTROL) then OpenShipEquipment(nil)
   else if (VirtualKey = Ord('P')) or (VirtualKey = VK_PAUSE) then SimulationPaused := not SimulationPaused;
 end;
-{ @end $53DAA4 }
+{ @end $657DC0 }
 
-{ @routine $53E478 TfAB_BattleKeyUp }
+{ @routine $658710 TfAB_BattleKeyUp }
 procedure TfAB.BattleKeyUp(Sender: TObjectGI; VirtualKey: Cardinal);
 begin
   CancelCargoPickup;
@@ -907,9 +906,9 @@ begin
     UpdateAutopilotButtons;
   end;
 end;
-{ @end $53E478 }
+{ @end $658710 }
 
-{ @routine $53E654 TfAB_BattleMouseDown }
+{ @routine $6588B8 TfAB_BattleMouseDown }
 procedure TfAB.BattleMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Origin: TabSpace;
@@ -935,8 +934,8 @@ begin
     else if (RouteSpaces.Count > 0) and (RouteSpaces[RouteSpaces.Count - 1] = HoveredArcadeSpace) then
     begin
       ArcadePaused := True;
-      PlayButton.SetActive(not ArcadePaused);
-      PauseButton.SetActive(ArcadePaused);
+      PlayButton.IsActive := not ArcadePaused;
+      PauseButton.IsActive := ArcadePaused;
       ArcadePauseWithShift := IsVirtualKeyDown(VK_SHIFT);
       HideObjectInfo;
     end
@@ -965,38 +964,34 @@ begin
     CancelCargoPickup;
   end;
 end;
-{ @end $53E654 }
+{ @end $6588B8 }
 
-{ @routine $53E9B8 TfAB_BattleMouseUp }
+{ @routine $658BB8 TfAB_BattleMouseUp }
 procedure TfAB.BattleMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
 end;
-{ @end $53E9B8 }
+{ @end $658BB8 }
 
-{ @routine $53E9DC TfAB_BattleRightMouseDown }
+{ @routine $658BD0 TfAB_BattleRightMouseDown }
 procedure TfAB.BattleRightMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
-  if (ArcadeViewMode = 2) and (NextArcadeSpace = nil) and not ContentPanel.IsOccludedAtPoint(Point) then
-  begin
-    MapDrag.Active := True;
-    MapDrag.Position := Point;
-    if IsCursorImageSelected('Main') then SetCursorByName('Scroll');
-  end;
+  if (ArcadeViewMode <> 2) or (NextArcadeSpace <> nil) or ContentPanel.IsOccludedAtPoint(Point) then Exit;
+  MapDrag.Active := True;
+  MapDrag.Position := Point;
+  if IsCursorImageSelected('Main') then SetCursorByName('Scroll');
 end;
-{ @end $53E9DC }
+{ @end $658BD0 }
 
-{ @routine $53EA84 TfAB_BattleRightMouseUp }
+{ @routine $658C68 TfAB_BattleRightMouseUp }
 procedure TfAB.BattleRightMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
-  if (ArcadeViewMode = 2) and MapDrag.Active then
-  begin
-    MapDrag.Active := False;
-    if IsCursorImageSelected('Scroll') then SetCursorByName('Main');
-  end;
+  if (ArcadeViewMode <> 2) or not MapDrag.Active then Exit;
+  MapDrag.Active := False;
+  if IsCursorImageSelected('Scroll') then SetCursorByName('Main');
 end;
-{ @end $53EA84 }
+{ @end $658C68 }
 
-{ @routine $53EB08 TfAB_BattleMouseMove }
+{ @routine $658CE0 TfAB_BattleMouseMove }
 procedure TfAB.BattleMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Distance, NearestDistance, ItemDistance: Double;
@@ -1022,7 +1017,7 @@ begin
   end
   else
   begin
-    if (Point.X = 0) or (Point.Y = 0) or (GameScreenWidth - 1 = Point.X) or (GameScreenHeight - 1 = Point.Y) then
+    if (Point.X = 0) or (Point.Y = 0) or (Integer(GameScreenWidth) - 1 = Point.X) or (Integer(GameScreenHeight) - 1 = Point.Y) then
     begin
       if (ArcadeViewMode = 2) and (NextArcadeSpace = nil) then
       begin
@@ -1076,9 +1071,9 @@ begin
     if IsCursorImageSelected('Scroll') then SetCursorByName('Main');
   end;
 end;
-{ @end $53EB08 }
+{ @end $658CE0 }
 
-{ @routine $53EF08 TfAB_ClearOverlaySegments }
+{ @routine $65907C TfAB_ClearOverlaySegments }
 procedure TfAB.ClearOverlaySegments;
 var
   Index: Integer;
@@ -1090,9 +1085,9 @@ begin
       OverlaySegments[Index] := nil;
     end;
 end;
-{ @end $53EF08 }
+{ @end $65907C }
 
-{ @routine $53EF60 TfAB_ScreenPointToSphere }
+{ @routine $6590AC TfAB_ScreenPointToSphere }
 function TfAB.ScreenPointToSphere(Point: TPoint; var Longitude, PolarAngle: Double): Boolean;
 var
   Source, RayOrigin, RayDirection: TVector3D;
@@ -1114,9 +1109,9 @@ begin
     MakeVector3D(0, 0, 0), SphereRadius, RayOrigin);
   if Result then VectorToSphericalAngles(RayOrigin, Longitude, PolarAngle);
 end;
-{ @end $53EF60 }
+{ @end $6590AC }
 
-{ @routine $53F12C TfAB_UpdateWeaponPanel }
+{ @routine $659250 TfAB_UpdateWeaponPanel }
 procedure TfAB.UpdateWeaponPanel;
 var
   Value, Index, SlotIndex, Group: Integer;
@@ -1125,115 +1120,116 @@ var
   WeaponName: WideString;
   MicroModule: Integer;
 begin
-  if (PlayerArcadeShip = nil) or (PlayerArcadeShip.Health <= 0) or (ArcadeViewMode = 5) then ClearWeaponPanel
-  else
+  if (PlayerArcadeShip = nil) or (PlayerArcadeShip.Health <= 0) or (ArcadeViewMode = 5) then
   begin
-    GetByName('PanelWeapon').SetActive(True);
-    for Value := 1 to 5 do
-    begin
-      Button := GetByName('F' + IntToStr(Value)) as TGraphButtonGI;
-      Button.HelpText := '';
-      Button.SetDisabled(True);
-      Group := 0;
-      for Index := 0 to PlayerArcadeShip.WeaponCount - 1 do
-      begin
-        SlotIndex := PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask;
-        if Value - 1 = SlotIndex then
-        begin
-          if (PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSecondaryFireFlag) <> 0 then Group := 1;
-          Break;
-        end;
-      end;
-      if Group <> 0 then
-      begin
-        Button.SetImageNormalPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'GN');
-        Button.SetImageNormalActivePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'GA');
-        Button.SetImageDownPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'GD');
-      end
-      else
-      begin
-        Button.SetImageNormalPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'BN');
-        Button.SetImageNormalActivePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'BA');
-        Button.SetImageDownPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'BD');
-      end;
-      Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'H');
-      Button.ImageNormal.SetImageKindY(ikyBottom);
-      Button.ImageNormalActive.SetImageKindY(ikyBottom);
-      Button.ImageDown.SetImageKindY(ikyBottom);
-      Button.UserValue := -1;
-      Button.UserIndex := -1;
-      Button.UserData := Value;
-      Button.StateChangedCallback := WeaponStateChanged;
-      for Index := 0 to PlayerArcadeShip.WeaponCount - 1 do
-      begin
-        SlotIndex := PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask;
-        if Value - 1 = SlotIndex then
-        begin
-          Button.UserIndex := Index;
-          Break;
-        end;
-      end;
-      if GetPlayer <> nil then
-      begin
-        Item := GetPlayer.FindEquippedItemInSlot(WeaponCategoryItemType, Value - 1) as TWeapon;
-        if GetPlayer.GetSlotCount(sskWeapon) <= Value - 1 then
-          Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'H')
-        else if Item = nil then
-          Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'E')
-        else if not GetPlayer.IsEquipmentUsable(Item) then
-          Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'R');
-      end;
-      WeaponChargeImages[Value - 1].SetImagePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'CurH');
-      WeaponPrimaryImages[Value - 1].SetActive(False);
-      WeaponSecondaryImages[Value - 1].SetActive(False);
-      with WeaponIcons[Value - 1] do
-      begin
-        if (GetPlayer <> nil) and (GetPlayer.FindEquippedItemInSlot(WeaponCategoryItemType, Value - 1) <> nil) then
-        begin
-          WeaponIcons[Value - 1].SetActive(True);
-          SetImagePath('GI,' + GetPlayer.FindEquippedItemInSlot(WeaponCategoryItemType, Value - 1).GetBitmapResourceName + 's');
-        end
-        else if Button.UserIndex >= 0 then
-        begin
-          WeaponIcons[Value - 1].SetActive(True);
-          SetImagePath('GI,Bm.Items.' + GiResourceSuffix + ItemTypeNames[TItemType(PlayerArcadeShip.Weapons[Button.UserIndex].ItemType)] + 's');
-        end
-        else WeaponIcons[Value - 1].SetActive(False);
-        SetImageKindX(ikxCenter);
-        SetImageKindY(ikyCenter);
-      end;
-    end;
-    Value := 0;
-    while Value < PlayerArcadeShip.WeaponCount do
-    begin
-      SlotIndex := PlayerArcadeShip.Weapons[Value].SlotData and EquipmentSlotIndexMask;
-      (WeaponButtons[SlotIndex] as TGraphButtonGI).SetDisabled(False);
-      WeaponButtons[SlotIndex].SetActive(True);
-      WeaponButtons[SlotIndex].HelpCallback := UpdateHelp;
-      if WeaponButtons[SlotIndex].UserState = 0 then
-        WeaponButtons[SlotIndex].UserState := Integer(TImageGI.Create(WeaponButtons[SlotIndex]));
-      if (GetPlayer <> nil) and (GetPlayer.FindEquippedItemInSlot(WeaponCategoryItemType, SlotIndex) <> nil) then
-      begin
-        Item := GetPlayer.FindEquippedItemInSlot(WeaponCategoryItemType, SlotIndex) as TWeapon;
-        MicroModule := Item.MicroModuleIndex;
-        Item.MicroModuleIndex := 0;
-        WeaponName := Item.GetShortName;
-        Item.MicroModuleIndex := MicroModule;
-      end
-      else WeaponName := LocalizedText('Items.Weapon.Name.' + IntToStr(PlayerArcadeShip.Weapons[Value].ItemType - 50 + 1));
-      if (PlayerArcadeShip.Weapons[Value].SlotData and EquipmentSecondaryFireFlag) <> 0 then
-        WeaponButtons[SlotIndex].HelpText := ReplaceAllWideString(ReplaceAllWideString(LookupLocalizedTextByKey('Help.ABWeapon2'), '<SelectKey>', IntToStr(Value + 1)), '<WeaponName>', WeaponName)
-      else
-        WeaponButtons[SlotIndex].HelpText := ReplaceAllWideString(ReplaceAllWideString(LookupLocalizedTextByKey('Help.ABWeapon1'), '<SelectKey>', IntToStr(Value + 1)), '<WeaponName>', WeaponName);
-      (WeaponButtons[SlotIndex] as TGraphButtonGI).UpdateStateVisuals;
-      Inc(Value);
-    end;
-    UpdateWeaponHighlights(True);
+    ClearWeaponPanel;
+    Exit;
   end;
+  GetByName('PanelWeapon').IsActive := True;
+  for Value := 1 to 5 do
+  begin
+    Button := GetByName('F' + IntToStr(Value)) as TGraphButtonGI;
+    Button.HelpText := '';
+    Button.SetDisabled(True);
+    Group := 0;
+    for Index := 0 to PlayerArcadeShip.WeaponCount - 1 do
+    begin
+      SlotIndex := PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask;
+      if Value - 1 = SlotIndex then
+      begin
+        if (PlayerArcadeShip.Weapons[Index].SlotData and equipment_secondary_fire) <> 0 then Group := 1;
+        Break;
+      end;
+    end;
+    if Group <> 0 then
+    begin
+      Button.SetImageNormalPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'GN');
+      Button.SetImageNormalActivePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'GA');
+      Button.SetImageDownPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'GD');
+    end
+    else
+    begin
+      Button.SetImageNormalPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'BN');
+      Button.SetImageNormalActivePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'BA');
+      Button.SetImageDownPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'BD');
+    end;
+    Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'H');
+    Button.ImageNormal.KindY := image_y_bottom;
+    Button.ImageNormalActive.KindY := image_y_bottom;
+    Button.ImageDown.KindY := image_y_bottom;
+    Button.UserValue := -1;
+    Button.UserIndex := Cardinal(-1);
+    Button.UserData := Value;
+    Button.StateChangedCallback := WeaponStateChanged;
+    for Index := 0 to PlayerArcadeShip.WeaponCount - 1 do
+    begin
+      SlotIndex := PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask;
+      if Value - 1 = SlotIndex then
+      begin
+        Button.UserIndex := Index;
+        Break;
+      end;
+    end;
+    if GetPlayer <> nil then
+    begin
+      Item := GetPlayer.FindEquippedItemInSlot(weapon_category, Value - 1) as TWeapon;
+      if GetPlayer.GetSlotCount(slot_weapon) <= Value - 1 then
+        Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'H')
+      else if Item = nil then
+        Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'E')
+      else if not GetPlayer.IsEquipmentUsable(Item) then
+        Button.SetImageDisabledPath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Value) + 'R');
+    end;
+    WeaponChargeImages[Value - 1].ImageSourcePath := 'GI,Bm.FormAB2.' + GiResourceSuffix + 'CurH';
+    WeaponPrimaryImages[Value - 1].IsActive := False;
+    WeaponSecondaryImages[Value - 1].IsActive := False;
+    with WeaponIcons[Value - 1] do
+    begin
+      if (GetPlayer <> nil) and (GetPlayer.FindEquippedItemInSlot(weapon_category, Value - 1) <> nil) then
+      begin
+        WeaponIcons[Value - 1].IsActive := True;
+        ImageSourcePath := 'GI,' + GetPlayer.FindEquippedItemInSlot(weapon_category, Value - 1).GetBitmapResourceName + 's';
+      end
+      else if Integer(Button.UserIndex) >= 0 then
+      begin
+        WeaponIcons[Value - 1].IsActive := True;
+        ImageSourcePath := 'GI,Bm.Items.' + GiResourceSuffix + ItemTypeNames[TItemType(PlayerArcadeShip.Weapons[Button.UserIndex].ItemType)] + 's';
+      end
+      else WeaponIcons[Value - 1].IsActive := False;
+      KindX := image_x_center;
+      KindY := image_y_center;
+    end;
+  end;
+  Value := 0;
+  while Value < PlayerArcadeShip.WeaponCount do
+  begin
+    SlotIndex := PlayerArcadeShip.Weapons[Value].SlotData and EquipmentSlotIndexMask;
+    (WeaponButtons[SlotIndex] as TGraphButtonGI).SetDisabled(False);
+    WeaponButtons[SlotIndex].IsActive := True;
+    WeaponButtons[SlotIndex].HelpCallback := UpdateHelp;
+    if WeaponButtons[SlotIndex].UserState = 0 then
+      WeaponButtons[SlotIndex].UserState := Integer(TImageGI.Create(WeaponButtons[SlotIndex]));
+    if (GetPlayer <> nil) and (GetPlayer.FindEquippedItemInSlot(weapon_category, SlotIndex) <> nil) then
+    begin
+      Item := GetPlayer.FindEquippedItemInSlot(weapon_category, SlotIndex) as TWeapon;
+      MicroModule := Item.MicroModuleIndex;
+      Item.MicroModuleIndex := 0;
+      WeaponName := Item.GetShortName;
+      Item.MicroModuleIndex := MicroModule;
+    end
+    else WeaponName := LocalizedText('Items.Weapon.Name.' + IntToStr(PlayerArcadeShip.Weapons[Value].ItemType - 50 + 1));
+    if (PlayerArcadeShip.Weapons[Value].SlotData and equipment_secondary_fire) <> 0 then
+      WeaponButtons[SlotIndex].HelpText := ReplaceAllWideString(ReplaceAllWideString(LookupLocalizedTextByKey('Help.ABWeapon2'), '<SelectKey>', IntToStr(Value + 1)), '<WeaponName>', WeaponName)
+    else
+      WeaponButtons[SlotIndex].HelpText := ReplaceAllWideString(ReplaceAllWideString(LookupLocalizedTextByKey('Help.ABWeapon1'), '<SelectKey>', IntToStr(Value + 1)), '<WeaponName>', WeaponName);
+    (WeaponButtons[SlotIndex] as TGraphButtonGI).UpdateStateVisuals;
+    Inc(Value);
+  end;
+  UpdateWeaponHighlights(True);
 end;
-{ @end $53F12C }
+{ @end $659250 }
 
-{ @routine $53FEC0 TfAB_WeaponStateChanged }
+{ @routine $659F24 TfAB_WeaponStateChanged }
 procedure TfAB.WeaponStateChanged(Sender: TObjectGI);
 var
   Button: TGraphButtonGI;
@@ -1243,89 +1239,87 @@ var
 begin
   Button := TGraphButtonGI(Sender);
   Image := TImageGI(Button.UserState);
-  if Image <> nil then
+  if Image = nil then Exit;
+  if Button.Disabled then Image.IsActive := False
+  else
   begin
-    if Button.Disabled then Image.SetActive(False)
+    Image.IsActive := True;
+    if PlayerArcadeShip = nil then Charge := 0
     else
     begin
-      Image.SetActive(True);
-      if PlayerArcadeShip = nil then Charge := 0
-      else
-      begin
-        Index := Sender.UserIndex;
-        Charge := PlayerArcadeShip.Weapons[Index].Ammo / PlayerArcadeShip.Weapons[Index].MaxAmmo;
-      end;
-      if Button.Down then
-      begin
-        Charge := Charge - 0.05;
-        if Charge < 0 then Charge := 0;
-      end;
-      if (Sender as TGraphButtonGI).Down then
-        Image.SetImagePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Cardinal(Sender.UserData)) + 'OD')
-      else if (Sender as TGraphButtonGI).IsHovered then
-        Image.SetImagePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Cardinal(Sender.UserData)) + 'OA')
-      else
-        Image.SetImagePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Cardinal(Sender.UserData)) + 'ON');
-      Image.SetImageKindY(ikyTop);
-      Image.SetSize(Classes.Point(Button.ClientSize.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge)));
-      Button.ImageNormal.SetPosition(Classes.Point(Button.ImageNormal.LocalPosition.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge)));
-      Button.ImageNormal.SetSize(Classes.Point(Button.ImageNormal.ClientSize.X, Round(Button.ClientSize.Y * Charge)));
-      Button.ImageNormalActive.SetPosition(Classes.Point(Button.ImageNormalActive.LocalPosition.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge)));
-      Button.ImageNormalActive.SetSize(Classes.Point(Button.ImageNormalActive.ClientSize.X, Round(Button.ClientSize.Y * Charge)));
-      Button.ImageDown.SetPosition(Classes.Point(Button.ImageDown.LocalPosition.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge)));
-      Button.ImageDown.SetSize(Classes.Point(Button.ImageDown.ClientSize.X, Round(Button.ClientSize.Y * Charge)));
+      Index := Sender.UserIndex;
+      Charge := PlayerArcadeShip.Weapons[Index].Ammo / PlayerArcadeShip.Weapons[Index].MaxAmmo;
     end;
+    if Button.Down then
+    begin
+      Charge := Charge - 0.05;
+      if Charge < 0 then Charge := 0;
+    end;
+    if (Sender as TGraphButtonGI).Down then
+      Image.ImageSourcePath := 'GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Sender.UserData) + 'OD'
+    else if (Sender as TGraphButtonGI).IsHovered then
+      Image.ImageSourcePath := 'GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Sender.UserData) + 'OA'
+    else
+      Image.ImageSourcePath := 'GI,Bm.FormAB2.' + GiResourceSuffix + 'W' + IntToStr(Sender.UserData) + 'ON';
+    Image.KindY := image_y_top;
+    Image.ObjectSize := Classes.Point(Button.ClientSize.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge));
+    Button.ImageNormal.Pos := Classes.Point(Button.ImageNormal.LocalPosition.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge));
+    Button.ImageNormal.ObjectSize := Classes.Point(Button.ImageNormal.ClientSize.X, Round(Button.ClientSize.Y * Charge));
+    Button.ImageNormalActive.Pos := Classes.Point(Button.ImageNormalActive.LocalPosition.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge));
+    Button.ImageNormalActive.ObjectSize := Classes.Point(Button.ImageNormalActive.ClientSize.X, Round(Button.ClientSize.Y * Charge));
+    Button.ImageDown.Pos := Classes.Point(Button.ImageDown.LocalPosition.X, Button.ClientSize.Y - Round(Button.ClientSize.Y * Charge));
+    Button.ImageDown.ObjectSize := Classes.Point(Button.ImageDown.ClientSize.X, Round(Button.ClientSize.Y * Charge));
   end;
 end;
-{ @end $53FEC0 }
+{ @end $659F24 }
 
-{ @routine $540318 TfAB_ClearWeaponPanel }
+{ @routine $65A304 TfAB_ClearWeaponPanel }
 procedure TfAB.ClearWeaponPanel;
 var
   Index: Integer;
 begin
   with GetByName('PanelWeapon') do
-    if Active then
+  begin
+    if not Active then Exit;
+    FindByNameRecursive('PanelWeapon').IsActive := False;
+    for Index := 0 to 4 do
     begin
-      FindByNameRecursive('PanelWeapon').SetActive(False);
-      for Index := 0 to 4 do
-      begin
-        WeaponButtons[Index].SetActive(False);
-        WeaponIcons[Index].SetActive(False);
-      end;
-      for Index := Low(BonusIcons) to High(BonusIcons) do
-        if BonusIcons[Index] <> nil then
-        begin
-          BonusIcons[Index].Free;
-          BonusIcons[Index] := nil;
-          BonusRings[Index].Free;
-          BonusRings[Index] := nil;
-        end;
-      for Index := 0 to 7 do
-        if EnemyIcons[Index] <> nil then
-        begin
-          EnemyIcons[Index].Free;
-          EnemyIcons[Index] := nil;
-          EnemyHealthRings[Index].Free;
-          EnemyHealthRings[Index] := nil;
-          if EnemyRewardIcons[Index] <> nil then EnemyRewardIcons[Index].Free;
-          EnemyRewardIcons[Index] := nil;
-          if EnemyRewardBackdrops[Index] <> nil then EnemyRewardBackdrops[Index].Free;
-          EnemyRewardBackdrops[Index] := nil;
-        end;
-      for Index := 0 to 7 do
-        if TrackedShipIcons[Index] <> nil then
-        begin
-          TrackedShipIcons[Index].Free;
-          TrackedShipIcons[Index] := nil;
-          TrackedShipHealthRings[Index].Free;
-          TrackedShipHealthRings[Index] := nil;
-        end;
+      WeaponButtons[Index].IsActive := False;
+      WeaponIcons[Index].IsActive := False;
     end;
+    for Index := Low(BonusIcons) to High(BonusIcons) do
+      if BonusIcons[Index] <> nil then
+      begin
+        BonusIcons[Index].Free;
+        BonusIcons[Index] := nil;
+        BonusRings[Index].Free;
+        BonusRings[Index] := nil;
+      end;
+    for Index := Low(EnemyIcons) to High(EnemyIcons) do
+      if EnemyIcons[Index] <> nil then
+      begin
+        EnemyIcons[Index].Free;
+        EnemyIcons[Index] := nil;
+        EnemyHealthRings[Index].Free;
+        EnemyHealthRings[Index] := nil;
+        if EnemyRewardIcons[Index] <> nil then EnemyRewardIcons[Index].Free;
+        EnemyRewardIcons[Index] := nil;
+        if EnemyRewardBackdrops[Index] <> nil then EnemyRewardBackdrops[Index].Free;
+        EnemyRewardBackdrops[Index] := nil;
+      end;
+    for Index := Low(TrackedShipIcons) to High(TrackedShipIcons) do
+      if TrackedShipIcons[Index] <> nil then
+      begin
+        TrackedShipIcons[Index].Free;
+        TrackedShipIcons[Index] := nil;
+        TrackedShipHealthRings[Index].Free;
+        TrackedShipHealthRings[Index] := nil;
+      end;
+  end;
 end;
-{ @end $540318 }
+{ @end $65A304 }
 
-{ @routine $540534 TfAB_UpdateWeaponHighlights }
+{ @routine $65A44C TfAB_UpdateWeaponHighlights }
 procedure TfAB.UpdateWeaponHighlights(Force: Boolean);
 var
   Index, Top, Height, Slot: Integer;
@@ -1334,232 +1328,218 @@ var
   Ring: TgaiGI;
 begin
   if (PlayerArcadeShip = nil) or (PlayerArcadeShip.Health <= 0) then
-    ClearWeaponPanel
-  else
   begin
-    Index := 0;
-    while Index < PlayerArcadeShip.WeaponCount do
-    begin
-      Slot := PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask;
-      Button := WeaponButtons[Slot] as TGraphButtonGI;
-      if Force or ((ArcadeTickCount and 3) = 0) then
-      begin
-        Button.UpdateStateVisuals;
-        if PlayerArcadeShip.PrimaryWeapon = Index then
-          WeaponChargeImages[Slot].SetImagePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'CurB')
-        else if PlayerArcadeShip.SecondaryWeapon = Index then
-          WeaponChargeImages[Slot].SetImagePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'CurG')
-        else
-          WeaponChargeImages[Slot].SetImagePath('GI,Bm.FormAB2.' + GiResourceSuffix + 'CurH');
-        WeaponPrimaryImages[Slot].SetActive((PlayerArcadeShip.Weapons[Index].Ammo < PlayerArcadeShip.Weapons[Index].AmmoCost) and (((ArcadeTickCount shr 2) and 1) = 0));
-        WeaponSecondaryImages[Slot].SetActive((PlayerArcadeShip.Weapons[Index].Ammo < PlayerArcadeShip.Weapons[Index].AmmoCost) and (((ArcadeTickCount shr 2) and 1) <> 0));
-      end;
-      WeaponButtons[Slot].UserValue := Index;
-      Inc(Index);
-    end;
-    Height := GiScalePixels(64);
-    for Index := 0 to 7 do
-    begin
-      if PlayerArcadeShip.BonusTicks[Index] <= 0 then
-      begin
-        if BonusIcons[Index] <> nil then
-        begin
-          BonusIcons[Index].Free;
-          BonusIcons[Index] := nil;
-          BonusRings[Index].Free;
-          BonusRings[Index] := nil;
-          HideHelp;
-        end;
-      end
-      else
-      begin
-        if BonusIcons[Index] = nil then
-        begin
-          BonusIcons[Index] := TImageGI.Create(ItemPanel);
-          Icon := BonusIcons[Index];
-          Icon.SetImagePath('GI,Bm.ABItem.' + GiResourceSuffix + '_0' + IntToStr(Index) + '_i');
-          Icon.SetSize(Classes.Point(ItemPanel.ClientSize.X, Height));
-          Icon.SetDepth(0);
-          BonusRings[Index] := TgaiGI.Create(ItemPanel);
-          Ring := BonusRings[Index];
-          Ring.SetImagePath('Bm.ABItem.' + GiResourceSuffix + '_Ring');
-          Ring.SetSize(Classes.Point(ItemPanel.ClientSize.X, Height));
-          Ring.SequenceIndex := 0;
-          Ring.UpdateAutoGeometry;
-          Ring.SetMouseViewUpdates(True);
-          Ring.MouseBlocking := True;
-          Ring.StopAutoPlayback;
-          Ring.SetDepth(1);
-          Ring.HelpCallback := UpdateHelp;
-          Ring.MouseEnterCallback := ControlMouseEnter;
-          Ring.MouseLeaveCallback := ControlMouseLeave;
-          if Index = 0 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemLife')
-          else if Index = 1 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemFast')
-          else if Index = 2 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemSlow')
-          else if Index = 3 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemLock')
-          else if Index = 4 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemDamage')
-          else if Index = 5 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemReload')
-          else if Index = 6 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemDefence')
-          else if Index = 7 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemInvisible');
-        end;
-      end;
-    end;
-    Top := ItemPanel.ClientSize.Y - Height;
-    for Index := Low(BonusIcons) to High(BonusIcons) do
-      if PlayerArcadeShip.BonusTicks[Index] > 0 then
-      begin
-        BonusIcons[Index].SetPosition(Classes.Point(0, Top));
-        BonusRings[Index].SetPosition(Classes.Point(0, Top));
-        BonusRings[Index].SetSequenceFrame(Round((1 - PlayerArcadeShip.BonusTicks[Index] / (BonusDurationSeconds[Index] * 20)) * BonusRings[Index].SequenceFrameCount));
-        Dec(Top, Height);
-      end;
+    ClearWeaponPanel;
+    Exit;
   end;
+  Index := 0;
+  while Index < PlayerArcadeShip.WeaponCount do
+  begin
+    Slot := PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask;
+    Button := WeaponButtons[Slot] as TGraphButtonGI;
+    if Force or ((ArcadeTickCount and 3) = 0) then
+    begin
+      Button.UpdateStateVisuals;
+      if PlayerArcadeShip.PrimaryWeapon = Index then
+        WeaponChargeImages[Slot].ImageSourcePath := 'GI,Bm.FormAB2.' + GiResourceSuffix + 'CurB'
+      else if PlayerArcadeShip.SecondaryWeapon = Index then
+        WeaponChargeImages[Slot].ImageSourcePath := 'GI,Bm.FormAB2.' + GiResourceSuffix + 'CurG'
+      else
+        WeaponChargeImages[Slot].ImageSourcePath := 'GI,Bm.FormAB2.' + GiResourceSuffix + 'CurH';
+      WeaponPrimaryImages[Slot].IsActive := (PlayerArcadeShip.Weapons[Index].Ammo < PlayerArcadeShip.Weapons[Index].AmmoCost) and (((ArcadeTickCount shr 2) and 1) = 0);
+      WeaponSecondaryImages[Slot].IsActive := (PlayerArcadeShip.Weapons[Index].Ammo < PlayerArcadeShip.Weapons[Index].AmmoCost) and (((ArcadeTickCount shr 2) and 1) <> 0);
+    end;
+    WeaponButtons[Slot].UserValue := Index;
+    Inc(Index);
+  end;
+  Height := GiScalePixels(64);
+  for Index := Low(PlayerArcadeShip.BonusTicks) to High(PlayerArcadeShip.BonusTicks) do
+  begin
+    if PlayerArcadeShip.BonusTicks[Index] <= 0 then
+    begin
+      if BonusIcons[Index] <> nil then
+      begin
+        BonusIcons[Index].Free;
+        BonusIcons[Index] := nil;
+        BonusRings[Index].Free;
+        BonusRings[Index] := nil;
+        HideHelp;
+      end;
+    end
+    else
+    begin
+      if BonusIcons[Index] = nil then
+      begin
+        BonusIcons[Index] := TImageGI.Create(ItemPanel);
+        Icon := BonusIcons[Index];
+        Icon.ImageSourcePath := 'GI,Bm.ABItem.' + GiResourceSuffix + '_0' + IntToStr(Index) + '_i';
+        Icon.ObjectSize := Classes.Point(ItemPanel.ClientSize.X, Height);
+        Icon.SetDepth(0);
+        BonusRings[Index] := TgaiGI.Create(ItemPanel);
+        Ring := BonusRings[Index];
+        Ring.SetImagePath('Bm.ABItem.' + GiResourceSuffix + '_Ring');
+        Ring.ObjectSize := Classes.Point(ItemPanel.ClientSize.X, Height);
+        Ring.SequenceIndex := 0;
+        Ring.UpdateAutoGeometry;
+        Ring.MVUpdate := True;
+        Ring.MouseBlocking := True;
+        Ring.StopAutoPlayback;
+        Ring.SetDepth(1);
+        Ring.HelpCallback := UpdateHelp;
+        Ring.MouseEnterCallback := ControlMouseEnter;
+        Ring.MouseLeaveCallback := ControlMouseLeave;
+        if Index = 0 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemLife')
+        else if Index = 1 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemFast')
+        else if Index = 2 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemSlow')
+        else if Index = 3 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemLock')
+        else if Index = 4 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemDamage')
+        else if Index = 5 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemReload')
+        else if Index = 6 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemDefence')
+        else if Index = 7 then Ring.HelpText := LookupLocalizedTextByKey('Help.ABItemInvisible');
+      end;
+    end;
+  end;
+  Top := ItemPanel.ClientSize.Y - Height;
+  for Index := Low(BonusIcons) to High(BonusIcons) do
+    if PlayerArcadeShip.BonusTicks[Index] > 0 then
+    begin
+      BonusIcons[Index].Pos := Classes.Point(0, Top);
+      BonusRings[Index].Pos := Classes.Point(0, Top);
+      BonusRings[Index].SetSequenceFrame(Round((1 - PlayerArcadeShip.BonusTicks[Index] / (BonusDurationSeconds[Index] * 20)) * BonusRings[Index].SequenceFrameCount));
+      Dec(Top, Height);
+    end;
 end;
-{ @end $540534 }
+{ @end $65A44C }
 
-{ @routine $540E1C TfAB_WeaponSelect }
+{ @routine $65AC70 TfAB_WeaponSelect }
 procedure TfAB.WeaponSelect(Sender: TObjectGI);
 var
   Index: Integer;
 begin
-  if PlayerArcadeShip <> nil then
-  begin
-    Index := Sender.UserValue;
-    if (Index >= 0) and (PlayerArcadeShip.PrimaryWeapon <> Index) then
-    begin
-      PlayerArcadeShip.SelectWeapon(Index);
-      UpdateWeaponHighlights(True);
-    end;
-  end;
+  if PlayerArcadeShip = nil then Exit;
+  Index := Sender.UserValue;
+  if (Index < 0) or (PlayerArcadeShip.PrimaryWeapon = Index) then Exit;
+  PlayerArcadeShip.SelectWeapon(Index);
+  UpdateWeaponHighlights(True);
 end;
-{ @end $540E1C }
+{ @end $65AC70 }
 
-{ @routine $540E74 TfAB_ToggleWeaponGroup }
+{ @routine $65ACB0 TfAB_ToggleWeaponGroup }
 procedure TfAB.ToggleWeaponGroup(Sender: TObjectGI);
 var
   Index: Integer;
 begin
-  if PlayerArcadeShip <> nil then
-  begin
-    Index := Sender.UserValue;
-    if Index >= 0 then
-    begin
-      PlayerArcadeShip.Weapons[Index].SlotData := PlayerArcadeShip.Weapons[Index].SlotData xor EquipmentSecondaryFireFlag;
-      if Galaxy <> nil then Galaxy.CheckIntegrityChecksum1(640);
-      if GetPlayer <> nil then
-        with GetPlayer.FindEquippedItemInSlot(WeaponCategoryItemType, PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask) as TWeapon do
-          AssignedSlotData := PlayerArcadeShip.Weapons[Index].SlotData;
-      NormalizeWeaponSelection;
-      UpdateWeaponPanel;
-      if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum1(641);
-      UpdateHelp(Sender, True);
-    end;
-  end;
+  if PlayerArcadeShip = nil then Exit;
+  Index := Sender.UserValue;
+  if Index < 0 then Exit;
+  PlayerArcadeShip.Weapons[Index].SlotData := PlayerArcadeShip.Weapons[Index].SlotData xor equipment_secondary_fire;
+  if Galaxy <> nil then Galaxy.CheckIntegrityChecksum1(640);
+  if GetPlayer <> nil then
+    with GetPlayer.FindEquippedItemInSlot(weapon_category, PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSlotIndexMask) as TWeapon do
+      AssignedSlotData := PlayerArcadeShip.Weapons[Index].SlotData;
+  NormalizeWeaponSelection;
+  UpdateWeaponPanel;
+  if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum1(641);
+  UpdateHelp(Sender, True);
 end;
-{ @end $540E74 }
+{ @end $65ACB0 }
 
-{ @routine $540F70 TfAB_WeaponButtonClick }
+{ @routine $65AD88 TfAB_WeaponButtonClick }
 procedure TfAB.WeaponButtonClick(Sender: TObjectGI);
 begin
   ToggleWeaponGroup(Sender);
 end;
-{ @end $540F70 }
+{ @end $65AD88 }
 
-{ @routine $540F8C TfAB_NormalizeWeaponSelection }
+{ @routine $65AD90 TfAB_NormalizeWeaponSelection }
 procedure TfAB.NormalizeWeaponSelection;
 var
   Index: Integer;
 begin
   if (PlayerArcadeShip.PrimaryWeapon >= 0) and
-     ((PlayerArcadeShip.Weapons[PlayerArcadeShip.PrimaryWeapon].SlotData and EquipmentSecondaryFireFlag) <> 0) then
+     ((PlayerArcadeShip.Weapons[PlayerArcadeShip.PrimaryWeapon].SlotData and equipment_secondary_fire) <> 0) then
     PlayerArcadeShip.PrimaryWeapon := -1;
   if PlayerArcadeShip.PrimaryWeapon < 0 then
     for Index := 0 to PlayerArcadeShip.WeaponCount - 1 do
-      if (PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSecondaryFireFlag) = 0 then
+      if (PlayerArcadeShip.Weapons[Index].SlotData and equipment_secondary_fire) = 0 then
       begin
         PlayerArcadeShip.PrimaryWeapon := Index;
         Break;
       end;
   if (PlayerArcadeShip.SecondaryWeapon >= 0) and
-     ((PlayerArcadeShip.Weapons[PlayerArcadeShip.SecondaryWeapon].SlotData and EquipmentSecondaryFireFlag) = 0) then
+     ((PlayerArcadeShip.Weapons[PlayerArcadeShip.SecondaryWeapon].SlotData and equipment_secondary_fire) = 0) then
     PlayerArcadeShip.SecondaryWeapon := -1;
   if PlayerArcadeShip.SecondaryWeapon < 0 then
     for Index := 0 to PlayerArcadeShip.WeaponCount - 1 do
-      if (PlayerArcadeShip.Weapons[Index].SlotData and EquipmentSecondaryFireFlag) <> 0 then
+      if (PlayerArcadeShip.Weapons[Index].SlotData and equipment_secondary_fire) <> 0 then
       begin
         PlayerArcadeShip.SecondaryWeapon := Index;
         Break;
       end;
 end;
-{ @end $540F8C }
+{ @end $65AD90 }
 
-{ @routine $5410E8 TfAB_UpdateAutopilotButtons }
+{ @routine $65AE68 TfAB_UpdateAutopilotButtons }
 procedure TfAB.UpdateAutopilotButtons;
 begin
-  AutoButton.SetActive(ArcadeAutopilotEnabled);
-  ManualButton.SetActive(not ArcadeAutopilotEnabled);
+  AutoButton.IsActive := ArcadeAutopilotEnabled;
+  ManualButton.IsActive := not ArcadeAutopilotEnabled;
 end;
-{ @end $5410E8 }
+{ @end $65AE68 }
 
-{ @routine $541124 TfAB_ToggleAutopilot }
+{ @routine $65AE98 TfAB_ToggleAutopilot }
 procedure TfAB.ToggleAutopilot(Sender: TObjectGI);
 begin
   ArcadeLastInputTick := ArcadeTickCount;
   ArcadeAutopilotEnabled := not ArcadeAutopilotEnabled;
   UpdateAutopilotButtons;
 end;
-{ @end $541124 }
+{ @end $65AE98 }
 
-{ @routine $54115C TfAB_TogglePause }
+{ @routine $65AEC4 TfAB_TogglePause }
 procedure TfAB.TogglePause(Sender: TObjectGI);
 begin
   HideObjectInfo;
   ArcadePauseWithShift := IsVirtualKeyDown(VK_SHIFT);
   ArcadePaused := Sender = PlayButton;
-  PlayButton.SetActive(not ArcadePaused);
-  PauseButton.SetActive(ArcadePaused);
+  PlayButton.IsActive := not ArcadePaused;
+  PauseButton.IsActive := ArcadePaused;
   if PlayButton.Active then UpdateHelp(PlayButton, True)
   else UpdateHelp(PauseButton, True);
   BreakUiMessage;
 end;
-{ @end $54115C }
+{ @end $65AEC4 }
 
-{ @routine $541208 TfAB_ReportSurvivingShips }
+{ @routine $65AF4C TfAB_ReportSurvivingShips }
 procedure TfAB.ReportSurvivingShips;
 var
   Index: Integer;
   Ship: TabShip;
   Event: TGalaxyEvent;
 begin
-  if (PlayerArcadeShip <> nil) and (PlayerArcadeShip.Health > 0) then
+  if (PlayerArcadeShip = nil) or (PlayerArcadeShip.Health <= 0) then Exit;
+  for Index := 0 to PlayerArcadeShip.TrackedShips.Count - 1 do
   begin
-    for Index := 0 to PlayerArcadeShip.TrackedShips.Count - 1 do
-    begin
-      Ship := PlayerArcadeShip.TrackedShips[Index];
-      if (Ship <> nil) and (Ship.ScriptLabel <> '') and (Ship.Health > 0) then
-      begin
-        Event := AddGalaxyEvent('LabeledShipSurvivedInAB');
-        Event.AddTextData(Ship.ScriptLabel);
-        Event.AddData(Ship.Health);
-        Event.AddData(Ship.MaxHealth);
-      end;
-    end;
-    for Index := 0 to PlayerArcadeShip.InitialEnemies.Count - 1 do
-    begin
-      Ship := PlayerArcadeShip.InitialEnemies[Index];
-      if (Ship <> nil) and (Ship.ScriptLabel <> '') and (Ship.Health > 0) then
-      begin
-        Event := AddGalaxyEvent('LabeledShipSurvivedInAB');
-        Event.AddTextData(Ship.ScriptLabel);
-        Event.AddData(Ship.Health);
-        Event.AddData(Ship.MaxHealth);
-      end;
-    end;
+    Ship := PlayerArcadeShip.TrackedShips[Index];
+    if not ((Ship <> nil) and (Ship.ScriptLabel <> '') and (Ship.Health > 0)) then Continue;
+    Event := AddGalaxyEvent('LabeledShipSurvivedInAB');
+    Event.AddTextData(Ship.ScriptLabel);
+    Event.AddData(Ship.Health);
+    Event.AddData(Ship.MaxHealth);
+  end;
+  for Index := 0 to PlayerArcadeShip.InitialEnemies.Count - 1 do
+  begin
+    Ship := PlayerArcadeShip.InitialEnemies[Index];
+    if not ((Ship <> nil) and (Ship.ScriptLabel <> '') and (Ship.Health > 0)) then Continue;
+    Event := AddGalaxyEvent('LabeledShipSurvivedInAB');
+    Event.AddTextData(Ship.ScriptLabel);
+    Event.AddData(Ship.Health);
+    Event.AddData(Ship.MaxHealth);
   end;
 end;
-{ @end $541208 }
+{ @end $65AF4C }
 
-{ @routine $5413C8 TfAB_ClearBattle }
+{ @routine $65B0B4 TfAB_ClearBattle }
 procedure TfAB.ClearBattle;
 begin
   PlayerArcadeShip := nil;
@@ -1577,9 +1557,9 @@ begin
   if WorldLines <> nil then WorldLines.ClearSegments;
   MapState2C8 := 0;
 end;
-{ @end $5413C8 }
+{ @end $65B0B4 }
 
-{ @routine $541440 TfAB_ClearMap }
+{ @routine $65B114 TfAB_ClearMap }
 procedure TfAB.ClearMap;
 begin
   ClearGrid;
@@ -1594,9 +1574,9 @@ begin
   ab_Space_ClearImages;
   WorldLines.ClearSegments;
 end;
-{ @end $541440 }
+{ @end $65B114 }
 
-{ @routine $541490 TfAB_LoadMap }
+{ @routine $65B15C TfAB_LoadMap }
 procedure TfAB.LoadMap(Buffer: TBufEC; LoadPolygons: Boolean);
 begin
   ClearMap;
@@ -1616,9 +1596,9 @@ begin
     if LoadPolygons then ab_Polygon_Load(Buffer);
   end;
 end;
-{ @end $541490 }
+{ @end $65B15C }
 
-{ @routine $5415BC TfAB_LoadMapResource }
+{ @routine $65B26C TfAB_LoadMapResource }
 procedure TfAB.LoadMapResource(Path: WideString; LoadPolygons: Boolean);
 var
   Control: TCBufControlEC;
@@ -1658,9 +1638,9 @@ begin
   end;
   ab_StopPoint_ClearIndex;
 end;
-{ @end $5415BC }
+{ @end $65B26C }
 
-{ @routine $541744 TfAB_LoadMapFile }
+{ @routine $65B3EC TfAB_LoadMapFile }
 procedure TfAB.LoadMapFile(Path: WideString; LoadPolygons: Boolean);
 var
   Buffer: TBufEC;
@@ -1681,71 +1661,67 @@ begin
   end;
   ab_StopPoint_ClearIndex;
 end;
-{ @end $541744 }
+{ @end $65B3EC }
 
-{ @routine $541870 TfAB_ClearGrid }
+{ @routine $65B514 TfAB_ClearGrid }
 procedure TfAB.ClearGrid;
 var
   Index: Integer;
 begin
-  if GridLines <> nil then
-  begin
-    for Index := 0 to GridLines.Count - 1 do
-      ab_WorldLine_Delete(GridLines[Index]);
-    GridLines.Free;
-    GridLines := nil;
-  end;
+  if GridLines = nil then Exit;
+  for Index := 0 to GridLines.Count - 1 do
+    ab_WorldLine_Delete(GridLines[Index]);
+  GridLines.Free;
+  GridLines := nil;
 end;
-{ @end $541870 }
+{ @end $65B514 }
 
-{ @routine $5418DC TfAB_BuildGrid }
+{ @routine $65B55C TfAB_BuildGrid }
 procedure TfAB.BuildGrid;
 var
   PolarAngle, Longitude, LongitudeStep, PolarStep: Double;
   First, Last: TVector3D;
 begin
   ClearGrid;
-  if (ArcadeGridMode <> 0) and (ArcadeViewMode = 0) then
+  if (ArcadeGridMode = 0) or (ArcadeViewMode <> 0) then Exit;
+  GridLines := TList.Create;
+  LongitudeStep := Pi / 8;
+  PolarStep := Pi / 16;
+  Longitude := 0;
+  while Longitude < Pi * 2 - 0.001 do
   begin
-    GridLines := TList.Create;
-    LongitudeStep := Pi / 8;
-    PolarStep := Pi / 16;
+    PolarAngle := PolarStep * 2;
+    while PolarAngle < Pi - PolarStep * 2 - 0.001 do
+    begin
+      First := SphericalToVector3D(Longitude, PolarAngle, SphereRadius);
+      Last := SphericalToVector3D(Longitude, PolarAngle + PolarStep, SphereRadius);
+      GridLines.Add(ab_WorldLine_Create(First, Last, 1,
+        CurrentPixelFormat.PackRgbBytes(240, 240, 255),
+        CurrentPixelFormat.PackRgbBytes(75, 75, 75), True));
+      PolarAngle := PolarAngle + PolarStep;
+    end;
+    Longitude := Longitude + LongitudeStep;
+  end;
+  PolarStep := PolarStep * 2;
+  PolarAngle := PolarStep;
+  while PolarAngle < Pi - PolarStep + 0.001 do
+  begin
     Longitude := 0;
     while Longitude < Pi * 2 - 0.001 do
     begin
-      PolarAngle := PolarStep * 2;
-      while PolarAngle < Pi - PolarStep * 2 - 0.001 do
-      begin
-        First := SphericalToVector3D(Longitude, PolarAngle, SphereRadius);
-        Last := SphericalToVector3D(Longitude, PolarAngle + PolarStep, SphereRadius);
-        GridLines.Add(ab_WorldLine_Create(First, Last, 1,
-          CurrentPixelFormat.PackRgbBytes(240, 240, 255),
-          CurrentPixelFormat.PackRgbBytes(75, 75, 75), True));
-        PolarAngle := PolarAngle + PolarStep;
-      end;
+      First := SphericalToVector3D(Longitude, PolarAngle, SphereRadius);
+      Last := SphericalToVector3D(Longitude + LongitudeStep, PolarAngle, SphereRadius);
+      GridLines.Add(ab_WorldLine_Create(First, Last, 1,
+        CurrentPixelFormat.PackRgbBytes(240, 240, 255),
+        CurrentPixelFormat.PackRgbBytes(75, 75, 75), True));
       Longitude := Longitude + LongitudeStep;
     end;
-    PolarStep := PolarStep * 2;
-    PolarAngle := PolarStep;
-    while PolarAngle < Pi - PolarStep + 0.001 do
-    begin
-      Longitude := 0;
-      while Longitude < Pi * 2 - 0.001 do
-      begin
-        First := SphericalToVector3D(Longitude, PolarAngle, SphereRadius);
-        Last := SphericalToVector3D(Longitude + LongitudeStep, PolarAngle, SphereRadius);
-        GridLines.Add(ab_WorldLine_Create(First, Last, 1,
-          CurrentPixelFormat.PackRgbBytes(240, 240, 255),
-          CurrentPixelFormat.PackRgbBytes(75, 75, 75), True));
-        Longitude := Longitude + LongitudeStep;
-      end;
-      PolarAngle := PolarAngle + PolarStep;
-    end;
+    PolarAngle := PolarAngle + PolarStep;
   end;
 end;
-{ @end $5418DC }
+{ @end $65B55C }
 
-{ @routine $541B60 TfAB_ABSpaceBuild }
+{ @routine $65B7EC TfAB_ABSpaceBuild }
 procedure TfAB.ABSpaceBuild(GridSize: Integer; Angle: Single);
 var
   Index, Attempt, OtherIndex, Choice: Integer;
@@ -1779,74 +1755,72 @@ begin
     StartPoint := Classes.Point(0, GridSize div 2);
     EndPoint := Classes.Point(GridSize - 1, GridSize div 2);
     Previous := StartPoint;
-    if Weight > 1 then
+    if not (Weight > 1) then Continue;
+    for Index := 0 to Weight - 1 do
     begin
-      for Index := 0 to Weight - 1 do
+      Current := StartPoint;
+      Space := ab_Space_Find(Current);
+      while GridSize - 1 > Current.X do
       begin
-        Current := StartPoint;
-        Space := ab_Space_Find(Current);
-        while GridSize - 1 > Current.X do
+        if (Abs(Current.X - EndPoint.X) <= 1) and (Abs(Current.Y - EndPoint.Y) <= 1) then
+          Candidate := EndPoint
+        else
         begin
-          if (Abs(Current.X - EndPoint.X) <= 1) and (Abs(Current.Y - EndPoint.Y) <= 1) then
-            Candidate := EndPoint
-          else
+          Attempt := 0;
+          while Attempt < 5 do
           begin
-            Attempt := 0;
-            while Attempt < 5 do
-            begin
-              Inc(Attempt);
-              Candidate.X := Current.X + 1;
-              Candidate.Y := Current.Y + RandomRange(-1, 1);
-              if ((Candidate.X <> Current.X) or (Candidate.Y <> Current.Y)) and
-                ((Candidate.X <> Previous.X) or (Candidate.Y <> Previous.Y)) and
-                (Candidate.X >= 0) and (Candidate.X < GridSize) and
-                (Candidate.Y >= 0) and (Candidate.Y < GridSize) then
-                if (Candidate.X = Current.X) or (Candidate.Y = Current.Y) or
-                  (ab_SpaceLink_Find(ab_Space_Find(Classes.Point(Candidate.X, Current.Y)),
-                    ab_Space_Find(Classes.Point(Current.X, Candidate.Y))) = nil) then
-                begin
-                  Other := ab_Space_Find(Candidate);
-                  if (Other.IncomingCount < 3) and (Other.IncomingCount + Other.OutgoingCount < 4) then Break;
-                end;
-            end;
-            if Attempt >= 5 then Break;
+            Inc(Attempt);
+            Candidate.X := Current.X + 1;
+            Candidate.Y := Current.Y + RandomRange(-1, 1);
+            if ((Candidate.X <> Current.X) or (Candidate.Y <> Current.Y)) and
+              ((Candidate.X <> Previous.X) or (Candidate.Y <> Previous.Y)) and
+              (Candidate.X >= 0) and (Candidate.X < GridSize) and
+              (Candidate.Y >= 0) and (Candidate.Y < GridSize) then
+              if (Candidate.X = Current.X) or (Candidate.Y = Current.Y) or
+                (ab_SpaceLink_Find(ab_Space_Find(Classes.Point(Candidate.X, Current.Y)),
+                  ab_Space_Find(Classes.Point(Current.X, Candidate.Y))) = nil) then
+              begin
+                Other := ab_Space_Find(Candidate);
+                if (Other.IncomingCount < 3) and (Other.IncomingCount + Other.OutgoingCount < 4) then Break;
+              end;
           end;
-          Other := ab_Space_Find(Candidate);
-          if ab_SpaceLink_Find(Space, Other) = nil then
-          begin
-            if (Current.X = StartPoint.X) and (Current.Y = StartPoint.Y) and (Space.OutgoingCount >= 3) then Break;
-            ab_SpaceLink_Connect(Space, Other);
-            Inc(Space.OutgoingCount);
-            Inc(Other.IncomingCount);
-          end;
-          Previous := Current;
-          Current := Candidate;
-          Space := Other;
+          if Attempt >= 5 then Break;
         end;
-        ab_Space_RecountLinks;
-      end;
-      Changed := True;
-      while Changed do
-      begin
-        Changed := False;
-        Space := FirstArcadeSpace;
-        while Space <> nil do
+        Other := ab_Space_Find(Candidate);
+        if ab_SpaceLink_Find(Space, Other) = nil then
         begin
-          Other := Space;
-          Space := Space.Next;
-          if ((Other.GridPosition.X <> EndPoint.X) or (Other.GridPosition.Y <> EndPoint.Y)) and
-            ((Other.GridPosition.X <> StartPoint.X) or (Other.GridPosition.Y <> StartPoint.Y)) and
-            ((Other.OutgoingCount = 0) or (Other.IncomingCount = 0)) then
-          begin
-            Changed := True;
-            ab_Space_Delete(Other);
-          end;
+          if (Current.X = StartPoint.X) and (Current.Y = StartPoint.Y) and (Space.OutgoingCount >= 3) then Break;
+          ab_SpaceLink_Connect(Space, Other);
+          Inc(Space.OutgoingCount);
+          Inc(Other.IncomingCount);
         end;
-        ab_Space_RecountLinks;
+        Previous := Current;
+        Current := Candidate;
+        Space := Other;
       end;
-      Space := ab_Space_Find(EndPoint);
-      if Space.IncomingCount <= 0 then Retry := True;
+      ab_Space_RecountLinks;
     end;
+    Changed := True;
+    while Changed do
+    begin
+      Changed := False;
+      Space := FirstArcadeSpace;
+      while Space <> nil do
+      begin
+        Other := Space;
+        Space := Space.Next;
+        if ((Other.GridPosition.X <> EndPoint.X) or (Other.GridPosition.Y <> EndPoint.Y)) and
+          ((Other.GridPosition.X <> StartPoint.X) or (Other.GridPosition.Y <> StartPoint.Y)) and
+          ((Other.OutgoingCount = 0) or (Other.IncomingCount = 0)) then
+        begin
+          Changed := True;
+          ab_Space_Delete(Other);
+        end;
+      end;
+      ab_Space_RecountLinks;
+    end;
+    Space := ab_Space_Find(EndPoint);
+    if Space.IncomingCount <= 0 then Retry := True;
   end;
   StartArcadeSpace := ab_Space_Add;
   StartArcadeSpace.GridPosition := Classes.Point(StartPoint.X - 1, StartPoint.Y);
@@ -1872,7 +1846,7 @@ begin
     Space := Space.Next;
   end;
   Space := StartArcadeSpace;
-  while not (EndArcadeSpace = Space) do
+  while EndArcadeSpace <> Space do
   begin
     Choice := RandomRange(0, Space.OutgoingCount - 1);
     Link := FirstArcadeSpaceLink;
@@ -1892,7 +1866,7 @@ begin
     Space.Danger := 0;
   end;
   Other := nil;
-  if (GetPlayer <> nil) and (GetPlayer.Order = soJumpHole) and
+  if (GetPlayer <> nil) and (GetPlayer.Order = order_black_hole) and
     ((GetPlayer.OrderTarget as THole).HoleType = 4) and (Galaxy.KellerLeaveTurn = 0) and
     (KellerShip <> nil) and KellerShip.InHyperspace and (Galaxy.KellerMissionState in [4, 5]) then
   begin
@@ -1918,7 +1892,7 @@ begin
       Space.Color2C := (ArcadeMapPalette[Space.AppearanceIndex * 6 + 4] and $FFFFFF) or $80000000;
       Space.Color34 := (ArcadeMapPalette[Space.AppearanceIndex * 6 + 5] and $FFFFFF) or $80000000;
       if Space = Other then Space.PopulateKellerEncounter
-      else if (GetPlayer <> nil) and (GetPlayer.Order = soJumpHole) and (ActiveArcadeRequest = nil) then Space.PopulateHoleEncounter
+      else if (GetPlayer <> nil) and (GetPlayer.Order = order_black_hole) and (ActiveArcadeRequest = nil) then Space.PopulateHoleEncounter
       else if (GetPlayer <> nil) and (ActiveArcadeRequest <> nil) then Space.PopulateScriptedEncounter
       else Space.PopulateObjects;
     end;
@@ -1927,7 +1901,7 @@ begin
   CurrentArcadeSpace := StartArcadeSpace;
   NextArcadeSpace := ab_Space_Find(StartPoint);
   ArcadeMapViewPosition := CurrentArcadeSpace.MapPosition;
-  PlayerVisual.SetAngle(HeadingDegreesToByte(RadiansToHeadingDegrees(Angle)));
+  PlayerVisual.Angle := HeadingDegreesToByte(RadiansToHeadingDegrees(Angle));
   PlayerMapPosition := PointToPointF(StartArcadeSpace.MapPosition);
   RouteSpaces.Add(NextArcadeSpace);
   RebuildShipPath;
@@ -1952,42 +1926,43 @@ begin
   Space := FirstArcadeSpace;
   while Space <> nil do
   begin
-    if Space.BoundaryKind = 1 then Space := Space.Next
+    if Space.BoundaryKind = 1 then
+    begin
+      Space := Space.Next;
+      Continue;
+    end;
+    if Space.OutgoingCount > 3 then RaiseWideMessage('Error in ABSpaceBuild');
+    Changed := False;
+    Retry := False;
+    Selected := nil;
+    if (KellerArcadeShip <> nil) and (GetPlayer <> nil) then Space.MapPath := 'ABMap.map_boss'
+    else if (GetPlayer <> nil) and (ActiveArcadeRequest <> nil) then Space.MapPath := ActiveArcadeRequest.MapName
     else
     begin
-      if Space.OutgoingCount > 3 then RaiseWideMessage('Error in ABSpaceBuild');
-      Changed := False;
-      Retry := False;
-      Selected := nil;
-      if (KellerArcadeShip <> nil) and (GetPlayer <> nil) then Space.MapPath := 'ABMap.map_boss'
-      else if (GetPlayer <> nil) and (ActiveArcadeRequest <> nil) then Space.MapPath := ActiveArcadeRequest.MapName
-      else
+      Attempt := RandomRange(0, Weight - 1);
+      Index := 0;
+      while True do
       begin
-        Attempt := RandomRange(0, Weight - 1);
-        Index := 0;
-        while True do
+        Selected := Config.GetBlockByIndex(Index);
+        if FindTextOffsetW(Selected.GetParam('Portal'), IntToStr(Space.OutgoingCount)) >= 0 then
         begin
-          Selected := Config.GetBlockByIndex(Index);
-          if FindTextOffsetW(Selected.GetParam('Portal'), IntToStr(Space.OutgoingCount)) >= 0 then
-          begin
-            Changed := True;
-            Retry := True;
-            Dec(Attempt, ExtractDigitsToIntW(Selected.GetParam('Priority')));
-            if Attempt < 0 then Break;
-          end;
-          Inc(Index);
-          if Index >= BlockCount then
-          begin
-            Index := 0;
-            if not Retry then Break;
-            Retry := False;
-          end;
+          Changed := True;
+          Retry := True;
+          Dec(Attempt, ExtractDigitsToIntW(Selected.GetParam('Priority')));
+          if Attempt < 0 then Break;
         end;
-        if not Changed then RaiseWideMessage('ABMap not found');
-        Space.MapPath := Selected.GetParam('Path');
+        Inc(Index);
+        if Index >= BlockCount then
+        begin
+          Index := 0;
+          if not Retry then Break;
+          Retry := False;
+        end;
       end;
-      Space := Space.Next;
+      if not Changed then RaiseWideMessage('ABMap not found');
+      Space.MapPath := Selected.GetParam('Path');
     end;
+    Space := Space.Next;
   end;
   ArcadeMapBounds.TopLeft := FirstArcadeSpace.MapPosition;
   ArcadeMapBounds.BottomRight := FirstArcadeSpace.MapPosition;
@@ -2026,9 +2001,9 @@ begin
     Space := Space.Next;
   end;
 end;
-{ @end $541B60 }
+{ @end $65B7EC }
 
-{ @routine $542E64 TfAB_ResetBattleControls }
+{ @routine $65C94C TfAB_ResetBattleControls }
 procedure TfAB.ResetBattleControls;
 begin
   CloseVictory(nil, 0);
@@ -2050,9 +2025,9 @@ begin
   ArcadeViewMode := 0;
   SetSystemCursorPosition(Classes.Point(GameScreenWidth - 2, GameScreenHeight - 2));
 end;
-{ @end $542E64 }
+{ @end $65C94C }
 
-{ @routine $542F4C TfAB_BeginMapTransition }
+{ @routine $65CA10 TfAB_BeginMapTransition }
 procedure TfAB.BeginMapTransition;
 var
   NextObject, Obj: TabObject;
@@ -2069,9 +2044,9 @@ begin
   end;
   TransitionSpeed := 10;
 end;
-{ @end $542F4C }
+{ @end $65CA10 }
 
-{ @routine $542FC4 TfAB_EnterMapView }
+{ @routine $65CA6C TfAB_EnterMapView }
 procedure TfAB.EnterMapView;
 var
   Obj: TabObject;
@@ -2095,20 +2070,20 @@ begin
   end;
   with StartStarImage do
   begin
-    SetSize(GetContentSize);
-    SetOrigin(HalfPoint(ClientSize));
+    ObjectSize := GetContentSize;
+    Sme := HalfPoint(ClientSize);
     SequenceIndex := 0;
     UpdateAutoGeometry;
-    SetActive(True);
+    IsActive := True;
     RestartPlayback;
   end;
   with EndStarImage do
   begin
-    SetSize(GetContentSize);
-    SetOrigin(HalfPoint(ClientSize));
+    ObjectSize := GetContentSize;
+    Sme := HalfPoint(ClientSize);
     SequenceIndex := 0;
     UpdateAutoGeometry;
-    SetActive(True);
+    IsActive := True;
     RestartPlayback;
   end;
   StarField.SetBackgroundImage(MapBackgroundPath);
@@ -2121,9 +2096,9 @@ begin
   PlayerVisual.SetDepth(ShipFrontDepth);
   if PlayerVisual is TShip2SE then TShip2SE(PlayerVisual).SetTailDepth(ShipTailFrontDepth);
   PlayerMapPosition := PointToPointF(CurrentArcadeSpace.MapPosition);
-  PlayerVisual.SetPosition(PlayerMapPosition);
+  PlayerVisual.Pos := PlayerMapPosition;
   if NextArcadeSpace <> nil then
-    PlayerVisual.SetAngle(HeadingDegreesToByte(PointBearingDegrees(PointToPointF(CurrentArcadeSpace.MapPosition), PointToPointF(NextArcadeSpace.MapPosition))));
+    PlayerVisual.Angle := HeadingDegreesToByte(PointBearingDegrees(PointToPointF(CurrentArcadeSpace.MapPosition), PointToPointF(NextArcadeSpace.MapPosition)));
   if NextArcadeSpace = nil then BuildSpaceRoute(RouteSpaces, CurrentArcadeSpace, EndArcadeSpace)
   else if (RouteSpaces.Count < 1) or (RouteSpaces[0] <> NextArcadeSpace) then
   begin
@@ -2134,47 +2109,50 @@ begin
   if NextArcadeSpace = nil then BuildShipPathImages else ClearShipPath;
   ArcadePauseWithShift := False;
   ArcadePaused := NextArcadeSpace <> nil;
-  PlayButton.SetActive(not ArcadePaused);
-  PauseButton.SetActive(ArcadePaused);
+  PlayButton.IsActive := not ArcadePaused;
+  PauseButton.IsActive := ArcadePaused;
   ab_StopLine_Clear;
   ab_StopPoint_Clear;
-  if (GetPlayer <> nil) and CampaignTransitionStarted and CampaignLoadStarted and not CampaignLoadFinished then CacheLoader.ClearFlag18;
-  GetByName('PRight').SetActive(True);
+  if (GetPlayer <> nil) and CampaignTransitionStarted and CampaignLoadStarted and not CampaignLoadFinished then CacheLoader.ClearPauseRequest;
+  GetByName('PRight').IsActive := True;
 end;
-{ @end $542FC4 }
+{ @end $65CA6C }
 
-{ @routine $5433D8 TfAB_EnterCurrentSpace }
+{ @routine $65CDE4 TfAB_EnterCurrentSpace }
 procedure TfAB.EnterCurrentSpace;
+label
+  NextBarrierLink, NextPermanentLink;
+const
+  BattleBarrierZoneKinds = [6..8];
 var
   Obj, Other: TabObject;
   ExitLink: PabSpaceLink;
   StopLine: PabStopLine;
   Zone: PabZone;
   ZoneLink: PabZoneLink;
-  Ship: TabShipAI;
+  Ship, OtherShip: TabShipAI;
   Wall, OtherWall: TabWall;
   Index, OtherIndex, DesiredColor, ColorCount, BestDifference, ColorValue, Selection: Integer;
   HasEnemies: Boolean;
   PendingLoads: TList;
   Remaining: Integer;
   ColorData: PArcadeMapColorHeader;
-  UnusedLocal: Integer; // Native unused dword before compiler temporaries; original name/type unknown.
 begin
   CloseVictory(nil, 0);
-  GetByName('PRight').SetActive(False);
+  GetByName('PRight').IsActive := False;
   HideObjectInfo;
   CancelCargoPickup;
   HasEnemies := GetPlayer = nil;
   ArcadeViewMode := 3;
   StarField.SetViewPosition(MakePointF(0, 0));
   ClearShipPath;
-  if (GetPlayer <> nil) and CampaignTransitionStarted and CampaignLoadStarted and not CampaignLoadFinished then CacheLoader.SetFlag18;
+  if (GetPlayer <> nil) and CampaignTransitionStarted and CampaignLoadStarted and not CampaignLoadFinished then CacheLoader.RequestPause;
   PlayerArcadeShip.StopThrust;
   PlayerArcadeShip.Velocity := MakePointF(0, 0);
   PlayerArcadeShip.SetTurnInput(0);
   ab_Space_ClearImages;
-  StartStarImage.SetActive(False);
-  EndStarImage.SetActive(False);
+  StartStarImage.IsActive := False;
+  EndStarImage.IsActive := False;
   PlayerVisual.DetachFromSpace;
   StarField.SetBackgroundImage(MapBackgroundPath);
   StarField.BackgroundScale := 8;
@@ -2188,14 +2166,14 @@ begin
   ColorData := ArcadeMapColorBuffer.Data;
   while Remaining > 0 do
   begin
-    ColorCount := PInteger(@ColorData.VariantCount)^;
-    Selection := PInteger(@ColorData.SelectedVariant)^;
+    ColorCount := PInteger(Integer(ColorData) + 4)^;
+    Selection := PInteger(Integer(ColorData) + 8)^;
     if Selection = 0 then
     begin
       Selection := 0;
       for Index := 0 to ColorCount - 1 do
       begin
-        ColorValue := PInteger(Index * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + SizeOf(Integer) + PAnsiChar(ColorData))^;
+        ColorValue := PInteger(Index * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + SizeOf(Integer) + Integer(ColorData))^;
         if ColorValue = 0 then
         begin
           Selection := Index;
@@ -2211,7 +2189,7 @@ begin
         Selection := -1;
         for Index := 0 to ColorCount - 1 do
         begin
-          ColorValue := PInteger(Index * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + SizeOf(Integer) + PAnsiChar(ColorData))^;
+          ColorValue := PInteger(Index * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + SizeOf(Integer) + Integer(ColorData))^;
           if ColorValue = 0 then
           begin
             Selection := Index;
@@ -2235,7 +2213,7 @@ begin
         BestDifference := 999999;
         for Index := 0 to ColorCount - 1 do
         begin
-          ColorValue := PInteger(Index * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + SizeOf(Integer) + PAnsiChar(ColorData))^;
+          ColorValue := PInteger(Index * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + SizeOf(Integer) + Integer(ColorData))^;
           if ColorValue < 20 then Dec(ColorValue, 10);
           ColorValue := Abs(DesiredColor - ColorValue);
           if ColorValue < BestDifference then
@@ -2246,11 +2224,11 @@ begin
         end;
       end;
     end;
-    PInteger(@ColorData.SelectedVariant)^ := Selection;
-    Dec(Remaining, PInteger(@ColorData.ByteSize)^);
-    ColorData := Pointer(PInteger(@ColorData.ByteSize)^ + PAnsiChar(ColorData));
+    PInteger(Integer(ColorData) + 8)^ := Selection;
+    Dec(Remaining, PInteger(Integer(ColorData) + 12)^);
+    ColorData := Pointer(PInteger(Integer(ColorData) + 12)^ + Integer(ColorData));
   end;
-  ArcadeKellerEncounter := (GetPlayer <> nil) and (GetPlayer.Order = soJumpHole) and
+  ArcadeKellerEncounter := (GetPlayer <> nil) and (GetPlayer.Order = order_black_hole) and
     ((GetPlayer.OrderTarget as THole).HoleType = 4) and (Galaxy.KellerLeaveTurn = 0) and
     (KellerShip <> nil) and (Galaxy.KellerMissionState in [4, 5]);
   if GetPlayer <> nil then
@@ -2259,28 +2237,26 @@ begin
     begin
       Obj := CurrentArcadeSpace.Objects[Index];
       ab_Object_Add(Obj);
-      if Obj is TabShipAI then
+      if not (Obj is TabShipAI) then Continue;
+      if ActiveArcadeRequest = nil then
       begin
-        if ActiveArcadeRequest = nil then
-        begin
-          Ship := Obj as TabShipAI;
-          PlayerArcadeShip.AddEnemy(Ship);
-          Ship.AddEnemy(PlayerArcadeShip);
-          if Galaxy <> nil then
-            if (KellerArcadeShip = nil) and Galaxy.IsArcadeBattleRoyaleEnabled then
-              for OtherIndex := Index + 1 to CurrentArcadeSpace.Objects.Count - 1 do
-              begin
-                Other := CurrentArcadeSpace.Objects[OtherIndex];
-                if (Other is TabShipAI) and (PlayerArcadeShip <> Other) then
-                  if Ship.Visual.GraphKey <> (Other as TabShipAI).Visual.GraphKey then
-                  begin
-                    Ship.AddEnemy(Other as TabShipAI);
-                    (Other as TabShipAI).AddEnemy(Ship);
-                  end;
-              end;
-        end;
-        HasEnemies := True;
+        Ship := Obj as TabShipAI;
+        PlayerArcadeShip.AddEnemy(Ship);
+        Ship.AddEnemy(PlayerArcadeShip);
+        if Galaxy <> nil then
+          if (KellerArcadeShip = nil) and Galaxy.IsArcadeBattleRoyaleEnabled then
+            for OtherIndex := Index + 1 to CurrentArcadeSpace.Objects.Count - 1 do
+            begin
+              Other := CurrentArcadeSpace.Objects[OtherIndex];
+              if (Other is TabShipAI) and (PlayerArcadeShip <> Other) then
+                if Ship.Visual.GraphKey <> (Other as TabShipAI).Visual.GraphKey then
+                begin
+                  Ship.AddEnemy(Other as TabShipAI);
+                  (Other as TabShipAI).AddEnemy(Ship);
+                end;
+            end;
       end;
+      HasEnemies := True;
     end;
     CurrentArcadeSpace.Objects.Clear;
   end;
@@ -2301,7 +2277,7 @@ begin
         (Obj as TabShip).State := ab_Zone_RandomPosition(Zone);
       end
       else (Obj as TabShip).State := ab_Zone_RandomPosition(ab_Zone_RandomKind(0));
-      (Obj as TabShip).Visual.SetAlpha(0);
+      (Obj as TabShip).Visual.Alpha := 0;
       (Obj as TabShip).AttachVisual;
       if Obj is TabShipAI then (Obj as TabShipAI).ResetIntent;
     end
@@ -2312,7 +2288,7 @@ begin
   Zone := FirstZone;
   while Zone <> nil do
   begin
-    if (Zone.Kind = 5) or ((Zone.Kind in [6..8]) and (HasEnemies and not ArcadeKellerEncounter)) then
+    if (Zone.Kind = 5) or ((Zone.Kind in BattleBarrierZoneKinds) and (HasEnemies and not ArcadeKellerEncounter)) then
     begin
       Wall := TabWall.Create;
       ab_Object_Add(Wall);
@@ -2329,7 +2305,7 @@ begin
         Wall.MaxHealth := 1000000;
         Wall.CollisionRadius := 0;
       end
-      else if (GetPlayer <> nil) and (GetPlayer.Order = soJumpHole) then
+      else if (GetPlayer <> nil) and (GetPlayer.Order = order_black_hole) then
         Wall.MaxHealth := Zone.BarrierHealth
       else Wall.MaxHealth := Zone.BarrierHealth;
       Wall.Health := Wall.MaxHealth;
@@ -2341,71 +2317,69 @@ begin
   ZoneLink := FirstZoneLink;
   while ZoneLink <> nil do
   begin
-    if (ZoneLink.BarrierLinkMode = 1) and (ZoneLink.First.Kind in [6..8]) and (ZoneLink.Last.Kind in [6..8]) then
-    begin
-      Wall := ab_Wall_FindZone(ZoneLink.First);
-      OtherWall := ab_Wall_FindZone(ZoneLink.Last);
-      if Wall <> nil then
-        if OtherWall <> nil then
+    if not ((ZoneLink.BarrierLinkMode = 1) and (ZoneLink.First.Kind in BattleBarrierZoneKinds) and (ZoneLink.Last.Kind in BattleBarrierZoneKinds)) then goto NextBarrierLink;
+    Wall := ab_Wall_FindZone(ZoneLink.First);
+    OtherWall := ab_Wall_FindZone(ZoneLink.Last);
+    if Wall <> nil then
+      if OtherWall <> nil then
+      begin
+        if Wall.StopPoint = nil then
         begin
-          if Wall.StopPoint = nil then
-          begin
-            Wall.StopPoint := ab_StopPoint_Add;
-            Wall.StopPoint.Longitude := ZoneLink.First.Longitude;
-            Wall.StopPoint.PolarAngle := ZoneLink.First.PolarAngle;
-            Wall.StopPoint.Radius := SphereRadius;
-            ab_StopPoint_UpdatePosition(Wall.StopPoint);
-          end;
-          if OtherWall.StopPoint = nil then
-          begin
-            OtherWall.StopPoint := ab_StopPoint_Add;
-            OtherWall.StopPoint.Longitude := ZoneLink.Last.Longitude;
-            OtherWall.StopPoint.PolarAngle := ZoneLink.Last.PolarAngle;
-            OtherWall.StopPoint.Radius := SphereRadius;
-            ab_StopPoint_UpdatePosition(OtherWall.StopPoint);
-          end;
-          StopLine := ab_StopLine_Add;
-          StopLine.First := Wall.StopPoint;
-          StopLine.Last := OtherWall.StopPoint;
-          StopLine.Visible := False;
-          StopLine.Collidable := True;
+          Wall.StopPoint := ab_StopPoint_Add;
+          Wall.StopPoint.Longitude := ZoneLink.First.Longitude;
+          Wall.StopPoint.PolarAngle := ZoneLink.First.PolarAngle;
+          Wall.StopPoint.Radius := SphereRadius;
+          ab_StopPoint_UpdatePosition(Wall.StopPoint);
         end;
-    end;
+        if OtherWall.StopPoint = nil then
+        begin
+          OtherWall.StopPoint := ab_StopPoint_Add;
+          OtherWall.StopPoint.Longitude := ZoneLink.Last.Longitude;
+          OtherWall.StopPoint.PolarAngle := ZoneLink.Last.PolarAngle;
+          OtherWall.StopPoint.Radius := SphereRadius;
+          ab_StopPoint_UpdatePosition(OtherWall.StopPoint);
+        end;
+        StopLine := ab_StopLine_Add;
+        StopLine.First := Wall.StopPoint;
+        StopLine.Last := OtherWall.StopPoint;
+        StopLine.Visible := False;
+        StopLine.Collidable := True;
+      end;
+  NextBarrierLink:
     ZoneLink := ZoneLink.Next;
   end;
   ZoneLink := FirstZoneLink;
   while ZoneLink <> nil do
   begin
-    if (ZoneLink.BarrierLinkMode = 1) and (ZoneLink.First.Kind = 5) and (ZoneLink.Last.Kind = 5) then
-    begin
-      Wall := ab_Wall_FindZone(ZoneLink.First);
-      OtherWall := ab_Wall_FindZone(ZoneLink.Last);
-      if Wall <> nil then
-        if OtherWall <> nil then
+    if not ((ZoneLink.BarrierLinkMode = 1) and (ZoneLink.First.Kind = 5) and (ZoneLink.Last.Kind = 5)) then goto NextPermanentLink;
+    Wall := ab_Wall_FindZone(ZoneLink.First);
+    OtherWall := ab_Wall_FindZone(ZoneLink.Last);
+    if Wall <> nil then
+      if OtherWall <> nil then
+      begin
+        if Wall.StopPoint = nil then
         begin
-          if Wall.StopPoint = nil then
-          begin
-            Wall.StopPoint := ab_StopPoint_Add;
-            Wall.StopPoint.Longitude := ZoneLink.First.Longitude;
-            Wall.StopPoint.PolarAngle := ZoneLink.First.PolarAngle;
-            Wall.StopPoint.Radius := SphereRadius;
-            ab_StopPoint_UpdatePosition(Wall.StopPoint);
-          end;
-          if OtherWall.StopPoint = nil then
-          begin
-            OtherWall.StopPoint := ab_StopPoint_Add;
-            OtherWall.StopPoint.Longitude := ZoneLink.Last.Longitude;
-            OtherWall.StopPoint.PolarAngle := ZoneLink.Last.PolarAngle;
-            OtherWall.StopPoint.Radius := SphereRadius;
-            ab_StopPoint_UpdatePosition(OtherWall.StopPoint);
-          end;
-          StopLine := ab_StopLine_Add;
-          StopLine.First := Wall.StopPoint;
-          StopLine.Last := OtherWall.StopPoint;
-          StopLine.Visible := False;
-          StopLine.Collidable := True;
+          Wall.StopPoint := ab_StopPoint_Add;
+          Wall.StopPoint.Longitude := ZoneLink.First.Longitude;
+          Wall.StopPoint.PolarAngle := ZoneLink.First.PolarAngle;
+          Wall.StopPoint.Radius := SphereRadius;
+          ab_StopPoint_UpdatePosition(Wall.StopPoint);
         end;
-    end;
+        if OtherWall.StopPoint = nil then
+        begin
+          OtherWall.StopPoint := ab_StopPoint_Add;
+          OtherWall.StopPoint.Longitude := ZoneLink.Last.Longitude;
+          OtherWall.StopPoint.PolarAngle := ZoneLink.Last.PolarAngle;
+          OtherWall.StopPoint.Radius := SphereRadius;
+          ab_StopPoint_UpdatePosition(OtherWall.StopPoint);
+        end;
+        StopLine := ab_StopLine_Add;
+        StopLine.First := Wall.StopPoint;
+        StopLine.Last := OtherWall.StopPoint;
+        StopLine.Visible := False;
+        StopLine.Collidable := True;
+      end;
+  NextPermanentLink:
     ZoneLink := ZoneLink.Next;
   end;
   ab_StopLine_BuildCollisionList;
@@ -2422,9 +2396,9 @@ begin
   PendingLoads.Free;
   RefreshTimerTick;
 end;
-{ @end $5433D8 }
+{ @end $65CDE4 }
 
-{ @routine $544150 TfAB_AdvanceMapColors }
+{ @routine $65D9EC TfAB_AdvanceMapColors }
 procedure TfAB.AdvanceMapColors;
 var
   Remaining, BlockBytes, Selection, FrameIndex, FrameCount: Integer;
@@ -2438,27 +2412,27 @@ begin
   ColorData := ArcadeMapColorBuffer.Data;
   while Remaining > 0 do
   begin
-    Selection := PInteger(@ColorData.SelectedVariant)^;
-    BlockBytes := PInteger(@ColorData.ByteSize)^;
+    Selection := PInteger(Integer(ColorData) + 8)^;
+    BlockBytes := PInteger(Integer(ColorData) + 12)^;
     if Selection < 0 then ColorData.CurrentColor := 0
     else
     begin
-      Frames := Pointer(PArcadeMapColorVariant(Selection * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + PAnsiChar(ColorData)).SequenceOffset + PAnsiChar(ColorData));
+      Frames := Pointer(PArcadeMapColorVariant(Selection * SizeOf(TArcadeMapColorVariant) + SizeOf(TArcadeMapColorHeader) + Integer(ColorData)).SequenceOffset + Integer(ColorData));
       FrameIndex := Frames.FrameIndex;
-      FrameCount := PInteger(@Frames.FrameCount)^;
+      FrameCount := PInteger(Integer(Frames) + 4)^;
       Inc(FrameIndex);
       if FrameIndex >= FrameCount then FrameIndex := 0;
       Frames.FrameIndex := FrameIndex;
-      ColorData.CurrentColor := PInteger(FrameIndex * SizeOf(Integer) + SizeOf(TArcadeMapColorSequence) + PAnsiChar(Frames))^;
+      ColorData.CurrentColor := PInteger(FrameIndex * SizeOf(Integer) + SizeOf(TArcadeMapColorSequence) + Integer(Frames))^;
     end;
-    ColorData := Pointer(PAnsiChar(ColorData) + BlockBytes);
+    ColorData := Pointer(Integer(ColorData) + BlockBytes);
     Dec(Remaining, BlockBytes);
   end;
 end;
-{ @end $544150 }
+{ @end $65D9EC }
 
-{ @routine $544214 TfAB_TimerTakt }
-procedure TfAB.TimerTakt(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $65DA80 TfAB_TimerTakt }
+procedure TfAB.TimerTakt(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Obj, NextObject: TabObject;
   BearingDegrees, Distance, Step: Double;
@@ -2467,16 +2441,16 @@ var
   Loads: TList;
   Index: Integer;
   Space: TabSpace;
+  DateLabel: TLabelGI;
+  StopPoint: PabStopPoint; // Unused editor local; original purpose is unknown.
   Panel: TObjectGI;
   Owner: TPanelGI;
   Stage: Integer;
-  LabelControl, DateLabel: TLabelGI;
+  LabelControl: TLabelGI;
   CameraPos, TargetPos, UpVector: TVector3D;
   View, Rotation: TMatrix4D;
-  UnusedBeforeBearing: array[0..7] of Byte; // Native unused bytes between the matrix and bearing records.
   Bearing: TSphericalBearingDistance;
   State: TSphericalBearingState;
-  UnusedAfterState: array[0..3] of Byte; // Native unused bytes before backend temporaries.
 begin
   Stage := 0;
   Obj := nil;
@@ -2486,11 +2460,11 @@ begin
       begin
         if GetPlayer <> nil then Galaxy.ScoreScreenDismissed := 1;
         while GetPlayer <> nil do SysUtils.Sleep(1);
-        RequestedScreenId := screenGameEnd;
-        if UpdateTimer <> nil then
+        RequestedScreenId := screen_game_end;
+        if UpdateTimer <> 0 then
         begin
           CancelCallbackTimer(UpdateTimer);
-          UpdateTimer := nil;
+          UpdateTimer := 0;
         end;
         RequestClose(1);
         Exit;
@@ -2516,7 +2490,7 @@ begin
         ScoreScreen.RecordPlayerResult(False);
         GetPlayer.Free;
         GameEndReason := 3;
-        RequestedScreenId := screenGameEnd;
+        RequestedScreenId := screen_game_end;
         ClearPendingScriptRequests;
         ActiveArcadeRequest := nil;
         ActiveArcadeRequestShips := nil;
@@ -2526,10 +2500,10 @@ begin
           ArcadeKellerReward.Free;
           ArcadeKellerReward := nil;
         end;
-        if UpdateTimer <> nil then
+        if UpdateTimer <> 0 then
         begin
           CancelCallbackTimer(UpdateTimer);
-          UpdateTimer := nil;
+          UpdateTimer := 0;
         end;
         RequestClose(1);
         Exit;
@@ -2546,29 +2520,29 @@ begin
         Owner.FreeOwnedChildren;
         LabelControl := TLabelGI.Create(Owner);
         LabelControl.SetFontName(NormalFontName);
-        LabelControl.SetPosition(Classes.Point(0, GiScalePixels(30)));
-        LabelControl.SetSize(Classes.Point(Owner.ClientSize.X, 1));
-        LabelControl.SetTextAlignX(taxCenter);
-        LabelControl.SetTextAlignY(tayAuto);
-        LabelControl.SetText(LocalizedColorText('FormAB.TextExit'));
+        LabelControl.Pos := Classes.Point(0, GiScalePixels(30));
+        LabelControl.ObjectSize := Classes.Point(Owner.ClientSize.X, 1);
+        LabelControl.SetTextAlignX(text_x_center);
+        LabelControl.SetTextAlignY(text_y_fit_height);
+        LabelControl.Text := LocalizedColorText('FormAB.TextExit');
         LabelControl.SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 255, 255));
-        Owner.SetSize(Classes.Point(Owner.ClientSize.X, GiScalePixels(30) + Owner.ClientSize.Y + LabelControl.ClientSize.Y));
+        Owner.ObjectSize := Classes.Point(Owner.ClientSize.X, GiScalePixels(30) + Owner.ClientSize.Y + LabelControl.ClientSize.Y);
         Panel := DefeatPanel;
-        Panel.SetSize(Classes.Point(Panel.ClientSize.X, Owner.LocalPosition.Y + Owner.ClientSize.Y + GiScalePixels(20)));
-        Panel.SetActive(True);
+        Panel.ObjectSize := Classes.Point(Panel.ClientSize.X, Owner.LocalPosition.Y + Owner.ClientSize.Y + GiScalePixels(20));
+        Panel.IsActive := True;
         Panel := GetByName('LoseShr');
-        Panel.SetSize(Classes.Point(Panel.ClientSize.X, Owner.LocalPosition.Y + Owner.ClientSize.Y + GiScalePixels(20)));
-        GetByName('PanelLoseHide').SetActive(True);
+        Panel.ObjectSize := Classes.Point(Panel.ClientSize.X, Owner.LocalPosition.Y + Owner.ClientSize.Y + GiScalePixels(20));
+        GetByName('PanelLoseHide').IsActive := True;
       end;
       if DefeatCountdownTicks <= -500 then
       begin
         ScreenLoadMode := 4;
-        PostLoadScreenId := screenLoadArcade;
-        RequestedScreenId := screenLoad;
-        if UpdateTimer <> nil then
+        PostLoadScreenId := screen_arcade_selection;
+        RequestedScreenId := screen_asset_loading;
+        if UpdateTimer <> 0 then
         begin
           CancelCallbackTimer(UpdateTimer);
-          UpdateTimer := nil;
+          UpdateTimer := 0;
         end;
         RequestClose(1);
         Exit;
@@ -2600,7 +2574,7 @@ begin
         if PlayerVisual is TShip2SE then
           TShip2SE(PlayerVisual).OffsetTailsAlongHeading(PointDistance(PlayerMapPosition, ShipPath.ActiveHead.Position) / 2.5 + RandomIntRange(0, 1) * 0.3);
         PlayerMapPosition := ShipPath.ActiveHead.Position;
-        PlayerVisual.SetAngle(HeadingDegreesToByte(ShipPath.ActiveHead.Heading));
+        PlayerVisual.Angle := HeadingDegreesToByte(ShipPath.ActiveHead.Heading);
         ShipPath.RemoveNode(ShipPath.ActiveHead);
         if (ShipPath.ActiveHead = nil) or
           (PointDistanceSquared(PointToPointF(NextArcadeSpace.MapPosition), PlayerMapPosition) <= ArcadePathStep * ArcadePathStep) then
@@ -2627,8 +2601,8 @@ begin
             begin
               ArcadePauseWithShift := False;
               ArcadePaused := False;
-              PlayButton.SetActive(not ArcadePaused);
-              PauseButton.SetActive(ArcadePaused);
+              PlayButton.IsActive := not ArcadePaused;
+              PauseButton.IsActive := ArcadePaused;
               if RouteSpaces.Count < 1 then BuildSpaceRoute(RouteSpaces, CurrentArcadeSpace, EndArcadeSpace);
               RebuildShipPath;
               BuildShipPathImages;
@@ -2648,18 +2622,18 @@ begin
         begin
           ArcadePauseWithShift := False;
           ArcadePaused := False;
-          PlayButton.SetActive(not ArcadePaused);
-          PauseButton.SetActive(ArcadePaused);
+          PlayButton.IsActive := not ArcadePaused;
+          PauseButton.IsActive := ArcadePaused;
         end;
       end;
       if (CurrentArcadeSpace = EndArcadeSpace) and (GetPlayer <> nil) and CampaignLoadFinished and
         CampaignTransitionStarted and (CampaignLoadProgress >= 1) then
       begin
         Stage := 11;
-        if UpdateTimer <> nil then
+        if UpdateTimer <> 0 then
         begin
           CancelCallbackTimer(UpdateTimer);
-          UpdateTimer := nil;
+          UpdateTimer := 0;
         end;
         Galaxy.PrimeIntegrityChecksum(614);
         RequestClose(1);
@@ -2676,7 +2650,7 @@ begin
         if Loads.Count > 0 then
         begin
           CacheLoader.SetPendingLoads(Loads, True);
-          if ArcadeViewMode = 5 then CacheLoader.SetPriority(3);
+          if ArcadeViewMode = 5 then CacheLoader.SetPriority(priority_normal);
         end
         else
         begin
@@ -2792,13 +2766,13 @@ begin
         TabShipAI(PlayerArcadeShip).InsideCurrentZone and (TabShipAI(PlayerArcadeShip).CurrentZone.Kind in [2..4]) then
       begin
         NextArcadeSpace := nil;
-        if GetPlayer.Order = soJumpHole then BeginBattleExit
+        if GetPlayer.Order = order_black_hole then BeginBattleExit
         else
         begin
           ArcadePaused := False;
           ArcadePauseWithShift := False;
-          PlayButton.SetActive(not ArcadePaused);
-          PauseButton.SetActive(ArcadePaused);
+          PlayButton.IsActive := not ArcadePaused;
+          PauseButton.IsActive := ArcadePaused;
           BeginMapTransition;
         end;
       end;
@@ -2827,10 +2801,10 @@ begin
     else if (ArcadeViewMode = 4) and (KellerArcadeShip <> nil) then
     begin
       Stage := 27;
-      ScreenPointToSphere(Classes.Point(GameScreenWidth div 2, GameScreenHeight div 2), TargetLongitude, TargetPolarAngle);
+      ScreenPointToSphere(Classes.Point(Integer(GameScreenWidth) div 2, Integer(GameScreenHeight) div 2), TargetLongitude, TargetPolarAngle);
       ScreenPointToSphere(Classes.Point(GiScalePixels(250), GiScalePixels(300)), SourceLongitude, SourcePolarAngle);
-      ComputeSphericalBearingAndDistance(BearingDegrees, Distance, SourceLongitude, SourcePolarAngle, 0,
-        TargetLongitude, TargetPolarAngle, SphereRadius);
+      ComputeSphericalBearingAndDistance(SourceLongitude, SourcePolarAngle, 0,
+        TargetLongitude, TargetPolarAngle, SphereRadius, BearingDegrees, Distance);
       if BearingDegrees < 0 then BearingDegrees := 360 + BearingDegrees;
       State := KellerArcadeShip.State;
       State := AdvanceSphericalStateAlongBearing(State, BearingDegrees, Distance);
@@ -2883,7 +2857,7 @@ begin
     Rotation := BuildZAxisRotationMatrix(HeadingDegreesToRadians(SphereViewState.BearingDegrees));
     SphereViewMatrix := MultiplyMatrix4D(Rotation, View);
     SpherePerspectiveMatrix := BuildPerspectiveProjectionMatrix(SphereCameraDistance - SphereRadius - 100,
-      SphereCameraDistance + SphereRadius + 100, HeadingDegreesToRadians(SphereFieldOfView), Cardinal(GameScreenWidth));
+      SphereCameraDistance + SphereRadius + 100, HeadingDegreesToRadians(SphereFieldOfView), GameScreenWidth);
     SphereProjectionMatrix := MultiplyMatrix4D(SpherePerspectiveMatrix, SphereViewMatrix);
     UpdateSphereProjectionMetrics;
     if ArcadeViewMode = 2 then
@@ -2896,18 +2870,18 @@ begin
       end;
       ab_Space_Update;
       ab_Space_CreateImages;
-      StartStarImage.SetPosition(SubtractPoints(StartArcadeSpace.MapPosition, ArcadeMapViewPosition));
-      EndStarImage.SetPosition(SubtractPoints(EndArcadeSpace.MapPosition, ArcadeMapViewPosition));
+      StartStarImage.Pos := SubtractPoints(StartArcadeSpace.MapPosition, ArcadeMapViewPosition);
+      EndStarImage.Pos := SubtractPoints(EndArcadeSpace.MapPosition, ArcadeMapViewPosition);
       Space := FirstArcadeSpace;
       while Space <> nil do
       begin
-        if Space.Image <> nil then Space.Image.SetPosition(SubtractPoints(Space.MapPosition, ArcadeMapViewPosition));
+        if Space.Image <> nil then Space.Image.Pos := SubtractPoints(Space.MapPosition, ArcadeMapViewPosition);
         Space := Space.Next;
       end;
       Position := PointToPointF(SubtractPoints(TruncatePointF(PlayerMapPosition), ArcadeMapViewPosition));
       if PlayerVisual is TShip2SE then
         TShip2SE(PlayerVisual).OffsetTails(MakePointF(Position.X - PlayerVisual.Position.X, Position.Y - PlayerVisual.Position.Y));
-      PlayerVisual.SetPosition(Position);
+      PlayerVisual.Pos := Position;
       if NextArcadeSpace = nil then UpdateShipPathImages;
     end;
     Stage := 32;
@@ -2933,8 +2907,8 @@ begin
       CameraPos.Y := EndArcadeSpace.MapPosition.Y - StartArcadeSpace.MapPosition.Y;
       TargetPos.X := PlayerMapPosition.X - StartArcadeSpace.MapPosition.X;
       TargetPos.Y := PlayerMapPosition.Y - StartArcadeSpace.MapPosition.Y;
-      DateLabel.SetText(FormatGameTurnDate(Round((CameraPos.X * TargetPos.X + CameraPos.Y * TargetPos.Y) /
-        (Sqr(CameraPos.X) + Sqr(CameraPos.Y)) * (ArrivalTurn - DepartureTurn) + DepartureTurn)));
+      DateLabel.Text := FormatGameTurnDate(Round((ArrivalTurn - DepartureTurn) * ((CameraPos.X * TargetPos.X + CameraPos.Y * TargetPos.Y) /
+        (Sqr(CameraPos.X) + Sqr(CameraPos.Y))) + DepartureTurn));
     end;
     Stage := 37;
     if not SimulationPaused then ab_Ship_RepelOverlaps;
@@ -2948,10 +2922,10 @@ begin
     end;
   end;
 end;
-{ @end $544214 }
+{ @end $65DA80 }
 
-{ @routine $5463C4 TfAB_ScrollMapTimer }
-procedure TfAB.ScrollMapTimer(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $65F9C4 TfAB_ScrollMapTimer }
+procedure TfAB.ScrollMapTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Position, PreviousPosition: TPoint;
   CursorX, CursorY: SmallInt;
@@ -2960,7 +2934,7 @@ begin
   begin
     if GetPlayer <> nil then Galaxy.ScoreScreenDismissed := 1;
     while GetPlayer <> nil do SysUtils.Sleep(1);
-    RequestedScreenId := screenGameEnd;
+    RequestedScreenId := screen_game_end;
     RequestClose(1);
   end
   else if (ArcadeViewMode = 2) and (NextArcadeSpace = nil) then
@@ -2974,9 +2948,9 @@ begin
     CursorX := GetCursorPoint.X;
     CursorY := GetCursorPoint.Y;
     if CursorX < ScrollSense then Dec(Position.X, ScrollStep);
-    if GameScreenWidth - ScrollSense - 1 < CursorX then Inc(Position.X, ScrollStep);
+    if Integer(GameScreenWidth) - ScrollSense - 1 < CursorX then Inc(Position.X, ScrollStep);
     if CursorY < ScrollSense then Dec(Position.Y, ScrollStep);
-    if GameScreenHeight - ScrollSense - 1 < CursorY then Inc(Position.Y, ScrollStep);
+    if Integer(GameScreenHeight) - ScrollSense - 1 < CursorY then Inc(Position.Y, ScrollStep);
     if (PreviousPosition.X <> Position.X) or (PreviousPosition.Y <> Position.Y) then
     begin
       ArcadeMapViewPosition := Position;
@@ -2991,36 +2965,36 @@ begin
     end;
   end;
 end;
-{ @end $5463C4 }
+{ @end $65F9C4 }
 
-{ @routine $546658 TfAB_FinishCampaignTransition }
+{ @routine $65FC34 TfAB_FinishCampaignTransition }
 procedure TfAB.FinishCampaignTransition;
 var
   SavedStar: TStar;
 begin
   if (Galaxy <> nil) and ((GetPlayer = nil) or (GetPlayer.GetHull.HullPoints <= 0)) then
   begin
-    if UpdateTimer <> nil then
+    if UpdateTimer <> 0 then
     begin
       CancelCallbackTimer(UpdateTimer);
-      UpdateTimer := nil;
+      UpdateTimer := 0;
     end;
     if GetPlayer <> nil then Galaxy.ScoreScreenDismissed := 1;
     while GetPlayer <> nil do SysUtils.Sleep(1);
-    RequestedScreenId := screenGameEnd;
+    RequestedScreenId := screen_game_end;
     RequestClose(1);
   end
   else
   begin
-    if RequestedScreenId <> screenStarMap then CampaignTransitionStarted := True
-    else if not IsTurnCalculationRunningUI and not (TurnCalculationPhase in [tcpGalaxyRunning, tcpPlayerStarRunning]) then
+    if RequestedScreenId <> screen_star_map then CampaignTransitionStarted := True
+    else if not IsTurnCalculationRunningUI and not (TurnCalculationPhase in [turn_galaxy_running, turn_player_star_running]) then
     begin
-      if TurnCalculationPhase = tcpGalaxyFinished then QueuePlayerStarTurnCalculation
-      else if ((GetPlayer.Order <> soJump) and (GetPlayer.Order <> soJumpHole)) or
-        ((GetPlayer.Order = soJumpHole) and (GetPlayer.OrderStateData = HoleExitOrderState)) then
+      if TurnCalculationPhase = turn_galaxy_finished then QueuePlayerStarTurnCalculation
+      else if ((GetPlayer.Order <> order_jump) and (GetPlayer.Order <> order_black_hole)) or
+        ((GetPlayer.Order = order_black_hole) and (GetPlayer.OrderStateData = HoleExitOrderState)) then
       begin
         StarMapScreen.SetMapCenterManually(TruncatePointF(GetPlayer.Position));
-        StarMapScreen.ResumeMode := smrTurnFilm;
+        StarMapScreen.ResumeMode := map_resume_playback;
         CampaignTransitionStarted := True;
         QueueGalaxyTurnCalculation;
       end
@@ -3043,9 +3017,9 @@ begin
     end;
   end;
 end;
-{ @end $546658 }
+{ @end $65FC34 }
 
-{ @routine $546854 TfAB_InvalidateFrame }
+{ @routine $65FE10 TfAB_InvalidateFrame }
 procedure TfAB.InvalidateFrame;
 begin
   UpdateRectsEnabled := True;
@@ -3056,27 +3030,31 @@ begin
   CursorControl.Invalidate;
   UpdateRectsEnabled := False;
 end;
-{ @end $546854 }
+{ @end $65FE10 }
 
-{ @routine $5468DC TfAB_DrawShipHealthBars }
+{ @routine $65FE84 TfAB_DrawShipHealthBars }
 procedure TfAB.DrawShipHealthBars;
 var
   Obj: TabObject;
   Ship: TabShip;
-  CenterY, CenterX, Width, FilledWidth, Height: Integer;
-  BottomLeft, BottomRight, TopRight, TopLeft: TPoint;
+  CenterX, CenterY, Width, FilledWidth, Height: Integer;
+  Corners: record TopLeft, TopRight, BottomRight, BottomLeft: TPoint; end;
 begin
-  Obj := FirstArcadeObject;
-  while Obj <> nil do
+  with Corners do
   begin
-    if not (Obj is TabShip) then Obj := Obj.Next
-    else
+    Obj := FirstArcadeObject;
+    while Obj <> nil do
     begin
+      if not (Obj is TabShip) then
+      begin
+        Obj := Obj.Next;
+        Continue;
+      end;
       Ship := TabShip(Obj);
       Obj := Obj.Next;
       if (Ship.Visual <> nil) and Ship.Visual.IsAttachedToSpace and
          (Ship.Visual.GetDepth = ShipFrontDepth) and Ship.HealthBarVisible and
-         ((Ship.BonusTicks[abkInvisibility] <= 0) or (Ship.RevealTicks > 0) or (PlayerArcadeShip = Ship)) then
+         ((Ship.BonusTicks[arcade_effect_invisibility] <= 0) or (Ship.RevealTicks > 0) or (PlayerArcadeShip = Ship)) then
       begin
         CenterX := Round(Ship.Visual.Position.X) + WorldCenterX;
         CenterY := Round(Ship.Visual.Position.Y) + WorldCenterY;
@@ -3145,9 +3123,9 @@ begin
     end;
   end;
 end;
-{ @end $5468DC }
+{ @end $65FE84 }
 
-{ @routine $546CC0 TfAB_ClearEnemyStatus }
+{ @routine $660230 TfAB_ClearEnemyStatus }
 procedure TfAB.ClearEnemyStatus(Index: Integer);
 begin
   if EnemyIcons[Index] <> nil then
@@ -3171,9 +3149,9 @@ begin
     EnemyRewardBackdrops[Index] := nil;
   end;
 end;
-{ @end $546CC0 }
+{ @end $660230 }
 
-{ @routine $546D94 TfAB_ClearTrackedShipStatus }
+{ @routine $6602A0 TfAB_ClearTrackedShipStatus }
 procedure TfAB.ClearTrackedShipStatus(Index: Integer);
 begin
   if TrackedShipIcons[Index] <> nil then
@@ -3187,21 +3165,21 @@ begin
     TrackedShipHealthRings[Index] := nil;
   end;
 end;
-{ @end $546D94 }
+{ @end $6602A0 }
 
-{ @routine $546E08 TfAB_UpdateShipStatusIcons }
+{ @routine $6602DC TfAB_UpdateShipStatusIcons }
 procedure TfAB.UpdateShipStatusIcons;
 var
   PosX, PosY, RingWidth, RingHeight, Index, OffsetX, OffsetY, IconWidth, IconHeight: Integer;
+  UnusedRecord: record Reserved: Integer; end; // Native unused four-byte slot before Ship.
   Ship: TabShipAI;
   Item: TItem;
-  UnusedRecord: record Reserved: Integer; end; // Native unused four-byte slot before the temporary point records.
 begin
-  if (PlayerArcadeShip = nil) or ((GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(t_ArtefactScaner) <= 0)) or
+  if (PlayerArcadeShip = nil) or ((GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(artefact_scanner) <= 0)) or
     (ExitCode <> 0) or (ArcadeViewMode = 5) then
   begin
-    for Index := 0 to 7 do ClearEnemyStatus(Index);
-    for Index := 0 to 7 do ClearTrackedShipStatus(Index);
+    for Index := Low(EnemyIcons) to High(EnemyIcons) do ClearEnemyStatus(Index);
+    for Index := Low(TrackedShipIcons) to High(TrackedShipIcons) do ClearTrackedShipStatus(Index);
   end
   else
   begin
@@ -3231,12 +3209,12 @@ begin
               with EnemyIcons[Index] as TGraphBufGI do
               begin
                 SourceHasPerPixelAlpha := True;
-                SetSize(Classes.Point(IconWidth, IconHeight));
+                ObjectSize := Classes.Point(IconWidth, IconHeight);
                 LoadGiByPathIntoGraphBuf(ExtractDelimitedPartW((Ship.Visual as TRuinsSE).StaticImagePath, 1, ','), GraphBuf);
-                if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then
-                  GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)), 5)
+                if GraphBuf.Width >= GraphBuf.Height then
+                  GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
                 else
-                  GraphBuf.RescaleRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y, 5);
+                  GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
               end;
             end;
           end;
@@ -3246,16 +3224,16 @@ begin
             with EnemyHealthRings[Index] do
             begin
               SetImagePath('Bm.ABItem.' + GiResourceSuffix + '_Ring');
-              SetSize(Classes.Point(RingWidth, RingHeight));
+              ObjectSize := Classes.Point(RingWidth, RingHeight);
               SequenceIndex := 0;
               UpdateAutoGeometry;
-              SetMouseViewUpdates(True);
+              MVUpdate := True;
               MouseBlocking := True;
               StopAutoPlayback;
               SetDepth(1);
             end;
           end;
-          if (GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(t_ArtefactAnalyzer) <= 0) then
+          if (GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(artefact_analyzer) <= 0) then
             if EnemyRewardIcons[Index] <> nil then
             begin
               EnemyRewardIcons[Index].Free;
@@ -3263,14 +3241,15 @@ begin
               EnemyRewardBackdrops[Index].Free;
               EnemyRewardBackdrops[Index] := nil;
             end;
-          if (GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(t_ArtefactAnalyzer) > 0) and (EnemyRewardIcons[Index] = nil) then
+          if GetPlayer <> nil then
+            if (GetPlayer.CountActiveArtefacts(artefact_analyzer) > 0) and (EnemyRewardIcons[Index] = nil) then
           begin
             EnemyRewardBackdrops[Index] := TImageGI.Create(MapPanel);
             with EnemyRewardBackdrops[Index] as TImageGI do
             begin
-              SetImagePath('GI,Bm.Items.' + GiResourceSuffix + 'ABArtSlot');
-              SetSize(GetContentSize);
-              SetOrigin(HalfPoint(ClientSize));
+              ImageSourcePath := 'GI,Bm.Items.' + GiResourceSuffix + 'ABArtSlot';
+              ObjectSize := GetContentSize;
+              Sme := HalfPoint(ClientSize);
             end;
             EnemyRewardIcons[Index] := TImageGI.Create(MapPanel);
             with EnemyRewardIcons[Index] as TImageGI do
@@ -3283,9 +3262,9 @@ begin
               end;
               if Item <> nil then
               begin
-                SetImagePath('GI,' + Item.GetBitmapResourceName + 'ab');
-                SetSize(GetContentSize);
-                SetOrigin(HalfPoint(ClientSize));
+                ImageSourcePath := 'GI,' + Item.GetBitmapResourceName + 'ab';
+                ObjectSize := GetContentSize;
+                Sme := HalfPoint(ClientSize);
                 Item.Free;
               end
               else
@@ -3322,12 +3301,12 @@ begin
               with TrackedShipIcons[Index] as TGraphBufGI do
               begin
                 SourceHasPerPixelAlpha := True;
-                SetSize(Classes.Point(IconWidth, IconHeight));
+                ObjectSize := Classes.Point(IconWidth, IconHeight);
                 LoadGiByPathIntoGraphBuf(ExtractDelimitedPartW((Ship.Visual as TRuinsSE).StaticImagePath, 1, ','), GraphBuf);
-                if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then
-                  GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)), 5)
+                if GraphBuf.Width >= GraphBuf.Height then
+                  GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
                 else
-                  GraphBuf.RescaleRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y, 5);
+                  GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
               end;
             end;
           end;
@@ -3337,10 +3316,10 @@ begin
             with TrackedShipHealthRings[Index] do
             begin
               SetImagePath('Bm.ABItem.' + GiResourceSuffix + '_Ring');
-              SetSize(Classes.Point(RingWidth, RingHeight));
+              ObjectSize := Classes.Point(RingWidth, RingHeight);
               SequenceIndex := 0;
               UpdateAutoGeometry;
-              SetMouseViewUpdates(True);
+              MVUpdate := True;
               MouseBlocking := True;
               StopAutoPlayback;
               SetDepth(1);
@@ -3355,62 +3334,61 @@ begin
     OffsetY := Round((RingHeight - IconHeight) / 2);
     for Index := 0 to 7 do
     begin
-      if Index < PlayerArcadeShip.InitialEnemies.Count then
+      if Index >= PlayerArcadeShip.InitialEnemies.Count then Continue;
+      Ship := PlayerArcadeShip.InitialEnemies[Index];
+      if (Ship <> nil) and (EnemyIcons[Index] <> nil) then
+        if EnemyHealthRings[Index] <> nil then
       begin
-        Ship := PlayerArcadeShip.InitialEnemies[Index];
-        if (Ship <> nil) and (EnemyIcons[Index] <> nil) and (EnemyHealthRings[Index] <> nil) then
+        if EnemyIcons[Index] is TRotateImage5GI then
+          EnemyIcons[Index].Pos := Classes.Point(PosX + IconWidth + OffsetX, PosY + IconHeight + OffsetY)
+        else if EnemyIcons[Index] is TGraphBufGI then
+          EnemyIcons[Index].Pos := Classes.Point(PosX + OffsetX, PosY + OffsetY);
+        EnemyHealthRings[Index].Pos := Classes.Point(PosX, PosY);
+        if EnemyRewardIcons[Index] <> nil then
+          EnemyHealthRings[Index].SetSequenceFrame(Round((1.04 - Ship.Health * 0.96 / Ship.MaxHealth) * EnemyHealthRings[Index].SequenceFrameCount))
+        else
+          EnemyHealthRings[Index].SetSequenceFrame(Round((1 - Ship.Health / Ship.MaxHealth) * EnemyHealthRings[Index].SequenceFrameCount));
+        if EnemyRewardIcons[Index] <> nil then
         begin
-          if EnemyIcons[Index] is TRotateImage5GI then
-            EnemyIcons[Index].SetPosition(Classes.Point(PosX + IconWidth + OffsetX, PosY + IconHeight + OffsetY))
-          else if EnemyIcons[Index] is TGraphBufGI then
-            EnemyIcons[Index].SetPosition(Classes.Point(PosX + OffsetX, PosY + OffsetY));
-          EnemyHealthRings[Index].SetPosition(Classes.Point(PosX, PosY));
-          if EnemyRewardIcons[Index] <> nil then
-            EnemyHealthRings[Index].SetSequenceFrame(Round((1.04 - Ship.Health * 0.96 / Ship.MaxHealth) * EnemyHealthRings[Index].SequenceFrameCount))
-          else
-            EnemyHealthRings[Index].SetSequenceFrame(Round((1 - Ship.Health / Ship.MaxHealth) * EnemyHealthRings[Index].SequenceFrameCount));
-          if EnemyRewardIcons[Index] <> nil then
+          with EnemyRewardIcons[Index] as TImageGI do
           begin
-            with EnemyRewardIcons[Index] as TImageGI do
+            if GetPlayer.CountActiveArtefacts(artefact_analyzer) <= 0 then
             begin
-              if GetPlayer.CountActiveArtefacts(t_ArtefactAnalyzer) <= 0 then
+              EnemyRewardIcons[Index].Free;
+              EnemyRewardIcons[Index] := nil;
+              EnemyRewardBackdrops[Index].Free;
+              EnemyRewardBackdrops[Index] := nil;
+            end
+            else
+            begin
+              Pos := Classes.Point(PosX + GiScalePixels(31), PosY + GiScalePixels(60));
+              Item := Ship.GetRewardItem(True);
+              if (Item <> nil) and (not (Item is TEquipmentWithActCode) or not TEquipmentWithActCode(Item).DisplayAsArtefact) then
+              begin
+                Item.Free;
+                Item := nil;
+              end;
+              if Item <> nil then
+              begin
+                ImageSourcePath := 'GI,' + Item.GetBitmapResourceName + 'ab';
+                ObjectSize := GetContentSize;
+                Sme := HalfPoint(ClientSize);
+                Item.Free;
+              end
+              else
               begin
                 EnemyRewardIcons[Index].Free;
                 EnemyRewardIcons[Index] := nil;
                 EnemyRewardBackdrops[Index].Free;
                 EnemyRewardBackdrops[Index] := nil;
-              end
-              else
-              begin
-                SetPosition(Classes.Point(PosX + GiScalePixels(31), PosY + GiScalePixels(60)));
-                Item := Ship.GetRewardItem(True);
-                if (Item <> nil) and (not (Item is TEquipmentWithActCode) or not TEquipmentWithActCode(Item).DisplayAsArtefact) then
-                begin
-                  Item.Free;
-                  Item := nil;
-                end;
-                if Item <> nil then
-                begin
-                  SetImagePath('GI,' + Item.GetBitmapResourceName + 'ab');
-                  SetSize(GetContentSize);
-                  SetOrigin(HalfPoint(ClientSize));
-                  Item.Free;
-                end
-                else
-                begin
-                  EnemyRewardIcons[Index].Free;
-                  EnemyRewardIcons[Index] := nil;
-                  EnemyRewardBackdrops[Index].Free;
-                  EnemyRewardBackdrops[Index] := nil;
-                end;
               end;
             end;
           end;
-          if EnemyRewardBackdrops[Index] <> nil then
-            (EnemyRewardBackdrops[Index] as TImageGI).SetPosition(Classes.Point(PosX + GiScalePixels(31), PosY + GiScalePixels(60)));
         end;
-        Inc(PosX, RingWidth);
+        if EnemyRewardBackdrops[Index] <> nil then
+          (EnemyRewardBackdrops[Index] as TImageGI).Pos := Classes.Point(PosX + GiScalePixels(31), PosY + GiScalePixels(60));
       end;
+      Inc(PosX, RingWidth);
     end;
     PosX := GameScreenWidth - 5 - RingWidth;
     PosY := 5;
@@ -3418,26 +3396,25 @@ begin
     OffsetY := Round((RingHeight - IconHeight) / 2);
     for Index := 0 to 7 do
     begin
-      if Index < PlayerArcadeShip.TrackedShips.Count then
-      begin
+      if Index >= PlayerArcadeShip.TrackedShips.Count then Continue;
         Ship := PlayerArcadeShip.TrackedShips[Index];
-        if (Ship <> nil) and (TrackedShipIcons[Index] <> nil) and (TrackedShipHealthRings[Index] <> nil) then
+        if (Ship <> nil) and (TrackedShipIcons[Index] <> nil) then
+        if TrackedShipHealthRings[Index] <> nil then
         begin
           if TrackedShipIcons[Index] is TRotateImage5GI then
-            TrackedShipIcons[Index].SetPosition(Classes.Point(PosX + IconWidth + OffsetX, PosY + IconHeight + OffsetY))
+            TrackedShipIcons[Index].Pos := Classes.Point(PosX + IconWidth + OffsetX, PosY + IconHeight + OffsetY)
           else if TrackedShipIcons[Index] is TGraphBufGI then
-            TrackedShipIcons[Index].SetPosition(Classes.Point(PosX + OffsetX, PosY + OffsetY));
-          TrackedShipHealthRings[Index].SetPosition(Classes.Point(PosX, PosY));
+            TrackedShipIcons[Index].Pos := Classes.Point(PosX + OffsetX, PosY + OffsetY);
+          TrackedShipHealthRings[Index].Pos := Classes.Point(PosX, PosY);
           TrackedShipHealthRings[Index].SetSequenceFrame(Round((1 - Ship.Health / Ship.MaxHealth) * TrackedShipHealthRings[Index].SequenceFrameCount));
         end;
         Dec(PosX, RingWidth);
-      end;
     end;
   end;
 end;
-{ @end $546E08 }
+{ @end $6602DC }
 
-{ @routine $547F2C TfAB_DrawFrame }
+{ @routine $661194 TfAB_DrawFrame }
 procedure TfAB.DrawFrame;
 var
   Rect: TRectGR;
@@ -3492,7 +3469,7 @@ begin
   DrawQueuedControlRects;
   if not BeginFramePresentation then
   begin
-    RequestedScreenId := screenNone;
+    RequestedScreenId := screen_none;
     PostLoadScreenId := FormToId(Self);
     ArcadeKellerDefeats := 0;
     if ArcadeKellerReward <> nil then
@@ -3512,20 +3489,20 @@ begin
     SkipSavedPixelRestore := False;
   end;
 end;
-{ @end $547F2C }
+{ @end $661194 }
 
-{ @routine $54819C TfAB_WorldImageCycleComplete }
+{ @routine $6613B8 TfAB_WorldImageCycleComplete }
 procedure TfAB.WorldImageCycleComplete(Sender: TObjectGI);
 var
   Entry: PabWorldImage;
 begin
   Entry := PabWorldImage(Sender.UserValue);
   Entry.Finished := True;
-  if Entry.Image <> nil then Entry.Image.SetActive(False);
+  if Entry.Image <> nil then Entry.Image.IsActive := False;
 end;
-{ @end $54819C }
+{ @end $6613B8 }
 
-{ @routine $5481D8 TfAB_AppendShipPathArc }
+{ @routine $6613D4 TfAB_AppendShipPathArc }
 procedure TfAB.AppendShipPathArc(Destination: TPointF);
 var
   Node: PSPathNode;
@@ -3535,55 +3512,49 @@ begin
   if ShipPath.ActiveTail = nil then
   begin
     Position := PlayerMapPosition;
-    FromHeading := ByteToHeadingDegrees(PlayerVisual.GetAngle);
+    FromHeading := ByteToHeadingDegrees(PlayerVisual.Angle);
   end
   else
   begin
     Position := ShipPath.ActiveTail.Position;
     FromHeading := ShipPath.ActiveTail.Heading;
   end;
-  if (Position.X <> Destination.X) or (Position.Y <> Destination.Y) then
+  if (Position.X = Destination.X) and (Position.Y = Destination.Y) then Exit;
+  AngleStep := ArcadePathStep;
+  Step := ArcadePathArcStep;
+  if PointDistanceSquared(Position, Destination) < Step then
   begin
-    AngleStep := ArcadePathStep;
-    Step := ArcadePathArcStep;
-    if PointDistanceSquared(Position, Destination) < Step then
-    begin
-      ShipPath.AppendNode;
-      Node := ShipPath.ActiveTail;
-      Node.Position := Position;
-      Node.Heading := FromHeading;
-    end
-    else
-    begin
-      ToHeading := RadiansToHeadingDegrees(ArcTan2(-(Position.X - Destination.X), Position.Y - Destination.Y));
-      InitialDifference := HeadingDifferenceDegrees(FromHeading, ToHeading);
-      if Abs(InitialDifference) >= AngleStep then
-      begin
-        TangentStep := CalculateTangentArcOffset(Position, Destination, FromHeading, AngleStep);
-        if TangentStep < Step then Step := TangentStep;
-        while (Position.X <> Destination.X) or (Position.Y <> Destination.Y) do
-        begin
-          ToHeading := RadiansToHeadingDegrees(ArcTan2(-(Position.X - Destination.X), Position.Y - Destination.Y));
-          Difference := HeadingDifferenceDegrees(FromHeading, ToHeading);
-          if Abs(Difference) <= AngleStep then Break;
-          if InitialDifference > 0 then FromHeading := WrapHeadingDegrees(FromHeading + AngleStep)
-          else FromHeading := WrapHeadingDegrees(FromHeading - AngleStep);
-          Position.X := Sin(HeadingDegreesToRadians(FromHeading)) * Step + Position.X;
-          Position.Y := Position.Y - Cos(HeadingDegreesToRadians(FromHeading)) * Step;
-          if (Position.X - Destination.X) * (Position.X - Destination.X) +
-            (Position.Y - Destination.Y) * (Position.Y - Destination.Y) <= Step * Step then Position := Destination;
-          ShipPath.AppendNode;
-          Node := ShipPath.ActiveTail;
-          Node.Position := Position;
-          Node.Heading := FromHeading;
-        end;
-      end;
-    end;
+    ShipPath.AppendNode;
+    Node := ShipPath.ActiveTail;
+    Node.Position := Position;
+    Node.Heading := FromHeading;
+    Exit;
+  end;
+  ToHeading := RadiansToHeadingDegrees(ArcTan2(-(Position.X - Destination.X), Position.Y - Destination.Y));
+  InitialDifference := HeadingDifferenceDegrees(FromHeading, ToHeading);
+  if not (Abs(InitialDifference) >= AngleStep) then Exit;
+  TangentStep := CalculateTangentArcOffset(Position, Destination, FromHeading, AngleStep);
+  if TangentStep < Step then Step := TangentStep;
+  while (Position.X <> Destination.X) or (Position.Y <> Destination.Y) do
+  begin
+    ToHeading := RadiansToHeadingDegrees(ArcTan2(-(Position.X - Destination.X), Position.Y - Destination.Y));
+    Difference := HeadingDifferenceDegrees(FromHeading, ToHeading);
+    if Abs(Difference) <= AngleStep then Break;
+    if InitialDifference > 0 then FromHeading := WrapHeadingDegrees(FromHeading + AngleStep)
+    else FromHeading := WrapHeadingDegrees(FromHeading - AngleStep);
+    Position.X := Sin(HeadingDegreesToRadians(FromHeading)) * Step + Position.X;
+    Position.Y := Position.Y - Cos(HeadingDegreesToRadians(FromHeading)) * Step;
+    if (Position.X - Destination.X) * (Position.X - Destination.X) +
+      (Position.Y - Destination.Y) * (Position.Y - Destination.Y) <= Step * Step then Position := Destination;
+    ShipPath.AppendNode;
+    Node := ShipPath.ActiveTail;
+    Node.Position := Position;
+    Node.Heading := FromHeading;
   end;
 end;
-{ @end $5481D8 }
+{ @end $6613D4 }
 
-{ @routine $5484D8 TfAB_AppendShipPathLine }
+{ @routine $6616BC TfAB_AppendShipPathLine }
 procedure TfAB.AppendShipPathLine(Destination: TPointF);
 var
   Vertical: Boolean;
@@ -3594,60 +3565,58 @@ var
 begin
   if ShipPath.ActiveTail = nil then Origin := PlayerMapPosition
   else Origin := ShipPath.ActiveTail.Position;
-  if (Origin.X <> Destination.X) or (Origin.Y <> Destination.Y) then
+  if (Origin.X = Destination.X) and (Origin.Y = Destination.Y) then Exit;
+  Step := ArcadePathStep;
+  Heading := RadiansToHeadingDegrees(ArcTan2(-(Origin.X - Destination.X), Origin.Y - Destination.Y));
+  if Abs(Origin.X - Destination.X) < Abs(Origin.Y - Destination.Y) then Vertical := True
+  else Vertical := False;
+  Distance := Sqrt((Origin.X - Destination.X) * (Origin.X - Destination.X) +
+    (Origin.Y - Destination.Y) * (Origin.Y - Destination.Y));
+  if Vertical then
   begin
-    Step := ArcadePathStep;
-    Heading := RadiansToHeadingDegrees(ArcTan2(-(Origin.X - Destination.X), Origin.Y - Destination.Y));
-    if Abs(Origin.X - Destination.X) < Abs(Origin.Y - Destination.Y) then Vertical := True
-    else Vertical := False;
-    Distance := Sqrt((Origin.X - Destination.X) * (Origin.X - Destination.X) +
-      (Origin.Y - Destination.Y) * (Origin.Y - Destination.Y));
-    if Vertical then
+    Slope := (Destination.X - Origin.X) / (Destination.Y - Origin.Y);
+    AxisScale := 1 / Sqrt(Slope * Slope + 1);
+    if Destination.Y - Origin.Y < 0 then AxisScale := -AxisScale;
+    AxisOrigin := Origin.Y;
+  end
+  else
+  begin
+    Slope := (Destination.Y - Origin.Y) / (Destination.X - Origin.X);
+    AxisScale := 1 / Sqrt(Slope * Slope + 1);
+    if Destination.X - Origin.X < 0 then AxisScale := -AxisScale;
+    AxisOrigin := Origin.X;
+  end;
+  Travelled := Step;
+  if Travelled >= Distance then
+  begin
+    ShipPath.AppendNode;
+    Node := ShipPath.ActiveTail;
+    Node.Position := Destination;
+    Node.Heading := Heading;
+  end
+  else
+    while Travelled < Distance do
     begin
-      Slope := (Destination.X - Origin.X) / (Destination.Y - Origin.Y);
-      AxisScale := 1 / Sqrt(Slope * Slope + 1);
-      if Destination.Y - Origin.Y < 0 then AxisScale := -AxisScale;
-      AxisOrigin := Origin.Y;
-    end
-    else
-    begin
-      Slope := (Destination.Y - Origin.Y) / (Destination.X - Origin.X);
-      AxisScale := 1 / Sqrt(Slope * Slope + 1);
-      if Destination.X - Origin.X < 0 then AxisScale := -AxisScale;
-      AxisOrigin := Origin.X;
-    end;
-    Travelled := Step;
-    if Travelled >= Distance then
-    begin
+      if Vertical then
+      begin
+        Position.Y := Travelled * AxisScale + AxisOrigin;
+        Position.X := (Position.Y - Origin.Y) * Slope + Origin.X;
+      end
+      else
+      begin
+        Position.X := Travelled * AxisScale + AxisOrigin;
+        Position.Y := (Position.X - Origin.X) * Slope + Origin.Y;
+      end;
       ShipPath.AppendNode;
       Node := ShipPath.ActiveTail;
-      Node.Position := Destination;
+      Node.Position := Position;
       Node.Heading := Heading;
-    end
-    else
-      while Travelled < Distance do
-      begin
-        if Vertical then
-        begin
-          Position.Y := Travelled * AxisScale + AxisOrigin;
-          Position.X := (Position.Y - Origin.Y) * Slope + Origin.X;
-        end
-        else
-        begin
-          Position.X := Travelled * AxisScale + AxisOrigin;
-          Position.Y := (Position.X - Origin.X) * Slope + Origin.Y;
-        end;
-        ShipPath.AppendNode;
-        Node := ShipPath.ActiveTail;
-        Node.Position := Position;
-        Node.Heading := Heading;
-        Travelled := Travelled + Step;
-      end;
-  end;
+      Travelled := Travelled + Step;
+    end;
 end;
-{ @end $5484D8 }
+{ @end $6616BC }
 
-{ @routine $548784 TfAB_AppendShipPath }
+{ @routine $66196C TfAB_AppendShipPath }
 procedure TfAB.AppendShipPath(Destination: TPointF);
 var
   Step: Single;
@@ -3659,9 +3628,9 @@ begin
     (Step * Step > PointDistanceSquared(ShipPath.ActiveTail.Position, Destination)) then
     ShipPath.ActiveTail.Position := Destination;
 end;
-{ @end $548784 }
+{ @end $66196C }
 
-{ @routine $548808 TfAB_BuildSpaceRoute }
+{ @routine $6619E0 TfAB_BuildSpaceRoute }
 procedure TfAB.BuildSpaceRoute(Route: TList; Origin, Destination: TabSpace);
 var
   Space, BestSpace: TabSpace;
@@ -3690,7 +3659,8 @@ begin
       Link := FirstArcadeSpaceLink;
       while Link <> nil do
       begin
-        if (Link.Last = Space) and ((Link.First.RouteCost < 0) or
+        if (Link.Last = Space) then
+          if ((Link.First.RouteCost < 0) or
           (Space.RouteCost + Link.First.Danger + 0.001 < Link.First.RouteCost)) then
         begin
           Link.First.RouteCost := Space.RouteCost + Link.First.Danger + 0.001;
@@ -3713,7 +3683,9 @@ begin
     Link := FirstArcadeSpaceLink;
     while Link <> nil do
     begin
-      if (Link.First = Space) and (Link.Last.RouteCost >= 0) and (Link.Last.RouteCost < BestCost) then
+      if (Link.First = Space) then
+        if (Link.Last.RouteCost >= 0) then
+        if (Link.Last.RouteCost < BestCost) then
       begin
         BestSpace := Link.Last;
         BestCost := Link.Last.RouteCost;
@@ -3725,9 +3697,9 @@ begin
     Route.Add(Space);
   end;
 end;
-{ @end $548808 }
+{ @end $6619E0 }
 
-{ @routine $548A6C TfAB_RebuildShipPath }
+{ @routine $661BBC TfAB_RebuildShipPath }
 procedure TfAB.RebuildShipPath;
 var
   Index: Integer;
@@ -3740,9 +3712,9 @@ begin
     AppendShipPath(PointToPointF(Space.MapPosition));
   end;
 end;
-{ @end $548A6C }
+{ @end $661BBC }
 
-{ @routine $548AD8 TfAB_BuildShipPathImages }
+{ @routine $661C10 TfAB_BuildShipPathImages }
 procedure TfAB.BuildShipPathImages;
 var
   PreviousPosition: TPointF;
@@ -3752,101 +3724,97 @@ var
   Index: Integer;
   Space: TabSpace;
 begin
-  if ShipPath.ActiveHead <> nil then
+  if ShipPath.ActiveHead = nil then Exit;
+  Images := GetByName('ShipPath') as TMultiImageGI;
+  if Images.Images.Count < 1 then
   begin
-    Images := GetByName('ShipPath') as TMultiImageGI;
-    if Images.Images.Count < 1 then
+    Images.AddImage('Bm.PI.Path1');
+    Images.AddImage('Bm.PI.Path2');
+    Images.AddImage('Bm.PI.Path3');
+    Images.AddImage('Bm.PI.Path4');
+  end;
+  Images.ClearUnits;
+  First := ShipPath.ActiveHead;
+  for Index := 0 to RouteSpaces.Count - 1 do
+  begin
+    Space := RouteSpaces[Index];
+    Last := ShipPath.FindNearestFollowingNode(First, PointToPointF(Space.MapPosition));
+    if Last = nil then Last := ShipPath.ActiveTail;
+    PreviousPosition := MakePointF(1E10, 1E10);
+    Node := Last;
+    while True do
     begin
-      Images.AddImage('Bm.PI.Path1');
-      Images.AddImage('Bm.PI.Path2');
-      Images.AddImage('Bm.PI.Path3');
-      Images.AddImage('Bm.PI.Path4');
-    end;
-    Images.ClearUnits;
-    First := ShipPath.ActiveHead;
-    for Index := 0 to RouteSpaces.Count - 1 do
-    begin
-      Space := RouteSpaces[Index];
-      Last := ShipPath.FindNearestFollowingNode(First, PointToPointF(Space.MapPosition));
-      if Last = nil then Last := ShipPath.ActiveTail;
-      PreviousPosition := MakePointF(1E10, 1E10);
-      Node := Last;
-      while True do
+      if PointDistanceSquared(PreviousPosition, Node.Position) > 225 then
       begin
-        if PointDistanceSquared(PreviousPosition, Node.Position) > 225 then
+        PreviousPosition := Node.Position;
+        if ShipPath.ActiveTail <> Node then
         begin
-          PreviousPosition := Node.Position;
-          if ShipPath.ActiveTail <> Node then
-          begin
-            Item := Images.AddUnit;
-            Item.UserData := Node;
-            Images.SetUnitPosition(Item, SubtractPoints(TruncatePointF(PreviousPosition), ArcadeMapViewPosition));
-            if Node <> Last then Item.ImageIndex := 1
-            else Item.ImageIndex := 2;
-          end;
+          Item := Images.AddUnit;
+          Item.UserData := Node;
+          Images.SetUnitPosition(Item, SubtractPoints(TruncatePointF(PreviousPosition), ArcadeMapViewPosition));
+          if Node <> Last then Item.ImageIndex := 1
+          else Item.ImageIndex := 2;
         end;
-        if Node = First then Break;
-        Node := Node.Prev;
       end;
-      First := Last.Next;
+      if Node = First then Break;
+      Node := Node.Prev;
     end;
-    with GetByName('ShipPathEnd') as TgaiGI do
-    begin
-      SetActive(True);
-      SetOrigin(HalfPoint(GetContentSize));
-      SetPosition(SubtractPoints(TruncatePointF(ShipPath.ActiveTail.Position), ArcadeMapViewPosition));
-      RestartPlayback;
-    end;
+    First := Last.Next;
+  end;
+  with GetByName('ShipPathEnd') as TgaiGI do
+  begin
+    IsActive := True;
+    Sme := HalfPoint(GetContentSize);
+    Pos := SubtractPoints(TruncatePointF(ShipPath.ActiveTail.Position), ArcadeMapViewPosition);
+    RestartPlayback;
   end;
 end;
-{ @end $548AD8 }
+{ @end $661C10 }
 
-{ @routine $548DDC TfAB_UpdateShipPathImages }
+{ @routine $661EE8 TfAB_UpdateShipPathImages }
 procedure TfAB.UpdateShipPathImages;
 var
   Node: PSPathNode;
   Item: TMultiImageUnitGI;
 begin
-  if ShipPath.ActiveHead <> nil then
+  if ShipPath.ActiveHead = nil then Exit;
+  with GetByName('ShipPath') as TMultiImageGI do
   begin
-    with GetByName('ShipPath') as TMultiImageGI do
+    Item := FirstUnit;
+    while Item <> nil do
     begin
-      Item := FirstUnit;
-      while Item <> nil do
-      begin
-        Node := Item.UserData;
-        SetUnitPosition(Item, SubtractPoints(TruncatePointF(Node.Position), ArcadeMapViewPosition));
-        Item := Item.Next;
-      end;
-    end;
-    with GetByName('ShipPathEnd') as TgaiGI do
-    begin
-      SetActive(True);
-      SetOrigin(HalfPoint(GetContentSize));
-      SetPosition(SubtractPoints(TruncatePointF(ShipPath.ActiveTail.Position), ArcadeMapViewPosition));
-      RestartPlayback;
+      Node := Item.UserData;
+      SetUnitPosition(Item, SubtractPoints(TruncatePointF(Node.Position), ArcadeMapViewPosition));
+      Item := Item.Next;
     end;
   end;
+  with GetByName('ShipPathEnd') as TgaiGI do
+  begin
+    IsActive := True;
+    Sme := HalfPoint(GetContentSize);
+    Pos := SubtractPoints(TruncatePointF(ShipPath.ActiveTail.Position), ArcadeMapViewPosition);
+    RestartPlayback;
+  end;
 end;
-{ @end $548DDC }
+{ @end $661EE8 }
 
-{ @routine $548F24 TfAB_ClearShipPath }
+{ @routine $66200C TfAB_ClearShipPath }
 procedure TfAB.ClearShipPath;
 begin
   (GetByName('ShipPath') as TMultiImageGI).ClearUnits;
-  (GetByName('ShipPathEnd') as TgaiGI).SetActive(False);
+  (GetByName('ShipPathEnd') as TgaiGI).IsActive := False;
 end;
-{ @end $548F24 }
+{ @end $66200C }
 
-{ @routine $548FA0 TfAB_BeginKellerDialogTransition }
+{ @routine $662080 TfAB_BeginKellerDialogTransition }
 procedure TfAB.BeginKellerDialogTransition;
 begin
   CloseVictory(nil, 0);
   ArcadeViewMode := 4;
 end;
-{ @end $548FA0 }
+{ @end $662080 }
 
-{ @routine $548FC0 TfAB_BeginBattleExit }
+{ @routine $662094 TfAB_BeginBattleExit }
 procedure TfAB.BeginBattleExit;
 begin
   StarMapWeaponPanelOpen := False;
@@ -3857,7 +3825,7 @@ begin
     if GetPlayer <> nil then
     begin
       GetPlayer.GetHull.HullPoints := PlayerArcadeShip.Health;
-      if not (GetPlayer.Order in [soJump, soJumpHole]) then GetPlayer.InHyperspace := False;
+      if not (GetPlayer.Order in [order_jump, order_black_hole]) then GetPlayer.InHyperspace := False;
     end;
     if ActiveArcadeRequest <> nil then
     begin
@@ -3867,7 +3835,7 @@ begin
       CompleteQueuedArcadeBattle(2);
       RequestedScreenId := TGameScreenId(ScriptArcadeReturnScreenId);
     end
-    else RequestedScreenId := screenStarMap;
+    else RequestedScreenId := screen_star_map;
     ArcadeKellerDefeats := 0;
     if ArcadeKellerReward <> nil then
     begin
@@ -3882,15 +3850,15 @@ begin
   ArcadeViewMode := 5;
   NextArcadeSpace := EndArcadeSpace;
   CurrentArcadeSpace := EndArcadeSpace;
-  if CampaignLoadStarted and not CampaignLoadFinished then CacheLoader.SetPriority(3);
+  if CampaignLoadStarted and not CampaignLoadFinished then CacheLoader.SetPriority(priority_normal);
   LoadPanel.SetProgress(0);
   LoadPanel.SetShutterOpenFraction(0);
   LoadPanel.Show;
   CampaignLoadProgress := 0;
 end;
-{ @end $548FC0 }
+{ @end $662094 }
 
-{ @routine $54916C TfAB_ShowSpaceInfo }
+{ @routine $662220 TfAB_ShowSpaceInfo }
 procedure TfAB.ShowSpaceInfo(Space: TabSpace);
 var
   Distance: Single;
@@ -3908,19 +3876,19 @@ begin
     InfoSpace := Space;
     if (GetPlayer <> nil) and ((StartArcadeSpace = Space) or (EndArcadeSpace = Space)) then
     begin
-      GetByName('InfoStar').SetActive(True);
+      GetByName('InfoStar').IsActive := True;
       if StartArcadeSpace = Space then Star := GetPlayer.TransitOriginStar else Star := GetPlayer.CurrentStar;
-      (GetByName('InfoStarName') as TLabelGI).SetText(WrapTextInColor(Star.Name, TextHighlightColorTag));
+      (GetByName('InfoStarName') as TLabelGI).Text := WrapTextInColor(Star.Name, TextHighlightColorTag);
       with GetByName('InfoStarImage') as TGraphBufGI do
       begin
         SourceHasPerPixelAlpha := True;
         LoadGiByPathIntoGraphBuf(ExtractDelimitedPartW(TStarSE(Star.Graphic).StaticImagePath, 1, ','), GraphBuf);
-        if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then
-          GraphBuf.RescaleBilinearRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)))
+        if GraphBuf.Width >= GraphBuf.Height then
+          GraphBuf.RescaleBilinearRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height))
         else
-          GraphBuf.RescaleBilinearRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y);
-        SetImageKindX(ikxCenter);
-        SetImageKindY(ikyCenter);
+          GraphBuf.RescaleBilinearRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y);
+        SetImageKindX(image_x_center);
+        SetImageKindY(image_y_center);
       end;
       Owner := GetByName('InfoStarPanel') as TPanelGI;
       Owner.FreeOwnedChildren;
@@ -3949,19 +3917,19 @@ begin
         begin
           SetFontName(NormalFontName);
           SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 255, 255));
-          SetSize(Classes.Point(Owner.ClientSize.X div 2 + 15, RowHeight));
-          SetPosition(Classes.Point(0, RowHeight * Index));
+          ObjectSize := Classes.Point(Owner.ClientSize.X div 2 + 15, RowHeight);
+          Pos := Classes.Point(0, RowHeight * Index);
           SetWordWrapEnabled(False);
-          SetTextAlignX(taxRight);
-          SetTextAlignY(tayCenterEx);
-          if TObject(Objects[Index]) is TPlanet then SetText(TPlanet(Objects[Index]).Name)
-          else SetText(TShip(Objects[Index]).Name);
+          SetTextAlignX(text_x_right);
+          SetTextAlignY(text_y_font_center);
+          if TObject(Objects[Index]) is TPlanet then Text := TPlanet(Objects[Index]).Name
+          else Text := TShip(Objects[Index]).Name;
         end;
         with TGraphBufGI.Create(Owner, False) do
         begin
           SourceHasPerPixelAlpha := True;
-          SetPosition(Classes.Point(Owner.ClientSize.X div 2 + 15 + 5 + 1, RowHeight * Index + 1));
-          SetSize(Classes.Point(RowHeight - 2, RowHeight - 2));
+          Pos := Classes.Point(Owner.ClientSize.X div 2 + 15 + 5 + 1, RowHeight * Index + 1);
+          ObjectSize := Classes.Point(RowHeight - 2, RowHeight - 2);
           if TObject(Objects[Index]) is TPlanet then
           begin
             TPlanet(Objects[Index]).Graphic.RenderToBuffer(Self, GraphBuf, True);
@@ -3973,17 +3941,17 @@ begin
               LoadGiByPathIntoGraphBuf(ExtractDelimitedPartW((TShip(Objects[Index]).Graphic as TRuinsSE).StaticImagePath, 1, ','), GraphBuf)
             else
               LoadGiByPathIntoGraphBuf(ExtractDelimitedPartW((TShip(Objects[Index]).Graphic as TShip2SE).AlternateImagePath, 1, ','), GraphBuf);
-            if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then
-              GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)), 5)
+            if GraphBuf.Width >= GraphBuf.Height then
+              GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
             else
-              GraphBuf.RescaleRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y, 5);
+              GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
           end;
-          SetImageKindX(ikxCenter);
-          SetImageKindY(ikyCenter);
+          SetImageKindX(image_x_center);
+          SetImageKindY(image_y_center);
         end;
         if TObject(Objects[Index]) is TPlanet then OwnerId := TPlanet(Objects[Index]).OwnerId
         else OwnerId := TShip(Objects[Index]).OwnerId;
-        if OwnerId <> oiUninhabited then
+        if OwnerId <> owner_uninhabited then
         begin
           with TGraphBufGI.Create(Owner, False) do
           begin
@@ -3992,77 +3960,75 @@ begin
               LoadBitmapPathAsRgba(ExtractDelimitedPartW(GetFactionEmblemPath(TPlanet(Objects[Index]).GetFactionResourceName), 1, ',') + RgbaImagePathSuffix)
             else
               LoadBitmapPathAsRgba(ExtractDelimitedPartW(GetFactionEmblemPath(TShip(Objects[Index]).GetFactionNameKey), 1, ',') + RgbaImagePathSuffix);
-            SetPosition(Classes.Point(Owner.ClientSize.X div 2 + 15 + 5 + RowHeight + 5 + 1, RowHeight * Index + 1));
-            SetSize(Classes.Point(RowHeight - 2, RowHeight - 2));
-            if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then
-              GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)), 5)
+            Pos := Classes.Point(Owner.ClientSize.X div 2 + 15 + 5 + RowHeight + 5 + 1, RowHeight * Index + 1);
+            ObjectSize := Classes.Point(RowHeight - 2, RowHeight - 2);
+            if GraphBuf.Width >= GraphBuf.Height then
+              GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
             else
-              GraphBuf.RescaleRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y, 5);
-            SetImageKindX(ikxCenter);
-            SetImageKindY(ikyCenter);
+              GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
+            SetImageKindX(image_x_center);
+            SetImageKindY(image_y_center);
           end;
         end;
       end;
-      Owner.SetSize(Classes.Point(Owner.ClientSize.X, Objects.Count * RowHeight));
+      Owner.ObjectSize := Classes.Point(Owner.ClientSize.X, Objects.Count * RowHeight);
       with GetByName('InfoStar') as TWindowGI do
       begin
-        SetSize(Classes.Point(ClientSize.X, WorkSubRect.Top + WorkSubRect.Bottom + Objects.Count * RowHeight));
+        ObjectSize := Classes.Point(ClientSize.X, WorkSubRect.Top + WorkSubRect.Bottom + Objects.Count * RowHeight);
         UpdateAutoGeometry;
       end;
       Objects.Free;
-      GetByName('InfoPanel').SetActive(False);
-    end
-    else
-    begin
-      GetByName('InfoStar').SetActive(False);
-      GetByName('InfoPanel').SetActive(True);
-      (GetByName('InfoName') as TLabelGI).SetText(WrapTextInColor(LocalizedColorText('FormAB.InfoName'), TextHighlightColorTag));
-      (GetByName('InfoExit') as TLabelGI).SetText(IntToStr(Space.OutgoingCount));
-      Text := Space.GetDangerText;
-      (GetByName('InfoDanger') as TLabelGI).SetText(Text);
-      ShipCount := 0;
-      for Index := 0 to Space.Objects.Count - 1 do
-      begin
-        Obj := Space.Objects[Index];
-        if Obj is TabShipAI then Inc(ShipCount);
-      end;
-      if (GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(t_ArtefactAnalyzer) > 0) then Text := IntToStr(ShipCount)
-      else Text := LocalizedColorText('FormAB.Unknow');
-      (GetByName('InfoPirate') as TLabelGI).SetText(Text);
-      with GetByName('InfoPlanetImage') as TGraphBufGI do
-      begin
-        SetActive(True);
-        SourceHasPerPixelAlpha := True;
-        if StartArcadeSpace = Space then LoadGaiFrameToGraphBuf(StartStarImage.GetImagePath, GraphBuf, 0)
-        else if EndArcadeSpace = Space then LoadGaiFrameToGraphBuf(EndStarImage.GetImagePath, GraphBuf, 0)
-        else LoadGaiFrameToGraphBuf(Space.Image.GetImagePath, GraphBuf, 0);
-        if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then
-          GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)), 5)
-        else
-          GraphBuf.RescaleRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y, 5);
-        SetPosition(SubtractPoints(ShipScreen.ItemImageCenter, GetVisualCenter));
-      end;
-      BattleHelpLabel.SetActive(True);
-      BattleHelpLabel.SetText(LocalizedColorText('Help.ABSphere'));
+      GetByName('InfoPanel').IsActive := False;
+      Exit;
     end;
+    GetByName('InfoStar').IsActive := False;
+    GetByName('InfoPanel').IsActive := True;
+    (GetByName('InfoName') as TLabelGI).Text := WrapTextInColor(LocalizedColorText('FormAB.InfoName'), TextHighlightColorTag);
+    (GetByName('InfoExit') as TLabelGI).Text := IntToStr(Space.OutgoingCount);
+    Text := Space.GetDangerText;
+    (GetByName('InfoDanger') as TLabelGI).Text := Text;
+    ShipCount := 0;
+    for Index := 0 to Space.Objects.Count - 1 do
+    begin
+      Obj := Space.Objects[Index];
+      if Obj is TabShipAI then Inc(ShipCount);
+    end;
+    if (GetPlayer <> nil) and (GetPlayer.CountActiveArtefacts(artefact_analyzer) > 0) then Text := IntToStr(ShipCount)
+    else Text := LocalizedColorText('FormAB.Unknow');
+    (GetByName('InfoPirate') as TLabelGI).Text := Text;
+    with GetByName('InfoPlanetImage') as TGraphBufGI do
+    begin
+      IsActive := True;
+      SourceHasPerPixelAlpha := True;
+      if StartArcadeSpace = Space then LoadGaiFrameToGraphBuf(StartStarImage.GetImagePath, GraphBuf, 0)
+      else if EndArcadeSpace = Space then LoadGaiFrameToGraphBuf(EndStarImage.GetImagePath, GraphBuf, 0)
+      else LoadGaiFrameToGraphBuf(Space.Image.GetImagePath, GraphBuf, 0);
+      if GraphBuf.Width >= GraphBuf.Height then
+        GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
+      else
+        GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
+      Pos := SubtractPoints(ShipScreen.ItemImageCenter, GetVisualCenter);
+    end;
+    BattleHelpLabel.IsActive := True;
+    BattleHelpLabel.Text := LocalizedColorText('Help.ABSphere');
   end;
 end;
-{ @end $54916C }
+{ @end $662220 }
 
-{ @routine $54A114 TfAB_HideObjectInfo }
+{ @routine $663038 TfAB_HideObjectInfo }
 procedure TfAB.HideObjectInfo;
 begin
   if InfoSpace <> nil then
   begin
-    GetByName('InfoPanel').SetActive(False);
-    GetByName('InfoStar').SetActive(False);
+    GetByName('InfoPanel').IsActive := False;
+    GetByName('InfoStar').IsActive := False;
     HideHelp;
   end;
   InfoSpace := nil;
 end;
-{ @end $54A114 }
+{ @end $663038 }
 
-{ @routine $54A198 TfAB_ShowItemInfo }
+{ @routine $6630AC TfAB_ShowItemInfo }
 procedure TfAB.ShowItemInfo(Item: TabItem);
 var
   Instance: TItem;
@@ -4099,41 +4065,43 @@ begin
     Instance := Item.Item;
     if (Galaxy <> nil) and not Galaxy.Destroying and (GetPlayer <> nil) then
     begin
-      if Instance.ScriptItem <> nil then TScriptItem(Instance.ScriptItem).RunActionCode(satOnShowingItemInfo, nil, nil, nil, 0);
-      if Instance is TEquipmentWithActCode then RunItemConfigActionCode(Instance, satOnShowingItemInfo, nil, nil, nil, 0);
+      if Instance.ScriptItem <> nil then TScriptItem(Instance.ScriptItem).RunActionCode(event_show_item_info, nil, nil, nil, 0);
+      if Instance is TEquipmentWithActCode then RunItemConfigActionCode(Instance, event_show_item_info, nil, nil, nil, 0);
     end;
-    ItemInfoWindow.SetActive(True);
+    ItemInfoWindow.IsActive := True;
     with GetByName('InfoItemImage') as TImageGI do
     begin
-      if Instance is TGoods then SetImagePath('GI,' + GetItemTypeBitmapPath(Instance.ItemType))
-      else SetImagePath('GI,' + Instance.GetBitmapResourceName + 's');
-      SetImageKindX(ikxCenter);
-      SetImageKindY(ikyCenter);
-      SetPosition(SubtractPoints(ShipScreen.ItemImageCenter, GetVisualCenter));
+      if Instance is TGoods then ImageSourcePath := 'GI,' + GetItemTypeBitmapPath(Instance.ItemType)
+      else ImageSourcePath := 'GI,' + Instance.GetBitmapResourceName + 's';
+      KindX := image_x_center;
+      KindY := image_y_center;
+      Pos := SubtractPoints(ShipScreen.ItemImageCenter, GetVisualCenter);
     end;
     if Instance is TGoods then
     begin
-      (GetByName('InfoItemName') as TLabelGI).SetText(WrapTextInColor(GoodsMarket[Ord(Instance.ItemType)].DisplayName, InfoNameColorTag));
-      (GetByName('InfoItemText') as TLabelGI).SetText(LocalizedText('Items.Goods.Text.' + IntToStr(Ord(Instance.ItemType) + 1)));
+      (GetByName('InfoItemName') as TLabelGI).Text := WrapTextInColor(GoodsMarket[Ord(Instance.ItemType)].DisplayName, InfoNameColorTag);
+      (GetByName('InfoItemText') as TLabelGI).Text := LocalizedText('Items.Goods.Text.' + IntToStr(Ord(Instance.ItemType) + 1));
     end
     else
     begin
-      (GetByName('InfoItemName') as TLabelGI).SetText('');
-      (GetByName('InfoItemName') as TLabelGI).SetText(WrapTextInColor(Instance.GetDisplayName, InfoNameColorTag));
-      (GetByName('InfoItemText') as TLabelGI).SetText(Instance.GetInfoText(TextHighlightColorTag, nil));
+      (GetByName('InfoItemName') as TLabelGI).Text := '';
+      (GetByName('InfoItemName') as TLabelGI).Text := WrapTextInColor(Instance.GetDisplayName, InfoNameColorTag);
+      (GetByName('InfoItemText') as TLabelGI).Text := Instance.GetInfoText(TextHighlightColorTag, nil);
     end;
-    (GetByName('InfoItemSize') as TLabelGI).SetText(IntToStr(Instance.Weight));
-    (GetByName('InfoItemPrice') as TLabelGI).SetText(IntToStr(Instance.Cost));
+    (GetByName('InfoItemSize') as TLabelGI).Text := IntToStr(Instance.Weight);
+    (GetByName('InfoItemPrice') as TLabelGI).Text := IntToStr(Instance.Cost);
     with GetByName('InfoItemEmRace') as TImageGI do
     begin
-      if Instance is TGoods then SetImagePath(GetFactionEmblemPath(OwnerInfo[oiUninhabited].InternalName))
-      else SetImagePath(GetFactionEmblemPath(Instance.GetOwnerConfigName));
-      SetImageKindX(ikxCenter);
-      SetImageKindY(ikyCenter);
+      if Instance is TGoods then ImageSourcePath := GetFactionEmblemPath(OwnerInfo[owner_uninhabited].InternalName)
+      else ImageSourcePath := GetFactionEmblemPath(Instance.GetOwnerConfigName);
+      KindX := image_x_center;
+      KindY := image_y_center;
     end;
-    if not ((Byte(Instance.ItemType) in ([0..79] - [0..7, 9, 23..25, 35..38, 42, 69..72, 74..79])) or (Instance.ItemType = t_Hull)) then
+    if not ((Instance.ItemType in ([Low(TItemType)..High(TItemType)] -
+      [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator,
+       artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc])) or (Instance.ItemType = item_hull)) then
     begin
-      with GetByName('InfoDurable') as TImageGI do Parent.Parent.SetActive(False);
+      with GetByName('InfoDurable') as TImageGI do Parent.Parent.IsActive := False;
       MinimumWidth := 0;
     end
     else
@@ -4148,30 +4116,30 @@ begin
       end;
       with GetByName('InfoDurable') as TImageGI do
       begin
-        Parent.Parent.SetActive(True);
-        Parent.Parent.SetSize(Classes.Point(LeftWidth * 2 + Width, Parent.Parent.ClientSize.Y));
-        Parent.SetSize(Classes.Point(Width + 2, Parent.Parent.ClientSize.Y));
-        if Instance.ItemType = t_Hull then
-          SetPosition(Classes.Point(Round((Instance as THull).HullPoints / (Instance as THull).Weight * Width) - (GetContentSize.X - 5), LocalPosition.Y))
+        Parent.Parent.IsActive := True;
+        Parent.Parent.ObjectSize := Classes.Point(LeftWidth * 2 + Width, Parent.Parent.ClientSize.Y);
+        Parent.ObjectSize := Classes.Point(Width + 2, Parent.Parent.ClientSize.Y);
+        if Instance.ItemType = item_hull then
+          Pos := Classes.Point(Round((Instance as THull).HullPoints / (Instance as THull).Weight * Width) - (GetContentSize.X - 5), LocalPosition.Y)
         else
-          SetPosition(Classes.Point(Round((Instance as TEquipment).ConditionPercent / 100 * Width) - (GetContentSize.X - 5), LocalPosition.Y));
+          Pos := Classes.Point(Round((Instance as TEquipment).ConditionPercent / 100 * Width) - (GetContentSize.X - 5), LocalPosition.Y);
       end;
       with GetByName('InfoDurableRight') as TImageGI do
       begin
-        SetPosition(Classes.Point(Width + LeftWidth - GetContentSize.X, LocalPosition.Y));
-        Parent.SetPosition(Classes.Point(LeftWidth, Parent.LocalPosition.Y));
-        Parent.SetSize(Classes.Point(Width + LeftWidth, Parent.ClientSize.Y));
+        Pos := Classes.Point(Width + LeftWidth - GetContentSize.X, LocalPosition.Y);
+        Parent.Pos := Classes.Point(LeftWidth, Parent.LocalPosition.Y);
+        Parent.ObjectSize := Classes.Point(Width + LeftWidth, Parent.ClientSize.Y);
       end;
       with GetByName('InfoDurableBack') as TImageGI do
       begin
-        SetPosition(Classes.Point(Width + 1 - GetContentSize.X, LocalPosition.Y));
-        Parent.SetSize(Classes.Point(Width + LeftWidth, Parent.ClientSize.Y));
+        Pos := Classes.Point(Width + 1 - GetContentSize.X, LocalPosition.Y);
+        Parent.ObjectSize := Classes.Point(Width + LeftWidth, Parent.ClientSize.Y);
       end;
     end;
     ShipScreen.LayoutItemInfo(ItemInfoWindow, GetByName('InfoItemName') as TLabelGI, GetByName('InfoItemText') as TLabelGI, True, True, MinimumWidth);
-    GetByName('InfoItemSize').SetPosition(Classes.Point(ShipScreen.ItemSizeLabelPosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemSizeLabelPosition.Y));
-    GetByName('InfoItemPrice').SetPosition(Classes.Point(ShipScreen.ItemPriceLabelPosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemPriceLabelPosition.Y));
-    GetByName('InfoItemEmRace').SetPosition(Classes.Point(ItemInfoWindow.ClientSize.X + ShipScreen.ItemRaceImagePosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemRaceImagePosition.Y));
+    GetByName('InfoItemSize').Pos := Classes.Point(ShipScreen.ItemSizeLabelPosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemSizeLabelPosition.Y);
+    GetByName('InfoItemPrice').Pos := Classes.Point(ShipScreen.ItemPriceLabelPosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemPriceLabelPosition.Y);
+    GetByName('InfoItemEmRace').Pos := Classes.Point(ItemInfoWindow.ClientSize.X + ShipScreen.ItemRaceImagePosition.X, ItemInfoWindow.ClientSize.Y + ShipScreen.ItemRaceImagePosition.Y);
   end;
   if CargoPickupZone = nil then
   begin
@@ -4185,55 +4153,51 @@ begin
   ab_Zone_UpdatePosition(CargoPickupZone);
   ab_Zone_UpdateImages(CargoPickupZone);
 end;
-{ @end $54A198 }
+{ @end $6630AC }
 
-{ @routine $54B024 TfAB_CancelCargoPickup }
+{ @routine $663D84 TfAB_CancelCargoPickup }
 procedure TfAB.CancelCargoPickup;
 begin
-  if CargoPickupItem <> nil then
+  if CargoPickupItem = nil then Exit;
+  if not IsCursorImageSelected('Main') then SetCursorByName('Main');
+  ItemInfoWindow.IsActive := False;
+  CargoPickupItem := nil;
+  if CargoPickupZone <> nil then
   begin
-    if not IsCursorImageSelected('Main') then SetCursorByName('Main');
-    ItemInfoWindow.SetActive(False);
-    CargoPickupItem := nil;
-    if CargoPickupZone <> nil then
-    begin
-      ab_Zone_Delete(CargoPickupZone);
-      CargoPickupZone := nil;
-    end;
+    ab_Zone_Delete(CargoPickupZone);
+    CargoPickupZone := nil;
   end;
 end;
-{ @end $54B024 }
+{ @end $663D84 }
 
-{ @routine $54B0A8 TfAB_OpenShipEquipment }
+{ @routine $663DEC TfAB_OpenShipEquipment }
 procedure TfAB.OpenShipEquipment(Sender: TObjectGI);
 begin
-  if (ArcadeViewMode <> 5) and (GetPlayer <> nil) and (PlayerArcadeShip <> nil) and (PlayerArcadeShip.Health > 0) then
-  begin
-    Galaxy.CheckIntegrityChecksum1(601);
-    Galaxy.CheckIntegrityChecksum2(602);
-    ForwardKeyDown := False;
-    ReverseKeyDown := False;
-    BrakeKeyDown := False;
-    TurnLeftKeyDown := False;
-    TurnRightKeyDown := False;
-    PrimaryFireKeyDown := False;
-    SecondaryFireKeyDown := False;
-    GetPlayer.GetHull.HullPoints := PlayerArcadeShip.Health;
-    SetCursorActive(False);
-    Present;
-    CaptureScreenBackground(True, 0);
-    SetCursorActive(True);
-    RunShipEquipment(Self);
-    SyncWeaponInventory;
-    Galaxy.PrimeIntegrityChecksum1(603);
-    Galaxy.PrimeIntegrityChecksum2(604);
-    UpdateWeaponPanel;
-    Present;
-  end;
+  if (ArcadeViewMode = 5) or (GetPlayer = nil) or (PlayerArcadeShip = nil) or (PlayerArcadeShip.Health <= 0) then Exit;
+  Galaxy.CheckIntegrityChecksum1(601);
+  Galaxy.CheckIntegrityChecksum2(602);
+  ForwardKeyDown := False;
+  ReverseKeyDown := False;
+  BrakeKeyDown := False;
+  TurnLeftKeyDown := False;
+  TurnRightKeyDown := False;
+  PrimaryFireKeyDown := False;
+  SecondaryFireKeyDown := False;
+  GetPlayer.GetHull.HullPoints := PlayerArcadeShip.Health;
+  SetCursorActive(False);
+  Present;
+  CaptureScreenBackground(True, 0);
+  SetCursorActive(True);
+  RunShipEquipment(Self);
+  SyncWeaponInventory;
+  Galaxy.PrimeIntegrityChecksum1(603);
+  Galaxy.PrimeIntegrityChecksum2(604);
+  UpdateWeaponPanel;
+  Present;
 end;
-{ @end $54B0A8 }
+{ @end $663DEC }
 
-{ @routine $54B290 TfAB_SyncWeaponInventory }
+{ @routine $663F88 TfAB_SyncWeaponInventory }
 procedure TfAB.SyncWeaponInventory;
 var
   SavedWeapons: array[0..4] of TWeapon;
@@ -4241,8 +4205,8 @@ var
   SlotIndex, SlotCount: Integer;
   Item: TWeapon;
 
-  // @nested $54B1E0 SaveWeaponInventory
-  procedure SaveWeaponInventory; // @addr $54B1E0 @calls "0x54B2A8"
+  // @nested $663EFC SaveWeaponInventory
+  procedure SaveWeaponInventory; // @addr $663EFC @calls "0x00663FA4"
   var
     Index: Integer;
   begin
@@ -4254,8 +4218,8 @@ var
     end;
   end;
 
-  // @nested $54B24C FindSavedWeaponAmmo
-  function FindSavedWeaponAmmo(Weapon: TWeapon): Integer; // @addr $54B24C @calls "0x54B3D0"
+  // @nested $663F50 FindSavedWeaponAmmo
+  function FindSavedWeaponAmmo(Weapon: TWeapon): Integer; // @addr $663F50 @calls "0x0066407F"
   var
     Index: Integer;
   begin
@@ -4269,38 +4233,34 @@ var
   end;
 
 begin
-  if PlayerArcadeShip <> nil then
+  if PlayerArcadeShip = nil then Exit;
+  SaveWeaponInventory;
+  PlayerArcadeShip.WeaponCount := 0;
+  SlotCount := GetPlayer.GetSlotCount(slot_weapon);
+  for SlotIndex := 0 to SlotCount - 1 do
   begin
-    SaveWeaponInventory;
-    PlayerArcadeShip.WeaponCount := 0;
-    SlotCount := GetPlayer.GetSlotCount(sskWeapon);
-    for SlotIndex := 0 to SlotCount - 1 do
+    Item := GetPlayer.FindEquippedItemInSlot(weapon_category, SlotIndex) as TWeapon;
+    if not GetPlayer.IsEquipmentUsable(Item) then Continue;
+    if (CampaignWeapons[PlayerArcadeShip.WeaponCount] <> Item) or
+      (PlayerArcadeShip.Weapons[PlayerArcadeShip.WeaponCount].SlotData <> Item.AssignedSlotData) then
     begin
-      Item := GetPlayer.FindEquippedItemInSlot(WeaponCategoryItemType, SlotIndex) as TWeapon;
-      if GetPlayer.IsEquipmentUsable(Item) then
+      ab_Weapon_InitializeFromInfo(@PlayerArcadeShip.Weapons[PlayerArcadeShip.WeaponCount], Item.GetWeaponInfo);
+      CampaignWeapons[PlayerArcadeShip.WeaponCount] := Item;
+      with PlayerArcadeShip.Weapons[PlayerArcadeShip.WeaponCount] do
       begin
-        if (CampaignWeapons[PlayerArcadeShip.WeaponCount] <> Item) or
-          (PlayerArcadeShip.Weapons[PlayerArcadeShip.WeaponCount].SlotData <> Item.AssignedSlotData) then
-        begin
-          ab_Weapon_InitializeFromInfo(@PlayerArcadeShip.Weapons[PlayerArcadeShip.WeaponCount], Item.GetWeaponInfo);
-          CampaignWeapons[PlayerArcadeShip.WeaponCount] := Item;
-          with PlayerArcadeShip.Weapons[PlayerArcadeShip.WeaponCount] do
-          begin
-            Ammo := FindSavedWeaponAmmo(Item);
-            if Ammo > MaxAmmo then Ammo := 0;
-            SlotData := Item.AssignedSlotData;
-          end;
-        end;
-        Inc(PlayerArcadeShip.WeaponCount);
+        Ammo := FindSavedWeaponAmmo(Item);
+        if Ammo > MaxAmmo then Ammo := 0;
+        SlotData := Item.AssignedSlotData;
       end;
     end;
-    for SlotIndex := PlayerArcadeShip.WeaponCount to 4 do CampaignWeapons[SlotIndex] := nil;
-    NormalizeWeaponSelection;
+    Inc(PlayerArcadeShip.WeaponCount);
   end;
+  for SlotIndex := PlayerArcadeShip.WeaponCount to 4 do CampaignWeapons[SlotIndex] := nil;
+  NormalizeWeaponSelection;
 end;
-{ @end $54B290 }
+{ @end $663F88 }
 
-{ @routine $54B450 TfAB_PickUpItem }
+{ @routine $6640EC TfAB_PickUpItem }
 procedure TfAB.PickUpItem(Item: TabItem);
 var
   Instance: TItem;
@@ -4318,7 +4278,7 @@ begin
     (Instance as TEquipment).EquippedFlag := 0;
     GetPlayer.Artefacts.Add(Instance);
     if Instance is TArtefactTranclucator then
-      (TObject((Instance as TArtefactTranclucator).Ship) as TTranclucator).OwnerShip := GetPlayer;
+      ((Instance as TArtefactTranclucator).Ship as TTranclucator).OwnerShip := GetPlayer;
   end
   else if Instance is TCountableItem then
   begin
@@ -4354,55 +4314,55 @@ begin
   GetPlayer.RefreshDerivedStats(True);
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum1(616);
 end;
-{ @end $54B450 }
+{ @end $6640EC }
 
-{ @routine $54B6E8 TfAB_RandomRange }
+{ @routine $66433C TfAB_RandomRange }
 function TfAB.RandomRange(BoundA, BoundB: Integer): Integer;
 begin
   RandomSeed := RandomSeed div 7981 + (RandomSeed * 7981 + 567);
   if BoundA < BoundB then Result := RandomSeed mod Cardinal(BoundB - BoundA + 1) + BoundA
   else Result := RandomSeed mod Cardinal(BoundA - BoundB + 1) + BoundB;
 end;
-{ @end $54B6E8 }
+{ @end $66433C }
 
-{ @routine $54B774 TfAB_RandomFloat }
+{ @routine $664390 TfAB_RandomFloat }
 function TfAB.RandomFloat(BoundA, BoundB: Double): Double;
 begin
   RandomSeed := RandomSeed div 7931 + (RandomSeed * 7981 + 567);
   Result := SeededRandomIntRange(Trunc(BoundA * RandomFloatResolution + 1), Trunc(BoundB * RandomFloatResolution + 1), RandomSeed) / RandomFloatResolution;
 end;
-{ @end $54B774 }
+{ @end $664390 }
 
-{ @routine $54B808 TfAB_UpdateHelp }
+{ @routine $664414 TfAB_UpdateHelp }
 procedure TfAB.UpdateHelp(Sender: TObjectGI; Show: Boolean);
 begin
-  BattleHelpLabel.SetActive(Show);
-  if Show then BattleHelpLabel.SetText(Sender.HelpText);
+  BattleHelpLabel.IsActive := Show;
+  if Show then BattleHelpLabel.Text := Sender.HelpText;
 end;
-{ @end $54B808 }
+{ @end $664414 }
 
-{ @routine $54B848 TfAB_ControlMouseEnter }
+{ @routine $664440 TfAB_ControlMouseEnter }
 procedure TfAB.ControlMouseEnter(Sender: TObjectGI);
 begin
   UpdateHelp(Sender, True);
 end;
-{ @end $54B848 }
+{ @end $664440 }
 
-{ @routine $54B868 TfAB_ControlMouseLeave }
+{ @routine $664448 TfAB_ControlMouseLeave }
 procedure TfAB.ControlMouseLeave(Sender: TObjectGI);
 begin
   HideHelp;
 end;
-{ @end $54B868 }
+{ @end $664448 }
 
-{ @routine $54B880 TfAB_HideHelp }
+{ @routine $664450 TfAB_HideHelp }
 procedure TfAB.HideHelp;
 begin
-  BattleHelpLabel.SetActive(False);
+  BattleHelpLabel.IsActive := False;
 end;
-{ @end $54B880 }
+{ @end $664450 }
 
-{ @routine $54B89C TfAB_ShowVictory }
+{ @routine $664460 TfAB_ShowVictory }
 procedure TfAB.ShowVictory;
 var
   ItemsPanel: TPanelGI;
@@ -4415,46 +4375,46 @@ begin
   ItemsPanel.FreeOwnedChildren;
   Index := 0;
   if ListedObjects.Count <= 0 then
-    ItemsPanel.SetSize(Classes.Point(ItemsPanel.ClientSize.X, 0))
+    ItemsPanel.ObjectSize := Classes.Point(ItemsPanel.ClientSize.X, 0)
   else
   begin
-    ItemsPanel.SetSize(Classes.Point(ItemsPanel.ClientSize.X, (ListedObjects.Count + 1) * GiScalePixels(20) + 5));
+    ItemsPanel.ObjectSize := Classes.Point(ItemsPanel.ClientSize.X, (ListedObjects.Count + 1) * GiScalePixels(20) + 5);
     Heading := TLabelGI.Create(ItemsPanel);
     Heading.SetFontName(NormalFontName);
-    Heading.SetPosition(Classes.Point(0, 0 * GiScalePixels(20)));
-    Heading.SetSize(Classes.Point(ItemsPanel.ClientSize.X, GiScalePixels(20)));
-    Heading.SetTextAlignX(taxCenter);
-    Heading.SetTextAlignY(tayCenterEx);
-    Heading.SetText(LocalizedColorText('FormAB.WinItems'));
+    Heading.Pos := Classes.Point(0, 0 * GiScalePixels(20));
+    Heading.ObjectSize := Classes.Point(ItemsPanel.ClientSize.X, GiScalePixels(20));
+    Heading.SetTextAlignX(text_x_center);
+    Heading.SetTextAlignY(text_y_font_center);
+    Heading.Text := LocalizedColorText('FormAB.WinItems');
     Heading.SetTextColor(CurrentPixelFormat.PackRgbBytes(219, 218, 156));
     while ListedObjects.Count > Index do
     begin
       ItemLabel := TLabelGI.Create(ItemsPanel);
       ItemLabel.SetFontName(NormalFontName);
-      ItemLabel.SetPosition(Classes.Point(0, (Index + 1) * GiScalePixels(20) + 5));
-      ItemLabel.SetSize(Classes.Point(ItemsPanel.ClientSize.X, GiScalePixels(20)));
-      ItemLabel.SetTextAlignX(taxCenter);
-      ItemLabel.SetTextAlignY(tayCenterEx);
-      ItemLabel.SetText(TEquipment(ListedObjects[Index]).GetDisplayName);
+      ItemLabel.Pos := Classes.Point(0, (Index + 1) * GiScalePixels(20) + 5);
+      ItemLabel.ObjectSize := Classes.Point(ItemsPanel.ClientSize.X, GiScalePixels(20));
+      ItemLabel.SetTextAlignX(text_x_center);
+      ItemLabel.SetTextAlignY(text_y_font_center);
+      ItemLabel.Text := TEquipment(ListedObjects[Index]).GetDisplayName;
       ItemLabel.SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 255, 255));
       Inc(Index);
     end;
   end;
   Footer := TLabelGI.Create(ItemsPanel);
   Footer.SetFontName(NormalFontName);
-  Footer.SetPosition(Classes.Point(0, (Index + 1) * GiScalePixels(30)));
-  Footer.SetSize(Classes.Point(ItemsPanel.ClientSize.X, 1));
-  Footer.SetTextAlignX(taxCenter);
-  Footer.SetTextAlignY(tayAuto);
-  Footer.SetText(LocalizedColorText('FormAB.TextExit'));
+  Footer.Pos := Classes.Point(0, (Index + 1) * GiScalePixels(30));
+  Footer.ObjectSize := Classes.Point(ItemsPanel.ClientSize.X, 1);
+  Footer.SetTextAlignX(text_x_center);
+  Footer.SetTextAlignY(text_y_fit_height);
+  Footer.Text := LocalizedColorText('FormAB.TextExit');
   Footer.SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 255, 255));
-  ItemsPanel.SetSize(Classes.Point(ItemsPanel.ClientSize.X, GiScalePixels(30) + ItemsPanel.ClientSize.Y + Footer.ClientSize.Y));
+  ItemsPanel.ObjectSize := Classes.Point(ItemsPanel.ClientSize.X, GiScalePixels(30) + ItemsPanel.ClientSize.Y + Footer.ClientSize.Y);
   Panel := VictoryPanel;
-  Panel.SetSize(Classes.Point(Panel.ClientSize.X, ItemsPanel.LocalPosition.Y + ItemsPanel.ClientSize.Y + GiScalePixels(20)));
-  Panel.SetActive(True);
+  Panel.ObjectSize := Classes.Point(Panel.ClientSize.X, ItemsPanel.LocalPosition.Y + ItemsPanel.ClientSize.Y + GiScalePixels(20));
+  Panel.IsActive := True;
   Panel := GetByName('WinShr');
-  Panel.SetSize(Classes.Point(Panel.ClientSize.X, ItemsPanel.LocalPosition.Y + ItemsPanel.ClientSize.Y + GiScalePixels(20)));
-  GetByName('PanelWinHide').SetActive(True);
+  Panel.ObjectSize := Classes.Point(Panel.ClientSize.X, ItemsPanel.LocalPosition.Y + ItemsPanel.ClientSize.Y + GiScalePixels(20));
+  GetByName('PanelWinHide').IsActive := True;
   if (GetPlayer <> nil) and (PlayerArcadeShip <> nil) and not PlayerArcadeShip.HasFiredWeapon then
   begin
     Galaxy.CheckIntegrityChecksum1(630);
@@ -4462,29 +4422,29 @@ begin
     Galaxy.PrimeIntegrityChecksum1(631);
   end;
 end;
-{ @end $54B89C }
+{ @end $664460 }
 
-{ @routine $54BD88 TfAB_CloseVictory }
+{ @routine $6648F8 TfAB_CloseVictory }
 procedure TfAB.CloseVictory(Sender: TObjectGI; VirtualKey: Cardinal);
 begin
-  VictoryPanel.SetActive(False);
+  VictoryPanel.IsActive := False;
   GetByName('WinItem').FreeOwnedChildren;
-  DefeatPanel.SetActive(False);
-  if VictoryTimer <> nil then
+  DefeatPanel.IsActive := False;
+  if VictoryTimer <> 0 then
   begin
     CancelCallbackTimer(VictoryTimer);
-    VictoryTimer := nil;
+    VictoryTimer := 0;
   end;
 end;
-{ @end $54BD88 }
+{ @end $6648F8 }
 
-{ @routine $54BE0C TfAB_SelectMusic }
+{ @routine $664958 TfAB_SelectMusic }
 procedure TfAB.SelectMusic;
 begin
   // Native arcade playback follows the hyper-space music setting.
   if MusicInHyperEnabled then MusicManager.PlayCategory('ArcadeBattle')
   else MusicManager.RequestFadeOut;
 end;
-{ @end $54BE0C }
+{ @end $664958 }
 
 end.

@@ -1,5 +1,4 @@
 unit GI_AlphaImage;
-// Unit bracket (inferred): .text 0x00475A3C..0x00476914; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -12,18 +11,21 @@ type
     ImageKindX: TImageKindXGI; // @offset 0x124
     ImageKindY: TImageKindYGI; // @offset 0x125
 
-    constructor Create(Owner: TObjectGI); // @addr 0x475B60
-    destructor Destroy; override; // @addr 0x475BE8
-    procedure Clear; override; // @addr 0x475C34
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x475C5C
-    function GetContentSize: TPoint; // @addr 0x475CA0
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x475D04
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x475D3C
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x475D74 @note "Black pixels do not count as hits."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x476048
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x476318
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4765C4
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x4768F4
+    constructor Create(Owner: TObjectGI); // @addr 0x004855A4
+    destructor Destroy; override; // @addr 0x00485614
+    procedure Clear; override; // @addr 0x0048564C
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00485660
+    property Image: WideString write SetImagePath;
+    function GetContentSize: TPoint; // @addr 0x00485694
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x004856EC
+    property KindX: TImageKindXGI read ImageKindX write SetImageKindX;
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x0048570C
+    property KindY: TImageKindYGI read ImageKindY write SetImageKindY;
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x0048572C @note "Black pixels do not count as hits."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00485978
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00485C44
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00485EEC
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00486180
   end;
 
 implementation
@@ -31,47 +33,45 @@ implementation
 uses EC_Str, EC_Mem, GlobalsV, GR_Main, GR_DX, SysUtils;
 
 
-{ @routine $475B60 TAlphaImageGI_Create }
+{ @routine $4855A4 TAlphaImageGI_Create }
 constructor TAlphaImageGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   ImageCache := TCAlphaBitmapControlEC.Create;
   GlobalCache.ResetControl(ImageCache);
-  ImageKindX := ikxCenter;
-  ImageKindY := ikyCenter;
+  ImageKindX := image_x_center;
+  ImageKindY := image_y_center;
 end;
-{ @end $475B60 }
+{ @end $4855A4 }
 
-{ @routine $475BE8 TAlphaImageGI_Destroy }
+{ @routine $485614 TAlphaImageGI_Destroy }
 destructor TAlphaImageGI.Destroy;
 begin
   ImageCache.Free;
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $475BE8 }
+{ @end $485614 }
 
-{ @routine $475C34 TAlphaImageGI_Clear }
+{ @routine $48564C TAlphaImageGI_Clear }
 procedure TAlphaImageGI.Clear;
 begin
-  ImageKindX := ikxCenter;
-  ImageKindY := ikyCenter;
+  ImageKindX := image_x_center;
+  ImageKindY := image_y_center;
   inherited Clear;
 end;
-{ @end $475C34 }
+{ @end $48564C }
 
-{ @routine $475C5C TAlphaImageGI_SetImagePath }
+{ @routine $485660 TAlphaImageGI_SetImagePath }
 procedure TAlphaImageGI.SetImagePath(const ImagePath: WideString);
 begin
-  if ImageCache.CacheKey <> ImagePath then
-  begin
-    Invalidate;
-    ImageCache.SetCacheKey(ImagePath);
-  end;
+  if ImageCache.CacheKey = ImagePath then Exit;
+  Invalidate;
+  ImageCache.SetCacheKey(ImagePath);
 end;
-{ @end $475C5C }
+{ @end $485660 }
 
-{ @routine $475CA0 TAlphaImageGI_GetContentSize }
+{ @routine $485694 TAlphaImageGI_GetContentSize }
 function TAlphaImageGI.GetContentSize: TPoint;
 var Bitmap: TCAlphaBitmapEC;
 begin
@@ -82,31 +82,27 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $475CA0 }
+{ @end $485694 }
 
-{ @routine $475D04 TAlphaImageGI_SetImageKindX }
+{ @routine $4856EC TAlphaImageGI_SetImageKindX }
 procedure TAlphaImageGI.SetImageKindX(Value: TImageKindXGI);
 begin
-  if ImageKindX <> Value then
-  begin
-    ImageKindX := Value;
-    Invalidate;
-  end;
+  if ImageKindX = Value then Exit;
+  ImageKindX := Value;
+  Invalidate;
 end;
-{ @end $475D04 }
+{ @end $4856EC }
 
-{ @routine $475D3C TAlphaImageGI_SetImageKindY }
+{ @routine $48570C TAlphaImageGI_SetImageKindY }
 procedure TAlphaImageGI.SetImageKindY(Value: TImageKindYGI);
 begin
-  if ImageKindY <> Value then
-  begin
-    ImageKindY := Value;
-    Invalidate;
-  end;
+  if ImageKindY = Value then Exit;
+  ImageKindY := Value;
+  Invalidate;
 end;
-{ @end $475D3C }
+{ @end $48570C }
 
-{ @routine $475D74 TAlphaImageGI_HitTestPixel }
+{ @routine $48572C TAlphaImageGI_HitTestPixel }
 function TAlphaImageGI.HitTestPixel(Point: TPoint): Boolean;
 var Bitmap: TCAlphaBitmapEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer; Pixel: Cardinal; Pixels: Pointer; Clip: TRect;
 begin
@@ -120,55 +116,55 @@ begin
   try
   Width := Bitmap.PixelSize.X;
   Height := Bitmap.PixelSize.Y;
-  if ImageKindX = ikxLeftFill then
+  if ImageKindX = image_x_tile_left then
   begin
     Left := HitTestBounds.Left;
     Right := HitTestBounds.Right;
   end
-  else if ImageKindX = ikxRightFill then
+  else if ImageKindX = image_x_tile_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right;
     while Left > Clip.Left do Dec(Left, Width);
   end
-  else if ImageKindX = ikxLeft then
+  else if ImageKindX = image_x_left then
   begin
     Left := HitTestBounds.Left;
     Right := Left + Width;
   end
-  else if ImageKindX = ikxRight then
+  else if ImageKindX = image_x_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right - Width;
   end
-  else if ImageKindX = ikxCenter then
+  else if ImageKindX = image_x_center then
   begin
     Left := (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - Width div 2;
     Right := Left + Width;
   end
   else begin Exit; end;
-  if ImageKindY = ikyTopFill then
+  if ImageKindY = image_y_tile_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := HitTestBounds.Bottom;
   end
-  else if ImageKindY = ikyBottomFill then
+  else if ImageKindY = image_y_tile_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom;
     while Top > Clip.Top do Dec(Top, Height);
   end
-  else if ImageKindY = ikyTop then
+  else if ImageKindY = image_y_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := Top + Height;
   end
-  else if ImageKindY = ikyBottom then
+  else if ImageKindY = image_y_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom - Height;
   end
-  else if ImageKindY = ikyCenter then
+  else if ImageKindY = image_y_center then
   begin
     Top := (HitTestBounds.Bottom - HitTestBounds.Top) div 2 + HitTestBounds.Top - Height div 2;
     Bottom := Top + Height;
@@ -191,9 +187,9 @@ begin
   end;
   Result := Pixel <> 0;
 end;
-{ @end $475D74 }
+{ @end $48572C }
 
-{ @routine $476048 TAlphaImageGI_LoadFromConfigPath }
+{ @routine $485978 TAlphaImageGI_LoadFromConfigPath }
 procedure TAlphaImageGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Bitmap: TCAlphaBitmapEC; Text: WideString;
 begin
@@ -214,14 +210,14 @@ begin
     Text := Block.GetParam('Size');
     SetSize(Classes.Point(StrToInt(ExtractDelimitedPartW(Text, 0, ',')), StrToInt(ExtractDelimitedPartW(Text, 1, ','))));
   end;
-  if Block.CountParams('KindX') > 0 then SetImageKindX(ParseImageKindXName(Block.GetParam('KindX')));
-  if Block.CountParams('KindY') > 0 then SetImageKindY(ParseImageKindYName(Block.GetParam('KindY')));
-  if Block.CountParams('AlignX') > 0 then SetImageKindX(ParseImageKindXName(Block.GetParam('AlignX')));
-  if Block.CountParams('AlignY') > 0 then SetImageKindY(ParseImageKindYName(Block.GetParam('AlignY')));
+  if Block.CountParams('KindX') > 0 then KindX := ParseImageKindXName(Block.GetParam('KindX'));
+  if Block.CountParams('KindY') > 0 then KindY := ParseImageKindYName(Block.GetParam('KindY'));
+  if Block.CountParams('AlignX') > 0 then KindX := ParseImageKindXName(Block.GetParam('AlignX'));
+  if Block.CountParams('AlignY') > 0 then KindY := ParseImageKindYName(Block.GetParam('AlignY'));
 end;
-{ @end $476048 }
+{ @end $485978 }
 
-{ @routine $476318 TAlphaImageGI_LoadFromBlock }
+{ @routine $485C44 TAlphaImageGI_LoadFromBlock }
 procedure TAlphaImageGI.LoadFromBlock(Block: TBlockParEC);
 var Bitmap: TCAlphaBitmapEC; Text: WideString;
 begin
@@ -238,14 +234,14 @@ begin
     Text := Block.GetParam('Size');
     SetSize(Classes.Point(StrToInt(ExtractDelimitedPartW(Text, 0, ',')), StrToInt(ExtractDelimitedPartW(Text, 1, ','))));
   end;
-  if Block.CountParams('KindX') > 0 then SetImageKindX(ParseImageKindXName(Block.GetParam('KindX')));
-  if Block.CountParams('KindY') > 0 then SetImageKindY(ParseImageKindYName(Block.GetParam('KindY')));
-  if Block.CountParams('AlignX') > 0 then SetImageKindX(ParseImageKindXName(Block.GetParam('AlignX')));
-  if Block.CountParams('AlignY') > 0 then SetImageKindY(ParseImageKindYName(Block.GetParam('AlignY')));
+  if Block.CountParams('KindX') > 0 then KindX := ParseImageKindXName(Block.GetParam('KindX'));
+  if Block.CountParams('KindY') > 0 then KindY := ParseImageKindYName(Block.GetParam('KindY'));
+  if Block.CountParams('AlignX') > 0 then KindX := ParseImageKindXName(Block.GetParam('AlignX'));
+  if Block.CountParams('AlignY') > 0 then KindY := ParseImageKindYName(Block.GetParam('AlignY'));
 end;
-{ @end $476318 }
+{ @end $485C44 }
 
-{ @routine $4765C4 TAlphaImageGI_Draw }
+{ @routine $485EEC TAlphaImageGI_Draw }
 procedure TAlphaImageGI.Draw(ClipRect: TRect);
 var Bitmap: TCAlphaBitmapEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer;
 begin
@@ -253,55 +249,55 @@ begin
   try
   Width := Bitmap.PixelSize.X;
   Height := Bitmap.PixelSize.Y;
-  if ImageKindX = ikxLeftFill then
+  if ImageKindX = image_x_tile_left then
   begin
     Left := HitTestBounds.Left;
     Right := HitTestBounds.Right;
   end
-  else if ImageKindX = ikxRightFill then
+  else if ImageKindX = image_x_tile_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right;
     while Left > ClipRect.Left do Dec(Left, Width);
   end
-  else if ImageKindX = ikxLeft then
+  else if ImageKindX = image_x_left then
   begin
     Left := HitTestBounds.Left;
     Right := Left + Width;
   end
-  else if ImageKindX = ikxRight then
+  else if ImageKindX = image_x_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right - Width;
   end
-  else if ImageKindX = ikxCenter then
+  else if ImageKindX = image_x_center then
   begin
     Left := (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - Width div 2;
     Right := Left + Width;
   end
   else begin Exit; end;
-  if ImageKindY = ikyTopFill then
+  if ImageKindY = image_y_tile_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := HitTestBounds.Bottom;
   end
-  else if ImageKindY = ikyBottomFill then
+  else if ImageKindY = image_y_tile_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom;
     while Top > ClipRect.Top do Dec(Top, Height);
   end
-  else if ImageKindY = ikyTop then
+  else if ImageKindY = image_y_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := Top + Height;
   end
-  else if ImageKindY = ikyBottom then
+  else if ImageKindY = image_y_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom - Height;
   end
-  else if ImageKindY = ikyCenter then
+  else if ImageKindY = image_y_center then
   begin
     Top := (HitTestBounds.Bottom - HitTestBounds.Top) div 2 + HitTestBounds.Top - Height div 2;
     Bottom := Top + Height;
@@ -339,13 +335,13 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $4765C4 }
+{ @end $485EEC }
 
-{ @routine $4768F4 TAlphaImageGI_QueueImageLoad }
+{ @routine $486180 TAlphaImageGI_QueueImageLoad }
 procedure TAlphaImageGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $4768F4 }
+{ @end $486180 }
 
 end.

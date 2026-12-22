@@ -1,6 +1,4 @@
 unit ab_W13;
-// Unit bracket (inferred): .text 0x004F8F24..0x004F9559; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native TabW13 projectile family: $4F8F8C..$4F955A.
 
 interface
 
@@ -14,19 +12,18 @@ type
     Exploding: Boolean; // @offset $B8
     Generation: Integer; // @offset $BC
     ExpireTick: Integer; // @offset $C0
-    constructor Create; // @addr $4F8F8C
-    destructor Destroy; override; // @addr $4F9014
-    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single; AGeneration: Integer; Origin: TabObject); // @addr $4F906C
-    procedure Advance; override; // @addr $4F9290
-    procedure UpdateVisuals; override; // @addr $4F9548
+    procedure Advance; override; // @addr $5405E8
+    procedure UpdateVisuals; override; // @addr $540834
+    constructor Create; // @addr $540360
+    destructor Destroy; override; // @addr $5403CC
+    procedure Launch(Owner: TabObject; Amount: Integer; Angle: Single; AGeneration: Integer; Origin: TabObject); // @addr $540408
   end;
-
 
 implementation
 
 uses GlobalsV, aMyFunction;
 
-{ @routine $4F8F8C TabW13_Create }
+{ @routine $540360 TabW13_Create }
 constructor TabW13.Create;
 begin
   inherited Create;
@@ -36,9 +33,9 @@ begin
   CollisionRadius := 5;
   Collidable := False;
 end;
-{ @end $4F8F8C }
+{ @end $540360 }
 
-{ @routine $4F9014 TabW13_Destroy }
+{ @routine $5403CC TabW13_Destroy }
 destructor TabW13.Destroy;
 begin
   if Image <> nil then
@@ -48,9 +45,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4F9014 }
+{ @end $5403CC }
 
-{ @routine $4F906C TabW13_Launch }
+{ @routine $540408 TabW13_Launch }
 procedure TabW13.Launch(Owner: TabObject; Amount: Integer; Angle: Single; AGeneration: Integer; Origin: TabObject);
 begin
   SourceObject := Owner;
@@ -75,9 +72,9 @@ begin
     ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
   end;
 end;
-{ @end $4F906C }
+{ @end $540408 }
 
-{ @routine $4F9290 TabW13_Advance }
+{ @routine $5405E8 TabW13_Advance }
 procedure TabW13.Advance;
 var
   Collision: TabObject;
@@ -113,13 +110,13 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $4F9290 }
+{ @end $5405E8 }
 
-{ @routine $4F9548 TabW13_UpdateVisuals }
+{ @routine $540834 TabW13_UpdateVisuals }
 procedure TabW13.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $4F9548 }
+{ @end $540834 }
 
 end.

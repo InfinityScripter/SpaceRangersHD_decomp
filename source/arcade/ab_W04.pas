@@ -1,6 +1,4 @@
 unit ab_W04;
-// Unit bracket (inferred): .text 0x004F4DE4..0x004F55CD; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native TabW04 projectile family: $4F4E4C..$4F55CE.
 
 interface
 
@@ -14,19 +12,20 @@ type
     Phase: Integer; // @offset $B8  0 parent, 1 parent explosion, 2 child coasting, 3 child tracking, 4 child explosion.
     ExpireTick: Integer; // @offset $BC
     AimTick: Integer; // @offset $C0
-    constructor Create; // @addr $4F4E4C
-    destructor Destroy; override; // @addr $4F4ED0
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $4F4F28
-    procedure LaunchChild(Parent: TabW04; Angle: Single); // @addr $4F5074
-    procedure Advance; override; // @addr $4F51EC
-    procedure UpdateVisuals; override; // @addr $4F55BC
+    GapC4: array[0..3] of Byte; { @offset 196 }
+    procedure Advance; override; // @addr $543BB8
+    procedure UpdateVisuals; override; // @addr $543EF8
+    constructor Create; // @addr $5438AC
+    destructor Destroy; override; // @addr $543918
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $543954
+    procedure LaunchChild(Parent: TabW04; Angle: Single); // @addr $543A70
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
-{ @routine $4F4E4C TabW04_Create }
+{ @routine $5438AC TabW04_Create }
 constructor TabW04.Create;
 begin
   inherited Create;
@@ -36,9 +35,9 @@ begin
   CollisionRadius := 1;
   Collidable := False;
 end;
-{ @end $4F4E4C }
+{ @end $5438AC }
 
-{ @routine $4F4ED0 TabW04_Destroy }
+{ @routine $543918 TabW04_Destroy }
 destructor TabW04.Destroy;
 begin
   if Image <> nil then
@@ -48,9 +47,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4F4ED0 }
+{ @end $543918 }
 
-{ @routine $4F4F28 TabW04_Launch }
+{ @routine $543954 TabW04_Launch }
 procedure TabW04.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 begin
   SourceObject := Owner;
@@ -60,12 +59,12 @@ begin
   ExpireTick := ArcadeTickCount + 25;
   if Offset <> 0 then State := AdvanceSphericalStateOnCurrentSphere(State, Offset);
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w04_f', 'GAI,Bm.AB.w04_s', False);
-  ab_WorldImage_SetFrameMode(Image, afmRandomStart);
+  ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $4F4F28 }
+{ @end $543954 }
 
-{ @routine $4F5074 TabW04_LaunchChild }
+{ @routine $543A70 TabW04_LaunchChild }
 procedure TabW04.LaunchChild(Parent: TabW04; Angle: Single);
 begin
   SourceObject := Parent.SourceObject;
@@ -78,12 +77,12 @@ begin
   Thrust := 1;
   Phase := 2;
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w04b_f', 'GAI,Bm.AB.w04b_s', False);
-  ab_WorldImage_SetFrameMode(Image, afmRandomStart);
+  ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $4F5074 }
+{ @end $543A70 }
 
-{ @routine $4F51EC TabW04_Advance }
+{ @routine $543BB8 TabW04_Advance }
 procedure TabW04.Advance;
 var
   Collision: TabObject;
@@ -143,13 +142,13 @@ begin
   end
   else if (Phase = 1) or (Phase = 4) then DeletionPending := Image.Finished;
 end;
-{ @end $4F51EC }
+{ @end $543BB8 }
 
-{ @routine $4F55BC TabW04_UpdateVisuals }
+{ @routine $543EF8 TabW04_UpdateVisuals }
 procedure TabW04.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $4F55BC }
+{ @end $543EF8 }
 
 end.

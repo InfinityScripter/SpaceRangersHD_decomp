@@ -1,5 +1,4 @@
 unit EC_Expression;
-// Unit bracket (inferred): .text 0x0045F708..0x00471D19; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -7,71 +6,71 @@ uses Classes, EC_Buf, SysUtils, Windows;
 
 type
   ExceptionExpressionEC = class;
-  TVarEC = class;
-  TVarArrayEC = class;
-  TCodeAnalyzerUnitEC = class;
   TCodeAnalyzerEC = class;
+  TCodeAnalyzerUnitEC = class;
+  TCodeEC = class;
+  TCodeProcessEC = class;
+  TCodeUnitEC = class;
+  TCompilerEC = class;
+  TCompilerUnitEC = class;
+  TExpressionEC = class;
   TExpressionInstrEC = class;
   TExpressionVarEC = class;
-  TExpressionEC = class;
-  TCodeUnitEC = class;
-  TCodeProcessEC = class;
-  TCodeEC = class;
-  TCompilerUnitEC = class;
-  TCompilerEC = class;
   TScriptDebugState = class;
-
+  TVarArrayEC = class;
+  TVarEC = class;
+  PExpressionVarEC = ^TExpressionVarEC;
+  PExpressionInstrEC = ^TExpressionInstrEC;
+  PCodeAnalyzerUnitEC = ^TCodeAnalyzerUnitEC;
+  PVarEC = ^TVarEC;
+  PCodeExceptionHandler = ^TCodeExceptionHandler;
   ExceptionExpressionEC = class(Exception) // @size $0C
   end;
-
-  TLibrarySignature = array of Dword;
   TScriptStepCallback = procedure(StatementCount: Integer);
 
-  TVarKind = (vkEmpty = 0, vkInt = 1, vkDword = 2, vkFloat = 3,
-    vkString = 4, vkExternFun = 5, vkLibraryFun = 6, vkFunction = 7,
-    vkClass = 8, vkArray = 9, vkRef = 10); // @size 0x1
+  TScriptValueKind = (value_empty = 0, value_int32 = 1, value_uint32 = 2, value_float64 = 3,
+    value_string = 4, value_host_function = 5, value_library_function = 6, value_script_function = 7,
+    value_class = 8, value_array = 9, value_reference = 10); // @size 0x1
 
-  // DLL signature words use a separate numbering from TVarKind.
-  TLibraryValueKind = (lvVoid = 0, lvInt = 1, lvDword = 2,
-    lvFloat = 3, lvString = 4, lvRef = 5, lvCode = 6); // @size 0x4
+  // DLL signature words use a separate numbering from TScriptValueKind.
+  {$Z4}
+  TLibraryValueKind = (library_void = 0, library_int32 = 1, library_uint32 = 2,
+    library_float32 = 3, library_wide_cstring = 4, library_cell_pointer = 5, library_code_context = 6); // @size 0x4
+  {$Z1}
+  TCodeTokenKind = (token_newline = 0, token_open_paren = 1, token_close_paren = 2,
+    token_open_brace = 3, token_close_brace = 4, token_open_bracket = 5, token_close_bracket = 6,
+    token_block_comment_start = 7, token_block_comment_end = 8, token_line_comment = 9,
+    token_dot = 10, token_arrow = 11, token_plus = 12, token_minus = 13,
+    token_multiply = 14, token_divide = 15, token_modulo = 16, token_bit_and = 17,
+    token_bit_or = 18, token_bit_xor = 19, token_bit_not = 20, token_logical_and = 21,
+    token_logical_or = 22, token_logical_not = 23, token_shift_left = 24, token_shift_right = 25,
+    token_assign = 26, token_equal = 27, token_not_equal = 28, token_less = 29,
+    token_greater = 30, token_less_equal = 31, token_greater_equal = 32,
+    token_semicolon = 33, token_colon = 34, token_comma = 35, token_whitespace = 36,
+    token_string_literal = 37, token_unquoted_text = 38); // @size 0x1
 
-  TCodeTokenKind = (ctNewline = 0, ctOpenParen = 1, ctCloseParen = 2,
-    ctOpenBrace = 3, ctCloseBrace = 4, ctOpenBracket = 5, ctCloseBracket = 6,
-    ctBlockCommentStart = 7, ctBlockCommentEnd = 8, ctLineComment = 9,
-    ctDot = 10, ctArrow = 11, ctAdd = 12, ctSubtract = 13,
-    ctMultiply = 14, ctDivide = 15, ctModulo = 16, ctBitAnd = 17,
-    ctBitOr = 18, ctBitXor = 19, ctBitNot = 20, ctAnd = 21,
-    ctOr = 22, ctNot = 23, ctShiftLeft = 24, ctShiftRight = 25,
-    ctAssign = 26, ctEqual = 27, ctNotEqual = 28, ctLess = 29,
-    ctGreater = 30, ctLessEqual = 31, ctGreaterEqual = 32,
-    ctSemicolon = 33, ctColon = 34, ctComma = 35, ctWhitespace = 36,
-    ctStringLiteral = 37, ctText = 38); // @size 0x1
+  TCompilerTermKind = (term_int_literal = 0, term_uint_literal = 1,
+    term_float_literal = 2, term_string_literal = 3, term_binary_operator = 4,
+    term_unary_operator = 5, term_open_paren = 6, term_close_paren = 7,
+    term_open_bracket = 8, term_close_bracket = 9, term_name_path = 10, term_function_call = 11,
+    term_array_access = 12, term_value_slot = 13, term_comma = 14, term_assignment = 15); // @size 0x1
 
-  TCompilerUnitKind = (cuIntLiteral = 0, cuDwordLiteral = 1,
-    cuFloatLiteral = 2, cuStringLiteral = 3, cuBinaryOperator = 4,
-    cuUnaryOperator = 5, cuOpenParen = 6, cuCloseParen = 7,
-    cuOpenBracket = 8, cuCloseBracket = 9, cuName = 10, cuCall = 11,
-    cuIndex = 12, cuVariable = 13, cuComma = 14, cuAssignment = 15); // @size 0x1
+  TExpressionOpcode = (expr_op_negate = 0, expr_op_add = 1, expr_op_subtract = 2,
+    expr_op_multiply = 3, expr_op_divide = 4, expr_op_modulo = 5, expr_op_bit_and = 6,
+    expr_op_bit_or = 7, expr_op_bit_xor = 8, expr_op_bit_not = 9, expr_op_logical_and = 10, expr_op_logical_or = 11,
+    expr_op_logical_not = 12, expr_op_shift_left = 13, expr_op_shift_right = 14, expr_op_less = 15,
+    expr_op_greater = 16, expr_op_equal = 17, expr_op_not_equal = 18, expr_op_less_equal = 19,
+    expr_op_greater_equal = 20, expr_op_assign = 21, expr_op_call_function = 22, expr_op_array_access = 23); // @size 0x1
 
-  TExpressionOpcode = (eoNegate = 0, eoAdd = 1, eoSubtract = 2,
-    eoMultiply = 3, eoDivide = 4, eoModulo = 5, eoBitAnd = 6,
-    eoBitOr = 7, eoBitXor = 8, eoBitNot = 9, eoAnd = 10, eoOr = 11,
-    eoNot = 12, eoShiftLeft = 13, eoShiftRight = 14, eoLess = 15,
-    eoGreater = 16, eoEqual = 17, eoNotEqual = 18, eoLessEqual = 19,
-    eoGreaterEqual = 20, eoAssign = 21, eoCall = 22, eoIndex = 23); // @size 0x1
+  TExpressionVarKind = (expr_var_named_value = 0, expr_var_owned_value = 1, expr_var_array_element = 2); // @size 0x1
 
-  TExpressionVarKind = (evNamed = 0, evOwned = 1, evIndexed = 2); // @size 0x1
-
-  TCodeOpcode = (coLabel = 0, coExpression = 1, coBranchFalse = 2,
-    coJump = 3, coExit = 4, coPushHandler = 5, coPopHandler = 6,
-    coThrow = 7); // @size 0x1
-
-  PCodeAnalyzerUnitEC = ^TCodeAnalyzerUnitEC;
-
+  TCodeOpcode = (code_label = 0, code_evaluate = 1, code_jump_if_false = 2,
+    code_jump = 3, code_return = 4, code_push_handler = 5, code_pop_handler = 6,
+    code_throw = 7); // @size 0x1
   TVarEC = class(TObject) // @size 0x38
   public
     Name: WideString; // @offset 0x04
-    Kind: TVarKind; // @offset 0x08
+    Kind: TScriptValueKind; // @offset 0x08
     IntValue: Integer; // @offset 0x0C
     DwordValue: Dword; // @offset 0x10
     StringValue: WideString; // @offset 0x14
@@ -84,104 +83,112 @@ type
     ClassValue: TCodeEC; // @offset 0x2C
     ArrayValue: TVarArrayEC; // @offset 0x30
     RefValue: TVarEC; // @offset 0x34
-
-    function GetInt: Integer; // @addr 0x461490
-    function GetDword: Dword; // @addr 0x4615BC @note "Reference cells delegate to GetInt, then reinterpret its bits."
-    function GetFloat: Double; // @addr 0x4616E8
-    function GetExternFun: Pointer; // @addr 0x4619E8
-    function GetFunction: TCodeEC; // @addr 0x461B00
-    function GetClass: TCodeEC; // @addr 0x461C1C @note "Reference cells delegate to GetFunction in the native code."
-    function GetArray: TVarArrayEC; // @addr 0x461D38
-    function Resolve: TVarEC; // @addr 0x462A5C @note "May return nil."
-    function RealVType: TVarKind; // @addr 0x461278 @note "Returns vkRef for an unresolved reference."
-    function IsTrue: Boolean; // @addr 0x4659EC
-    procedure ResetKind(NewKind: TVarKind); // @addr 0x4611A0
-    procedure AssignFrom(Source: TVarEC; CopyArrays: Boolean); // @addr 0x4612A8
-    procedure Assume(Source: TVarEC; CopyArrays: Boolean); // @addr 0x465238 @note "Assigns through references, converting to the destination kind."
-    procedure SetInt(Value: Integer); // @addr 0x461E54
-    procedure SetDword(Value: Dword); // @addr 0x461FD0 @note "Reference cells delegate to SetInt with the same bits."
-    procedure SetExternFun(Value: Pointer); // @addr 0x462448
-    procedure SetFunction(Value: TCodeEC); // @addr $462588 @note "Native leaves empty and function cells unchanged; other kinds clear their payload or delegate through a reference."
-    procedure SetRef(Value: TVarEC); // @addr 0x462930
-
-    procedure OMinus(Value: TVarEC); // @addr 0x464E58
-    procedure OBitNot(Value: TVarEC); // @addr 0x464FC8
-    procedure ONot(Value: TVarEC); // @addr 0x4650E8
-    procedure OAdd(Left, Right: TVarEC); // @addr 0x462FD8
-    procedure OSub(Left, Right: TVarEC); // @addr 0x46318C
-    procedure OMul(Left, Right: TVarEC); // @addr 0x46333C
-    procedure ODiv(Left, Right: TVarEC); // @addr 0x4634F0
-    procedure OMod(Left, Right: TVarEC); // @addr 0x4636AC
-    procedure OBitAnd(Left, Right: TVarEC); // @addr 0x463818
-    procedure OBitOr(Left, Right: TVarEC); // @addr 0x463988
-    procedure OBitXor(Left, Right: TVarEC); // @addr 0x463AF8
-    procedure OAnd(Left, Right: TVarEC); // @addr 0x463C68
-    procedure OOr(Left, Right: TVarEC); // @addr 0x463DF8
-    procedure OShl(Left, Right: TVarEC); // @addr 0x463F84
-    procedure OShr(Left, Right: TVarEC); // @addr 0x4640F4
-    procedure OEqual(Left, Right: TVarEC); // @addr 0x464264
-    procedure ONotEqual(Left, Right: TVarEC); // @addr 0x464460
-    procedure OLess(Left, Right: TVarEC); // @addr 0x464660
-    procedure OMore(Left, Right: TVarEC); // @addr 0x46485C
-    procedure OLessEqual(Left, Right: TVarEC); // @addr 0x464A58
-    procedure OMoreEqual(Left, Right: TVarEC); // @addr 0x464C58
-
-    constructor Create(InitialKind: TVarKind); // @addr 0x460A00
-    destructor Destroy; override; // @addr 0x460A68
-
-    function IsEmpty: Boolean; // @addr 0x461474 @note "Tests this cell's tag without dereferencing."
-    function GetString: WideString; // @addr 0x46183C @note "Library cells return their import specification string."
-    procedure ConvertToKind(NewKind: TVarKind); // @addr 0x460AC8 @note "Preserves the value where conversion is supported; ResetKind discards it."
-    procedure SetFloat(Value: Double); // @addr 0x46215C
-    procedure SetString(const Value: WideString); // @addr 0x4622F4 @note "Assigns through references and converts to an existing destination kind; an empty cell becomes a string."
-    procedure SetClass(Value: TCodeEC); // @addr 0x4626B0 @note "Value is borrowed; vkRef assignment uses the function-value setter."
-    procedure SetArray(Value: TVarArrayEC); // @addr 0x4627F0 @note "Value is borrowed; follows references."
-    procedure SetLibrarySignature(Signature: array of Dword); // @addr 0x471440 @note "Does not change Kind."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x465B2C @note "Only scalar, string and array kinds have serialized payloads."
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x465C14
-    function EqualsValue(Other: TVarEC): Boolean; // @addr 0x465590
-    function LessThan(Other: TVarEC): Boolean; // @addr 0x465714
-    function GreaterThan(Other: TVarEC): Boolean; // @addr 0x465880
-    procedure PackAnsiString; // @addr 0x462A8C @note "Stores ANSI bytes inside StringValue's UTF-16 allocation."
-    procedure UnpackAnsiString; // @addr 0x462B5C @note "Non-string cells are converted to string without unpacking."
-    procedure CreateArray(Dimensions: array of Integer); // @addr 0x462ED8 @note "Requires at least one dimension."
-    procedure FreeArray; // @addr 0x462F9C @note "Frees nested arrays; retains vkArray with a nil pointer."
-    procedure ResizeArray(Count, Dimension: Integer); // @addr $462F34 @note "Nonpositive Count frees the array; positive Count resizes only when Dimension <= 0."
+    constructor Create(InitialKind: TScriptValueKind); // @addr 0x007A3434
+    destructor Destroy; override; // @addr 0x007A348C
+    procedure ConvertToKind(NewKind: TScriptValueKind); // @addr 0x007A34D0 @note "Preserves the value where conversion is supported; ResetKind discards it."
+    procedure ResetKind(NewKind: TScriptValueKind); // @addr 0x007A3B68
+    function RealVType: TScriptValueKind; // @addr 0x007A3BF4 @note "Returns value_reference for an unresolved reference."
+    procedure AssignFrom(Source: TVarEC; CopyArrays: Boolean); // @addr 0x007A3C08
+    function IsEmpty: Boolean; // @addr 0x007A3D50 @note "Tests this cell's tag without dereferencing."
+    function GetInt: Integer; // @addr 0x007A3D58
+    function GetDword: Dword; // @addr 0x007A3E00 @note "Reference cells delegate to GetInt, then reinterpret its bits."
+    function GetFloat: Double; // @addr 0x007A3EA8
+    function GetString: WideString; // @addr 0x007A3FC4 @note "Library cells return their import specification string."
+    function GetExternFun: Pointer; // @addr 0x007A4110
+    function GetFunction: TCodeEC; // @addr 0x007A41B4
+    function GetClass: TCodeEC; // @addr 0x007A4258 @note "Reference cells delegate to GetFunction in the native code."
+    function GetArray: TVarArrayEC; // @addr 0x007A42FC
+    procedure SetInt(Value: Integer); // @addr 0x007A43A0
+    procedure SetDword(Value: Dword); // @addr 0x007A44B8 @note "Reference cells delegate to SetInt with the same bits."
+    procedure SetFloat(Value: Double); // @addr 0x007A45DC
+    procedure SetString(const Value: WideString); // @addr 0x007A4710 @note "Assigns through references and converts to an existing destination kind; an empty cell becomes a string."
+    procedure SetExternFun(Value: Pointer); // @addr 0x007A47F4
+    procedure SetFunction(Value: TCodeEC); // @addr $7A48C0 @note "Native leaves empty and function cells unchanged; other kinds clear their payload or delegate through a reference."
+    procedure SetClass(Value: TCodeEC); // @addr 0x007A497C @note "Value is borrowed; value_reference assignment uses the function-value setter."
+    procedure SetArray(Value: TVarArrayEC); // @addr 0x007A4A48 @note "Value is borrowed; follows references."
+    procedure SetRef(Value: TVarEC); // @addr 0x007A4B14
+    function Resolve: TVarEC; // @addr 0x007A4BD4 @note "May return nil."
+    procedure PackAnsiString; // @addr 0x007A4BE4 @note "Stores ANSI bytes inside StringValue's UTF-16 allocation."
+    procedure UnpackAnsiString; // @addr 0x007A4C90 @note "Non-string cells are converted to string without unpacking."
+    procedure CreateArray(Dimensions: array of Integer); // @addr 0x007A4F94 @note "Requires at least one dimension."
+    procedure ResizeArray(Count: Integer; Dimension: Integer); // @addr $7A4FE8 @note "Nonpositive Count frees the array; positive Count resizes only when Dimension <= 0."
+    procedure FreeArray; // @addr 0x007A503C @note "Frees nested arrays; retains value_array with a nil pointer."
+    procedure OAdd(Left: TVarEC; Right: TVarEC); // @addr 0x007A506C
+    procedure OSub(Left: TVarEC; Right: TVarEC); // @addr 0x007A5208
+    procedure OMul(Left: TVarEC; Right: TVarEC); // @addr 0x007A53A4
+    procedure ODiv(Left: TVarEC; Right: TVarEC); // @addr 0x007A5540
+    procedure OMod(Left: TVarEC; Right: TVarEC); // @addr 0x007A56E8
+    procedure OBitAnd(Left: TVarEC; Right: TVarEC); // @addr 0x007A5844
+    procedure OBitOr(Left: TVarEC; Right: TVarEC); // @addr 0x007A59A0
+    procedure OBitXor(Left: TVarEC; Right: TVarEC); // @addr 0x007A5AFC
+    procedure OAnd(Left: TVarEC; Right: TVarEC); // @addr 0x007A5C58
+    procedure OOr(Left: TVarEC; Right: TVarEC); // @addr 0x007A5DD0
+    procedure OShl(Left: TVarEC; Right: TVarEC); // @addr 0x007A5F44
+    procedure OShr(Left: TVarEC; Right: TVarEC); // @addr 0x007A609C
+    procedure OEqual(Left: TVarEC; Right: TVarEC); // @addr 0x007A61F4
+    procedure ONotEqual(Left: TVarEC; Right: TVarEC); // @addr 0x007A63DC
+    procedure OLess(Left: TVarEC; Right: TVarEC); // @addr 0x007A65C8
+    procedure OMore(Left: TVarEC; Right: TVarEC); // @addr 0x007A67B0
+    procedure OLessEqual(Left: TVarEC; Right: TVarEC); // @addr 0x007A6998
+    procedure OMoreEqual(Left: TVarEC; Right: TVarEC); // @addr 0x007A6B84
+    procedure OMinus(Value: TVarEC); // @addr 0x007A6D70
+    procedure OBitNot(Value: TVarEC); // @addr 0x007A6ECC
+    procedure ONot(Value: TVarEC); // @addr 0x007A6FD4
+    procedure Assume(Source: TVarEC; CopyArrays: Boolean); // @addr 0x007A710C @note "Assigns through references, converting to the destination kind."
+    function EqualsValue(Other: TVarEC): Boolean; // @addr 0x007A73D4
+    function LessThan(Other: TVarEC): Boolean; // @addr 0x007A754C
+    function GreaterThan(Other: TVarEC): Boolean; // @addr 0x007A76AC
+    function IsTrue: Boolean; // @addr 0x007A780C
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007A793C @note "Only scalar, string and array kinds have serialized payloads."
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007A79C8
+    procedure SetLibrarySignature(Signature: array of Dword); // @addr 0x007B1314 @note "Does not change Kind."
+    // Converted views follow references and retain the existing cell-kind rules.
+    property AsInteger: Integer read GetInt write SetInt;
+    property AsDword: Dword read GetDword write SetDword;
+    property AsFloat: Double read GetFloat write SetFloat;
+    property AsString: WideString read GetString write SetString;
+    property AsExternFun: Pointer read GetExternFun write SetExternFun;
+    property AsFunction: TCodeEC read GetFunction write SetFunction;
+    property AsClass: TCodeEC read GetClass write SetClass;
+    property AsArray: TVarArrayEC read GetArray write SetArray;
+    property ValueKind: TScriptValueKind read RealVType;
   end;
 
   TVarArrayEC = class(TObject) // @size 0x10
   public
     Count: Integer; // @offset 0x04
     Data: PVarEC; // @offset 0x08
-    NameOrder: ^Integer; // @offset 0x0C
+    NameOrder: PInteger; // @offset 0x0C
+    constructor Create; // @addr 0x007A7AB8
+    destructor Destroy; override; // @addr 0x007A7AF0
 
-    procedure Clear; // @addr 0x465E3C
-    procedure CopyFrom(Source: TVarArrayEC; CopyArrays: Boolean); // @addr 0x465EBC
-    function GetItem(Index: Integer): TVarEC; // @addr 0x466184
-    function GetItemNE(Index: Integer): TVarEC; // @addr 0x4661A8 @note "Returns nil for an out-of-range index."
-    function GetVar(const Name: WideString): TVarEC; // @addr 0x466218
-    function GetVarNE(const Name: WideString): TVarEC; // @addr 0x4662D0 @note "Returns nil when absent."
-    function Add(const Name: WideString; Kind: TVarKind): TVarEC; // @addr 0x466758
+    procedure ClearStorage; // @addr 0x007A7B1C @note "Does not free cells; use Clear for owned entries."
+    procedure Clear; // @addr 0x007A7B60
+    procedure CopyFrom(Source: TVarArrayEC; CopyArrays: Boolean); // @addr 0x007A7BC4
+    function FindNameOrderIndex(const Name: WideString): Integer; // @addr 0x007A7C90 @note "Returns -1 when absent."
+    function FindNameInsertionIndex(const Name: WideString): Integer; // @addr 0x007A7D24
+    procedure SetNameOrderIndex(Index: Integer; DataIndex: Integer); // @addr 0x007A7DBC @note "Does not validate either index."
+    function GetNameOrderIndex(Index: Integer): Integer; // @addr 0x007A7DD0
+    function GetItemByNameOrder(Index: Integer): TVarEC; // @addr 0x007A7DE0
+    function FindNameOrderForDataIndex(DataIndex: Integer): Integer; // @addr 0x007A7DF8
+    function GetItem(Index: Integer): TVarEC; // @addr 0x007A7E2C
+    procedure SetItem(Index: Integer; Value: TVarEC); // @addr 0x007A7E3C @note "Does not validate Index, free the old cell, or update NameOrder."
+    function GetItemNE(Index: Integer): TVarEC; // @addr 0x007A7E50 @note "Returns nil for an out-of-range index."
+    function IndexOf(Value: TVarEC): Integer; // @addr 0x007A7E64
+    function GetVar(const Name: WideString): TVarEC; // @addr 0x007A7E98
+    function GetVarNE(const Name: WideString): TVarEC; // @addr 0x007A7F40 @note "Returns nil when absent."
+    procedure Delete(Index: Integer); // @addr 0x007A7FE4 @note "Frees the cell; ignores invalid indexes."
+    procedure Remove(Value: TVarEC); // @addr 0x007A80A4
+    procedure DeleteByName(const Name: WideString); // @addr 0x007A80C0
+    procedure AddItem(Value: TVarEC); // @addr 0x007A817C @note "Takes ownership of Value."
+    function Add(const Name: WideString; Kind: TScriptValueKind): TVarEC; // @addr 0x007A8288
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x007A82F4
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x007A832C @note "Clears existing cells before reading."
+    procedure AppendFromBuffer(Buffer: TBufEC); // @addr 0x007A8374
 
-    constructor Create; // @addr 0x465D60
-    destructor Destroy; override; // @addr 0x465DA4
-
-    procedure ClearStorage; // @addr 0x465DE0 @note "Does not free cells; use Clear for owned entries."
-    function FindNameOrderIndex(const Name: WideString): Integer; // @addr 0x465FB0 @note "Returns -1 when absent."
-    function FindNameInsertionIndex(const Name: WideString): Integer; // @addr 0x46605C
-    procedure SetNameOrderIndex(Index, DataIndex: Integer); // @addr 0x466114 @note "Does not validate either index."
-    function GetNameOrderIndex(Index: Integer): Integer; // @addr 0x466128
-    function GetItemByNameOrder(Index: Integer): TVarEC; // @addr 0x466138
-    function FindNameOrderForDataIndex(DataIndex: Integer): Integer; // @addr 0x466150
-    procedure SetItem(Index: Integer; Value: TVarEC); // @addr 0x466194 @note "Does not validate Index, free the old cell, or update NameOrder."
-    function IndexOf(Value: TVarEC): Integer; // @addr 0x4661E4
-    procedure AddItem(Value: TVarEC); // @addr 0x4665F0 @note "Takes ownership of Value."
-    procedure Delete(Index: Integer); // @addr 0x46638C @note "Frees the cell; ignores invalid indexes."
-    procedure Remove(Value: TVarEC); // @addr 0x4664AC
-    procedure DeleteByName(const Name: WideString); // @addr 0x4664D4
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x4667D4
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x466824 @note "Clears existing cells before reading."
-    procedure AppendFromBuffer(Buffer: TBufEC); // @addr 0x46688C
+    property Items[Index: Integer]: TVarEC read GetItem write SetItem; default;
+    // NamedItems creates a missing cell; GetVarNE remains an explicit lookup.
+    property NamedItems[const Name: WideString]: TVarEC read GetVar;
   end;
 
   TCodeAnalyzerUnitEC = class(TObject) // @size 0x1C
@@ -200,39 +207,35 @@ type
     LastFree: TCodeAnalyzerUnitEC; // @offset 0x08
     First: TCodeAnalyzerUnitEC; // @offset 0x0C
     Last: TCodeAnalyzerUnitEC; // @offset 0x10
-    constructor Create; // @addr 0x4668EC
-    destructor Destroy; override; // @addr 0x466930
-    procedure Clear; // @addr 0x46696C @note "Also frees pooled nodes."
-    procedure ReserveTokens(Count: Integer); // @addr 0x4669F4
-    function AcquireToken: TCodeAnalyzerUnitEC; // @addr 0x466A74
-    procedure RecycleToken(Token: TCodeAnalyzerUnitEC); // @addr 0x466B08
-    procedure ClearTokens; // @addr 0x466B5C @note "Retains token storage for reuse."
-    function AddToken: TCodeAnalyzerUnitEC; // @addr 0x466B80
-    procedure DeleteToken(Token: TCodeAnalyzerUnitEC); // @addr 0x466BE8
-    procedure AppendText(Text: WideString; SourceOffset, NewlineOffset: Integer); // @addr 0x466C64 @note "NewlineOffset is added to the source-position base at each newline."
-    procedure Tokenize(Text: WideString; NewlineOffset: Integer = 0); // @addr 0x46865C @note "Replaces existing tokens; source offsets start at zero."
-    function ValidateDelimiters: WideString; // @addr 0x4686E4 @note "Returns an empty string on success."
-    procedure RemoveWhitespace; // @addr 0x468A44
-    procedure RemoveNewlines; // @addr 0x468A8C
-    procedure RemoveComments; // @addr 0x468AD4 @note "Supports nested block comments."
+    constructor Create; // @addr 0x007A83B8
+    destructor Destroy; override; // @addr 0x007A83F0
+    procedure Clear; // @addr 0x007A841C @note "Also frees pooled nodes."
+    procedure ReserveTokens(Count: Integer); // @addr 0x007A8468
+    function AcquireToken: TCodeAnalyzerUnitEC; // @addr 0x007A84A8
+    procedure RecycleToken(Token: TCodeAnalyzerUnitEC); // @addr 0x007A84F4
+    procedure ClearTokens; // @addr 0x007A8518 @note "Retains token storage for reuse."
+    function AddToken: TCodeAnalyzerUnitEC; // @addr 0x007A8530
+    procedure DeleteToken(Token: TCodeAnalyzerUnitEC); // @addr 0x007A8560
+    procedure AppendText(Text: WideString; SourceOffset: Integer; NewlineOffset: Integer); // @addr 0x007A8598 @note "NewlineOffset is added to the source-position base at each newline."
+    procedure Tokenize(Text: WideString; NewlineOffset: Integer = 0); // @addr 0x007A9CD4 @note "Replaces existing tokens; source offsets start at zero."
+    function ValidateDelimiters: WideString; // @addr 0x007A9D58 @note "Returns an empty string on success."
+    procedure RemoveWhitespace; // @addr 0x007AA018
+    procedure RemoveNewlines; // @addr 0x007AA040
+    procedure RemoveComments; // @addr 0x007AA068 @note "Supports nested block comments."
   end;
 
   TScriptIncludeResolver = function(SourceContext: Pointer; const Name: WideString;
     InsertSource: Boolean; var IncludedContext: Pointer; Analyzer: TCodeAnalyzerEC): Integer;
   TExpressionCallback = procedure(av: array of TVarEC; Code: TCodeEC);
-  PVarEC = ^TVarEC;
-
   TExpressionInstrEC = class(TObject) // @size 0x10
   public
     Opcode: TExpressionOpcode; // @offset 0x04
     OperandCount: Integer; // @offset 0x08
     // Indices into TExpressionEC.Variables: destination first, then sources.
-    // eoCall uses destination, callee, arguments; eoIndex uses destination, array, indices.
+    // expr_op_call_function uses destination, callee, arguments; expr_op_array_access uses destination, array, indices.
     Operands: array of Integer; // @offset 0x0C
-
-    procedure CopyFrom(Source: TExpressionInstrEC); // @addr 0x468D70
-
-    destructor Destroy; override; // @addr 0x468BA0
+    destructor Destroy; override; // @addr 0x007AA0F0
+    procedure CopyFrom(Source: TExpressionInstrEC); // @addr 0x007AA248
   end;
 
   TExpressionVarEC = class(TObject) // @size 0x14
@@ -241,44 +244,38 @@ type
     Name: WideString; // @offset 0x08
     MemberPath: array of WideString; // @offset 0x0C
     Value: TVarEC; // @offset 0x10
-
-    procedure CopyFrom(Source: TExpressionVarEC); // @addr 0x468E68
-    function Resolve(InitialKind: TVarKind): TVarEC; // @addr 0x469130 @note "Only evOwned slots allocate values."
-
-    destructor Destroy; override; // @addr 0x468E08
-
-    function SplitMemberPath: Boolean; // @addr 0x468F5C @note "Replaces Name with its root component. Always returns true."
-    function GetFullName: WideString; // @addr 0x4690BC
+    destructor Destroy; override; // @addr 0x007AA2AC
+    procedure CopyFrom(Source: TExpressionVarEC); // @addr 0x007AA2F4
+    function SplitMemberPath: Boolean; // @addr 0x007AA398 @note "Replaces Name with its root component. Always returns true."
+    function GetFullName: WideString; // @addr 0x007AA4BC
+    function Resolve(InitialKind: TScriptValueKind): TVarEC; // @addr 0x007AA510 @note "Only expr_var_owned_value slots allocate values."
   end;
 
   TExpressionEC = class(TObject) // @size 0x1C
   public
     VariableCount: Integer; // @offset 0x04
-    Variables: ^TExpressionVarEC; // @offset 0x08
+    Variables: PExpressionVarEC; // @offset 0x08
     InstructionCount: Integer; // @offset 0x0C
-    Instructions: ^TExpressionInstrEC; // @offset 0x10
+    Instructions: PExpressionInstrEC; // @offset 0x10
     SharedInstructions: Boolean; // @offset 0x14
     ResultIndex: Integer; // @offset 0x18
-
-    procedure Clear; // @addr 0x4693D4
-    procedure CopyFrom(Source: TExpressionEC); // @addr 0x46942C
-    procedure CopyFromFast(Source: TExpressionEC); // @addr 0x4694E4 @note "Borrows Source's instruction array."
-    function GetVariable(Index: Integer): TExpressionVarEC; cdecl; // @addr 0x4696B0 @ida "TExpressionVarEC *__cdecl $name(TExpressionEC *Self, int Index);"
-    function GetInstruction(Index: Integer): TExpressionInstrEC; cdecl; // @addr 0x469820 @ida "TExpressionInstrEC *__cdecl $name(TExpressionEC *Self, int Index);"
-    procedure Link(Scope: TVarArrayEC; OnlyUnlinked: Boolean); // @addr 0x46AE1C
-    procedure Evaluate(Process: TCodeProcessEC; Code: TCodeEC; DebugContext: TScriptDebugState); // @addr 0x46AEC0
-    function GetResult: TVarEC; // @addr 0x46C1D0
-
-    constructor Create; // @addr 0x469354
-    destructor Destroy; override; // @addr 0x469398
-
-    function AddVariable: Integer; // @addr 0x469574 @note "Returns a zero-based index; the new slot starts with zero-initialized evNamed kind."
-    procedure DeleteVariable(Index: Integer); // @addr 0x469604
-    procedure SetVariable(Index: Integer; Value: TExpressionVarEC); cdecl; // @addr 0x4696C8 @ida "void __cdecl $name(TExpressionEC *Self, int Index, TExpressionVarEC *Value);"
-    function AddInstruction: Integer; // @addr 0x4696E4
-    procedure DeleteInstruction(Index: Integer); // @addr 0x469774
-    procedure SetInstruction(Index: Integer; Value: TExpressionInstrEC); cdecl; // @addr 0x469838 @ida "void __cdecl $name(TExpressionEC *Self, int Index, TExpressionInstrEC *Value);"
-    procedure Compile(Analyzer: TCodeAnalyzerEC; FirstToken, EndToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC; var ErrorText: WideString); // @addr 0x469854 @note "EndToken is exclusive; nil FirstToken starts at Analyzer.First. NextToken may be nil. Clears the previous expression before compiling."
+    constructor Create; // @addr 0x007AA6FC
+    destructor Destroy; override; // @addr 0x007AA734
+    procedure Clear; // @addr 0x007AA760
+    procedure CopyFrom(Source: TExpressionEC); // @addr 0x007AA7A0
+    procedure CopyFromFast(Source: TExpressionEC); // @addr 0x007AA81C @note "Borrows Source's instruction array."
+    function AddVariable: Integer; // @addr 0x007AA878 @note "Returns a zero-based index; the new slot starts with zero-initialized expr_var_named_value kind."
+    procedure DeleteVariable(Index: Integer); // @addr 0x007AA8DC
+    function GetVariable(Index: Integer): TExpressionVarEC; cdecl; // @addr 0x007AA948 @ida "TExpressionVarEC *__cdecl $name(TExpressionEC *Self, int Index);"
+    procedure SetVariable(Index: Integer; Value: TExpressionVarEC); cdecl; // @addr 0x007AA960 @ida "void __cdecl $name(TExpressionEC *Self, int Index, TExpressionVarEC *Value);"
+    function AddInstruction: Integer; // @addr 0x007AA97C
+    procedure DeleteInstruction(Index: Integer); // @addr 0x007AA9E0
+    function GetInstruction(Index: Integer): TExpressionInstrEC; cdecl; // @addr 0x007AAA4C @ida "TExpressionInstrEC *__cdecl $name(TExpressionEC *Self, int Index);"
+    procedure SetInstruction(Index: Integer; Value: TExpressionInstrEC); cdecl; // @addr 0x007AAA64 @ida "void __cdecl $name(TExpressionEC *Self, int Index, TExpressionInstrEC *Value);"
+    function Compile(Analyzer: TCodeAnalyzerEC; FirstToken: TCodeAnalyzerUnitEC; EndToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC): WideString; // @addr 0x007AAA80 @note "EndToken is exclusive; nil FirstToken starts at Analyzer.First. NextToken may be nil. Clears the previous expression before compiling."
+    procedure Link(Scope: TVarArrayEC; OnlyUnlinked: Boolean); // @addr 0x007ABB58
+    procedure Evaluate(Process: TCodeProcessEC; Code: TCodeEC; DebugContext: TScriptDebugState); // @addr 0x007ABBD8
+    function GetResult: TVarEC; // @addr 0x007ACE60
   end;
 
   TCodeUnitEC = class(TObject) // @size 0x2C
@@ -294,25 +291,23 @@ type
     SourceContext: Pointer; // @offset 0x24  Compiler-supplied source/debug identity.
     Breakpoint: Boolean; // @offset 0x28
 
-    destructor Destroy; override; // @addr 0x46C7A4
+    destructor Destroy; override; // @addr 0x007AD248
   end;
 
   TCodeProcessEC = class(TObject) // @size 0x0C
   public
     Handlers: TList; // @offset 0x04
     Exceptions: TList; // @offset 0x08
-
-    procedure Clear; // @addr 0x46C8BC
-    procedure PushHandler(Code: TCodeEC; Handler: TCodeUnitEC); // @addr 0x46C980
-    procedure PopHandler; // @addr 0x46C9C4
-    function GetHandler: PCodeExceptionHandler; // @addr 0x46CA18
-    procedure RaiseUnhandledExceptions; // @addr $46CB40
-    procedure PushException(Value: TVarEC); // @addr 0x46CA54
-    procedure PopException; // @addr 0x46CAB0 @note "Does not free the exception value; the caller assumes ownership."
-    function GetException: PVarEC; // @addr 0x46CB04
-
-    constructor Create; // @addr 0x46C7F4
-    destructor Destroy; override; // @addr 0x46C85C
+    constructor Create; // @addr 0x007AD280
+    destructor Destroy; override; // @addr 0x007AD2D4
+    procedure Clear; // @addr 0x007AD31C
+    procedure PushHandler(Code: TCodeEC; Handler: TCodeUnitEC); // @addr 0x007AD3A0
+    procedure PopHandler; // @addr 0x007AD3CC
+    function GetHandler: PCodeExceptionHandler; // @addr 0x007AD408
+    procedure PushException(Value: TVarEC); // @addr 0x007AD420
+    procedure PopException; // @addr 0x007AD46C @note "Does not free the exception value; the caller assumes ownership."
+    function GetException: PVarEC; // @addr 0x007AD4A8
+    procedure RaiseUnhandledExceptions; // @addr $7AD4C0
   end;
 
   TCodeEC = class(TObject) // @size 0x28
@@ -326,37 +321,33 @@ type
     Process: TCodeProcessEC; // @offset 0x1C
     DebugContext: TScriptDebugState; // @offset 0x20
     ScriptFunLinked: Boolean; // @offset 0x24
-
-    procedure Clear; // @addr 0x46CCF8
-    procedure CopyFrom(Source: TCodeEC); // @addr 0x46CD30
-    procedure CopyFromFast(Source: TCodeEC); // @addr 0x46CEBC @note "Expression instructions remain shared with Source."
-    function FindVar(Name: WideString): TVarEC; // @addr 0x46D070
-    procedure DeleteCodeUnit(CodeUnit: TCodeUnitEC); // @addr 0x46D12C
-    function AddCodeUnit: TCodeUnitEC; // @addr 0x46D1A4
-    procedure LinkAll(Scope: TVarArrayEC; OnlyUnlinked: Boolean); // @addr 0x46F95C
-    procedure Run(Process: TCodeProcessEC); // @addr 0x46FAC4
-    procedure RunDebug(Process: TCodeProcessEC; DebugContext: TScriptDebugState); // @addr 0x46FD7C
-
-    constructor Create; // @addr 0x46CC58
-    destructor Destroy; override; // @addr 0x46CCB4
-
-    function InsertCodeUnitBefore(BeforeUnit: TCodeUnitEC): TCodeUnitEC; // @addr 0x46D210 @note "Inserts before BeforeUnit; nil appends."
-    procedure Compile(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; FirstToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC; var ErrorText: WideString); // @addr 0x46D294 @note "NextToken may be nil."
-    procedure CompileBlock(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; Token: TCodeAnalyzerUnitEC; BeforeUnit: TCodeUnitEC; NextToken, StatementEnd: PCodeAnalyzerUnitEC; BreakTarget, ContinueTarget: TCodeUnitEC; var ErrorText: WideString); // @addr $46D7E0
-    procedure LinkLocalScopes; // @addr 0x46FA2C
+    constructor Create; // @addr 0x007AD5C4
+    destructor Destroy; override; // @addr 0x007AD60C
+    procedure Clear; // @addr 0x007AD640
+    procedure CopyFrom(Source: TCodeEC); // @addr 0x007AD664
+    procedure CopyFromFast(Source: TCodeEC); // @addr 0x007AD758 @note "Expression instructions remain shared with Source."
+    function FindVar(Name: WideString): TVarEC; // @addr 0x007AD858
+    procedure DeleteCodeUnit(CodeUnit: TCodeUnitEC); // @addr 0x007AD8F8
+    function AddCodeUnit: TCodeUnitEC; // @addr 0x007AD934
+    function InsertCodeUnitBefore(BeforeUnit: TCodeUnitEC): TCodeUnitEC; // @addr 0x007AD968 @note "Inserts before BeforeUnit; nil appends."
+    function Compile(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; FirstToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC): WideString; // @addr 0x007AD9AC @note "NextToken may be nil."
+    function CompileBlock(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; Token: TCodeAnalyzerUnitEC; BeforeUnit: TCodeUnitEC; NextToken: PCodeAnalyzerUnitEC; StatementEnd: PCodeAnalyzerUnitEC; BreakTarget: TCodeUnitEC; ContinueTarget: TCodeUnitEC): WideString; // @addr $7ADE58
+    procedure LinkAll(Scope: TVarArrayEC; OnlyUnlinked: Boolean); // @addr 0x007AFD64
+    procedure LinkLocalScopes; // @addr 0x007AFE0C
+    procedure Run(Process: TCodeProcessEC); // @addr 0x007AFE68
+    procedure RunDebug(Process: TCodeProcessEC; DebugContext: TScriptDebugState); // @addr 0x007B00BC
   end;
 
   TCodeExceptionHandler = packed record // @size 0x08
     Code: TCodeEC; // @offset 0x00
     Handler: TCodeUnitEC; // @offset 0x04
   end;
-  PCodeExceptionHandler = ^TCodeExceptionHandler;
 
   TCompilerUnitEC = class(TObject) // @size 0x30
   public
     Prev: TCompilerUnitEC; // @offset 0x04
     Next: TCompilerUnitEC; // @offset 0x08
-    Kind: TCompilerUnitKind; // @offset 0x0C
+    Kind: TCompilerTermKind; // @offset 0x0C
     OperatorToken: TCodeTokenKind; // @offset 0x0D
     Text: WideString; // @offset 0x10
     VariableIndex: Integer; // @offset 0x14
@@ -371,18 +362,17 @@ type
   public
     First: TCompilerUnitEC; // @offset 0x04
     Last: TCompilerUnitEC; // @offset 0x08
-    constructor Create; // @addr 0x46C250
-    destructor Destroy; override; // @addr 0x46C294
-    procedure Clear; // @addr 0x46C2D0
-    function AddUnit: TCompilerUnitEC; // @addr 0x46C2F4
-    procedure DeleteUnit(UnitNode: TCompilerUnitEC); // @addr 0x46C360
-    function FindReducibleOperator: TCompilerUnitEC; // @addr 0x46C3D8 @note "Returns nil when no operator qualifies."
-    function FindReducibleIndex: TCompilerUnitEC; // @addr 0x46C6A4
-    function FindReducibleCall: TCompilerUnitEC; // @addr 0x46C724
+    constructor Create; // @addr 0x007ACEC0
+    destructor Destroy; override; // @addr 0x007ACEF8
+    procedure Clear; // @addr 0x007ACF24
+    function AddUnit: TCompilerUnitEC; // @addr 0x007ACF3C
+    procedure DeleteUnit(UnitNode: TCompilerUnitEC); // @addr 0x007ACF70
+    function FindReducibleOperator: TCompilerUnitEC; // @addr 0x007ACFAC @note "Returns nil when no operator qualifies."
+    function FindReducibleIndex: TCompilerUnitEC; // @addr 0x007AD1C0
+    function FindReducibleCall: TCompilerUnitEC; // @addr 0x007AD204
   end;
 
-  // Class form is inferred from the first field at +4 and the native anonymous
-  // type counter after the public class declarations; no retained VMT is known.
+  // Class declaration inferred from the first field at +4; no retained VMT is known.
   TScriptDebugState = class(TObject) // @partial
   public
     Paused: Boolean; // @offset $04
@@ -393,124 +383,83 @@ type
     CurrentCode: TCodeEC; // @offset $18
   end;
 
-procedure SetScriptStepCallback(Callback: TScriptStepCallback; Interval: Integer); // @addr 0x46FAA4 @note "Callback is a Delphi register procedure taking the cumulative statement count."
-
-procedure FreeScriptArrayTree(Values: TVarArrayEC); // @addr 0x462BE8 @note "Requires an acyclic ownership tree."
-procedure GrowScriptArray(Values: TVarArrayEC; Dimensions: array of Integer; DimensionIndex: Integer); // @addr 0x462C5C @note "Does not shrink or resize existing children."
-procedure ResizeScriptArray(Values: TVarArrayEC; Count: Integer); // @addr 0x462DCC @note "Only the outer dimension changes; new children inherit the first child's dimensions."
-procedure RegisterExpressionBuiltins(Scope: TVarArrayEC); // @addr 0x4719A0
-
-function CompareScriptNames(Left, Right: PWideChar): Integer; cdecl; // @addr 0x45FCD8 @note "Case-sensitive ordinal comparison; accepts nil and returns -1, 0 or 1."
-function TrimScriptString(Text: WideString): WideString; // @addr 0x45FD30
-function ScriptStringToInt(Text: WideString): Integer; // @addr 0x45FE4C @note "Collects decimal digits while ignoring other characters; negative only for a leading minus."
-function ScriptFloatToString(Value: Double): WideString; // @addr 0x45FF40 @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, double Value@<^0>);" @note "Uses a dot decimal separator."
-function ScriptDwordToHex(Value: Dword): WideString; // @addr 0x45FFB8
-function ScriptStringToFloat(Text: WideString): Double; // @addr 0x46006C @note "Ignores nonnumeric characters; not a strict literal validator."
-function IsScriptIntegerText(Text: WideString): Boolean; // @addr 0x4601D0 @note "Also accepts empty text and a lone minus."
-function IsNonIntegerScriptText(Text: WideString): Boolean; // @addr 0x460270
-function TryReadFloatLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Double): Boolean; // @addr 0x460358 @note "Requires a decimal point and fractional digits; supports an exponent suffix. Token advances only on success; Value may change on failure."
-function TryReadIntegerLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Integer): Boolean; // @addr 0x4606A0
-function TryReadStringLiteral(var Token: TCodeAnalyzerUnitEC; var Value: WideString): Boolean; // @addr 0x460734
-function TryReadDwordLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Dword): Boolean; // @addr 0x460788 @note "Reads h/H hexadecimal and b/B binary suffixes. Token advances only on success; Value may change on failure."
-function TryReadMemberName(var Token: TCodeAnalyzerUnitEC; var Name: WideString): Boolean; // @addr 0x46092C @note "Requires a nonnil initial Token."
-
-// Native expression callbacks: av[0] is the script result; code is the caller.
-procedure EF_Min(av: array of TVarEC; code: TCodeEC); // @addr 0x4700F8
-procedure EF_Max(av: array of TVarEC; code: TCodeEC); // @addr 0x470210
-procedure EF_NewArray(av: array of TVarEC; code: TCodeEC); // @addr 0x470350
-procedure EF_ArrayChange(av: array of TVarEC; code: TCodeEC); // @addr 0x470478
-procedure EF_Free(av: array of TVarEC; code: TCodeEC); // @addr 0x4704DC
-procedure EF_Count(av: array of TVarEC; code: TCodeEC); // @addr 0x470550
-procedure EF_Copy(av: array of TVarEC; code: TCodeEC); // @addr 0x470610
-procedure EF_Abs(av: array of TVarEC; code: TCodeEC); // @addr 0x470674
-procedure EF_ArcTan(av: array of TVarEC; code: TCodeEC); // @addr 0x4706F8
-procedure EF_Exp(av: array of TVarEC; code: TCodeEC); // @addr 0x470758
-procedure EF_Ln(av: array of TVarEC; code: TCodeEC); // @addr 0x4707B8
-procedure EF_Round(av: array of TVarEC; code: TCodeEC); // @addr 0x470818
-procedure EF_Sin(av: array of TVarEC; code: TCodeEC); // @addr 0x4708D0
-procedure EF_Cos(av: array of TVarEC; code: TCodeEC); // @addr 0x470930
-procedure EF_Sqr(av: array of TVarEC; code: TCodeEC); // @addr 0x470990
-procedure EF_Sqrt(av: array of TVarEC; code: TCodeEC); // @addr 0x470A20
-procedure EF_Frac(av: array of TVarEC; code: TCodeEC); // @addr 0x470A80
-procedure EF_Int(av: array of TVarEC; code: TCodeEC); // @addr 0x470AE0
-procedure EF_Ord(av: array of TVarEC; code: TCodeEC); // @addr 0x470B34
-procedure EF_Rnd(av: array of TVarEC; code: TCodeEC); // @addr 0x470BC0
-procedure EF_Randomize(av: array of TVarEC; code: TCodeEC); // @addr 0x470C14
-procedure EF_RandSeed(av: array of TVarEC; code: TCodeEC); // @addr 0x470C44
-procedure EF_SubStr(av: array of TVarEC; code: TCodeEC); // @addr 0x470CA8
-procedure EF_FindSubStr(av: array of TVarEC; code: TCodeEC); // @addr 0x470DC0
-procedure EF_Trim(av: array of TVarEC; code: TCodeEC); // @addr 0x470EF8
-procedure EF_ToAnsi(av: array of TVarEC; code: TCodeEC); // @addr 0x470F90
-procedure EF_ToUnicode(av: array of TVarEC; code: TCodeEC); // @addr 0x47101C
-procedure EF_LowerCase(av: array of TVarEC; code: TCodeEC); // @addr 0x4710A8
-procedure EF_UpperCase(av: array of TVarEC; code: TCodeEC); // @addr 0x471208
-procedure EF_LoadLibrary(av: array of TVarEC; code: TCodeEC); // @addr 0x471368
-procedure EF_FreeLibrary(av: array of TVarEC; code: TCodeEC); // @addr 0x4713F0
-procedure EF_LibraryFunction(av: array of TVarEC; code: TCodeEC); // @addr 0x4714C0 @note "av[1..3] are the module handle, return-kind name and export name; later arguments name parameter kinds."
-procedure EF_New(av: array of TVarEC; code: TCodeEC); // @addr 0x47184C @note "Looks up class definitions in the root scope; the instance shares their expression instructions."
-procedure EF_Delete(av: array of TVarEC; code: TCodeEC); // @addr 0x471944 @note "Also resets av[1]."
-
-procedure InitInstr(Instruction: TExpressionInstrEC; Token: TCodeTokenKind); // @addr 0x468BE4 @note "Sets Opcode only. Accepts arithmetic, logical and comparison tokens; other tokens raise."
-
-procedure FormatScriptError(Code, Position: Integer; var Text: WideString); // @addr $4602C0 @note "Encodes error code and source position as a comma-separated decimal pair."
-
 var
-  ScriptCallTrace: array[0..19] of TVarEC; // @addr $889E14
+  ScriptCallTrace: array[0..19] of TVarEC; // @addr $81CE78
+  ScriptCallTracePosition: Integer = 0; // @addr $812ED4
+  ScriptCallTraceCount: Integer = 0; // @addr $812ED8
 
-var
-  ScriptCallTracePosition: Integer = 0; // @addr $87A9C0
-  ScriptCallTraceCount: Integer = 0; // @addr $87A9C4
 const
-  ScriptHexDigits: array[0..15] of WideChar = ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'); // @addr $87A9C8
+  ScriptHexDigits: array[0..15] of WideChar = ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'); // @addr $812EDC
+
 var
-  ScriptStepInterval: Integer = 0; // @addr $87A9E8
-  ScriptStepCallback: TScriptStepCallback = nil; // @addr $87A9EC
+  ScriptStepInterval: Integer = 0; // @addr $812EFC
+  ScriptStepCallback: TScriptStepCallback = nil; // @addr $812F00
+function CompareScriptNames(Left: PWideChar; Right: PWideChar): Integer; cdecl; // @addr 0x007A29C4 @note "Case-sensitive ordinal comparison; accepts nil and returns -1, 0 or 1."
+function TrimScriptString(Text: WideString): WideString; // @addr 0x007A2A1C
+function ScriptStringToInt(Text: WideString): Integer; // @addr 0x007A2B00 @note "Collects decimal digits while ignoring other characters; negative only for a leading minus."
+function ScriptFloatToString(Value: Double): WideString; // @addr 0x007A2BA8 @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, double Value@<^0>);" @note "Uses a dot decimal separator."
+function ScriptDwordToHex(Value: Dword): WideString; // @addr 0x007A2C18
+function ScriptStringToFloat(Text: WideString): Double; // @addr 0x007A2CB8 @note "Ignores nonnumeric characters; not a strict literal validator."
+function IsScriptIntegerText(Text: WideString): Boolean; // @addr 0x007A2DDC @note "Also accepts empty text and a lone minus."
+function IsNonIntegerScriptText(Text: WideString): Boolean; // @addr 0x007A2E5C
+function FormatScriptError(Code: Integer; Position: Integer): WideString; // @addr $7A2EAC @note "Encodes error code and source position as a comma-separated decimal pair."
+function TryReadFloatLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Double): Boolean; // @addr 0x007A2F38 @note "Requires a decimal point and fractional digits; supports an exponent suffix. Token advances only on success; Value may change on failure."
+function TryReadIntegerLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Integer): Boolean; // @addr 0x007A31F8
+function TryReadStringLiteral(var Token: TCodeAnalyzerUnitEC; var Value: WideString): Boolean; // @addr 0x007A3258
+function TryReadDwordLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Dword): Boolean; // @addr 0x007A3284 @note "Reads h/H hexadecimal and b/B binary suffixes. Token advances only on success; Value may change on failure."
+function TryReadMemberName(var Token: TCodeAnalyzerUnitEC; var Name: WideString): Boolean; // @addr 0x007A33A0 @note "Requires a nonnil initial Token."
+procedure FreeScriptArrayTree(Values: TVarArrayEC); // @addr 0x007A4D04 @note "Requires an acyclic ownership tree."
+procedure GrowScriptArray(Values: TVarArrayEC; Dimensions: array of Integer; DimensionIndex: Integer); // @addr 0x007A4D58 @note "Does not shrink or resize existing children."
+procedure ResizeScriptArray(Values: TVarArrayEC; Count: Integer); // @addr 0x007A4E9C @note "Only the outer dimension changes; new children inherit the first child's dimensions."
+procedure InitInstr(Instruction: TExpressionInstrEC; Token: TCodeTokenKind); // @addr 0x007AA124 @note "Sets Opcode only. Accepts arithmetic, logical and comparison tokens; other tokens raise."
+procedure SetScriptStepCallback(Callback: TScriptStepCallback; Interval: Integer); // @addr 0x007AFE5C @note "Callback is a Delphi register procedure taking the cumulative statement count."
+// Native expression callbacks: av[0] is the script result; code is the caller.
+procedure EF_Min(av: array of TVarEC; code: TCodeEC); // @addr 0x007B03A0
+procedure EF_Max(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0458
+procedure EF_NewArray(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0538
+procedure EF_ArrayChange(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0634
+procedure EF_Free(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0680
+procedure EF_Count(av: array of TVarEC; code: TCodeEC); // @addr 0x007B06D0
+procedure EF_Copy(av: array of TVarEC; code: TCodeEC); // @addr 0x007B076C
+procedure EF_Abs(av: array of TVarEC; code: TCodeEC); // @addr 0x007B07BC
+procedure EF_ArcTan(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0820
+procedure EF_Exp(av: array of TVarEC; code: TCodeEC); // @addr 0x007B086C
+procedure EF_Ln(av: array of TVarEC; code: TCodeEC); // @addr 0x007B08B8
+procedure EF_Round(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0904
+procedure EF_Sin(av: array of TVarEC; code: TCodeEC); // @addr 0x007B09A0
+procedure EF_Cos(av: array of TVarEC; code: TCodeEC); // @addr 0x007B09EC
+procedure EF_Sqr(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0A38
+procedure EF_Sqrt(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0AA8
+procedure EF_Frac(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0AF4
+procedure EF_Int(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0B40
+procedure EF_Ord(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0B80
+procedure EF_Rnd(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0BF8
+procedure EF_Randomize(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0C38
+procedure EF_RandSeed(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0C5C
+procedure EF_SubStr(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0CA8
+procedure EF_FindSubStr(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0D8C
+procedure EF_Trim(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0EA8
+procedure EF_ToAnsi(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0F24
+procedure EF_ToUnicode(av: array of TVarEC; code: TCodeEC); // @addr 0x007B0F98
+procedure EF_LowerCase(av: array of TVarEC; code: TCodeEC); // @addr 0x007B100C
+procedure EF_UpperCase(av: array of TVarEC; code: TCodeEC); // @addr 0x007B1138
+procedure EF_LoadLibrary(av: array of TVarEC; code: TCodeEC); // @addr 0x007B1264
+procedure EF_FreeLibrary(av: array of TVarEC; code: TCodeEC); // @addr 0x007B12D8
+procedure EF_LibraryFunction(av: array of TVarEC; code: TCodeEC); // @addr 0x007B1374 @note "av[1..3] are the module handle, return-kind name and export name; later arguments name parameter kinds."
+procedure EF_New(av: array of TVarEC; code: TCodeEC); // @addr 0x007B1684 @note "Looks up class definitions in the root scope; the instance shares their expression instructions."
+procedure EF_Delete(av: array of TVarEC; code: TCodeEC); // @addr 0x007B1748 @note "Also resets av[1]."
+procedure RegisterExpressionBuiltins(Scope: TVarArrayEC); // @addr 0x007B1790
+
+{$IFDEF DECOMP_METADATA}
+type
+  TLibrarySignature = array of Dword;
+{$ENDIF}
 
 implementation
 
 uses Math;
 
-// Reference parameters avoid copies of Self and RunStart in composed inline calls.
-procedure FlushTokenRun(var Analyzer: TCodeAnalyzerEC; const Text: WideString; var RunStart: Integer; RunLength: Integer); inline;
-begin
-  if (RunStart >= 0) and (RunLength > 0) then
-  begin
-    Analyzer.Last.Text := Analyzer.Last.Text + Copy(Text, RunStart + 1, RunLength);
-    Inc(Analyzer.Last.SourceLength, RunLength);
-  end;
-end;
-
-procedure FlushQuotedRun(var Analyzer: TCodeAnalyzerEC; const Text: WideString; RunStart, RunLength: Integer); inline;
-begin
-  if (RunStart >= 0) and (RunLength > 0) then
-  begin
-    Analyzer.Last.Text := Analyzer.Last.Text + Copy(Text, RunStart + 1, RunLength - 1);
-    Inc(Analyzer.Last.SourceLength, RunLength - 1);
-  end;
-end;
-
-// Reference parameters preserve caller storage when DCC32 expands these helpers.
-procedure EmitSourceToken(var Analyzer: TCodeAnalyzerEC; var Token: TCodeAnalyzerUnitEC;
-  Kind: TCodeTokenKind; var Index, SourceOffset: Integer; SourceLength: Integer); inline;
-begin
-  Token := Analyzer.AddToken;
-  Token.TokenKind := Kind;
-  Token.SourceStart := Index + SourceOffset;
-  Token.SourceLength := SourceLength;
-end;
-
-// Finish the pending text before beginning a punctuation or newline token.
-procedure EmitToken(var Analyzer: TCodeAnalyzerEC; const Text: WideString;
-  var RunStart: Integer; RunLength: Integer; var Token: TCodeAnalyzerUnitEC;
-  Kind: TCodeTokenKind; var Index, SourceOffset: Integer; SourceLength: Integer); inline;
-begin
-  FlushTokenRun(Analyzer, Text, RunStart, RunLength);
-  RunStart := -1;
-  EmitSourceToken(Analyzer, Token, Kind, Index, SourceOffset, SourceLength);
-end;
-
-{ @routine $45FCD8 CompareScriptNames }
-// Preserve the native assembly comparison, including its unsigned character order.
+{ @routine $7A29C4 CompareScriptNames }
 function CompareScriptNames(Left, Right: PWideChar): Integer; cdecl;
 asm
   PUSH ESI
@@ -552,9 +501,9 @@ asm
   POP EDI
   POP ESI
 end;
-{ @end $45FCD8 }
+{ @end $7A29C4 }
 
-{ @routine $45FD30 TrimScriptString }
+{ @routine $7A2A1C TrimScriptString }
 function TrimScriptString(Text: WideString): WideString;
 var
   C, Count, First, Last: Integer;
@@ -587,9 +536,9 @@ begin
   SetLength(Result, Last - First + 1);
   Result := Copy(Text, First + 1, Last - First + 1);
 end;
-{ @end $45FD30 }
+{ @end $7A2A1C }
 
-{ @routine $45FE4C ScriptStringToInt }
+{ @routine $7A2B00 ScriptStringToInt }
 function ScriptStringToInt(Text: WideString): Integer;
 var
   Count, i, Sign: Integer;
@@ -598,13 +547,13 @@ begin
   Count := Length(Text);
   Sign := 1;
   for i := 1 to Count do
-    if (Integer(Text[i]) >= Ord('0')) and (Integer(Text[i]) <= Ord('9')) then Result := StrToInt(Text[i]) + Result * 10
+    if (Integer(Text[i]) >= Ord('0')) and (Integer(Text[i]) <= Ord('9')) then Result := Result * 10 + (Ord(Text[i]) - Ord('0'))
     else if (Text[i] = '-') and (i = 1) then Sign := Sign * -1;
   Result := Sign * Result;
 end;
-{ @end $45FE4C }
+{ @end $7A2B00 }
 
-{ @routine $45FF40 ScriptFloatToString }
+{ @routine $7A2BA8 ScriptFloatToString }
 function ScriptFloatToString(Value: Double): WideString;
 var
   SavedSeparator: AnsiChar;
@@ -614,9 +563,9 @@ begin
   Result := FloatToStr(Value);
   DecimalSeparator := SavedSeparator;
 end;
-{ @end $45FF40 }
+{ @end $7A2BA8 }
 
-{ @routine $45FFB8 ScriptDwordToHex }
+{ @routine $7A2C18 ScriptDwordToHex }
 function ScriptDwordToHex(Value: Dword): WideString;
 begin
   Result := '';
@@ -627,9 +576,9 @@ begin
   end;
   if Result = '' then Result := '0';
 end;
-{ @end $45FFB8 }
+{ @end $7A2C18 }
 
-{ @routine $46006C ScriptStringToFloat }
+{ @routine $7A2CB8 ScriptStringToFloat }
 function ScriptStringToFloat(Text: WideString): Double;
 var
   i, Count: Integer;
@@ -669,9 +618,9 @@ begin
     end;
   Result := Value;
 end;
-{ @end $46006C }
+{ @end $7A2CB8 }
 
-{ @routine $4601D0 IsScriptIntegerText }
+{ @routine $7A2DDC IsScriptIntegerText }
 function IsScriptIntegerText(Text: WideString): Boolean;
 var
   i, Count: Integer;
@@ -686,23 +635,23 @@ begin
     end;
   Result := True;
 end;
-{ @end $4601D0 }
+{ @end $7A2DDC }
 
-{ @routine $460270 IsNonIntegerScriptText }
+{ @routine $7A2E5C IsNonIntegerScriptText }
 function IsNonIntegerScriptText(Text: WideString): Boolean;
 begin
   Result := not IsScriptIntegerText(Text);
 end;
-{ @end $460270 }
+{ @end $7A2E5C }
 
-{ @routine $4602C0 FormatScriptError }
-procedure FormatScriptError(Code, Position: Integer; var Text: WideString);
+{ @routine $7A2EAC FormatScriptError }
+function FormatScriptError(Code, Position: Integer): WideString;
 begin
-  Text := IntToStr(Code) + ',' + IntToStr(Position);
+  Result := IntToStr(Code) + ',' + IntToStr(Position);
 end;
-{ @end $4602C0 }
+{ @end $7A2EAC }
 
-{ @routine $460358 TryReadFloatLiteral }
+{ @routine $7A2F38 TryReadFloatLiteral }
 function TryReadFloatLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Double): Boolean;
 var
   Sign, Fraction, Exponent: Double;
@@ -715,21 +664,21 @@ begin
   Result := False;
   Sign := 1;
   if Current = nil then Exit;
-  if Current.TokenKind = ctSubtract then
+  if Current.TokenKind = token_minus then
   begin
     Sign := -1;
     Current := Current.Next;
     if Current = nil then Exit;
   end;
-  if Current.TokenKind <> ctText then Exit;
+  if Current.TokenKind <> token_unquoted_text then Exit;
   if not IsScriptIntegerText(Current.Text) then Exit;
   Value := ScriptStringToInt(Current.Text);
   Current := Current.Next;
   if Current = nil then Exit;
-  if Current.TokenKind <> ctDot then Exit;
+  if Current.TokenKind <> token_dot then Exit;
   Current := Current.Next;
   if Current = nil then Exit;
-  if Current.TokenKind <> ctText then Exit;
+  if Current.TokenKind <> token_unquoted_text then Exit;
   Count := Length(Current.Text);
   Fraction := 0;
   i := 0;
@@ -751,15 +700,14 @@ begin
     Exponent := ScriptStringToInt(ExponentText);
     Current := Current.Next;
   end
-  else if Count - 1 = i then
+  else if i = Count - 1 then
   begin
     Current := Current.Next;
-    if Current = nil then Exit;
-    if Current.Next = nil then Exit;
-    if Current.Next.TokenKind <> ctText then Exit;
+    if (Current = nil) or (Current.Next = nil) or
+       (Current.Next.TokenKind <> token_unquoted_text) then Exit;
     if not IsScriptIntegerText(Current.Next.Text) then Exit;
-    if Current.TokenKind = ctSubtract then Exponent := -ScriptStringToInt(Current.Next.Text)
-    else if Current.TokenKind = ctAdd then Exponent := ScriptStringToInt(Current.Next.Text)
+    if Current.TokenKind = token_minus then Exponent := -ScriptStringToInt(Current.Next.Text)
+    else if Current.TokenKind = token_plus then Exponent := ScriptStringToInt(Current.Next.Text)
     else Exit;
     Current := Current.Next.Next;
   end
@@ -770,9 +718,9 @@ begin
   Token := Current;
   Result := True;
 end;
-{ @end $460358 }
+{ @end $7A2F38 }
 
-{ @routine $4606A0 TryReadIntegerLiteral }
+{ @routine $7A31F8 TryReadIntegerLiteral }
 function TryReadIntegerLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Integer): Boolean;
 var
   Sign: Integer;
@@ -782,13 +730,13 @@ begin
   Result := False;
   Sign := 1;
   if Current = nil then Exit;
-  if Current.TokenKind = ctSubtract then
+  if Current.TokenKind = token_minus then
   begin
     Sign := -1;
     Current := Current.Next;
     if Current = nil then Exit;
   end;
-  if Current.TokenKind <> ctText then Exit;
+  if Current.TokenKind <> token_unquoted_text then Exit;
   if not IsScriptIntegerText(Current.Text) then Exit;
   Value := ScriptStringToInt(Current.Text);
   Current := Current.Next;
@@ -796,9 +744,9 @@ begin
   Token := Current;
   Result := True;
 end;
-{ @end $4606A0 }
+{ @end $7A31F8 }
 
-{ @routine $460734 TryReadStringLiteral }
+{ @routine $7A3258 TryReadStringLiteral }
 function TryReadStringLiteral(var Token: TCodeAnalyzerUnitEC; var Value: WideString): Boolean;
 var
   Current: TCodeAnalyzerUnitEC;
@@ -806,15 +754,15 @@ begin
   Current := Token;
   Result := False;
   if Current = nil then Exit;
-  if Current.TokenKind <> ctStringLiteral then Exit;
+  if Current.TokenKind <> token_string_literal then Exit;
   Value := Current.Text;
   Current := Current.Next;
   Token := Current;
   Result := True;
 end;
-{ @end $460734 }
+{ @end $7A3258 }
 
-{ @routine $460788 TryReadDwordLiteral }
+{ @routine $7A3284 TryReadDwordLiteral }
 function TryReadDwordLiteral(var Token: TCodeAnalyzerUnitEC; out Value: Dword): Boolean;
 var
   Current: TCodeAnalyzerUnitEC;
@@ -825,7 +773,7 @@ begin
   Current := Token;
   Result := False;
   if Current = nil then Exit;
-  if Current.TokenKind <> ctText then Exit;
+  if Current.TokenKind <> token_unquoted_text then Exit;
   Count := Length(Current.Text);
   if Count < 2 then Exit;
   C := Current.Text[Count];
@@ -850,20 +798,20 @@ begin
   Token := Current;
   Result := True;
 end;
-{ @end $460788 }
+{ @end $7A3284 }
 
-{ @routine $46092C TryReadMemberName }
+{ @routine $7A33A0 TryReadMemberName }
 function TryReadMemberName(var Token: TCodeAnalyzerUnitEC; var Name: WideString): Boolean;
 begin
   Name := '';
-  while (Token.TokenKind = ctText) and IsNonIntegerScriptText(Token.Text) do
+  while (Token.TokenKind = token_unquoted_text) and IsNonIntegerScriptText(Token.Text) do
   begin
     Name := Name + Token.Text;
     Token := Token.Next;
-    if (Token = nil) or (Token.TokenKind <> ctDot) then Break;
+    if (Token = nil) or (Token.TokenKind <> token_dot) then Break;
     Name := Name + '.';
     Token := Token.Next;
-    if (Token = nil) or (Token.TokenKind <> ctText) or not IsNonIntegerScriptText(Token.Text) then
+    if (Token = nil) or (Token.TokenKind <> token_unquoted_text) or not IsNonIntegerScriptText(Token.Text) then
     begin
       Name := '';
       Break;
@@ -871,18 +819,18 @@ begin
   end;
   Result := Name <> '';
 end;
-{ @end $46092C }
+{ @end $7A33A0 }
 
-{ @routine $460A00 TVarEC_Create }
-constructor TVarEC.Create(InitialKind: TVarKind);
+{ @routine $7A3434 TVarEC_Create }
+constructor TVarEC.Create(InitialKind: TScriptValueKind);
 begin
   inherited Create;
   Kind := InitialKind;
-  if InitialKind = vkFunction then FunctionValue := TCodeEC.Create;
+  if InitialKind = value_script_function then FunctionValue := TCodeEC.Create;
 end;
-{ @end $460A00 }
+{ @end $7A3434 }
 
-{ @routine $460A68 TVarEC_Destroy }
+{ @routine $7A348C TVarEC_Destroy }
 destructor TVarEC.Destroy;
 begin
   if FunctionValue <> nil then
@@ -893,23 +841,23 @@ begin
   LibraryFunData := nil;
   inherited Destroy;
 end;
-{ @end $460A68 }
+{ @end $7A348C }
 
-{ @routine $460AC8 TVarEC_ConvertToKind }
-procedure TVarEC.ConvertToKind(NewKind: TVarKind);
+{ @routine $7A34D0 TVarEC_ConvertToKind }
+procedure TVarEC.ConvertToKind(NewKind: TScriptValueKind);
 begin
   if FunctionValue <> nil then
   begin
     FunctionValue.Free;
     FunctionValue := nil;
   end;
-  if NewKind = vkInt then
+  if NewKind = value_int32 then
   begin
-    if Kind <> vkInt then
+    if Kind <> value_int32 then
     begin
-      if Kind = vkDword then IntValue := Integer(DwordValue)
-      else if Kind = vkFloat then IntValue := Trunc(FloatValue)
-      else if Kind = vkString then IntValue := ScriptStringToInt(StringValue)
+      if Kind = value_uint32 then IntValue := Integer(DwordValue)
+      else if Kind = value_float64 then IntValue := Trunc(FloatValue)
+      else if Kind = value_string then IntValue := ScriptStringToInt(StringValue)
       else IntValue := 0;
     end;
     DwordValue := 0;
@@ -922,13 +870,13 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkDword then
+  else if NewKind = value_uint32 then
   begin
-    if Kind = vkInt then DwordValue := Dword(IntValue)
-    else if Kind <> vkDword then
+    if Kind = value_int32 then DwordValue := Dword(IntValue)
+    else if Kind <> value_uint32 then
     begin
-      if Kind = vkFloat then DwordValue := Dword(Trunc(FloatValue))
-      else if Kind = vkString then DwordValue := Dword(ScriptStringToInt(StringValue))
+      if Kind = value_float64 then DwordValue := Dword(Trunc(FloatValue))
+      else if Kind = value_string then DwordValue := Dword(ScriptStringToInt(StringValue))
       else DwordValue := 0;
     end;
     IntValue := 0;
@@ -941,13 +889,13 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkFloat then
+  else if NewKind = value_float64 then
   begin
-    if Kind = vkInt then FloatValue := IntValue
-    else if Kind = vkDword then FloatValue := DwordValue
-    else if Kind <> vkFloat then
+    if Kind = value_int32 then FloatValue := IntValue
+    else if Kind = value_uint32 then FloatValue := DwordValue
+    else if Kind <> value_float64 then
     begin
-      if Kind = vkString then FloatValue := ScriptStringToFloat(StringValue)
+      if Kind = value_string then FloatValue := ScriptStringToFloat(StringValue)
       else FloatValue := 0;
     end;
     IntValue := 0;
@@ -960,11 +908,11 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkString then
+  else if NewKind = value_string then
   begin
-    if Kind = vkInt then StringValue := IntToStr(IntValue)
-    else if Kind = vkDword then StringValue := IntToStr(Int64(DwordValue))
-    else if Kind = vkFloat then
+    if Kind = value_int32 then StringValue := IntToStr(IntValue)
+    else if Kind = value_uint32 then StringValue := IntToStr(Int64(DwordValue))
+    else if Kind = value_float64 then
     begin
       try
         StringValue := ScriptFloatToString(FloatValue);
@@ -972,7 +920,7 @@ begin
         StringValue := '';
       end;
     end
-    else if Kind <> vkString then StringValue := '';
+    else if Kind <> value_string then StringValue := '';
     IntValue := 0;
     DwordValue := 0;
     FloatValue := 0;
@@ -983,9 +931,9 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkExternFun then
+  else if NewKind = value_host_function then
   begin
-    if Kind <> vkExternFun then ExternFunValue := nil;
+    if Kind <> value_host_function then ExternFunValue := nil;
     IntValue := 0;
     DwordValue := 0;
     FloatValue := 0;
@@ -996,9 +944,9 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkLibraryFun then
+  else if NewKind = value_library_function then
   begin
-    if Kind <> vkLibraryFun then LibraryFunData := nil;
+    if Kind <> value_library_function then LibraryFunData := nil;
     IntValue := 0;
     DwordValue := 0;
     FloatValue := 0;
@@ -1009,7 +957,7 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkFunction then
+  else if NewKind = value_script_function then
   begin
     IntValue := 0;
     DwordValue := 0;
@@ -1023,15 +971,12 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkClass then
+  else if NewKind = value_class then
   begin
-    if Kind <> vkClass then
+    if (Kind <> value_class) and (ClassValue <> nil) then
     begin
-      if ClassValue <> nil then
-      begin
-        ClassValue.Free;
-        ClassValue := nil;
-      end;
+      ClassValue.Free;
+      ClassValue := nil;
     end;
     IntValue := 0;
     DwordValue := 0;
@@ -1043,9 +988,9 @@ begin
     ArrayValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkArray then
+  else if NewKind = value_array then
   begin
-    if Kind <> vkArray then ArrayValue := nil;
+    if Kind <> value_array then ArrayValue := nil;
     IntValue := 0;
     DwordValue := 0;
     FloatValue := 0;
@@ -1056,9 +1001,9 @@ begin
     ClassValue := nil;
     RefValue := nil;
   end
-  else if NewKind = vkRef then
+  else if NewKind = value_reference then
   begin
-    if Kind <> vkRef then RefValue := nil;
+    if Kind <> value_reference then RefValue := nil;
     IntValue := 0;
     DwordValue := 0;
     FloatValue := 0;
@@ -1071,17 +1016,17 @@ begin
   end;
   Kind := NewKind;
 end;
-{ @end $460AC8 }
+{ @end $7A34D0 }
 
-{ @routine $4611A0 TVarEC_ResetKind }
-procedure TVarEC.ResetKind(NewKind: TVarKind);
+{ @routine $7A3B68 TVarEC_ResetKind }
+procedure TVarEC.ResetKind(NewKind: TScriptValueKind);
 begin
   if FunctionValue <> nil then
   begin
     FunctionValue.Free;
     FunctionValue := nil;
   end;
-  if Kind = vkRef then
+  if Kind = value_reference then
   begin
     if RefValue <> nil then RefValue.ResetKind(NewKind);
   end
@@ -1098,23 +1043,23 @@ begin
     ClassValue := nil;
     ArrayValue := nil;
     RefValue := nil;
-    if NewKind = vkFunction then FunctionValue := TCodeEC.Create;
+    if NewKind = value_script_function then FunctionValue := TCodeEC.Create;
   end;
 end;
-{ @end $4611A0 }
+{ @end $7A3B68 }
 
-{ @routine $461278 TVarEC_RealVType }
-function TVarEC.RealVType: TVarKind;
+{ @routine $7A3BF4 TVarEC_RealVType }
+function TVarEC.RealVType: TScriptValueKind;
 var
   Value: TVarEC;
 begin
   Value := Resolve;
-  if Value = nil then Result := vkRef
+  if Value = nil then Result := value_reference
   else Result := Value.Kind;
 end;
-{ @end $461278 }
+{ @end $7A3BF4 }
 
-{ @routine $4612A8 TVarEC_AssignFrom }
+{ @routine $7A3C08 TVarEC_AssignFrom }
 procedure TVarEC.AssignFrom(Source: TVarEC; CopyArrays: Boolean);
 var
   i: Integer;
@@ -1137,7 +1082,7 @@ begin
   begin
     if GetArray = nil then SetArray(TVarArrayEC.Create);
     if GetArray.Count > 0 then GetArray.Clear;
-    GetArray.CopyFrom(Source.GetArray, True);
+    GetArray.CopyFrom(Source.AsArray, True);
   end
   else ArrayValue := Source.ArrayValue;
   LibraryFunData := nil;
@@ -1153,518 +1098,518 @@ begin
     FunctionValue.CopyFrom(Source.FunctionValue);
   end;
 end;
-{ @end $4612A8 }
+{ @end $7A3C08 }
 
-{ @routine $461474 TVarEC_IsEmpty }
+{ @routine $7A3D50 TVarEC_IsEmpty }
 function TVarEC.IsEmpty: Boolean;
 begin
-  Result := Kind = vkEmpty;
+  Result := Kind = value_empty;
 end;
-{ @end $461474 }
+{ @end $7A3D50 }
 
-{ @routine $461490 TVarEC_GetInt }
+{ @routine $7A3D58 TVarEC_GetInt }
 function TVarEC.GetInt: Integer;
 begin
-  if Kind = vkEmpty then Result := 0
-  else if Kind = vkInt then Result := IntValue
-  else if Kind = vkDword then Result := Integer(DwordValue)
-  else if Kind = vkFloat then Result := Trunc(FloatValue)
-  else if Kind = vkString then Result := ScriptStringToInt(StringValue)
-  else if Kind = vkExternFun then Result := 0
-  else if Kind = vkLibraryFun then Result := 0
-  else if Kind = vkFunction then Result := 0
-  else if Kind = vkClass then Result := 0
-  else if Kind = vkArray then Result := 0
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := 0
+  else if Kind = value_int32 then Result := IntValue
+  else if Kind = value_uint32 then Result := Integer(DwordValue)
+  else if Kind = value_float64 then Result := Trunc(FloatValue)
+  else if Kind = value_string then Result := ScriptStringToInt(StringValue)
+  else if Kind = value_host_function then Result := 0
+  else if Kind = value_library_function then Result := 0
+  else if Kind = value_script_function then Result := 0
+  else if Kind = value_class then Result := 0
+  else if Kind = value_array then Result := 0
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := 0
-    else Result := RefValue.GetInt;
+    else Result := RefValue.AsInteger;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $461490 }
+{ @end $7A3D58 }
 
-{ @routine $4615BC TVarEC_GetDword }
+{ @routine $7A3E00 TVarEC_GetDword }
 function TVarEC.GetDword: Dword;
 begin
-  if Kind = vkEmpty then Result := 0
-  else if Kind = vkInt then Result := Dword(IntValue)
-  else if Kind = vkDword then Result := DwordValue
-  else if Kind = vkFloat then Result := Dword(Trunc(FloatValue))
-  else if Kind = vkString then Result := Dword(ScriptStringToInt(StringValue))
-  else if Kind = vkExternFun then Result := 0
-  else if Kind = vkLibraryFun then Result := 0
-  else if Kind = vkFunction then Result := 0
-  else if Kind = vkClass then Result := 0
-  else if Kind = vkArray then Result := 0
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := 0
+  else if Kind = value_int32 then Result := Dword(IntValue)
+  else if Kind = value_uint32 then Result := DwordValue
+  else if Kind = value_float64 then Result := Dword(Trunc(FloatValue))
+  else if Kind = value_string then Result := Dword(ScriptStringToInt(StringValue))
+  else if Kind = value_host_function then Result := 0
+  else if Kind = value_library_function then Result := 0
+  else if Kind = value_script_function then Result := 0
+  else if Kind = value_class then Result := 0
+  else if Kind = value_array then Result := 0
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := 0
-    else Result := Dword(RefValue.GetInt);
+    else Result := RefValue.AsInteger;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $4615BC }
+{ @end $7A3E00 }
 
-{ @routine $4616E8 TVarEC_GetFloat }
+{ @routine $7A3EA8 TVarEC_GetFloat }
 function TVarEC.GetFloat: Double;
 begin
-  if Kind = vkEmpty then Result := 0
-  else if Kind = vkInt then Result := IntValue
-  else if Kind = vkDword then Result := DwordValue
-  else if Kind = vkFloat then Result := FloatValue
-  else if Kind = vkString then Result := ScriptStringToFloat(StringValue)
-  else if Kind = vkExternFun then Result := 0
-  else if Kind = vkLibraryFun then Result := 0
-  else if Kind = vkFunction then Result := 0
-  else if Kind = vkClass then Result := 0
-  else if Kind = vkArray then Result := 0
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := 0
+  else if Kind = value_int32 then Result := IntValue
+  else if Kind = value_uint32 then Result := DwordValue
+  else if Kind = value_float64 then Result := FloatValue
+  else if Kind = value_string then Result := ScriptStringToFloat(StringValue)
+  else if Kind = value_host_function then Result := 0
+  else if Kind = value_library_function then Result := 0
+  else if Kind = value_script_function then Result := 0
+  else if Kind = value_class then Result := 0
+  else if Kind = value_array then Result := 0
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := 0
-    else Result := RefValue.GetFloat;
+    else Result := RefValue.AsFloat;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $4616E8 }
+{ @end $7A3EA8 }
 
-{ @routine $46183C TVarEC_GetString }
+{ @routine $7A3FC4 TVarEC_GetString }
 function TVarEC.GetString: WideString;
 begin
-  if Kind = vkEmpty then Result := ''
-  else if Kind = vkInt then Result := IntToStr(IntValue)
-  else if Kind = vkDword then Result := IntToStr(Int64(DwordValue))
-  else if Kind = vkFloat then Result := ScriptFloatToString(FloatValue)
-  else if Kind = vkString then Result := StringValue
-  else if Kind = vkExternFun then Result := ''
-  else if Kind = vkLibraryFun then Result := StringValue
-  else if Kind = vkFunction then Result := ''
-  else if Kind = vkClass then Result := ''
-  else if Kind = vkArray then Result := ''
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := ''
+  else if Kind = value_int32 then Result := IntToStr(IntValue)
+  else if Kind = value_uint32 then Result := IntToStr(Int64(DwordValue))
+  else if Kind = value_float64 then Result := ScriptFloatToString(FloatValue)
+  else if Kind = value_string then Result := StringValue
+  else if Kind = value_host_function then Result := ''
+  else if Kind = value_library_function then Result := StringValue
+  else if Kind = value_script_function then Result := ''
+  else if Kind = value_class then Result := ''
+  else if Kind = value_array then Result := ''
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := ''
-    else Result := RefValue.GetString;
+    else Result := RefValue.AsString;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $46183C }
+{ @end $7A3FC4 }
 
-{ @routine $4619E8 TVarEC_GetExternFun }
+{ @routine $7A4110 TVarEC_GetExternFun }
 function TVarEC.GetExternFun: Pointer;
 begin
-  if Kind = vkEmpty then Result := nil
-  else if Kind = vkInt then Result := nil
-  else if Kind = vkDword then Result := nil
-  else if Kind = vkFloat then Result := nil
-  else if Kind = vkString then Result := nil
-  else if Kind = vkExternFun then Result := ExternFunValue
-  else if Kind = vkLibraryFun then Result := nil
-  else if Kind = vkFunction then Result := nil
-  else if Kind = vkClass then Result := nil
-  else if Kind = vkArray then Result := nil
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := nil
+  else if Kind = value_int32 then Result := nil
+  else if Kind = value_uint32 then Result := nil
+  else if Kind = value_float64 then Result := nil
+  else if Kind = value_string then Result := nil
+  else if Kind = value_host_function then Result := ExternFunValue
+  else if Kind = value_library_function then Result := nil
+  else if Kind = value_script_function then Result := nil
+  else if Kind = value_class then Result := nil
+  else if Kind = value_array then Result := nil
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := nil
-    else Result := RefValue.GetExternFun;
+    else Result := RefValue.AsExternFun;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $4619E8 }
+{ @end $7A4110 }
 
-{ @routine $461B00 TVarEC_GetFunction }
+{ @routine $7A41B4 TVarEC_GetFunction }
 function TVarEC.GetFunction: TCodeEC;
 begin
-  if Kind = vkEmpty then Result := nil
-  else if Kind = vkInt then Result := nil
-  else if Kind = vkDword then Result := nil
-  else if Kind = vkFloat then Result := nil
-  else if Kind = vkString then Result := nil
-  else if Kind = vkExternFun then Result := nil
-  else if Kind = vkLibraryFun then Result := nil
-  else if Kind = vkFunction then Result := FunctionValue
-  else if Kind = vkClass then Result := nil
-  else if Kind = vkArray then Result := nil
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := nil
+  else if Kind = value_int32 then Result := nil
+  else if Kind = value_uint32 then Result := nil
+  else if Kind = value_float64 then Result := nil
+  else if Kind = value_string then Result := nil
+  else if Kind = value_host_function then Result := nil
+  else if Kind = value_library_function then Result := nil
+  else if Kind = value_script_function then Result := FunctionValue
+  else if Kind = value_class then Result := nil
+  else if Kind = value_array then Result := nil
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := nil
-    else Result := RefValue.GetFunction;
+    else Result := RefValue.AsFunction;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $461B00 }
+{ @end $7A41B4 }
 
-{ @routine $461C1C TVarEC_GetClass }
+{ @routine $7A4258 TVarEC_GetClass }
 function TVarEC.GetClass: TCodeEC;
 begin
-  if Kind = vkEmpty then Result := nil
-  else if Kind = vkInt then Result := nil
-  else if Kind = vkDword then Result := nil
-  else if Kind = vkFloat then Result := nil
-  else if Kind = vkString then Result := nil
-  else if Kind = vkExternFun then Result := nil
-  else if Kind = vkLibraryFun then Result := nil
-  else if Kind = vkFunction then Result := nil
-  else if Kind = vkClass then Result := ClassValue
-  else if Kind = vkArray then Result := nil
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := nil
+  else if Kind = value_int32 then Result := nil
+  else if Kind = value_uint32 then Result := nil
+  else if Kind = value_float64 then Result := nil
+  else if Kind = value_string then Result := nil
+  else if Kind = value_host_function then Result := nil
+  else if Kind = value_library_function then Result := nil
+  else if Kind = value_script_function then Result := nil
+  else if Kind = value_class then Result := ClassValue
+  else if Kind = value_array then Result := nil
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := nil
-    else Result := RefValue.GetFunction;
+    else Result := RefValue.AsFunction;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $461C1C }
+{ @end $7A4258 }
 
-{ @routine $461D38 TVarEC_GetArray }
+{ @routine $7A42FC TVarEC_GetArray }
 function TVarEC.GetArray: TVarArrayEC;
 begin
-  if Kind = vkEmpty then Result := nil
-  else if Kind = vkInt then Result := nil
-  else if Kind = vkDword then Result := nil
-  else if Kind = vkFloat then Result := nil
-  else if Kind = vkString then Result := nil
-  else if Kind = vkExternFun then Result := nil
-  else if Kind = vkLibraryFun then Result := nil
-  else if Kind = vkFunction then Result := nil
-  else if Kind = vkClass then Result := nil
-  else if Kind = vkArray then Result := ArrayValue
-  else if Kind = vkRef then
+  if Kind = value_empty then Result := nil
+  else if Kind = value_int32 then Result := nil
+  else if Kind = value_uint32 then Result := nil
+  else if Kind = value_float64 then Result := nil
+  else if Kind = value_string then Result := nil
+  else if Kind = value_host_function then Result := nil
+  else if Kind = value_library_function then Result := nil
+  else if Kind = value_script_function then Result := nil
+  else if Kind = value_class then Result := nil
+  else if Kind = value_array then Result := ArrayValue
+  else if Kind = value_reference then
   begin
     if RefValue = nil then Result := nil
-    else Result := RefValue.GetArray;
+    else Result := RefValue.AsArray;
   end
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $461D38 }
+{ @end $7A42FC }
 
-{ @routine $461E54 TVarEC_SetInt }
+{ @routine $7A43A0 TVarEC_SetInt }
 procedure TVarEC.SetInt(Value: Integer);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkInt);
+    ResetKind(value_int32);
     IntValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := Value
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := Dword(Value)
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := Value
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := IntToStr(Value)
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetInt(Value)
+    if RefValue <> nil then RefValue.AsInteger := Value
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $461E54 }
+{ @end $7A43A0 }
 
-{ @routine $461FD0 TVarEC_SetDword }
+{ @routine $7A44B8 TVarEC_SetDword }
 procedure TVarEC.SetDword(Value: Dword);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkDword);
+    ResetKind(value_uint32);
     DwordValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := Integer(Value)
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := Value
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := Value
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := IntToStr(Int64(Value))
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetInt(Integer(Value))
+    if RefValue <> nil then RefValue.AsInteger := Integer(Value)
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $461FD0 }
+{ @end $7A44B8 }
 
-{ @routine $46215C TVarEC_SetFloat }
+{ @routine $7A45DC TVarEC_SetFloat }
 procedure TVarEC.SetFloat(Value: Double);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkFloat);
+    ResetKind(value_float64);
     FloatValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := Trunc(Value)
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := Dword(Trunc(Value))
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := Value
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := ScriptFloatToString(Value)
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetFloat(Value)
+    if RefValue <> nil then RefValue.AsFloat := Value
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $46215C }
+{ @end $7A45DC }
 
-{ @routine $4622F4 TVarEC_SetString }
+{ @routine $7A4710 TVarEC_SetString }
 procedure TVarEC.SetString(const Value: WideString);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkString);
+    ResetKind(value_string);
     StringValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := ScriptStringToInt(Value)
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := Dword(ScriptStringToInt(Value))
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := ScriptStringToFloat(Value)
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := Value
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     StringValue := Value
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetString(Value)
+    if RefValue <> nil then RefValue.AsString := Value
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $4622F4 }
+{ @end $7A4710 }
 
-{ @routine $462448 TVarEC_SetExternFun }
+{ @routine $7A47F4 TVarEC_SetExternFun }
 procedure TVarEC.SetExternFun(Value: Pointer);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkExternFun);
+    ResetKind(value_host_function);
     ExternFunValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := 0
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := 0
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := 0
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := ''
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := Value
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetExternFun(Value)
+    if RefValue <> nil then RefValue.AsExternFun := Value
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $462448 }
+{ @end $7A47F4 }
 
-{ @routine $462588 TVarEC_SetFunction }
+{ @routine $7A48C0 TVarEC_SetFunction }
 procedure TVarEC.SetFunction(Value: TCodeEC);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := 0
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := 0
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := 0
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := ''
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetFunction(Value)
+    if RefValue <> nil then RefValue.AsFunction := Value
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $462588 }
+{ @end $7A48C0 }
 
-{ @routine $4626B0 TVarEC_SetClass }
+{ @routine $7A497C TVarEC_SetClass }
 procedure TVarEC.SetClass(Value: TCodeEC);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkClass);
+    ResetKind(value_class);
     ClassValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := 0
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := 0
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := 0
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := ''
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := Value
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetFunction(Value)
+    if RefValue <> nil then RefValue.AsFunction := Value
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $4626B0 }
+{ @end $7A497C }
 
-{ @routine $4627F0 TVarEC_SetArray }
+{ @routine $7A4A48 TVarEC_SetArray }
 procedure TVarEC.SetArray(Value: TVarArrayEC);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkArray);
+    ResetKind(value_array);
     ArrayValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := 0
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := 0
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := 0
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := ''
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := Value
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
-    if RefValue <> nil then RefValue.SetArray(Value)
+    if RefValue <> nil then RefValue.AsArray := Value
     else raise ExceptionExpressionEC.Create('Type error');
   end;
 end;
-{ @end $4627F0 }
+{ @end $7A4A48 }
 
-{ @routine $462930 TVarEC_SetRef }
+{ @routine $7A4B14 TVarEC_SetRef }
 procedure TVarEC.SetRef(Value: TVarEC);
 begin
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
-    ResetKind(vkRef);
+    ResetKind(value_reference);
     RefValue := Value;
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
     IntValue := 0
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
     DwordValue := 0
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
     FloatValue := 0
-  else if Kind = vkString then
+  else if Kind = value_string then
     StringValue := ''
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
     ExternFunValue := nil
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
     LibraryFunData := nil
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
     ClassValue := nil
-  else if Kind = vkArray then
+  else if Kind = value_array then
     ArrayValue := nil
-  else if Kind = vkRef then
+  else if Kind = value_reference then
     RefValue := Value
   else raise ExceptionExpressionEC.Create('Type error');
 end;
-{ @end $462930 }
+{ @end $7A4B14 }
 
-{ @routine $462A5C TVarEC_Resolve }
+{ @routine $7A4BD4 TVarEC_Resolve }
 function TVarEC.Resolve: TVarEC;
 begin
   Result := Self;
-  while (Result <> nil) and (Result.Kind = vkRef) do Result := Result.RefValue;
+  while (Result <> nil) and (Result.Kind = value_reference) do Result := Result.RefValue;
 end;
-{ @end $462A5C }
+{ @end $7A4BD4 }
 
-{ @routine $462A8C TVarEC_PackAnsiString }
+{ @routine $7A4BE4 TVarEC_PackAnsiString }
 procedure TVarEC.PackAnsiString;
 var
   Text: AnsiString;
   i, Count: Integer;
   Dest: PAnsiChar;
 begin
-  ConvertToKind(vkString);
+  ConvertToKind(value_string);
   Count := Length(StringValue);
   if Count > 0 then
   begin
@@ -1679,15 +1624,15 @@ begin
     else SetLength(StringValue, Count shr 1);
   end;
 end;
-{ @end $462A8C }
+{ @end $7A4BE4 }
 
-{ @routine $462B5C TVarEC_UnpackAnsiString }
+{ @routine $7A4C90 TVarEC_UnpackAnsiString }
 procedure TVarEC.UnpackAnsiString;
 var
   Text: AnsiString;
   Count: Integer;
 begin
-  if Kind <> vkString then ConvertToKind(vkString)
+  if Kind <> value_string then ConvertToKind(value_string)
   else
   begin
     Count := Length(StringValue);
@@ -1698,9 +1643,9 @@ begin
     end;
   end;
 end;
-{ @end $462B5C }
+{ @end $7A4C90 }
 
-{ @routine $462BE8 FreeScriptArrayTree }
+{ @routine $7A4D04 FreeScriptArrayTree }
 procedure FreeScriptArrayTree(Values: TVarArrayEC);
 var
   i, Count: Integer;
@@ -1709,18 +1654,18 @@ begin
   Count := Values.Count;
   for i := 0 to Count - 1 do
   begin
-    Item := Values.GetItem(i);
-    if (Item.Kind = vkArray) and (Item.GetArray <> nil) then
+    Item := Values[i];
+    if (Item.Kind = value_array) and (Item.AsArray <> nil) then
     begin
-      FreeScriptArrayTree(Item.GetArray);
-      Item.SetArray(nil);
+      FreeScriptArrayTree(Item.AsArray);
+      Item.AsArray := nil;
     end;
   end;
   Values.Free;
 end;
-{ @end $462BE8 }
+{ @end $7A4D04 }
 
-{ @routine $462C5C GrowScriptArray }
+{ @routine $7A4D58 GrowScriptArray }
 procedure GrowScriptArray(Values: TVarArrayEC; Dimensions: array of Integer; DimensionIndex: Integer);
 var
   i, Count: Integer;
@@ -1729,34 +1674,34 @@ begin
   Count := Dimensions[DimensionIndex];
   if High(Dimensions) = DimensionIndex then
   begin
-    for i := Values.Count to Count - 1 do Values.Add('', vkEmpty);
+    for i := Values.Count to Count - 1 do Values.Add('', value_empty);
   end
   else
   begin
     for i := Values.Count to Count - 1 do
     begin
-      Item := Values.Add('', vkArray);
-      Item.SetArray(TVarArrayEC.Create);
-      GrowScriptArray(Item.GetArray, Dimensions, DimensionIndex + 1);
+      Item := Values.Add('', value_array);
+      Item.AsArray := TVarArrayEC.Create;
+      GrowScriptArray(Item.AsArray, Dimensions, DimensionIndex + 1);
     end;
   end;
 end;
-{ @end $462C5C }
+{ @end $7A4D58 }
 
-{ @routine $462DCC ResizeScriptArray }
+{ @routine $7A4E9C ResizeScriptArray }
 procedure ResizeScriptArray(Values: TVarArrayEC; Count: Integer);
 var
   i, OldCount: Integer;
   Item: TVarEC;
   Dimensions: array of Integer;
 
-  // @nested $462D4C CollectScriptArrayDimensions
-  procedure CollectScriptArrayDimensions(Values: TVarArrayEC); // @addr $462D4C @note "Nested in ResizeScriptArray; collects dimensions by following each first child."
+  // @nested $7A4E24 CollectScriptArrayDimensions
+  procedure CollectScriptArrayDimensions(Values: TVarArrayEC); // @addr $7A4E24 @note "Nested in ResizeScriptArray; collects dimensions by following each first child."
   begin
     SetLength(Dimensions, High(Dimensions) + 1 + 1);
     Dimensions[High(Dimensions)] := Values.Count;
-    if (Values.Count > 0) and (Values.GetItem(0).RealVType = vkArray) then
-      CollectScriptArrayDimensions(Values.GetItem(0).GetArray);
+    if (Values.Count > 0) and (Values[0].ValueKind = value_array) then
+      CollectScriptArrayDimensions(Values[0].AsArray);
   end;
 
 begin
@@ -1766,8 +1711,8 @@ begin
   begin
     for i := Count to OldCount - 1 do
     begin
-      Item := Values.GetItem(i);
-      if (Item.Kind = vkArray) and (Item.GetArray <> nil) then FreeScriptArrayTree(Item.GetArray);
+      Item := Values[i];
+      if (Item.Kind = value_array) and (Item.AsArray <> nil) then FreeScriptArrayTree(Item.AsArray);
     end;
     for i := OldCount - 1 downto Count do Values.Delete(i);
   end
@@ -1779,21 +1724,21 @@ begin
     GrowScriptArray(Values, Dimensions, 0);
   end;
 end;
-{ @end $462DCC }
+{ @end $7A4E9C }
 
-{ @routine $462ED8 TVarEC_CreateArray }
+{ @routine $7A4F94 TVarEC_CreateArray }
 procedure TVarEC.CreateArray(Dimensions: array of Integer);
 begin
-  ResetKind(vkArray);
+  ResetKind(value_array);
   ArrayValue := TVarArrayEC.Create;
   GrowScriptArray(ArrayValue, Dimensions, 0);
 end;
-{ @end $462ED8 }
+{ @end $7A4F94 }
 
-{ @routine $462F34 TVarEC_ResizeArray }
+{ @routine $7A4FE8 TVarEC_ResizeArray }
 procedure TVarEC.ResizeArray(Count, Dimension: Integer);
 begin
-  if RealVType = vkArray then
+  if RealVType = value_array then
   begin
     if Count <= 0 then FreeArray
     else if Dimension <= 0 then
@@ -1803,484 +1748,484 @@ begin
     end;
   end;
 end;
-{ @end $462F34 }
+{ @end $7A4FE8 }
 
-{ @routine $462F9C TVarEC_FreeArray }
+{ @routine $7A503C TVarEC_FreeArray }
 procedure TVarEC.FreeArray;
 begin
-  if (RealVType = vkArray) and (GetArray <> nil) then
+  if (RealVType = value_array) and (GetArray <> nil) then
   begin
     FreeScriptArrayTree(GetArray);
     SetArray(nil);
   end;
 end;
-{ @end $462F9C }
+{ @end $7A503C }
 
-{ @routine $462FD8 TVarEC_OAdd }
+{ @routine $7A506C TVarEC_OAdd }
 procedure TVarEC.OAdd(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt + Right.GetInt);
-      vkDword: SetDword(Left.GetDword + Right.GetDword);
-      vkFloat: SetFloat(Left.GetFloat + Right.GetFloat);
-      vkString: SetString(Left.GetString + Right.GetString);
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger + Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword + Right.AsDword);
+      value_float64: SetFloat(Left.AsFloat + Right.AsFloat);
+      value_string: SetString(Left.AsString + Right.AsString);
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OAdd');
     end;
   end;
 end;
-{ @end $462FD8 }
+{ @end $7A506C }
 
-{ @routine $46318C TVarEC_OSub }
+{ @routine $7A5208 TVarEC_OSub }
 procedure TVarEC.OSub(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt - Right.GetInt);
-      vkDword: SetDword(Left.GetDword - Right.GetDword);
-      vkFloat: SetFloat(Left.GetFloat - Right.GetFloat);
-      vkString: SetString(Left.GetString + Right.GetString);
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger - Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword - Right.AsDword);
+      value_float64: SetFloat(Left.AsFloat - Right.AsFloat);
+      value_string: SetString(Left.AsString + Right.AsString);
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OSub');
     end;
   end;
 end;
-{ @end $46318C }
+{ @end $7A5208 }
 
-{ @routine $46333C TVarEC_OMul }
+{ @routine $7A53A4 TVarEC_OMul }
 procedure TVarEC.OMul(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt * Right.GetInt);
-      vkDword: SetDword(Left.GetDword * Right.GetDword);
-      vkFloat: SetFloat(Left.GetFloat * Right.GetFloat);
-      vkString: SetString(Left.GetString + Right.GetString);
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger * Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword * Right.AsDword);
+      value_float64: SetFloat(Left.AsFloat * Right.AsFloat);
+      value_string: SetString(Left.AsString + Right.AsString);
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OMul');
     end;
   end;
 end;
-{ @end $46333C }
+{ @end $7A53A4 }
 
-{ @routine $4634F0 TVarEC_ODiv }
+{ @routine $7A5540 TVarEC_ODiv }
 procedure TVarEC.ODiv(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt div Right.GetInt);
-      vkDword: SetDword(Left.GetDword div Right.GetDword);
-      vkFloat: SetFloat(Left.GetFloat / Right.GetFloat);
-      vkString: SetString(Left.GetString + Right.GetString);
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger div Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword div Right.AsDword);
+      value_float64: SetFloat(Left.AsFloat / Right.AsFloat);
+      value_string: SetString(Left.AsString + Right.AsString);
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('ODiv');
     end;
   end;
 end;
-{ @end $4634F0 }
+{ @end $7A5540 }
 
-{ @routine $4636AC TVarEC_OMod }
+{ @routine $7A56E8 TVarEC_OMod }
 procedure TVarEC.OMod(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt mod Right.GetInt);
-      vkDword: SetDword(Left.GetDword mod Right.GetDword);
-      vkFloat: SetFloat(Trunc(Left.GetFloat) mod Trunc(Right.GetFloat));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger mod Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword mod Right.AsDword);
+      value_float64: SetFloat(Trunc(Left.AsFloat) mod Trunc(Right.AsFloat));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OMod');
     end;
   end;
 end;
-{ @end $4636AC }
+{ @end $7A56E8 }
 
-{ @routine $463818 TVarEC_OBitAnd }
+{ @routine $7A5844 TVarEC_OBitAnd }
 procedure TVarEC.OBitAnd(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt and Right.GetInt);
-      vkDword: SetDword(Left.GetDword and Right.GetDword);
-      vkFloat: SetFloat(Trunc(Left.GetFloat) and Trunc(Right.GetFloat));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger and Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword and Right.AsDword);
+      value_float64: SetFloat(Trunc(Left.AsFloat) and Trunc(Right.AsFloat));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OBitAnd');
     end;
   end;
 end;
-{ @end $463818 }
+{ @end $7A5844 }
 
-{ @routine $463988 TVarEC_OBitOr }
+{ @routine $7A59A0 TVarEC_OBitOr }
 procedure TVarEC.OBitOr(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt or Right.GetInt);
-      vkDword: SetDword(Left.GetDword or Right.GetDword);
-      vkFloat: SetFloat(Trunc(Left.GetFloat) or Trunc(Right.GetFloat));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger or Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword or Right.AsDword);
+      value_float64: SetFloat(Trunc(Left.AsFloat) or Trunc(Right.AsFloat));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OBitOr');
     end;
   end;
 end;
-{ @end $463988 }
+{ @end $7A59A0 }
 
-{ @routine $463AF8 TVarEC_OBitXor }
+{ @routine $7A5AFC TVarEC_OBitXor }
 procedure TVarEC.OBitXor(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt xor Right.GetInt);
-      vkDword: SetDword(Left.GetDword xor Right.GetDword);
-      vkFloat: SetFloat(Trunc(Left.GetFloat) xor Trunc(Right.GetFloat));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger xor Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword xor Right.AsDword);
+      value_float64: SetFloat(Trunc(Left.AsFloat) xor Trunc(Right.AsFloat));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OBitXor');
     end;
   end;
 end;
-{ @end $463AF8 }
+{ @end $7A5AFC }
 
-{ @routine $463C68 TVarEC_OAnd }
+{ @routine $7A5C58 TVarEC_OAnd }
 procedure TVarEC.OAnd(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord((Left.GetInt <> 0) and (Right.GetInt <> 0)));
-      vkDword: SetDword(Ord((Left.GetDword <> 0) and (Right.GetDword <> 0)));
-      vkFloat: SetFloat(Integer((Left.GetFloat <> 0) and (Right.GetFloat <> 0)));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord((Left.AsInteger <> 0) and (Right.AsInteger <> 0)));
+      value_uint32: SetDword(Ord((Left.AsDword <> 0) and (Right.AsDword <> 0)));
+      value_float64: SetFloat(Integer((Left.AsFloat <> 0) and (Right.AsFloat <> 0)));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OAnd');
     end;
   end;
 end;
-{ @end $463C68 }
+{ @end $7A5C58 }
 
-{ @routine $463DF8 TVarEC_OOr }
+{ @routine $7A5DD0 TVarEC_OOr }
 procedure TVarEC.OOr(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord((Left.GetInt <> 0) or (Right.GetInt <> 0)));
-      vkDword: SetDword(Ord((Left.GetDword <> 0) or (Right.GetDword <> 0)));
-      vkFloat: SetFloat(Integer((Left.GetFloat <> 0) or (Right.GetFloat <> 0)));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord((Left.AsInteger <> 0) or (Right.AsInteger <> 0)));
+      value_uint32: SetDword(Ord((Left.AsDword <> 0) or (Right.AsDword <> 0)));
+      value_float64: SetFloat(Integer((Left.AsFloat <> 0) or (Right.AsFloat <> 0)));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OOr');
     end;
   end;
 end;
-{ @end $463DF8 }
+{ @end $7A5DD0 }
 
-{ @routine $463F84 TVarEC_OShl }
+{ @routine $7A5F44 TVarEC_OShl }
 procedure TVarEC.OShl(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt shl Right.GetInt);
-      vkDword: SetDword(Left.GetDword shl Right.GetDword);
-      vkFloat: SetFloat(Trunc(Left.GetFloat) shl Trunc(Right.GetFloat));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger shl Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword shl Right.AsDword);
+      value_float64: SetFloat(Trunc(Left.AsFloat) shl Trunc(Right.AsFloat));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OShl');
     end;
   end;
 end;
-{ @end $463F84 }
+{ @end $7A5F44 }
 
-{ @routine $4640F4 TVarEC_OShr }
+{ @routine $7A609C TVarEC_OShr }
 procedure TVarEC.OShr(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Left.GetInt shr Right.GetInt);
-      vkDword: SetDword(Left.GetDword shr Right.GetDword);
-      vkFloat: SetFloat(Trunc(Left.GetFloat) shr Trunc(Right.GetFloat));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Left.AsInteger shr Right.AsInteger);
+      value_uint32: SetDword(Left.AsDword shr Right.AsDword);
+      value_float64: SetFloat(Trunc(Left.AsFloat) shr Trunc(Right.AsFloat));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OShr');
     end;
   end;
 end;
-{ @end $4640F4 }
+{ @end $7A609C }
 
-{ @routine $464264 TVarEC_OEqual }
+{ @routine $7A61F4 TVarEC_OEqual }
 procedure TVarEC.OEqual(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord(Left.GetInt = Right.GetInt));
-      vkDword: SetDword(Ord(Left.GetDword = Right.GetDword));
-      vkFloat: SetFloat(Integer(Left.GetFloat = Right.GetFloat));
-      vkString: SetString(IntToStr(Ord(Left.GetString = Right.GetString)));
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord(Left.AsInteger = Right.AsInteger));
+      value_uint32: SetDword(Ord(Left.AsDword = Right.AsDword));
+      value_float64: SetFloat(Integer(Left.AsFloat = Right.AsFloat));
+      value_string: SetString(IntToStr(Ord(Left.AsString = Right.AsString)));
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OEqual');
     end;
   end;
 end;
-{ @end $464264 }
+{ @end $7A61F4 }
 
-{ @routine $464460 TVarEC_ONotEqual }
+{ @routine $7A63DC TVarEC_ONotEqual }
 procedure TVarEC.ONotEqual(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord(Left.GetInt <> Right.GetInt));
-      vkDword: SetDword(Ord(Left.GetDword <> Right.GetDword));
-      vkFloat: SetFloat(Integer(Left.GetFloat <> Right.GetFloat));
-      vkString: SetString(IntToStr(Ord(Left.GetString <> Right.GetString)));
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord(Left.AsInteger <> Right.AsInteger));
+      value_uint32: SetDword(Ord(Left.AsDword <> Right.AsDword));
+      value_float64: SetFloat(Integer(Left.AsFloat <> Right.AsFloat));
+      value_string: SetString(IntToStr(Ord(Left.AsString <> Right.AsString)));
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('ONotEqual');
     end;
   end;
 end;
-{ @end $464460 }
+{ @end $7A63DC }
 
-{ @routine $464660 TVarEC_OLess }
+{ @routine $7A65C8 TVarEC_OLess }
 procedure TVarEC.OLess(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord(Left.GetInt < Right.GetInt));
-      vkDword: SetDword(Ord(Left.GetDword < Right.GetDword));
-      vkFloat: SetFloat(Integer(Left.GetFloat < Right.GetFloat));
-      vkString: SetString(IntToStr(Ord(Left.GetString < Right.GetString)));
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord(Left.AsInteger < Right.AsInteger));
+      value_uint32: SetDword(Ord(Left.AsDword < Right.AsDword));
+      value_float64: SetFloat(Integer(Left.AsFloat < Right.AsFloat));
+      value_string: SetString(IntToStr(Ord(Left.AsString < Right.AsString)));
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OLess');
     end;
   end;
 end;
-{ @end $464660 }
+{ @end $7A65C8 }
 
-{ @routine $46485C TVarEC_OMore }
+{ @routine $7A67B0 TVarEC_OMore }
 procedure TVarEC.OMore(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord(Left.GetInt > Right.GetInt));
-      vkDword: SetDword(Ord(Left.GetDword > Right.GetDword));
-      vkFloat: SetFloat(Integer(Left.GetFloat > Right.GetFloat));
-      vkString: SetString(IntToStr(Ord(Left.GetString > Right.GetString)));
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord(Left.AsInteger > Right.AsInteger));
+      value_uint32: SetDword(Ord(Left.AsDword > Right.AsDword));
+      value_float64: SetFloat(Integer(Left.AsFloat > Right.AsFloat));
+      value_string: SetString(IntToStr(Ord(Left.AsString > Right.AsString)));
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OMore');
     end;
   end;
 end;
-{ @end $46485C }
+{ @end $7A67B0 }
 
-{ @routine $464A58 TVarEC_OLessEqual }
+{ @routine $7A6998 TVarEC_OLessEqual }
 procedure TVarEC.OLessEqual(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord(Left.GetInt <= Right.GetInt));
-      vkDword: SetDword(Ord(Left.GetDword <= Right.GetDword));
-      vkFloat: SetFloat(Integer(Left.GetFloat <= Right.GetFloat));
-      vkString: SetString(IntToStr(Ord(Left.GetString <= Right.GetString)));
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord(Left.AsInteger <= Right.AsInteger));
+      value_uint32: SetDword(Ord(Left.AsDword <= Right.AsDword));
+      value_float64: SetFloat(Integer(Left.AsFloat <= Right.AsFloat));
+      value_string: SetString(IntToStr(Ord(Left.AsString <= Right.AsString)));
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OLessEqual');
     end;
   end;
 end;
-{ @end $464A58 }
+{ @end $7A6998 }
 
-{ @routine $464C58 TVarEC_OMoreEqual }
+{ @routine $7A6B84 TVarEC_OMoreEqual }
 procedure TVarEC.OMoreEqual(Left, Right: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Left.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Left.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Left.RealVType of
-      vkInt: SetInt(Ord(Left.GetInt >= Right.GetInt));
-      vkDword: SetDword(Ord(Left.GetDword >= Right.GetDword));
-      vkFloat: SetFloat(Integer(Left.GetFloat >= Right.GetFloat));
-      vkString: SetString(IntToStr(Ord(Left.GetString >= Right.GetString)));
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Left.ValueKind of
+      value_int32: SetInt(Ord(Left.AsInteger >= Right.AsInteger));
+      value_uint32: SetDword(Ord(Left.AsDword >= Right.AsDword));
+      value_float64: SetFloat(Integer(Left.AsFloat >= Right.AsFloat));
+      value_string: SetString(IntToStr(Ord(Left.AsString >= Right.AsString)));
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OMoreEqual');
     end;
   end;
 end;
-{ @end $464C58 }
+{ @end $7A6B84 }
 
-{ @routine $464E58 TVarEC_OMinus }
+{ @routine $7A6D70 TVarEC_OMinus }
 procedure TVarEC.OMinus(Value: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Value.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Value.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Value.RealVType of
-      vkInt: SetInt(-Value.GetInt);
-      vkDword: SetDword(Dword(-Int64(Value.GetDword)));
-      vkFloat: SetFloat(-Value.GetFloat);
-      vkString: SetString(Value.GetString);
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Value.ValueKind of
+      value_int32: SetInt(-Value.AsInteger);
+      value_uint32: SetDword(Dword(-Int64(Value.AsDword)));
+      value_float64: SetFloat(-Value.AsFloat);
+      value_string: SetString(Value.AsString);
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OMinus');
     end;
   end;
 end;
-{ @end $464E58 }
+{ @end $7A6D70 }
 
-{ @routine $464FC8 TVarEC_OBitNot }
+{ @routine $7A6ECC TVarEC_OBitNot }
 procedure TVarEC.OBitNot(Value: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Value.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Value.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Value.RealVType of
-      vkInt: SetInt(not Value.GetInt);
-      vkDword: SetDword(not Value.GetDword);
-      vkFloat: SetFloat(0);
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Value.ValueKind of
+      value_int32: SetInt(not Value.AsInteger);
+      value_uint32: SetDword(not Value.AsDword);
+      value_float64: SetFloat(0);
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('OBitNot');
     end;
   end;
 end;
-{ @end $464FC8 }
+{ @end $7A6ECC }
 
-{ @routine $4650E8 TVarEC_ONot }
+{ @routine $7A6FD4 TVarEC_ONot }
 procedure TVarEC.ONot(Value: TVarEC);
 begin
-  if RealVType = vkEmpty then ResetKind(Value.RealVType);
-  if RealVType <> vkEmpty then
+  if RealVType = value_empty then ResetKind(Value.ValueKind);
+  if RealVType <> value_empty then
   begin
-    case Value.RealVType of
-      vkInt: SetInt(Ord(Value.GetInt = 0));
-      vkDword: SetDword(Ord(Value.GetInt = 0));
-      vkFloat: SetFloat(Integer(Value.GetFloat = 0));
-      vkString: SetString('');
-      vkExternFun: SetExternFun(nil);
-      vkFunction: SetFunction(nil);
-      vkClass: SetClass(nil);
-      vkArray: SetArray(nil);
+    case Value.ValueKind of
+      value_int32: SetInt(Ord(Value.AsInteger = 0));
+      value_uint32: SetDword(Ord(Value.AsInteger = 0));
+      value_float64: SetFloat(Integer(Value.AsFloat = 0));
+      value_string: SetString('');
+      value_host_function: SetExternFun(nil);
+      value_script_function: SetFunction(nil);
+      value_class: SetClass(nil);
+      value_array: SetArray(nil);
     else raise ExceptionExpressionEC.Create('ONot');
     end;
   end;
 end;
-{ @end $4650E8 }
+{ @end $7A6FD4 }
 
-{ @routine $465238 TVarEC_Assume }
+{ @routine $7A710C TVarEC_Assume }
 procedure TVarEC.Assume(Source: TVarEC; CopyArrays: Boolean);
 var
   Dest: TVarEC;
   i: Integer;
 begin
   Dest := Self;
-  if Kind = vkRef then
+  if Kind = value_reference then
   begin
     Dest := Resolve;
     if Dest = nil then Exit;
   end;
-  if (Dest.Kind = vkExternFun) and (Source.Kind <> vkExternFun) then
+  if (Dest.Kind = value_host_function) and (Source.Kind <> value_host_function) then
     raise Exception.Create('Error assigning to function ' + Dest.Name);
-  if Dest.Kind = vkEmpty then Dest.ResetKind(Source.RealVType);
-  if Dest.Kind = vkEmpty then
+  if Dest.Kind = value_empty then Dest.ResetKind(Source.ValueKind);
+  if Dest.Kind = value_empty then
   begin
   end
-  else if Dest.Kind = vkInt then Dest.SetInt(Source.GetInt)
-  else if Dest.Kind = vkDword then Dest.SetDword(Source.GetDword)
-  else if Dest.Kind = vkFloat then Dest.SetFloat(Source.GetFloat)
-  else if Dest.Kind = vkString then Dest.SetString(Source.GetString)
-  else if Dest.Kind = vkExternFun then Dest.SetExternFun(Source.GetExternFun)
-  else if Dest.Kind = vkLibraryFun then
+  else if Dest.Kind = value_int32 then Dest.AsInteger := Source.AsInteger
+  else if Dest.Kind = value_uint32 then Dest.AsDword := Source.AsDword
+  else if Dest.Kind = value_float64 then Dest.AsFloat := Source.AsFloat
+  else if Dest.Kind = value_string then Dest.AsString := Source.AsString
+  else if Dest.Kind = value_host_function then Dest.AsExternFun := Source.AsExternFun
+  else if Dest.Kind = value_library_function then
   begin
     Dest.LibraryFunData := nil;
     if Source.LibraryFunData <> nil then
@@ -2288,206 +2233,206 @@ begin
       SetLength(Dest.LibraryFunData, High(Source.LibraryFunData) + 1);
       for i := 0 to High(Dest.LibraryFunData) do Dest.LibraryFunData[i] := Source.LibraryFunData[i];
     end;
-    Dest.SetString(Source.GetString);
+    Dest.AsString := Source.AsString;
   end
-  else if Dest.Kind = vkFunction then Dest.SetFunction(Source.GetFunction)
-  else if Dest.Kind = vkClass then Dest.SetClass(Source.GetClass)
-  else if Dest.Kind = vkArray then
+  else if Dest.Kind = value_script_function then Dest.AsFunction := Source.AsFunction
+  else if Dest.Kind = value_class then Dest.AsClass := Source.AsClass
+  else if Dest.Kind = value_array then
   begin
-    if not CopyArrays then Dest.SetArray(Source.GetArray)
+    if not CopyArrays then Dest.AsArray := Source.AsArray
     else
     begin
-      if Dest.GetArray = nil then Dest.SetArray(TVarArrayEC.Create);
-      if Dest.GetArray.Count > 0 then Dest.GetArray.Clear;
-      Dest.GetArray.CopyFrom(Source.GetArray, True);
+      if Dest.AsArray = nil then Dest.AsArray := TVarArrayEC.Create;
+      if Dest.AsArray.Count > 0 then Dest.AsArray.Clear;
+      Dest.AsArray.CopyFrom(Source.AsArray, True);
     end;
   end
   else raise ExceptionExpressionEC.Create('OAssume');
 end;
-{ @end $465238 }
+{ @end $7A710C }
 
-{ @routine $465590 TVarEC_EqualsValue }
+{ @routine $7A73D4 TVarEC_EqualsValue }
 function TVarEC.EqualsValue(Other: TVarEC): Boolean;
 begin
   case RealVType of
-    vkEmpty: Result := IsEmpty = Other.IsEmpty;
-    vkInt: Result := GetInt = Other.GetInt;
-    vkDword: Result := GetDword = Other.GetDword;
-    vkFloat: Result := GetFloat = Other.GetFloat;
-    vkString: Result := GetString = Other.GetString;
-    vkExternFun: Result := False;
-    vkFunction: Result := False;
-    vkClass: Result := GetClass = Other.GetClass;
-    vkArray: Result := False;
+    value_empty: Result := IsEmpty = Other.IsEmpty;
+    value_int32: Result := GetInt = Other.AsInteger;
+    value_uint32: Result := GetDword = Other.AsDword;
+    value_float64: Result := GetFloat = Other.AsFloat;
+    value_string: Result := GetString = Other.AsString;
+    value_host_function: Result := False;
+    value_script_function: Result := False;
+    value_class: Result := GetClass = Other.AsClass;
+    value_array: Result := False;
   else raise ExceptionExpressionEC.Create('Equal');
   end;
 end;
-{ @end $465590 }
+{ @end $7A73D4 }
 
-{ @routine $465714 TVarEC_LessThan }
+{ @routine $7A754C TVarEC_LessThan }
 function TVarEC.LessThan(Other: TVarEC): Boolean;
 begin
   case RealVType of
-    vkEmpty: Result := IsEmpty < Other.IsEmpty;
-    vkInt: Result := GetInt < Other.GetInt;
-    vkDword: Result := GetDword < Other.GetDword;
-    vkFloat: Result := GetFloat < Other.GetFloat;
-    vkString: Result := GetString < Other.GetString;
-    vkExternFun: Result := False;
-    vkFunction: Result := False;
-    vkClass: Result := False;
-    vkArray: Result := False;
+    value_empty: Result := IsEmpty < Other.IsEmpty;
+    value_int32: Result := GetInt < Other.AsInteger;
+    value_uint32: Result := GetDword < Other.AsDword;
+    value_float64: Result := GetFloat < Other.AsFloat;
+    value_string: Result := GetString < Other.AsString;
+    value_host_function: Result := False;
+    value_script_function: Result := False;
+    value_class: Result := False;
+    value_array: Result := False;
   else raise ExceptionExpressionEC.Create('Less');
   end;
 end;
-{ @end $465714 }
+{ @end $7A754C }
 
-{ @routine $465880 TVarEC_GreaterThan }
+{ @routine $7A76AC TVarEC_GreaterThan }
 function TVarEC.GreaterThan(Other: TVarEC): Boolean;
 begin
   case RealVType of
-    vkEmpty: Result := IsEmpty > Other.IsEmpty;
-    vkInt: Result := GetInt > Other.GetInt;
-    vkDword: Result := GetDword > Other.GetDword;
-    vkFloat: Result := GetFloat > Other.GetFloat;
-    vkString: Result := GetString > Other.GetString;
-    vkExternFun: Result := False;
-    vkFunction: Result := False;
-    vkClass: Result := False;
-    vkArray: Result := False;
+    value_empty: Result := IsEmpty > Other.IsEmpty;
+    value_int32: Result := GetInt > Other.AsInteger;
+    value_uint32: Result := GetDword > Other.AsDword;
+    value_float64: Result := GetFloat > Other.AsFloat;
+    value_string: Result := GetString > Other.AsString;
+    value_host_function: Result := False;
+    value_script_function: Result := False;
+    value_class: Result := False;
+    value_array: Result := False;
   else raise ExceptionExpressionEC.Create('More');
   end;
 end;
-{ @end $465880 }
+{ @end $7A76AC }
 
-{ @routine $4659EC TVarEC_IsTrue }
+{ @routine $7A780C TVarEC_IsTrue }
 function TVarEC.IsTrue: Boolean;
 begin
   case RealVType of
-    vkEmpty: Result := False;
-    vkInt: Result := GetInt <> 0;
-    vkDword: Result := GetDword <> 0;
-    vkFloat: Result := GetFloat <> 0;
-    vkString: Result := GetString <> '';
-    vkExternFun: Result := False;
-    vkLibraryFun: Result := Resolve.LibraryFunData <> nil;
-    vkFunction: Result := False;
-    vkClass: Result := GetClass <> nil;
-    vkArray: Result := False;
+    value_empty: Result := False;
+    value_int32: Result := GetInt <> 0;
+    value_uint32: Result := GetDword <> 0;
+    value_float64: Result := GetFloat <> 0;
+    value_string: Result := GetString <> '';
+    value_host_function: Result := False;
+    value_library_function: Result := Resolve.LibraryFunData <> nil;
+    value_script_function: Result := False;
+    value_class: Result := GetClass <> nil;
+    value_array: Result := False;
   else raise ExceptionExpressionEC.Create('IsTrue');
   end;
 end;
-{ @end $4659EC }
+{ @end $7A780C }
 
-{ @routine $465B2C TVarEC_SaveToBuffer }
+{ @routine $7A793C TVarEC_SaveToBuffer }
 procedure TVarEC.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(Name);
   Buffer.AddAnsiChar(AnsiChar(Kind));
-  if Kind = vkEmpty then
+  if Kind = value_empty then
   begin
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
   begin
     Buffer.AddIntegerValue(IntValue);
   end
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
   begin
     Buffer.AddDWord(DwordValue);
   end
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
   begin
     Buffer.AddDouble(FloatValue);
   end
-  else if Kind = vkString then
+  else if Kind = value_string then
   begin
     Buffer.AddWideStringZ(StringValue);
   end
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
   begin
   end
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
   begin
   end
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
   begin
   end
-  else if Kind = vkArray then
+  else if Kind = value_array then
   begin
     ArrayValue.SaveToBuffer(Buffer);
   end
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
   end;
 end;
-{ @end $465B2C }
+{ @end $7A793C }
 
-{ @routine $465C14 TVarEC_LoadFromBuffer }
+{ @routine $7A79C8 TVarEC_LoadFromBuffer }
 procedure TVarEC.LoadFromBuffer(Buffer: TBufEC);
 begin
   Name := Buffer.ReadWideString;
-  ResetKind(TVarKind(Buffer.GetByte));
-  if Kind = vkEmpty then
+  ResetKind(TScriptValueKind(Buffer.GetByte));
+  if Kind = value_empty then
   begin
   end
-  else if Kind = vkInt then
+  else if Kind = value_int32 then
   begin
     IntValue := Buffer.GetInt32;
   end
-  else if Kind = vkDword then
+  else if Kind = value_uint32 then
   begin
     DwordValue := Buffer.GetUInt32;
   end
-  else if Kind = vkFloat then
+  else if Kind = value_float64 then
   begin
     FloatValue := Buffer.GetDouble;
   end
-  else if Kind = vkString then
+  else if Kind = value_string then
   begin
     StringValue := Buffer.ReadWideString;
   end
-  else if Kind = vkExternFun then
+  else if Kind = value_host_function then
   begin
   end
-  else if Kind = vkLibraryFun then
+  else if Kind = value_library_function then
   begin
   end
-  else if Kind = vkFunction then
+  else if Kind = value_script_function then
   begin
   end
-  else if Kind = vkClass then
+  else if Kind = value_class then
   begin
   end
-  else if Kind = vkArray then
+  else if Kind = value_array then
   begin
     ArrayValue := TVarArrayEC.Create;
     ArrayValue.LoadFromBuffer(Buffer);
   end
-  else if Kind = vkRef then
+  else if Kind = value_reference then
   begin
   end;
 end;
-{ @end $465C14 }
+{ @end $7A79C8 }
 
-{ @routine $465D60 TVarArrayEC_Create }
+{ @routine $7A7AB8 TVarArrayEC_Create }
 constructor TVarArrayEC.Create;
 begin
   inherited Create;
 end;
-{ @end $465D60 }
+{ @end $7A7AB8 }
 
-{ @routine $465DA4 TVarArrayEC_Destroy }
+{ @routine $7A7AF0 TVarArrayEC_Destroy }
 destructor TVarArrayEC.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $465DA4 }
+{ @end $7A7AF0 }
 
-{ @routine $465DE0 TVarArrayEC_ClearStorage }
+{ @routine $7A7B1C TVarArrayEC_ClearStorage }
 procedure TVarArrayEC.ClearStorage;
 begin
   if Data <> nil then
@@ -2502,23 +2447,23 @@ begin
   end;
   Count := 0;
 end;
-{ @end $465DE0 }
+{ @end $7A7B1C }
 
-{ @routine $465E3C TVarArrayEC_Clear }
+{ @routine $7A7B60 TVarArrayEC_Clear }
 procedure TVarArrayEC.Clear;
 var
   i: Integer;
 begin
   for i := 0 to Count - 1 do
   begin
-    if (GetItem(i).Kind = vkArray) and (GetItem(i).GetArray <> nil) then GetItem(i).GetArray.Clear;
+    if (GetItem(i).Kind = value_array) and (GetItem(i).AsArray <> nil) then GetItem(i).AsArray.Clear;
     GetItem(i).Free;
   end;
   ClearStorage;
 end;
-{ @end $465E3C }
+{ @end $7A7B60 }
 
-{ @routine $465EBC TVarArrayEC_CopyFrom }
+{ @routine $7A7BC4 TVarArrayEC_CopyFrom }
 procedure TVarArrayEC.CopyFrom(Source: TVarArrayEC; CopyArrays: Boolean);
 var
   Item, SourceItem: TVarEC;
@@ -2532,16 +2477,16 @@ begin
   CopyMemory(NameOrder, Source.NameOrder, Count * SizeOf(Integer));
   for i := 0 to Count - 1 do
   begin
-    SourceItem := Source.GetItem(i);
-    Item := TVarEC.Create(vkEmpty);
+    SourceItem := Source[i];
+    Item := TVarEC.Create(value_empty);
     SetItem(i, Item);
     Item.Name := SourceItem.Name;
     Item.AssignFrom(SourceItem, CopyArrays);
   end;
 end;
-{ @end $465EBC }
+{ @end $7A7BC4 }
 
-{ @routine $465FB0 TVarArrayEC_FindNameOrderIndex }
+{ @routine $7A7C90 TVarArrayEC_FindNameOrderIndex }
 function TVarArrayEC.FindNameOrderIndex(const Name: WideString): Integer;
 var
   Low, High, Middle, Comparison: Integer;
@@ -2554,7 +2499,8 @@ begin
   end;
   Low := 0;
   High := Count - 1;
-  repeat
+  while True do
+  begin
     Middle := (High - Low) div 2 + Low;
     Item := GetItemByNameOrder(Middle);
     Comparison := CompareScriptNames(PWideChar(Name), PWideChar(Item.Name));
@@ -2562,15 +2508,16 @@ begin
     begin
       Result := Middle;
       Exit;
-    end;
-    if Comparison < 0 then High := Middle - 1
+    end
+    else if Comparison < 0 then High := Middle - 1
     else Low := Middle + 1;
-  until High < Low;
+    if High < Low then Break;
+  end;
   Result := -1;
 end;
-{ @end $465FB0 }
+{ @end $7A7C90 }
 
-{ @routine $46605C TVarArrayEC_FindNameInsertionIndex }
+{ @routine $7A7D24 TVarArrayEC_FindNameInsertionIndex }
 function TVarArrayEC.FindNameInsertionIndex(const Name: WideString): Integer;
 var
   Low, High, Middle, Comparison: Integer;
@@ -2583,7 +2530,8 @@ begin
   end;
   Low := 0;
   High := Count - 1;
-  repeat
+  while True do
+  begin
     Middle := (High - Low) div 2 + Low;
     Item := GetItemByNameOrder(Middle);
     Comparison := CompareScriptNames(PWideChar(Name), PWideChar(Item.Name));
@@ -2594,13 +2542,14 @@ begin
     end;
     if Comparison < 0 then High := Middle - 1
     else Low := Middle + 1;
-  until High < Low;
+    if High < Low then Break;
+  end;
   if Comparison < 0 then Result := Middle
   else Result := Middle + 1;
 end;
-{ @end $46605C }
+{ @end $7A7D24 }
 
-{ @routine $466114 TVarArrayEC_SetNameOrderIndex }
+{ @routine $7A7DBC TVarArrayEC_SetNameOrderIndex }
 procedure TVarArrayEC.SetNameOrderIndex(Index: Integer; DataIndex: Integer);
 asm
   PUSH EAX
@@ -2614,9 +2563,9 @@ asm
   POP EBX
   POP EAX
 end;
-{ @end $466114 }
+{ @end $7A7DBC }
 
-{ @routine $466128 TVarArrayEC_GetNameOrderIndex }
+{ @routine $7A7DD0 TVarArrayEC_GetNameOrderIndex }
 function TVarArrayEC.GetNameOrderIndex(Index: Integer): Integer;
 asm
   PUSH EBX
@@ -2627,9 +2576,9 @@ asm
   MOV EAX, [EAX]
   POP EBX
 end;
-{ @end $466128 }
+{ @end $7A7DD0 }
 
-{ @routine $466138 TVarArrayEC_GetItemByNameOrder }
+{ @routine $7A7DE0 TVarArrayEC_GetItemByNameOrder }
 function TVarArrayEC.GetItemByNameOrder(Index: Integer): TVarEC;
 asm
   PUSH EBX
@@ -2642,9 +2591,9 @@ asm
   MOV EAX, [EBX + EAX * 4]
   POP EBX
 end;
-{ @end $466138 }
+{ @end $7A7DE0 }
 
-{ @routine $466150 TVarArrayEC_FindNameOrderForDataIndex }
+{ @routine $7A7DF8 TVarArrayEC_FindNameOrderForDataIndex }
 function TVarArrayEC.FindNameOrderForDataIndex(DataIndex: Integer): Integer;
 asm
   PUSH EBX
@@ -2677,9 +2626,9 @@ asm
   POP ECX
   POP EBX
 end;
-{ @end $466150 }
+{ @end $7A7DF8 }
 
-{ @routine $466184 TVarArrayEC_GetItem }
+{ @routine $7A7E2C TVarArrayEC_GetItem }
 function TVarArrayEC.GetItem(Index: Integer): TVarEC;
 asm
   PUSH EBX
@@ -2690,9 +2639,9 @@ asm
   MOV EAX, [EAX]
   POP EBX
 end;
-{ @end $466184 }
+{ @end $7A7E2C }
 
-{ @routine $466194 TVarArrayEC_SetItem }
+{ @routine $7A7E3C TVarArrayEC_SetItem }
 procedure TVarArrayEC.SetItem(Index: Integer; Value: TVarEC);
 asm
   PUSH EAX
@@ -2706,17 +2655,17 @@ asm
   POP EBX
   POP EAX
 end;
-{ @end $466194 }
+{ @end $7A7E3C }
 
-{ @routine $4661A8 TVarArrayEC_GetItemNE }
+{ @routine $7A7E50 TVarArrayEC_GetItemNE }
 function TVarArrayEC.GetItemNE(Index: Integer): TVarEC;
 begin
   if (Index < 0) or (Index >= Count) then Result := nil
   else Result := GetItem(Index);
 end;
-{ @end $4661A8 }
+{ @end $7A7E50 }
 
-{ @routine $4661E4 TVarArrayEC_IndexOf }
+{ @routine $7A7E64 TVarArrayEC_IndexOf }
 function TVarArrayEC.IndexOf(Value: TVarEC): Integer;
 asm
   PUSH ESI
@@ -2749,17 +2698,17 @@ asm
   POP EDX
   POP ESI
 end;
-{ @end $4661E4 }
+{ @end $7A7E64 }
 
-{ @routine $466218 TVarArrayEC_GetVar }
+{ @routine $7A7E98 TVarArrayEC_GetVar }
 function TVarArrayEC.GetVar(const Name: WideString): TVarEC;
 begin
   Result := GetVarNE(Name);
   if Result = nil then raise ExceptionExpressionEC.Create('Var not found:' + Name);
 end;
-{ @end $466218 }
+{ @end $7A7E98 }
 
-{ @routine $4662D0 TVarArrayEC_GetVarNE }
+{ @routine $7A7F40 TVarArrayEC_GetVarNE }
 function TVarArrayEC.GetVarNE(const Name: WideString): TVarEC;
 var
   Low, High, Middle, Comparison: Integer;
@@ -2772,7 +2721,8 @@ begin
   end;
   Low := 0;
   High := Count - 1;
-  repeat
+  while True do
+  begin
     Middle := (High - Low) div 2 + Low;
     Item := GetItemByNameOrder(Middle);
     Comparison := CompareScriptNames(PWideChar(Name), PWideChar(Item.Name));
@@ -2780,15 +2730,16 @@ begin
     begin
       Result := GetItem(GetNameOrderIndex(Middle));
       Exit;
-    end;
-    if Comparison < 0 then High := Middle - 1
+    end
+    else if Comparison < 0 then High := Middle - 1
     else Low := Middle + 1;
-  until High < Low;
+    if High < Low then Break;
+  end;
   Result := nil;
 end;
-{ @end $4662D0 }
+{ @end $7A7F40 }
 
-{ @routine $46638C TVarArrayEC_Delete }
+{ @routine $7A7FE4 TVarArrayEC_Delete }
 procedure TVarArrayEC.Delete(Index: Integer);
 var
   i, NameIndex, DataIndex: Integer;
@@ -2809,16 +2760,16 @@ begin
   end;
   if Count < 1 then Clear;
 end;
-{ @end $46638C }
+{ @end $7A7FE4 }
 
-{ @routine $4664AC TVarArrayEC_Remove }
+{ @routine $7A80A4 TVarArrayEC_Remove }
 procedure TVarArrayEC.Remove(Value: TVarEC);
 begin
   Delete(IndexOf(Value));
 end;
-{ @end $4664AC }
+{ @end $7A80A4 }
 
-{ @routine $4664D4 TVarArrayEC_DeleteByName }
+{ @routine $7A80C0 TVarArrayEC_DeleteByName }
 procedure TVarArrayEC.DeleteByName(const Name: WideString);
 var
   Index, i, NameIndex, DataIndex: Integer;
@@ -2839,9 +2790,9 @@ begin
   end;
   if Count < 1 then Clear;
 end;
-{ @end $4664D4 }
+{ @end $7A80C0 }
 
-{ @routine $4665F0 TVarArrayEC_AddItem }
+{ @routine $7A817C TVarArrayEC_AddItem }
 procedure TVarArrayEC.AddItem(Value: TVarEC);
 var
   i, InsertionIndex: Integer;
@@ -2865,10 +2816,10 @@ begin
     SetNameOrderIndex(InsertionIndex, Count - 1);
   end;
 end;
-{ @end $4665F0 }
+{ @end $7A817C }
 
-{ @routine $466758 TVarArrayEC_Add }
-function TVarArrayEC.Add(const Name: WideString; Kind: TVarKind): TVarEC;
+{ @routine $7A8288 TVarArrayEC_Add }
+function TVarArrayEC.Add(const Name: WideString; Kind: TScriptValueKind): TVarEC;
 var
   Item: TVarEC;
 begin
@@ -2882,9 +2833,9 @@ begin
   end;
   Result := Item;
 end;
-{ @end $466758 }
+{ @end $7A8288 }
 
-{ @routine $4667D4 TVarArrayEC_SaveToBuffer }
+{ @routine $7A82F4 TVarArrayEC_SaveToBuffer }
 procedure TVarArrayEC.SaveToBuffer(Buffer: TBufEC);
 var
   i: Integer;
@@ -2892,9 +2843,9 @@ begin
   Buffer.AddIntegerValue(Count);
   for i := 0 to Count - 1 do GetItem(i).SaveToBuffer(Buffer);
 end;
-{ @end $4667D4 }
+{ @end $7A82F4 }
 
-{ @routine $466824 TVarArrayEC_LoadFromBuffer }
+{ @routine $7A832C TVarArrayEC_LoadFromBuffer }
 procedure TVarArrayEC.LoadFromBuffer(Buffer: TBufEC);
 var
   ItemCount, i: Integer;
@@ -2904,14 +2855,14 @@ begin
   ItemCount := Buffer.GetInt32;
   for i := 0 to ItemCount - 1 do
   begin
-    Item := TVarEC.Create(vkEmpty);
+    Item := TVarEC.Create(value_empty);
     Item.LoadFromBuffer(Buffer);
     AddItem(Item);
   end;
 end;
-{ @end $466824 }
+{ @end $7A832C }
 
-{ @routine $46688C TVarArrayEC_AppendFromBuffer }
+{ @routine $7A8374 TVarArrayEC_AppendFromBuffer }
 procedure TVarArrayEC.AppendFromBuffer(Buffer: TBufEC);
 var
   ItemCount, i: Integer;
@@ -2920,29 +2871,29 @@ begin
   ItemCount := Buffer.GetInt32;
   for i := 0 to ItemCount - 1 do
   begin
-    Item := TVarEC.Create(vkEmpty);
+    Item := TVarEC.Create(value_empty);
     Item.LoadFromBuffer(Buffer);
     AddItem(Item);
   end;
 end;
-{ @end $46688C }
+{ @end $7A8374 }
 
-{ @routine $4668EC TCodeAnalyzerEC_Create }
+{ @routine $7A83B8 TCodeAnalyzerEC_Create }
 constructor TCodeAnalyzerEC.Create;
 begin
   inherited Create;
 end;
-{ @end $4668EC }
+{ @end $7A83B8 }
 
-{ @routine $466930 TCodeAnalyzerEC_Destroy }
+{ @routine $7A83F0 TCodeAnalyzerEC_Destroy }
 destructor TCodeAnalyzerEC.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $466930 }
+{ @end $7A83F0 }
 
-{ @routine $46696C TCodeAnalyzerEC_Clear }
+{ @routine $7A841C TCodeAnalyzerEC_Clear }
 procedure TCodeAnalyzerEC.Clear;
 var
   Token, Previous: TCodeAnalyzerUnitEC;
@@ -2966,9 +2917,9 @@ begin
   FirstFree := nil;
   LastFree := nil;
 end;
-{ @end $46696C }
+{ @end $7A841C }
 
-{ @routine $4669F4 TCodeAnalyzerEC_ReserveTokens }
+{ @routine $7A8468 TCodeAnalyzerEC_ReserveTokens }
 procedure TCodeAnalyzerEC.ReserveTokens(Count: Integer);
 var
   Token: TCodeAnalyzerUnitEC;
@@ -2984,9 +2935,9 @@ begin
     if FirstFree = nil then FirstFree := Token;
   end;
 end;
-{ @end $4669F4 }
+{ @end $7A8468 }
 
-{ @routine $466A74 TCodeAnalyzerEC_AcquireToken }
+{ @routine $7A84A8 TCodeAnalyzerEC_AcquireToken }
 function TCodeAnalyzerEC.AcquireToken: TCodeAnalyzerUnitEC;
 var
   Token: TCodeAnalyzerUnitEC;
@@ -2999,9 +2950,9 @@ begin
   if FirstFree = Token then FirstFree := Token.Next;
   Result := Token;
 end;
-{ @end $466A74 }
+{ @end $7A84A8 }
 
-{ @routine $466B08 TCodeAnalyzerEC_RecycleToken }
+{ @routine $7A84F4 TCodeAnalyzerEC_RecycleToken }
 procedure TCodeAnalyzerEC.RecycleToken(Token: TCodeAnalyzerUnitEC);
 begin
   if LastFree <> nil then LastFree.Next := Token;
@@ -3010,16 +2961,16 @@ begin
   LastFree := Token;
   if FirstFree = nil then FirstFree := Token;
 end;
-{ @end $466B08 }
+{ @end $7A84F4 }
 
-{ @routine $466B5C TCodeAnalyzerEC_ClearTokens }
+{ @routine $7A8518 TCodeAnalyzerEC_ClearTokens }
 procedure TCodeAnalyzerEC.ClearTokens;
 begin
   while First <> nil do DeleteToken(Last);
 end;
-{ @end $466B5C }
+{ @end $7A8518 }
 
-{ @routine $466B80 TCodeAnalyzerEC_AddToken }
+{ @routine $7A8530 TCodeAnalyzerEC_AddToken }
 function TCodeAnalyzerEC.AddToken: TCodeAnalyzerUnitEC;
 var
   Token: TCodeAnalyzerUnitEC;
@@ -3032,9 +2983,9 @@ begin
   if First = nil then First := Token;
   Result := Token;
 end;
-{ @end $466B80 }
+{ @end $7A8530 }
 
-{ @routine $466BE8 TCodeAnalyzerEC_DeleteToken }
+{ @routine $7A8560 TCodeAnalyzerEC_DeleteToken }
 procedure TCodeAnalyzerEC.DeleteToken(Token: TCodeAnalyzerUnitEC);
 begin
   if Token.Prev <> nil then Token.Prev.Next := Token.Next;
@@ -3043,16 +2994,15 @@ begin
   if First = Token then First := Token.Next;
   RecycleToken(Token);
 end;
-{ @end $466BE8 }
+{ @end $7A8560 }
 
-{ @routine $466C64 TCodeAnalyzerEC_AppendText }
+{ @routine $7A8598 TCodeAnalyzerEC_AppendText }
 procedure TCodeAnalyzerEC.AppendText(Text: WideString; SourceOffset, NewlineOffset: Integer);
 var
   C: WideChar;
   Index: Integer;
   Token: TCodeAnalyzerUnitEC;
   TextLength, QuoteStart, RunStart, RunLength, HexValue, HexDigits: Integer;
-
 begin
   TextLength := Length(Text);
   QuoteStart := -1;
@@ -3065,127 +3015,502 @@ begin
     if QuoteStart = -1 then
     begin
       if (C = '(') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctOpenParen, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_open_paren;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = ')') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctCloseParen, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_close_paren;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '{') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctOpenBrace, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_open_brace;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '}') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctCloseBrace, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_close_brace;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '[') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctOpenBracket, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_open_bracket;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = ']') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctCloseBracket, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_close_bracket;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '/') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '*') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctBlockCommentStart, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_block_comment_start;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '*') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '/') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctBlockCommentEnd, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_block_comment_end;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '/') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '/') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctLineComment, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_line_comment;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '.') then
       begin
         // The native tokenizer counts a dot as two source characters.
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctDot, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_dot;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
       end
       else if (C = '-') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '>') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctArrow, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_arrow;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '&') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '&') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctAnd, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_logical_and;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '|') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '|') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctOr, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_logical_or;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '+') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctAdd, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_plus;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '-') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctSubtract, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_minus;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '*') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctMultiply, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_multiply;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '/') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctDivide, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_divide;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '%') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctModulo, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_modulo;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '&') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctBitAnd, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_bit_and;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '|') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctBitOr, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_bit_or;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '^') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctBitXor, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_bit_xor;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '~') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctBitNot, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_bit_not;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '!') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '=') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctNotEqual, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_not_equal;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '!') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctNot, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_logical_not;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '<') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '<') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctShiftLeft, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_shift_left;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '>') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '>') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctShiftRight, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_shift_right;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '=') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '=') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctEqual, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_equal;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '=') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctAssign, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_assign;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '<') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '=') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctLessEqual, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_less_equal;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '>') and (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '=') then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctGreaterEqual, Index, SourceOffset, 2);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_greater_equal;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 2;
         Inc(Index);
       end
       else if (C = '<') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctLess, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_less;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = '>') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctGreater, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_greater;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = ';') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctSemicolon, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_semicolon;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = ':') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctColon, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_colon;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = ',') then
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctComma, Index, SourceOffset, 1)
+      begin
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_comma;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
+      end
       else if (C = ' ') or (C = #9) then
       begin
-        FlushTokenRun(Self, Text, RunStart, RunLength);
-        RunStart := -1;
-        if (Last = nil) or ((Last <> nil) and (Last.TokenKind <> ctWhitespace)) then
+        if (RunStart >= 0) and (RunLength > 0) then
         begin
-          EmitSourceToken(Self, Token, ctWhitespace, Index, SourceOffset, 1);
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        if (Last = nil) or ((Last <> nil) and (Last.TokenKind <> token_whitespace)) then
+        begin
+          Token := AddToken;
+          Token.TokenKind := token_whitespace;
+          Token.SourceStart := Index + SourceOffset;
+          Token.SourceLength := 1;
         end
         else Inc(Last.SourceLength);
       end
       else if (C = #13) or (C = #10) then
       begin
-        EmitToken(Self, Text, RunStart, RunLength, Token, ctNewline, Index, SourceOffset, 1);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
+        RunStart := -1;
+        Token := AddToken;
+        Token.TokenKind := token_newline;
+        Token.SourceStart := Index + SourceOffset;
+        Token.SourceLength := 1;
         Inc(SourceOffset, NewlineOffset);
         if (Index + 1 < TextLength) and ((Text[(Index + 1) + 1] = #13) or
           (Text[(Index + 1) + 1] = #10)) then
@@ -3194,12 +3519,15 @@ begin
           Inc(Token.SourceLength);
         end;
       end
-      // Either quote closes the native string, regardless of its opener.
       else if (C = '"') or (C = '''') then
       begin
-        FlushTokenRun(Self, Text, RunStart, RunLength);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
+          Inc(Last.SourceLength, RunLength);
+        end;
         Token := AddToken;
-        Token.TokenKind := ctStringLiteral;
+        Token.TokenKind := token_string_literal;
         QuoteStart := Index;
         Last.SourceStart := Index + SourceOffset;
         Last.SourceLength := 2;
@@ -3209,10 +3537,10 @@ begin
       end
       else if C > ' ' then
       begin
-        if (Last = nil) or (Last.TokenKind <> ctText) then
+        if (Last = nil) or (Last.TokenKind <> token_unquoted_text) then
         begin
           Token := AddToken;
-          Token.TokenKind := ctText;
+          Token.TokenKind := token_unquoted_text;
           Last.SourceStart := Index + SourceOffset;
           Last.SourceLength := 0;
           Last.Text := '';
@@ -3222,14 +3550,18 @@ begin
         else Inc(RunLength);
       end;
     end
-    else if Last.TokenKind = ctStringLiteral then
+    else if Last.TokenKind = token_string_literal then
     begin
       Inc(RunLength);
       if C = '\' then
       begin
         if (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '\') then
         begin
-          FlushQuotedRun(Self, Text, RunStart, RunLength);
+          if (RunStart >= 0) and (RunLength > 0) then
+          begin
+            Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength - 1);
+            Inc(Last.SourceLength, RunLength - 1);
+          end;
           Last.Text := Last.Text + C;
           Inc(Last.SourceLength, 2);
           Inc(Index);
@@ -3238,7 +3570,11 @@ begin
         end
         else if (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '"') then
         begin
-          FlushQuotedRun(Self, Text, RunStart, RunLength);
+          if (RunStart >= 0) and (RunLength > 0) then
+          begin
+            Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength - 1);
+            Inc(Last.SourceLength, RunLength - 1);
+          end;
           Last.Text := Last.Text + '"';
           Inc(Last.SourceLength, 2);
           Inc(Index);
@@ -3247,7 +3583,11 @@ begin
         end
         else if (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = '''') then
         begin
-          FlushQuotedRun(Self, Text, RunStart, RunLength);
+          if (RunStart >= 0) and (RunLength > 0) then
+          begin
+            Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength - 1);
+            Inc(Last.SourceLength, RunLength - 1);
+          end;
           Last.Text := Last.Text + '''';
           Inc(Last.SourceLength, 2);
           Inc(Index);
@@ -3256,7 +3596,11 @@ begin
         end
         else if (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = 'n') then
         begin
-          FlushQuotedRun(Self, Text, RunStart, RunLength);
+          if (RunStart >= 0) and (RunLength > 0) then
+          begin
+            Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength - 1);
+            Inc(Last.SourceLength, RunLength - 1);
+          end;
           Last.Text := Last.Text + #13#10;
           Inc(Last.SourceLength, 2);
           Inc(Index);
@@ -3265,7 +3609,11 @@ begin
         end
         else if (Index + 1 < TextLength) and (Text[(Index + 1) + 1] = 'x') then
         begin
-          FlushQuotedRun(Self, Text, RunStart, RunLength);
+          if (RunStart >= 0) and (RunLength > 0) then
+          begin
+            Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength - 1);
+            Inc(Last.SourceLength, RunLength - 1);
+          end;
           Inc(Last.SourceLength, 2);
           Inc(Index, 2);
           HexValue := 0;
@@ -3290,7 +3638,11 @@ begin
       // Either quote closes the native string, regardless of its opener.
       else if (C = '"') or (C = '''') then
       begin
-        FlushQuotedRun(Self, Text, RunStart, RunLength);
+        if (RunStart >= 0) and (RunLength > 0) then
+        begin
+          Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength - 1);
+          Inc(Last.SourceLength, RunLength - 1);
+        end;
         RunStart := -1;
         QuoteStart := -1;
       end;
@@ -3298,21 +3650,19 @@ begin
     Inc(Index);
   end;
   if (RunStart >= 0) and (RunLength > 0) then
-  begin
     Last.Text := Last.Text + Copy(Text, RunStart + 1, RunLength);
-  end;
 end;
-{ @end $466C64 }
+{ @end $7A8598 }
 
-{ @routine $46865C TCodeAnalyzerEC_Tokenize }
+{ @routine $7A9CD4 TCodeAnalyzerEC_Tokenize }
 procedure TCodeAnalyzerEC.Tokenize(Text: WideString; NewlineOffset: Integer);
 begin
   ClearTokens;
   AppendText(Text, 0, NewlineOffset);
 end;
-{ @end $46865C }
+{ @end $7A9CD4 }
 
-{ @routine $4686E4 TCodeAnalyzerEC_ValidateDelimiters }
+{ @routine $7A9D58 TCodeAnalyzerEC_ValidateDelimiters }
 function TCodeAnalyzerEC.ValidateDelimiters: WideString;
 var
   Depth, OpenCount, CloseCount: Integer;
@@ -3325,15 +3675,15 @@ begin
   Token := First;
   while Token <> nil do
   begin
-    if (Token.TokenKind = ctOpenParen) or (Token.TokenKind = ctOpenBrace) or
-      (Token.TokenKind = ctOpenBracket) or (Token.TokenKind = ctBlockCommentStart) then Inc(OpenCount);
-    if (Token.TokenKind = ctCloseParen) or (Token.TokenKind = ctCloseBrace) or
-      (Token.TokenKind = ctCloseBracket) or (Token.TokenKind = ctBlockCommentEnd) then Inc(CloseCount);
+    if (Token.TokenKind = token_open_paren) or (Token.TokenKind = token_open_brace) or
+      (Token.TokenKind = token_open_bracket) or (Token.TokenKind = token_block_comment_start) then Inc(OpenCount);
+    if (Token.TokenKind = token_close_paren) or (Token.TokenKind = token_close_brace) or
+      (Token.TokenKind = token_close_bracket) or (Token.TokenKind = token_block_comment_end) then Inc(CloseCount);
     Token := Token.Next;
   end;
   if OpenCount <> CloseCount then
   begin
-    FormatScriptError(0, Last.SourceStart + Last.SourceLength, Result);
+    Result := FormatScriptError(0, Last.SourceStart + Last.SourceLength);
     Exit;
   end;
   if OpenCount < 1 then Exit;
@@ -3343,62 +3693,62 @@ begin
     Token := First;
     while Token <> nil do
     begin
-      if Token.TokenKind = ctOpenParen then
+      if Token.TokenKind = token_open_paren then
       begin
         Stack[Depth] := 1;
         Inc(Depth);
       end
-      else if Token.TokenKind = ctOpenBrace then
+      else if Token.TokenKind = token_open_brace then
       begin
         Stack[Depth] := 2;
         Inc(Depth);
       end
-      else if Token.TokenKind = ctOpenBracket then
+      else if Token.TokenKind = token_open_bracket then
       begin
         Stack[Depth] := 3;
         Inc(Depth);
       end
-      else if Token.TokenKind = ctBlockCommentStart then
+      else if Token.TokenKind = token_block_comment_start then
       begin
         Stack[Depth] := 4;
         Inc(Depth);
       end
-      else if Token.TokenKind = ctCloseParen then
+      else if Token.TokenKind = token_close_paren then
       begin
         // Native checks total openings here, not the current stack depth.
         if (OpenCount < 1) or (Stack[Depth - 1] <> 1) then
         begin
-          FormatScriptError(0, Token.SourceStart, Result);
+          Result := FormatScriptError(0, Token.SourceStart);
           Stack := nil;
           Exit;
         end;
         Dec(Depth);
       end
-      else if Token.TokenKind = ctCloseBrace then
+      else if Token.TokenKind = token_close_brace then
       begin
         if (OpenCount < 1) or (Stack[Depth - 1] <> 2) then
         begin
-          FormatScriptError(0, Token.SourceStart, Result);
+          Result := FormatScriptError(0, Token.SourceStart);
           Stack := nil;
           Exit;
         end;
         Dec(Depth);
       end
-      else if Token.TokenKind = ctCloseBracket then
+      else if Token.TokenKind = token_close_bracket then
       begin
         if (OpenCount < 1) or (Stack[Depth - 1] <> 3) then
         begin
-          FormatScriptError(0, Token.SourceStart, Result);
+          Result := FormatScriptError(0, Token.SourceStart);
           Stack := nil;
           Exit;
         end;
         Dec(Depth);
       end
-      else if Token.TokenKind = ctBlockCommentEnd then
+      else if Token.TokenKind = token_block_comment_end then
       begin
         if (OpenCount < 1) or (Stack[Depth - 1] <> 4) then
         begin
-          FormatScriptError(0, Token.SourceStart, Result);
+          Result := FormatScriptError(0, Token.SourceStart);
           Stack := nil;
           Exit;
         end;
@@ -3408,7 +3758,7 @@ begin
     end;
     if Depth > 0 then
     begin
-      FormatScriptError(0, Last.SourceStart + Last.SourceLength, Result);
+      Result := FormatScriptError(0, Last.SourceStart + Last.SourceLength);
       Stack := nil;
       Exit;
     end;
@@ -3418,9 +3768,9 @@ begin
   end;
   Stack := nil;
 end;
-{ @end $4686E4 }
+{ @end $7A9D58 }
 
-{ @routine $468A44 TCodeAnalyzerEC_RemoveWhitespace }
+{ @routine $7AA018 TCodeAnalyzerEC_RemoveWhitespace }
 procedure TCodeAnalyzerEC.RemoveWhitespace;
 var
   Token, Previous: TCodeAnalyzerUnitEC;
@@ -3430,12 +3780,12 @@ begin
   begin
     Previous := Token;
     Token := Token.Next;
-    if Previous.TokenKind = ctWhitespace then DeleteToken(Previous);
+    if Previous.TokenKind = token_whitespace then DeleteToken(Previous);
   end;
 end;
-{ @end $468A44 }
+{ @end $7AA018 }
 
-{ @routine $468A8C TCodeAnalyzerEC_RemoveNewlines }
+{ @routine $7AA040 TCodeAnalyzerEC_RemoveNewlines }
 procedure TCodeAnalyzerEC.RemoveNewlines;
 var
   Token, Previous: TCodeAnalyzerUnitEC;
@@ -3445,12 +3795,12 @@ begin
   begin
     Previous := Token;
     Token := Token.Next;
-    if Previous.TokenKind = ctNewline then DeleteToken(Previous);
+    if Previous.TokenKind = token_newline then DeleteToken(Previous);
   end;
 end;
-{ @end $468A8C }
+{ @end $7AA040 }
 
-{ @routine $468AD4 TCodeAnalyzerEC_RemoveComments }
+{ @routine $7AA068 TCodeAnalyzerEC_RemoveComments }
 procedure TCodeAnalyzerEC.RemoveComments;
 var
   Token, Previous: TCodeAnalyzerUnitEC;
@@ -3466,12 +3816,12 @@ begin
     Token := Token.Next;
     if not LineComment and (CommentDepth = 0) then
     begin
-      if Previous.TokenKind = ctBlockCommentStart then
+      if Previous.TokenKind = token_block_comment_start then
       begin
         CommentDepth := 1;
         DeleteToken(Previous);
       end
-      else if Previous.TokenKind = ctLineComment then
+      else if Previous.TokenKind = token_line_comment then
       begin
         LineComment := True;
         DeleteToken(Previous);
@@ -3479,53 +3829,54 @@ begin
     end
     else
     begin
-      if (CommentDepth <> 0) and (Previous.TokenKind = ctBlockCommentStart) then Inc(CommentDepth)
-      else if LineComment and (Previous.TokenKind = ctNewline) then LineComment := False
-      else if (CommentDepth <> 0) and (Previous.TokenKind = ctBlockCommentEnd) then Dec(CommentDepth);
+      if (CommentDepth <> 0) and (Previous.TokenKind = token_block_comment_start) then Inc(CommentDepth)
+      else if LineComment and (Previous.TokenKind = token_newline) then LineComment := False
+      else if (CommentDepth <> 0) and (Previous.TokenKind = token_block_comment_end) then Dec(CommentDepth);
       DeleteToken(Previous);
     end;
   end;
 end;
-{ @end $468AD4 }
+{ @end $7AA068 }
 
-{ @routine $468BA0 TExpressionInstrEC_Destroy }
+{ @routine $7AA0F0 TExpressionInstrEC_Destroy }
 destructor TExpressionInstrEC.Destroy;
 begin
   Operands := nil;
   inherited Destroy;
 end;
-{ @end $468BA0 }
+{ @end $7AA0F0 }
 
-{ @routine $468BE4 InitInstr }
+{ @routine $7AA124 InitInstr }
 procedure InitInstr(Instruction: TExpressionInstrEC; Token: TCodeTokenKind);
 begin
-  if Token = ctAdd then Instruction.Opcode := eoAdd
-  else if Token = ctSubtract then Instruction.Opcode := eoSubtract
-  else if Token = ctMultiply then Instruction.Opcode := eoMultiply
-  else if Token = ctDivide then Instruction.Opcode := eoDivide
-  else if Token = ctModulo then Instruction.Opcode := eoModulo
-  else if Token = ctBitAnd then Instruction.Opcode := eoBitAnd
-  else if Token = ctBitOr then Instruction.Opcode := eoBitOr
-  else if Token = ctBitXor then Instruction.Opcode := eoBitXor
-  else if Token = ctBitNot then Instruction.Opcode := eoBitNot
-  else if Token = ctAnd then Instruction.Opcode := eoAnd
-  else if Token = ctOr then Instruction.Opcode := eoOr
-  else if Token = ctNot then Instruction.Opcode := eoNot
-  else if Token = ctShiftLeft then Instruction.Opcode := eoShiftLeft
-  else if Token = ctShiftRight then Instruction.Opcode := eoShiftRight
-  else if Token = ctEqual then Instruction.Opcode := eoEqual
-  else if Token = ctNotEqual then Instruction.Opcode := eoNotEqual
-  else if Token = ctLess then Instruction.Opcode := eoLess
-  else if Token = ctGreater then Instruction.Opcode := eoGreater
-  else if Token = ctLessEqual then Instruction.Opcode := eoLessEqual
-  else if Token = ctGreaterEqual then Instruction.Opcode := eoGreaterEqual
+  if Token = token_plus then Instruction.Opcode := expr_op_add
+  else if Token = token_minus then Instruction.Opcode := expr_op_subtract
+  else if Token = token_multiply then Instruction.Opcode := expr_op_multiply
+  else if Token = token_divide then Instruction.Opcode := expr_op_divide
+  else if Token = token_modulo then Instruction.Opcode := expr_op_modulo
+  else if Token = token_bit_and then Instruction.Opcode := expr_op_bit_and
+  else if Token = token_bit_or then Instruction.Opcode := expr_op_bit_or
+  else if Token = token_bit_xor then Instruction.Opcode := expr_op_bit_xor
+  else if Token = token_bit_not then Instruction.Opcode := expr_op_bit_not
+  else if Token = token_logical_and then Instruction.Opcode := expr_op_logical_and
+  else if Token = token_logical_or then Instruction.Opcode := expr_op_logical_or
+  else if Token = token_logical_not then Instruction.Opcode := expr_op_logical_not
+  else if Token = token_shift_left then Instruction.Opcode := expr_op_shift_left
+  else if Token = token_shift_right then Instruction.Opcode := expr_op_shift_right
+  else if Token = token_equal then Instruction.Opcode := expr_op_equal
+  else if Token = token_not_equal then Instruction.Opcode := expr_op_not_equal
+  else if Token = token_less then Instruction.Opcode := expr_op_less
+  else if Token = token_greater then Instruction.Opcode := expr_op_greater
+  else if Token = token_less_equal then Instruction.Opcode := expr_op_less_equal
+  else if Token = token_greater_equal then Instruction.Opcode := expr_op_greater_equal
   else raise ExceptionExpressionEC.Create('InitInstr');
 end;
-{ @end $468BE4 }
+{ @end $7AA124 }
 
-{ @routine $468D70 TExpressionInstrEC_CopyFrom }
+{ @routine $7AA248 TExpressionInstrEC_CopyFrom }
 procedure TExpressionInstrEC.CopyFrom(Source: TExpressionInstrEC);
-var i: Integer;
+var
+  i: Integer;
 begin
   Opcode := Source.Opcode;
   OperandCount := Source.OperandCount;
@@ -3536,33 +3887,31 @@ begin
     for i := 0 to OperandCount - 1 do Operands[i] := Source.Operands[i];
   end;
 end;
-{ @end $468D70 }
+{ @end $7AA248 }
 
-{ @routine $468E08 TExpressionVarEC_Destroy }
+{ @routine $7AA2AC TExpressionVarEC_Destroy }
 destructor TExpressionVarEC.Destroy;
 begin
-  if Kind = evOwned then Value.Free;
+  if Kind = expr_var_owned_value then Value.Free;
   Value := nil;
   MemberPath := nil;
   inherited Destroy;
 end;
-{ @end $468E08 }
+{ @end $7AA2AC }
 
-{ @routine $468E68 TExpressionVarEC_CopyFrom }
+{ @routine $7AA2F4 TExpressionVarEC_CopyFrom }
 procedure TExpressionVarEC.CopyFrom(Source: TExpressionVarEC);
-var i, Count: Integer;
+var
+  i, Count: Integer;
 begin
   Name := Source.Name;
   Kind := Source.Kind;
   Value := nil;
-  if Kind = evNamed then Value := Source.Value
-  else if Kind = evOwned then
+  if Kind = expr_var_named_value then Value := Source.Value
+  else if (Kind = expr_var_owned_value) and (Source.Value <> nil) then
   begin
-    if Source.Value <> nil then
-    begin
-      Value := TVarEC.Create(vkEmpty);
-      Value.AssignFrom(Source.Value, False);
-    end;
+    Value := TVarEC.Create(value_empty);
+    Value.AssignFrom(Source.Value, False);
   end;
   if Source.MemberPath <> nil then
   begin
@@ -3571,9 +3920,9 @@ begin
     for i := 0 to Count - 1 do MemberPath[i] := Source.MemberPath[i];
   end;
 end;
-{ @end $468E68 }
+{ @end $7AA2F4 }
 
-{ @routine $468F5C TExpressionVarEC_SplitMemberPath }
+{ @routine $7AA398 TExpressionVarEC_SplitMemberPath }
 function TExpressionVarEC.SplitMemberPath: Boolean;
 var
   Start, Stop, Count, i, Parts: Integer;
@@ -3610,21 +3959,23 @@ begin
   end;
   Result := True;
 end;
-{ @end $468F5C }
+{ @end $7AA398 }
 
-{ @routine $4690BC TExpressionVarEC_GetFullName }
+{ @routine $7AA4BC TExpressionVarEC_GetFullName }
 function TExpressionVarEC.GetFullName: WideString;
-var i: Integer;
+var
+  i: Integer;
 begin
   Result := Name;
   if MemberPath <> nil then
     for i := 0 to High(MemberPath) do Result := Result + '.' + MemberPath[i];
 end;
-{ @end $4690BC }
+{ @end $7AA4BC }
 
-{ @routine $469130 TExpressionVarEC_Resolve }
-function TExpressionVarEC.Resolve(InitialKind: TVarKind): TVarEC;
-var i: Integer;
+{ @routine $7AA510 TExpressionVarEC_Resolve }
+function TExpressionVarEC.Resolve(InitialKind: TScriptValueKind): TVarEC;
+var
+  i: Integer;
 begin
   if Value <> nil then
   begin
@@ -3635,8 +3986,8 @@ begin
       i := 0;
       while i <= High(MemberPath) do
       begin
-        if Result.RealVType = vkClass then Result := Result.GetClass.FindVar(MemberPath[i])
-        else if Result.RealVType = vkFunction then Result := Result.GetFunction.FindVar(MemberPath[i])
+        if Result.ValueKind = value_class then Result := Result.AsClass.FindVar(MemberPath[i])
+        else if Result.ValueKind = value_script_function then Result := Result.AsFunction.FindVar(MemberPath[i])
         else raise ExceptionExpressionEC.Create('Not link var :' + GetFullName);
         if Result = nil then raise ExceptionExpressionEC.Create('Not link var :' + GetFullName);
         Inc(i);
@@ -3645,29 +3996,29 @@ begin
   end
   else
   begin
-    if Kind = evOwned then Value := TVarEC.Create(InitialKind)
+    if Kind = expr_var_owned_value then Value := TVarEC.Create(InitialKind)
     else raise ExceptionExpressionEC.Create('Not link var :' + GetFullName);
     Result := Value;
   end;
 end;
-{ @end $469130 }
+{ @end $7AA510 }
 
-{ @routine $469354 TExpressionEC_Create }
+{ @routine $7AA6FC TExpressionEC_Create }
 constructor TExpressionEC.Create;
 begin
   inherited Create;
 end;
-{ @end $469354 }
+{ @end $7AA6FC }
 
-{ @routine $469398 TExpressionEC_Destroy }
+{ @routine $7AA734 TExpressionEC_Destroy }
 destructor TExpressionEC.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $469398 }
+{ @end $7AA734 }
 
-{ @routine $4693D4 TExpressionEC_Clear }
+{ @routine $7AA760 TExpressionEC_Clear }
 procedure TExpressionEC.Clear;
 begin
   while VariableCount > 0 do DeleteVariable(VariableCount - 1);
@@ -3676,22 +4027,24 @@ begin
   ResultIndex := -1;
   SharedInstructions := False;
 end;
-{ @end $4693D4 }
+{ @end $7AA760 }
 
-{ @routine $46942C TExpressionEC_CopyFrom }
+{ @routine $7AA7A0 TExpressionEC_CopyFrom }
 procedure TExpressionEC.CopyFrom(Source: TExpressionEC);
-var i: Integer;
+var
+  i: Integer;
 begin
   Clear;
   for i := 0 to Source.VariableCount - 1 do GetVariable(AddVariable).CopyFrom(Source.GetVariable(i));
   for i := 0 to Source.InstructionCount - 1 do GetInstruction(AddInstruction).CopyFrom(Source.GetInstruction(i));
   ResultIndex := Source.ResultIndex;
 end;
-{ @end $46942C }
+{ @end $7AA7A0 }
 
-{ @routine $4694E4 TExpressionEC_CopyFromFast }
+{ @routine $7AA81C TExpressionEC_CopyFromFast }
 procedure TExpressionEC.CopyFromFast(Source: TExpressionEC);
-var i: Integer;
+var
+  i: Integer;
 begin
   Clear;
   for i := 0 to Source.VariableCount - 1 do GetVariable(AddVariable).CopyFrom(Source.GetVariable(i));
@@ -3700,9 +4053,9 @@ begin
   SharedInstructions := True;
   ResultIndex := Source.ResultIndex;
 end;
-{ @end $4694E4 }
+{ @end $7AA81C }
 
-{ @routine $469574 TExpressionEC_AddVariable }
+{ @routine $7AA878 TExpressionEC_AddVariable }
 function TExpressionEC.AddVariable: Integer;
 begin
   Inc(VariableCount);
@@ -3711,11 +4064,12 @@ begin
   SetVariable(VariableCount - 1, TExpressionVarEC.Create);
   Result := VariableCount - 1;
 end;
-{ @end $469574 }
+{ @end $7AA878 }
 
-{ @routine $469604 TExpressionEC_DeleteVariable }
+{ @routine $7AA8DC TExpressionEC_DeleteVariable }
 procedure TExpressionEC.DeleteVariable(Index: Integer);
-var i: Integer;
+var
+  i: Integer;
 begin
   if (Index < 0) or (Index >= VariableCount) then Exit;
   GetVariable(Index).Free;
@@ -3727,9 +4081,9 @@ begin
     Variables := nil;
   end;
 end;
-{ @end $469604 }
+{ @end $7AA8DC }
 
-{ @routine $4696B0 TExpressionEC_GetVariable }
+{ @routine $7AA948 TExpressionEC_GetVariable }
 function TExpressionEC.GetVariable(Index: Integer): TExpressionVarEC; cdecl;
 asm
   PUSH EBX
@@ -3740,9 +4094,9 @@ asm
   MOV EAX, [EAX]
   POP EBX
 end;
-{ @end $4696B0 }
+{ @end $7AA948 }
 
-{ @routine $4696C8 TExpressionEC_SetVariable }
+{ @routine $7AA960 TExpressionEC_SetVariable }
 procedure TExpressionEC.SetVariable(Index: Integer; Value: TExpressionVarEC); cdecl;
 asm
   PUSH EAX
@@ -3756,9 +4110,9 @@ asm
   POP EBX
   POP EAX
 end;
-{ @end $4696C8 }
+{ @end $7AA960 }
 
-{ @routine $4696E4 TExpressionEC_AddInstruction }
+{ @routine $7AA97C TExpressionEC_AddInstruction }
 function TExpressionEC.AddInstruction: Integer;
 begin
   Inc(InstructionCount);
@@ -3767,11 +4121,12 @@ begin
   SetInstruction(InstructionCount - 1, TExpressionInstrEC.Create);
   Result := InstructionCount - 1;
 end;
-{ @end $4696E4 }
+{ @end $7AA97C }
 
-{ @routine $469774 TExpressionEC_DeleteInstruction }
+{ @routine $7AA9E0 TExpressionEC_DeleteInstruction }
 procedure TExpressionEC.DeleteInstruction(Index: Integer);
-var i: Integer;
+var
+  i: Integer;
 begin
   if (Index < 0) or (Index >= InstructionCount) then Exit;
   GetInstruction(Index).Free;
@@ -3783,9 +4138,9 @@ begin
     Instructions := nil;
   end;
 end;
-{ @end $469774 }
+{ @end $7AA9E0 }
 
-{ @routine $469820 TExpressionEC_GetInstruction }
+{ @routine $7AAA4C TExpressionEC_GetInstruction }
 function TExpressionEC.GetInstruction(Index: Integer): TExpressionInstrEC; cdecl;
 asm
   PUSH EBX
@@ -3796,9 +4151,9 @@ asm
   MOV EAX, [EAX]
   POP EBX
 end;
-{ @end $469820 }
+{ @end $7AAA4C }
 
-{ @routine $469838 TExpressionEC_SetInstruction }
+{ @routine $7AAA64 TExpressionEC_SetInstruction }
 procedure TExpressionEC.SetInstruction(Index: Integer; Value: TExpressionInstrEC); cdecl;
 asm
   PUSH EAX
@@ -3812,66 +4167,10 @@ asm
   POP EBX
   POP EAX
 end;
-{ @end $469838 }
+{ @end $7AAA64 }
 
-// Extract whole conditions: a helper inside an and/or chain adds DCC32 temporaries.
-function IsBinaryToken(const Token: TCodeAnalyzerUnitEC): Boolean; inline;
-begin
-  // The native test includes ctSubtract twice.
-  Result := (Token.TokenKind = ctAdd) or (Token.TokenKind = ctSubtract) or (Token.TokenKind = ctMultiply)
-    or (Token.TokenKind = ctDivide) or (Token.TokenKind = ctModulo) or (Token.TokenKind = ctSubtract)
-    or (Token.TokenKind = ctBitAnd) or (Token.TokenKind = ctBitOr) or (Token.TokenKind = ctBitXor)
-    or (Token.TokenKind = ctAnd) or (Token.TokenKind = ctOr) or (Token.TokenKind = ctShiftLeft)
-    or (Token.TokenKind = ctShiftRight) or (Token.TokenKind = ctEqual) or (Token.TokenKind = ctNotEqual)
-    or (Token.TokenKind = ctLess) or (Token.TokenKind = ctGreater) or (Token.TokenKind = ctLessEqual)
-    or (Token.TokenKind = ctGreaterEqual);
-end;
-
-function IsUnaryMinusPosition(const Item: TCompilerUnitEC): Boolean; inline;
-begin
-  Result := (Item.Prev = nil) or ((Item.Prev.Kind <> cuIntLiteral) and (Item.Prev.Kind <> cuDwordLiteral) and
-    (Item.Prev.Kind <> cuFloatLiteral) and (Item.Prev.Kind <> cuCloseParen) and
-    (Item.Prev.Kind <> cuCloseBracket) and (Item.Prev.Kind <> cuName));
-end;
-
-function InvalidBinaryOperands(const Item: TCompilerUnitEC): Boolean; inline;
-begin
-  Result := (Item.Prev = nil) or (Item.Next = nil) or
-    not ((Item.Prev.Kind = cuName) or (Item.Prev.Kind = cuIntLiteral) or (Item.Prev.Kind = cuDwordLiteral)
-      or (Item.Prev.Kind = cuFloatLiteral) or (Item.Prev.Kind = cuStringLiteral)
-      or (Item.Prev.Kind = cuCloseParen) or (Item.Prev.Kind = cuCloseBracket)) or
-    not ((Item.Next.Kind = cuName) or (Item.Next.Kind = cuIntLiteral) or (Item.Next.Kind = cuDwordLiteral)
-      or (Item.Next.Kind = cuFloatLiteral) or (Item.Next.Kind = cuStringLiteral) or (Item.Next.Kind = cuOpenParen)
-      or (Item.Next.Kind = cuCall) or (Item.Next.Kind = cuIndex) or (Item.Next.Kind = cuUnaryOperator));
-end;
-
-function InvalidAssignmentOperands(const Item: TCompilerUnitEC): Boolean; inline;
-begin
-  Result := (Item.Prev = nil) or (Item.Next = nil) or
-    not ((Item.Prev.Kind = cuName) or (Item.Prev.Kind = cuCloseBracket)) or
-    not ((Item.Next.Kind = cuName) or (Item.Next.Kind = cuIntLiteral) or (Item.Next.Kind = cuDwordLiteral)
-      or (Item.Next.Kind = cuFloatLiteral) or (Item.Next.Kind = cuStringLiteral) or (Item.Next.Kind = cuOpenParen)
-      or (Item.Next.Kind = cuCall) or (Item.Next.Kind = cuIndex) or (Item.Next.Kind = cuUnaryOperator));
-end;
-
-function InvalidUnaryOperand(const Item: TCompilerUnitEC): Boolean; inline;
-begin
-  Result := (Item.Kind = cuUnaryOperator) and ((Item.Next = nil) or
-    not ((Item.Next.Kind = cuName) or (Item.Next.Kind = cuIntLiteral) or (Item.Next.Kind = cuDwordLiteral)
-      or (Item.Next.Kind = cuFloatLiteral) or (Item.Next.Kind = cuStringLiteral) or (Item.Next.Kind = cuOpenParen)
-      or (Item.Next.Kind = cuCall) or (Item.Next.Kind = cuIndex) or (Item.Next.Kind = cuUnaryOperator)));
-end;
-
-// Callers exit immediately after this; Compiler has been freed.
-procedure RejectExpression(var Compiler: TCompilerEC; SourceStart: Integer;
-  var ErrorText: WideString); inline;
-begin
-  FormatScriptError(0, SourceStart, ErrorText);
-  Compiler.Free;
-end;
-
-{ @routine $469854 TExpressionEC_Compile }
-procedure TExpressionEC.Compile(Analyzer: TCodeAnalyzerEC; FirstToken, EndToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC; var ErrorText: WideString);
+{ @routine $7AAA80 TExpressionEC_Compile }
+function TExpressionEC.Compile(Analyzer: TCodeAnalyzerEC; FirstToken, EndToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC): WideString;
 var
   Token, Next: TCodeAnalyzerUnitEC;
   Compiler: TCompilerEC;
@@ -3885,11 +4184,11 @@ var
   Text: WideString;
 begin
   Clear;
-  ErrorText := '';
+  Result := '';
   if FirstToken = nil then FirstToken := Analyzer.First;
   if FirstToken = nil then
   begin
-    FormatScriptError(0, 0, ErrorText);
+    Result := FormatScriptError(0, 0);
     Exit;
   end;
   Compiler := TCompilerEC.Create;
@@ -3897,89 +4196,96 @@ begin
   Token := FirstToken;
   while Token <> EndToken do
   begin
-    if (Token.TokenKind <> ctBlockCommentStart) and (Token.TokenKind <> ctLineComment) then
+    if (Token.TokenKind <> token_block_comment_start) and (Token.TokenKind <> token_line_comment) then
     begin
-      if Token.TokenKind = ctStringLiteral then
+      if Token.TokenKind = token_string_literal then
       begin
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuStringLiteral;
+        Item.Kind := term_string_literal;
         Item.Text := Token.Text;
       end
-      else if Token.TokenKind = ctComma then
+      else if Token.TokenKind = token_comma then
       begin
         if Depth <= 0 then Break;
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuComma;
+        Item.Kind := term_comma;
       end
-      else if Token.TokenKind = ctAssign then
+      else if Token.TokenKind = token_assign then
       begin
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuAssignment;
+        Item.Kind := term_assignment;
       end
-      else if Token.TokenKind = ctOpenParen then
+      else if Token.TokenKind = token_open_paren then
       begin
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuOpenParen;
+        Item.Kind := term_open_paren;
         Inc(Depth);
       end
-      else if Token.TokenKind = ctCloseParen then
+      else if Token.TokenKind = token_close_paren then
       begin
         Dec(Depth);
         if Depth < 0 then Break;
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuCloseParen;
+        Item.Kind := term_close_paren;
       end
-      else if Token.TokenKind = ctOpenBracket then
+      else if Token.TokenKind = token_open_bracket then
       begin
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuOpenBracket;
+        Item.Kind := term_open_bracket;
         Inc(Depth);
       end
-      else if Token.TokenKind = ctCloseBracket then
+      else if Token.TokenKind = token_close_bracket then
       begin
         Dec(Depth);
         if Depth < 0 then Break;
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuCloseBracket;
+        Item.Kind := term_close_bracket;
       end
-      else if Token.TokenKind = ctAssign then
+      else if Token.TokenKind = token_assign then
       begin
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuAssignment;
+        Item.Kind := term_assignment;
       end
-      else if (Token.TokenKind = ctBitNot) or (Token.TokenKind = ctNot) then
+      else if (Token.TokenKind = token_bit_not) or (Token.TokenKind = token_logical_not) then
       begin
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuUnaryOperator;
+        Item.Kind := term_unary_operator;
         Item.OperatorToken := Token.TokenKind;
       end
-      else if IsBinaryToken(Token) then
+      // The original binary tests token_minus twice in this condition.
+      else if (Token.TokenKind = token_plus) or (Token.TokenKind = token_minus) or (Token.TokenKind = token_multiply)
+        or (Token.TokenKind = token_divide) or (Token.TokenKind = token_modulo) or (Token.TokenKind = token_minus)
+        or (Token.TokenKind = token_bit_and) or (Token.TokenKind = token_bit_or) or (Token.TokenKind = token_bit_xor)
+        or (Token.TokenKind = token_logical_and) or (Token.TokenKind = token_logical_or) or (Token.TokenKind = token_shift_left)
+        or (Token.TokenKind = token_shift_right) or (Token.TokenKind = token_equal) or (Token.TokenKind = token_not_equal)
+        or (Token.TokenKind = token_less) or (Token.TokenKind = token_greater) or (Token.TokenKind = token_less_equal)
+        or (Token.TokenKind = token_greater_equal) then
       begin
         Item := Compiler.AddUnit;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.SourceLength;
-        Item.Kind := cuBinaryOperator;
+        Item.Kind := term_binary_operator;
         Item.OperatorToken := Token.TokenKind;
       end
-      else if Token.TokenKind = ctText then
+      else if Token.TokenKind = token_unquoted_text then
       begin
         Next := Token;
         if TryReadFloatLiteral(Next, FloatValue) then
@@ -3988,7 +4294,7 @@ begin
           Item.SourceStart := Token.SourceStart;
           if Next = nil then Item.SourceLength := Analyzer.Last.SourceStart + Analyzer.Last.SourceLength - Token.SourceStart
           else Item.SourceLength := Next.Prev.SourceStart + Next.Prev.SourceLength - Token.SourceStart;
-          Item.Kind := cuFloatLiteral;
+          Item.Kind := term_float_literal;
           Item.FloatValue := FloatValue;
           Token := Next;
           Continue;
@@ -3999,7 +4305,7 @@ begin
           Item.SourceStart := Token.SourceStart;
           if Next = nil then Item.SourceLength := Analyzer.Last.SourceStart + Analyzer.Last.SourceLength - Token.SourceStart
           else Item.SourceLength := Next.Prev.SourceStart + Next.Prev.SourceLength - Token.SourceStart;
-          Item.Kind := cuDwordLiteral;
+          Item.Kind := term_uint_literal;
           Item.DwordValue := DwordValue;
           Token := Next;
           Continue;
@@ -4010,7 +4316,7 @@ begin
           Item.SourceStart := Token.SourceStart;
           if Next = nil then Item.SourceLength := Analyzer.Last.SourceStart + Analyzer.Last.SourceLength - Token.SourceStart
           else Item.SourceLength := Next.Prev.SourceStart + Next.Prev.SourceLength - Token.SourceStart;
-          Item.Kind := cuIntLiteral;
+          Item.Kind := term_int_literal;
           Item.IntValue := IntValue;
           Token := Next;
           Continue;
@@ -4021,7 +4327,7 @@ begin
           Item.SourceStart := Token.SourceStart;
           if Next = nil then Item.SourceLength := Analyzer.Last.SourceStart + Analyzer.Last.SourceLength - Token.SourceStart
           else Item.SourceLength := Next.Prev.SourceStart + Next.Prev.SourceLength - Token.SourceStart;
-          Item.Kind := cuStringLiteral;
+          Item.Kind := term_string_literal;
           Item.Text := Text;
           Token := Next;
           Continue;
@@ -4032,23 +4338,25 @@ begin
           Item.SourceStart := Token.SourceStart;
           if Next = nil then Item.SourceLength := Analyzer.Last.SourceStart + Analyzer.Last.SourceLength - Token.SourceStart
           else Item.SourceLength := Next.Prev.SourceStart + Next.Prev.SourceLength - Token.SourceStart;
-          Item.Kind := cuName;
+          Item.Kind := term_name_path;
           Item.Text := Text;
           Token := Next;
           Continue;
         end
         else
         begin
-          RejectExpression(Compiler, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
+          Compiler.Free;
           Exit;
         end;
       end
       else
       begin
-        if Token.TokenKind = ctSemicolon then Break;
-        if (Token.TokenKind <> ctNewline) and (Token.TokenKind <> ctWhitespace) then
+        if Token.TokenKind = token_semicolon then Break;
+        if (Token.TokenKind <> token_newline) and (Token.TokenKind <> token_whitespace) then
         begin
-          RejectExpression(Compiler, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
+          Compiler.Free;
           Exit;
         end;
       end;
@@ -4060,46 +4368,50 @@ begin
   Item := Compiler.First;
   while Item <> nil do
   begin
-    if (Item.Kind = cuOpenParen) and (Item.Prev <> nil) and (Item.Prev.Kind = cuName) then
+    if (Item.Kind = term_open_paren) and (Item.Prev <> nil) and (Item.Prev.Kind = term_name_path) then
     begin
-      Item.Kind := cuCall;
+      Item.Kind := term_function_call;
       Item.Text := Item.Prev.Text;
       Compiler.DeleteUnit(Item.Prev);
       Inc(Depth);
     end
-    else if Item.Kind = cuOpenBracket then
+    else if Item.Kind = term_open_bracket then
     begin
-      if (Item.Prev <> nil) and (Item.Prev.Kind = cuName) then
+      if (Item.Prev <> nil) and (Item.Prev.Kind = term_name_path) then
       begin
-        Item.Kind := cuIndex;
+        Item.Kind := term_array_access;
         Item.Text := Item.Prev.Text;
         Compiler.DeleteUnit(Item.Prev);
         Inc(Depth);
       end
       else
       begin
-        RejectExpression(Compiler, Item.SourceStart, ErrorText);
+        Result := FormatScriptError(0, Item.SourceStart);
+        Compiler.Free;
         Exit;
       end;
     end
-    else if Item.Kind = cuOpenParen then Inc(Depth)
-    else if Item.Kind = cuCloseParen then Dec(Depth)
-    else if Item.Kind = cuCloseBracket then Dec(Depth);
+    else if Item.Kind = term_open_paren then Inc(Depth)
+    else if Item.Kind = term_close_paren then Dec(Depth)
+    else if Item.Kind = term_close_bracket then Dec(Depth);
     Item := Item.Next;
   end;
   if Depth <> 0 then
   begin
     if Token = nil then Token := Analyzer.Last;
-    RejectExpression(Compiler, Token.SourceStart + Token.SourceLength, ErrorText);
+    Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
+    Compiler.Free;
     Exit;
   end;
   Item := Compiler.First;
   while Item <> nil do
   begin
-    if (Item.Kind = cuBinaryOperator) and (Item.OperatorToken = ctSubtract) and
-      (Item.Next <> nil) and ((Item.Next.Kind = cuIntLiteral) or (Item.Next.Kind = cuFloatLiteral)) then
+    if (Item.Kind = term_binary_operator) and (Item.OperatorToken = token_minus) and
+      (Item.Next <> nil) and ((Item.Next.Kind = term_int_literal) or (Item.Next.Kind = term_float_literal)) then
     begin
-      if IsUnaryMinusPosition(Item) then
+      if (Item.Prev = nil) or ((Item.Prev.Kind <> term_int_literal) and (Item.Prev.Kind <> term_uint_literal) and
+        (Item.Prev.Kind <> term_float_literal) and (Item.Prev.Kind <> term_close_paren) and
+        (Item.Prev.Kind <> term_close_bracket) and (Item.Prev.Kind <> term_name_path)) then
       begin
         Item := Item.Next;
         Compiler.DeleteUnit(Item.Prev);
@@ -4107,37 +4419,55 @@ begin
         Item.FloatValue := -Item.FloatValue;
       end;
     end
-    else if (Item.Kind = cuBinaryOperator) and (Item.OperatorToken = ctSubtract) and
-      (Item.Next <> nil) and ((Item.Next.Kind = cuIntLiteral) or (Item.Next.Kind = cuDwordLiteral) or
-      (Item.Next.Kind = cuFloatLiteral) or (Item.Next.Kind = cuOpenParen) or (Item.Next.Kind = cuCall) or
-      (Item.Next.Kind = cuIndex) or (Item.Next.Kind = cuName)) then
+    else if (Item.Kind = term_binary_operator) and (Item.OperatorToken = token_minus) and
+      (Item.Next <> nil) and ((Item.Next.Kind = term_int_literal) or (Item.Next.Kind = term_uint_literal) or
+      (Item.Next.Kind = term_float_literal) or (Item.Next.Kind = term_open_paren) or (Item.Next.Kind = term_function_call) or
+      (Item.Next.Kind = term_array_access) or (Item.Next.Kind = term_name_path)) then
     begin
-      if IsUnaryMinusPosition(Item) then Item.Kind := cuUnaryOperator;
+      if (Item.Prev = nil) or ((Item.Prev.Kind <> term_int_literal) and (Item.Prev.Kind <> term_uint_literal) and
+        (Item.Prev.Kind <> term_float_literal) and (Item.Prev.Kind <> term_close_paren) and
+        (Item.Prev.Kind <> term_close_bracket) and (Item.Prev.Kind <> term_name_path)) then Item.Kind := term_unary_operator;
     end;
     Item := Item.Next;
   end;
   Item := Compiler.First;
   while Item <> nil do
   begin
-    if Item.Kind = cuBinaryOperator then
+    if Item.Kind = term_binary_operator then
     begin
-      if InvalidBinaryOperands(Item) then
+      if (Item.Prev = nil) or (Item.Next = nil) or
+        not ((Item.Prev.Kind = term_name_path) or (Item.Prev.Kind = term_int_literal) or (Item.Prev.Kind = term_uint_literal)
+          or (Item.Prev.Kind = term_float_literal) or (Item.Prev.Kind = term_string_literal)
+          or (Item.Prev.Kind = term_close_paren) or (Item.Prev.Kind = term_close_bracket)) or
+        not ((Item.Next.Kind = term_name_path) or (Item.Next.Kind = term_int_literal) or (Item.Next.Kind = term_uint_literal)
+          or (Item.Next.Kind = term_float_literal) or (Item.Next.Kind = term_string_literal) or (Item.Next.Kind = term_open_paren)
+          or (Item.Next.Kind = term_function_call) or (Item.Next.Kind = term_array_access) or (Item.Next.Kind = term_unary_operator)) then
       begin
-        RejectExpression(Compiler, Item.SourceStart, ErrorText);
+        Result := FormatScriptError(0, Item.SourceStart);
+        Compiler.Free;
         Exit;
       end;
     end
-    else if Item.Kind = cuAssignment then
+    else if Item.Kind = term_assignment then
     begin
-      if InvalidAssignmentOperands(Item) then
+      if (Item.Prev = nil) or (Item.Next = nil) or
+        not ((Item.Prev.Kind = term_name_path) or (Item.Prev.Kind = term_close_bracket)) or
+        not ((Item.Next.Kind = term_name_path) or (Item.Next.Kind = term_int_literal) or (Item.Next.Kind = term_uint_literal)
+          or (Item.Next.Kind = term_float_literal) or (Item.Next.Kind = term_string_literal) or (Item.Next.Kind = term_open_paren)
+          or (Item.Next.Kind = term_function_call) or (Item.Next.Kind = term_array_access) or (Item.Next.Kind = term_unary_operator)) then
       begin
-        RejectExpression(Compiler, Item.SourceStart, ErrorText);
+        Result := FormatScriptError(0, Item.SourceStart);
+        Compiler.Free;
         Exit;
       end;
     end
-    else if InvalidUnaryOperand(Item) then
+    else if (Item.Kind = term_unary_operator) and ((Item.Next = nil) or
+      not ((Item.Next.Kind = term_name_path) or (Item.Next.Kind = term_int_literal) or (Item.Next.Kind = term_uint_literal)
+        or (Item.Next.Kind = term_float_literal) or (Item.Next.Kind = term_string_literal) or (Item.Next.Kind = term_open_paren)
+        or (Item.Next.Kind = term_function_call) or (Item.Next.Kind = term_array_access) or (Item.Next.Kind = term_unary_operator))) then
     begin
-      RejectExpression(Compiler, Item.SourceStart, ErrorText);
+      Result := FormatScriptError(0, Item.SourceStart);
+      Compiler.Free;
       Exit;
     end;
     Item := Item.Next;
@@ -4145,76 +4475,79 @@ begin
   Item := Compiler.First;
   while Item <> nil do
   begin
-    if Item.Kind = cuIntLiteral then
+    if Item.Kind = term_int_literal then
     begin
-      Item.Kind := cuVariable;
+      Item.Kind := term_value_slot;
       Item.VariableIndex := AddVariable;
       Slot := GetVariable(Item.VariableIndex);
-      Slot.Kind := evOwned;
-      Slot.Value := TVarEC.Create(vkInt);
-      Slot.Value.SetInt(Item.IntValue);
+      Slot.Kind := expr_var_owned_value;
+      Slot.Value := TVarEC.Create(value_int32);
+      Slot.Value.AsInteger := Item.IntValue;
     end
-    else if Item.Kind = cuDwordLiteral then
+    else if Item.Kind = term_uint_literal then
     begin
-      Item.Kind := cuVariable;
+      Item.Kind := term_value_slot;
       Item.VariableIndex := AddVariable;
       Slot := GetVariable(Item.VariableIndex);
-      Slot.Kind := evOwned;
-      Slot.Value := TVarEC.Create(vkDword);
-      Slot.Value.SetDword(Item.DwordValue);
+      Slot.Kind := expr_var_owned_value;
+      Slot.Value := TVarEC.Create(value_uint32);
+      Slot.Value.AsDword := Item.DwordValue;
     end
-    else if Item.Kind = cuFloatLiteral then
+    else if Item.Kind = term_float_literal then
     begin
-      Item.Kind := cuVariable;
+      Item.Kind := term_value_slot;
       Item.VariableIndex := AddVariable;
       Slot := GetVariable(Item.VariableIndex);
-      Slot.Kind := evOwned;
-      Slot.Value := TVarEC.Create(vkFloat);
-      Slot.Value.SetFloat(Item.FloatValue);
+      Slot.Kind := expr_var_owned_value;
+      Slot.Value := TVarEC.Create(value_float64);
+      Slot.Value.AsFloat := Item.FloatValue;
     end
-    else if Item.Kind = cuStringLiteral then
+    else if Item.Kind = term_string_literal then
     begin
-      Item.Kind := cuVariable;
+      Item.Kind := term_value_slot;
       Item.VariableIndex := AddVariable;
       Slot := GetVariable(Item.VariableIndex);
-      Slot.Kind := evOwned;
-      Slot.Value := TVarEC.Create(vkString);
-      Slot.Value.SetString(Item.Text);
+      Slot.Kind := expr_var_owned_value;
+      Slot.Value := TVarEC.Create(value_string);
+      Slot.Value.AsString := Item.Text;
     end
-    else if Item.Kind = cuName then
+    else if Item.Kind = term_name_path then
     begin
-      Item.Kind := cuVariable;
+      Item.Kind := term_value_slot;
       Item.VariableIndex := AddVariable;
       Slot := GetVariable(Item.VariableIndex);
-      Slot.Kind := evNamed;
+      Slot.Kind := expr_var_named_value;
       Slot.Name := Item.Text;
       if not Slot.SplitMemberPath then
       begin
-        RejectExpression(Compiler, Item.SourceStart, ErrorText);
+        Result := FormatScriptError(0, Item.SourceStart);
+        Compiler.Free;
         Exit;
       end;
     end
-    else if Item.Kind = cuCall then
+    else if Item.Kind = term_function_call then
     begin
       Item.VariableIndex := AddVariable;
       Slot := GetVariable(Item.VariableIndex);
-      Slot.Kind := evNamed;
+      Slot.Kind := expr_var_named_value;
       Slot.Name := Item.Text;
       if not Slot.SplitMemberPath then
       begin
-        RejectExpression(Compiler, Item.SourceStart, ErrorText);
+        Result := FormatScriptError(0, Item.SourceStart);
+        Compiler.Free;
         Exit;
       end;
     end
-    else if Item.Kind = cuIndex then
+    else if Item.Kind = term_array_access then
     begin
       Item.VariableIndex := AddVariable;
       Slot := GetVariable(Item.VariableIndex);
-      Slot.Kind := evNamed;
+      Slot.Kind := expr_var_named_value;
       Slot.Name := Item.Text;
       if not Slot.SplitMemberPath then
       begin
-        RejectExpression(Compiler, Item.SourceStart, ErrorText);
+        Result := FormatScriptError(0, Item.SourceStart);
+        Compiler.Free;
         Exit;
       end;
     end;
@@ -4222,7 +4555,8 @@ begin
   end;
   if Compiler.First = nil then
   begin
-    RejectExpression(Compiler, 0, ErrorText);
+    Result := FormatScriptError(0, 0);
+    Compiler.Free;
     Exit;
   end;
   while Compiler.First.Next <> nil do
@@ -4233,37 +4567,38 @@ begin
     if Item = nil then
     begin
       Clear;
-      if Compiler.First = nil then ErrorText := 'Unknown error'
-      else FormatScriptError(0, Compiler.First.SourceStart, ErrorText);
+      if Compiler.First = nil then Result := 'Unknown error'
+      else Result := FormatScriptError(0, Compiler.First.SourceStart);
       Compiler.Free;
       Exit;
-      // The original O- build retains this unreachable raise.
+      // Unreachable raise.
       raise ExceptionExpressionEC.Create('Unknown error');
     end;
-    if (Item.Kind = cuCall) or (Item.Kind = cuIndex) then
+    if (Item.Kind = term_function_call) or (Item.Kind = term_array_access) then
     begin
       ArgumentCount := 0;
       Closing := Item.Next;
       while Closing <> nil do
       begin
-        if Closing.Kind = cuVariable then Inc(ArgumentCount)
-        else if (Closing.Kind = cuCloseParen) or (Closing.Kind = cuCloseBracket) then Break;
+        if Closing.Kind = term_value_slot then Inc(ArgumentCount)
+        else if (Closing.Kind = term_close_paren) or (Closing.Kind = term_close_bracket) then Break;
         Closing := Closing.Next;
       end;
-      if (Item.Kind = cuIndex) and (ArgumentCount < 1) then
+      if (Item.Kind = term_array_access) and (ArgumentCount < 1) then
       begin
         Clear;
-        RejectExpression(Compiler, Item.SourceStart, ErrorText);
+        Result := FormatScriptError(0, Item.SourceStart);
+        Compiler.Free;
         Exit;
-        // The original O- build retains this unreachable raise.
+        // Unreachable raise.
         raise ExceptionExpressionEC.Create('Unknown error');
       end;
       ResultSlot := AddVariable;
-      if Item.Kind = cuCall then GetVariable(ResultSlot).Kind := evOwned
-      else GetVariable(ResultSlot).Kind := evIndexed;
+      if Item.Kind = term_function_call then GetVariable(ResultSlot).Kind := expr_var_owned_value
+      else GetVariable(ResultSlot).Kind := expr_var_array_element;
       Instruction := GetInstruction(AddInstruction);
-      if Item.Kind = cuCall then Instruction.Opcode := eoCall
-      else Instruction.Opcode := eoIndex;
+      if Item.Kind = term_function_call then Instruction.Opcode := expr_op_call_function
+      else Instruction.Opcode := expr_op_array_access;
       Instruction.OperandCount := ArgumentCount + 2;
       SetLength(Instruction.Operands, ArgumentCount + 2);
       Instruction.Operands[0] := ResultSlot;
@@ -4272,15 +4607,15 @@ begin
       Reduced := Item.Next;
       while Reduced <> nil do
       begin
-        if Reduced.Kind = cuVariable then
+        if Reduced.Kind = term_value_slot then
         begin
           Instruction.Operands[OperandIndex] := Reduced.VariableIndex;
           Inc(OperandIndex);
         end
-        else if (Reduced.Kind = cuCloseParen) or (Reduced.Kind = cuCloseBracket) then Break;
+        else if (Reduced.Kind = term_close_paren) or (Reduced.Kind = term_close_bracket) then Break;
         Reduced := Reduced.Next;
       end;
-      Item.Kind := cuVariable;
+      Item.Kind := term_value_slot;
       Item.Text := '';
       Item.VariableIndex := ResultSlot;
       Reduced := Item;
@@ -4291,12 +4626,12 @@ begin
         Compiler.DeleteUnit(Item);
       end;
     end
-    else if Item.Kind = cuUnaryOperator then
+    else if Item.Kind = term_unary_operator then
     begin
       ResultSlot := AddVariable;
-      GetVariable(ResultSlot).Kind := evOwned;
+      GetVariable(ResultSlot).Kind := expr_var_owned_value;
       Instruction := GetInstruction(AddInstruction);
-      if Item.OperatorToken = ctSubtract then Instruction.Opcode := eoNegate
+      if Item.OperatorToken = token_minus then Instruction.Opcode := expr_op_negate
       else InitInstr(Instruction, Item.OperatorToken);
       Instruction.OperandCount := 2;
       SetLength(Instruction.Operands, 2);
@@ -4306,10 +4641,10 @@ begin
       Reduced := Item.Next;
       Compiler.DeleteUnit(Item);
     end
-    else if Item.Kind = cuAssignment then
+    else if Item.Kind = term_assignment then
     begin
       Instruction := GetInstruction(AddInstruction);
-      Instruction.Opcode := eoAssign;
+      Instruction.Opcode := expr_op_assign;
       Instruction.OperandCount := 2;
       SetLength(Instruction.Operands, 2);
       Instruction.Operands[0] := Item.Prev.VariableIndex;
@@ -4321,7 +4656,7 @@ begin
     else
     begin
       ResultSlot := AddVariable;
-      GetVariable(ResultSlot).Kind := evOwned;
+      GetVariable(ResultSlot).Kind := expr_var_owned_value;
       Instruction := GetInstruction(AddInstruction);
       InitInstr(Instruction, Item.OperatorToken);
       Instruction.OperandCount := 3;
@@ -4334,8 +4669,8 @@ begin
       Compiler.DeleteUnit(Item.Next);
       Compiler.DeleteUnit(Item);
     end;
-    while (Reduced <> nil) and (Reduced.Prev <> nil) and (Reduced.Prev.Kind = cuOpenParen) and
-      (Reduced.Next <> nil) and (Reduced.Next.Kind = cuCloseParen) do
+    while (Reduced <> nil) and (Reduced.Prev <> nil) and (Reduced.Prev.Kind = term_open_paren) and
+      (Reduced.Next <> nil) and (Reduced.Next.Kind = term_close_paren) do
     begin
       Compiler.DeleteUnit(Reduced.Prev);
       Compiler.DeleteUnit(Reduced.Next);
@@ -4344,9 +4679,9 @@ begin
   ResultIndex := Compiler.First.VariableIndex;
   Compiler.Free;
 end;
-{ @end $469854 }
+{ @end $7AAA80 }
 
-{ @routine $46AE1C TExpressionEC_Link }
+{ @routine $7ABB58 TExpressionEC_Link }
 procedure TExpressionEC.Link(Scope: TVarArrayEC; OnlyUnlinked: Boolean);
 var
   i: Integer;
@@ -4356,19 +4691,17 @@ begin
   for i := 0 to VariableCount - 1 do
   begin
     Slot := GetVariable(i);
-    if (not OnlyUnlinked) or (Slot.Value = nil) then
+    if OnlyUnlinked and (Slot.Value <> nil) then Continue;
+    if Slot.Kind = expr_var_named_value then
     begin
-      if Slot.Kind = evNamed then
-      begin
-        Found := Scope.GetVarNE(Slot.Name);
-        if Found <> nil then Slot.Value := Found;
-      end;
+      Found := Scope.GetVarNE(Slot.Name);
+      if Found <> nil then Slot.Value := Found;
     end;
   end;
 end;
-{ @end $46AE1C }
+{ @end $7ABB58 }
 
-{ @routine $46AEC0 TExpressionEC_Evaluate }
+{ @routine $7ABBD8 TExpressionEC_Evaluate }
 procedure TExpressionEC.Evaluate(Process: TCodeProcessEC; Code: TCodeEC; DebugContext: TScriptDebugState);
 var
   LibraryWord: Dword;
@@ -4378,98 +4711,99 @@ var
   Arguments: array of TVarEC;
   Value, IndexValue, Callee, Argument: TVarEC;
   Invocation: TCodeEC;
-  ResultKind: TVarKind;
+  LibraryArgumentCount: Integer;
+  ResultKind: TScriptValueKind;
   SingleValue: Single;
 begin
   i := 0;
   while i < VariableCount do
   begin
     Dest := GetVariable(i);
-    if Dest.Kind = evIndexed then Dest.Value := nil;
+    if Dest.Kind = expr_var_array_element then Dest.Value := nil;
     Inc(i);
   end;
   i := 0;
   while i < InstructionCount do
   begin
     Instruction := GetInstruction(i);
-    if (Instruction.Opcode = eoNegate) or (Instruction.Opcode = eoBitNot) or
-      (Instruction.Opcode = eoNot) then
+    if (Instruction.Opcode = expr_op_negate) or (Instruction.Opcode = expr_op_bit_not) or
+      (Instruction.Opcode = expr_op_logical_not) then
     begin
       Dest := GetVariable(Instruction.Operands[0]);
       Left := GetVariable(Instruction.Operands[1]);
       case Instruction.Opcode of
-        eoNegate: Dest.Resolve(Left.Value.RealVType).OMinus(Left.Resolve(vkEmpty));
-        eoBitNot: Dest.Resolve(Left.Value.RealVType).OBitNot(Left.Resolve(vkEmpty));
-        eoNot: Dest.Resolve(Left.Value.RealVType).ONot(Left.Resolve(vkEmpty));
+        expr_op_negate: Dest.Resolve(Left.Value.ValueKind).OMinus(Left.Resolve(value_empty));
+        expr_op_bit_not: Dest.Resolve(Left.Value.ValueKind).OBitNot(Left.Resolve(value_empty));
+        expr_op_logical_not: Dest.Resolve(Left.Value.ValueKind).ONot(Left.Resolve(value_empty));
       end;
     end
-    else if (Instruction.Opcode <> eoCall) and (Instruction.Opcode <> eoAssign) and
-      (Instruction.Opcode <> eoIndex) then
+    else if (Instruction.Opcode <> expr_op_call_function) and (Instruction.Opcode <> expr_op_assign) and
+      (Instruction.Opcode <> expr_op_array_access) then
     begin
       Dest := GetVariable(Instruction.Operands[0]);
       Left := GetVariable(Instruction.Operands[1]);
       Right := GetVariable(Instruction.Operands[2]);
-      ResultKind := vkEmpty;
-      if (Dest.Value = nil) and (Dest.Kind = evOwned) then
+      ResultKind := value_empty;
+      if (Dest.Value = nil) and (Dest.Kind = expr_var_owned_value) then
       begin
-        if (Instruction.Opcode = eoAdd) or (Instruction.Opcode = eoSubtract) or
-          (Instruction.Opcode = eoMultiply) or (Instruction.Opcode = eoDivide) then
-          ResultKind := Left.Resolve(vkEmpty).RealVType
-        else ResultKind := vkInt;
+        if (Instruction.Opcode = expr_op_add) or (Instruction.Opcode = expr_op_subtract) or
+          (Instruction.Opcode = expr_op_multiply) or (Instruction.Opcode = expr_op_divide) then
+          ResultKind := Left.Resolve(value_empty).ValueKind
+        else ResultKind := value_int32;
       end;
       case Instruction.Opcode of
-        eoAdd: Dest.Resolve(ResultKind).OAdd(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoSubtract: Dest.Resolve(ResultKind).OSub(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoMultiply: Dest.Resolve(ResultKind).OMul(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoDivide: Dest.Resolve(ResultKind).ODiv(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoModulo: Dest.Resolve(ResultKind).OMod(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoBitAnd: Dest.Resolve(ResultKind).OBitAnd(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoBitOr: Dest.Resolve(ResultKind).OBitOr(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoBitXor: Dest.Resolve(ResultKind).OBitXor(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoAnd: Dest.Resolve(ResultKind).OAnd(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoOr: Dest.Resolve(ResultKind).OOr(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoShiftLeft: Dest.Resolve(ResultKind).OShl(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoShiftRight: Dest.Resolve(ResultKind).OShr(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoEqual: Dest.Resolve(ResultKind).OEqual(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoNotEqual: Dest.Resolve(ResultKind).ONotEqual(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoLess: Dest.Resolve(ResultKind).OLess(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoGreater: Dest.Resolve(ResultKind).OMore(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoLessEqual: Dest.Resolve(ResultKind).OLessEqual(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
-        eoGreaterEqual: Dest.Resolve(ResultKind).OMoreEqual(Left.Resolve(vkEmpty), Right.Resolve(vkEmpty));
+        expr_op_add: Dest.Resolve(ResultKind).OAdd(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_subtract: Dest.Resolve(ResultKind).OSub(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_multiply: Dest.Resolve(ResultKind).OMul(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_divide: Dest.Resolve(ResultKind).ODiv(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_modulo: Dest.Resolve(ResultKind).OMod(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_bit_and: Dest.Resolve(ResultKind).OBitAnd(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_bit_or: Dest.Resolve(ResultKind).OBitOr(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_bit_xor: Dest.Resolve(ResultKind).OBitXor(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_logical_and: Dest.Resolve(ResultKind).OAnd(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_logical_or: Dest.Resolve(ResultKind).OOr(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_shift_left: Dest.Resolve(ResultKind).OShl(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_shift_right: Dest.Resolve(ResultKind).OShr(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_equal: Dest.Resolve(ResultKind).OEqual(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_not_equal: Dest.Resolve(ResultKind).ONotEqual(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_less: Dest.Resolve(ResultKind).OLess(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_greater: Dest.Resolve(ResultKind).OMore(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_less_equal: Dest.Resolve(ResultKind).OLessEqual(Left.Resolve(value_empty), Right.Resolve(value_empty));
+        expr_op_greater_equal: Dest.Resolve(ResultKind).OMoreEqual(Left.Resolve(value_empty), Right.Resolve(value_empty));
       end;
     end
-    else if Instruction.Opcode = eoAssign then
+    else if Instruction.Opcode = expr_op_assign then
     begin
       Dest := GetVariable(Instruction.Operands[0]);
       Left := GetVariable(Instruction.Operands[1]);
-      Dest.Resolve(vkEmpty).Assume(Left.Resolve(vkEmpty), False);
+      Dest.Resolve(value_empty).Assume(Left.Resolve(value_empty), False);
     end
-    else if Instruction.Opcode = eoIndex then
+    else if Instruction.Opcode = expr_op_array_access then
     begin
       Dest := GetVariable(Instruction.Operands[0]);
       Left := GetVariable(Instruction.Operands[1]);
-      Value := Left.Resolve(vkEmpty);
-      if Value.RealVType <> vkArray then
+      Value := Left.Resolve(value_empty);
+      if Value.ValueKind <> value_array then
         raise ExceptionExpressionEC.Create('Not array:' + Left.Name);
       for j := 2 to Instruction.OperandCount - 1 do
       begin
         Right := GetVariable(Instruction.Operands[j]);
-        IndexValue := Right.Resolve(vkEmpty);
-        if IndexValue.RealVType = vkString then
+        IndexValue := Right.Resolve(value_empty);
+        if IndexValue.ValueKind = value_string then
         begin
-          Value := Value.GetArray.GetVarNE(IndexValue.GetString);
+          Value := Value.AsArray.GetVarNE(IndexValue.AsString);
           if Value = nil then
-            raise ExceptionExpressionEC.Create('Error array. name=' + Left.Resolve(vkEmpty).Name +
-              ' index=' + Right.Value.GetString + ' level=' + IntToStr(j - 1));
+            raise ExceptionExpressionEC.Create('Error array. name=' + Left.Resolve(value_empty).Name +
+              ' index=' + Right.Value.AsString + ' level=' + IntToStr(j - 1));
         end
         else
         begin
-          Value := Value.GetArray.GetItemNE(IndexValue.GetInt);
+          Value := Value.AsArray.GetItemNE(IndexValue.AsInteger);
           if Value = nil then
-            raise ExceptionExpressionEC.Create('Error array. name=' + Left.Resolve(vkEmpty).Name +
-              ' index=' + IntToStr(Right.Value.GetInt) + ' level=' + IntToStr(j - 1));
+            raise ExceptionExpressionEC.Create('Error array. name=' + Left.Resolve(value_empty).Name +
+              ' index=' + IntToStr(Right.Value.AsInteger) + ' level=' + IntToStr(j - 1));
         end;
-        if (j <> Instruction.OperandCount - 1) and (Value.RealVType <> vkArray) then
+        if (j <> Instruction.OperandCount - 1) and (Value.ValueKind <> value_array) then
           raise ExceptionExpressionEC.Create('Error array:' + Left.Name);
       end;
       Dest.Value := Value;
@@ -4478,38 +4812,39 @@ begin
     begin
       Dest := GetVariable(Instruction.Operands[0]);
       Left := GetVariable(Instruction.Operands[1]);
-      Dest.Resolve(vkEmpty);
-      Callee := Left.Resolve(vkEmpty);
-      if Callee.RealVType = vkLibraryFun then
+      Dest.Resolve(value_empty);
+      Callee := Left.Resolve(value_empty);
+      if Callee.ValueKind = value_library_function then
       begin
         Value := Callee.Resolve;
         if High(Value.LibraryFunData) + 1 - 2 <> Instruction.OperandCount - 2 then
           raise ExceptionExpressionEC.Create('Count variable : ' + Left.Name);
-        for j := Instruction.OperandCount - 2 - 1 downto 0 do
+        LibraryArgumentCount := Instruction.OperandCount - 2;
+        for j := LibraryArgumentCount - 1 downto 0 do
         begin
-          Argument := GetVariable(Instruction.Operands[j + 2]).Resolve(vkEmpty);
+          Argument := GetVariable(Instruction.Operands[j + 2]).Resolve(value_empty);
           case TLibraryValueKind(Value.LibraryFunData[2 + j]) of
-            lvInt: LibraryWord := Argument.GetInt;
-            lvDword: LibraryWord := Argument.GetDword;
-            lvFloat:
+            library_int32: LibraryWord := Argument.AsInteger;
+            library_uint32: LibraryWord := Argument.AsDword;
+            library_float32:
               begin
-                SingleValue := Argument.GetFloat;
+                SingleValue := Argument.AsFloat;
                 LibraryWord := PDword(@SingleValue)^;
               end;
-            lvString:
+            library_wide_cstring:
               begin
                 IndexValue := Argument.Resolve;
-                if IndexValue.Kind <> vkString then
+                if IndexValue.Kind <> value_string then
                   raise ExceptionExpressionEC.Create('Variable not string');
                 if Length(IndexValue.StringValue) <= 0 then LibraryWord := 0
                 else LibraryWord := Dword(PWideChar(IndexValue.StringValue));
               end;
-            lvRef: LibraryWord := Dword(Argument);
-            lvCode: LibraryWord := Dword(Code);
+            library_cell_pointer: LibraryWord := Dword(Argument);
+            library_code_context: LibraryWord := Dword(Code);
           else
             LibraryWord := 0;
           end;
-          // The imported function consumes its dynamically constructed argument stack.
+          // The caller releases this dynamically built argument stack.
           asm
             push LibraryWord
           end;
@@ -4522,20 +4857,24 @@ begin
           call LibraryWord
           mov LibraryWord, eax
         end;
-        if Value.LibraryFunData[0] = 1 then Dest.Value.SetInt(LibraryWord)
-        else if Value.LibraryFunData[0] = 2 then Dest.Value.SetDword(LibraryWord)
-        else if Value.LibraryFunData[0] = 3 then Dest.Value.SetFloat(PSingle(@LibraryWord)^)
+        for j := 0 to LibraryArgumentCount - 1 do
+          asm
+            pop eax
+          end;
+        if Value.LibraryFunData[0] = 1 then Dest.Value.AsInteger := LibraryWord
+        else if Value.LibraryFunData[0] = 2 then Dest.Value.AsDword := LibraryWord
+        else if Value.LibraryFunData[0] = 3 then Dest.Value.AsFloat := PSingle(@LibraryWord)^
         else if Value.LibraryFunData[0] = 4 then
-          Dest.Value.SetString(AnsiString('') + PWideChar(LibraryWord));
+          Dest.Value.AsString := AnsiString('') + PWideChar(LibraryWord);
       end
-      else if Callee.RealVType = vkExternFun then
+      else if Callee.ValueKind = value_host_function then
       begin
         SetLength(Arguments, Instruction.OperandCount - 1);
         Arguments[0] := Dest.Value;
-        Dest.Value.ResetKind(vkEmpty);
+        Dest.Value.ResetKind(value_empty);
         for j := 2 to Instruction.OperandCount - 1 do
         begin
-          Argument := GetVariable(Instruction.Operands[j]).Resolve(vkEmpty);
+          Argument := GetVariable(Instruction.Operands[j]).Resolve(value_empty);
           Arguments[j - 1] := Argument;
         end;
         if Code <> nil then
@@ -4546,24 +4885,24 @@ begin
         ScriptCallTrace[ScriptCallTracePosition] := Callee;
         ScriptCallTraceCount := Min(20, ScriptCallTraceCount + 1);
         ScriptCallTracePosition := (ScriptCallTracePosition + 1) mod 20;
-        TExpressionCallback(Callee.GetExternFun())(Arguments, Code);
+        TExpressionCallback(Callee.AsExternFun)(Arguments, Code);
       end
-      else if Callee.RealVType = vkFunction then
+      else if Callee.ValueKind = value_script_function then
       begin
-        if Callee.GetFunction.LocalVar.GetVar('funBaseVarCount').GetInt < Instruction.OperandCount - 2 then
+        if Callee.AsFunction.LocalVar.NamedItems['funBaseVarCount'].AsInteger < Instruction.OperandCount - 2 then
           raise ExceptionExpressionEC.Create('Count var error. fun:' + Left.Name);
         Invocation := TCodeEC.Create;
-        Invocation.Parent := Callee.GetFunction;
-        Invocation.CopyFromFast(Callee.GetFunction);
+        Invocation.Parent := Callee.AsFunction;
+        Invocation.CopyFromFast(Callee.AsFunction);
         for j := 2 to Instruction.OperandCount - 1 do
         begin
-          Argument := GetVariable(Instruction.Operands[j]).Resolve(vkEmpty);
-          if Invocation.LocalVar.GetItem(j - 2).Kind = vkRef then
-            Invocation.LocalVar.GetItem(j - 2).SetRef(Argument)
-          else Invocation.LocalVar.GetItem(j - 2).Assume(Argument, False);
+          Argument := GetVariable(Instruction.Operands[j]).Resolve(value_empty);
+          if Invocation.LocalVar[j - 2].Kind = value_reference then
+            Invocation.LocalVar[j - 2].SetRef(Argument)
+          else Invocation.LocalVar[j - 2].Assume(Argument, False);
         end;
         try
-          Invocation.LocalVar.GetVar('result').SetRef(Dest.Value);
+          Invocation.LocalVar.NamedItems['result'].SetRef(Dest.Value);
           if DebugContext = nil then Invocation.Run(Process)
           else Invocation.RunDebug(Process, DebugContext);
           ScriptCallTrace[ScriptCallTracePosition] := Callee;
@@ -4588,40 +4927,40 @@ begin
     Inc(i);
   end;
 end;
-{ @end $46AEC0 }
+{ @end $7ABBD8 }
 
-{ @routine $46C1D0 TExpressionEC_GetResult }
+{ @routine $7ACE60 TExpressionEC_GetResult }
 function TExpressionEC.GetResult: TVarEC;
 begin
   if (ResultIndex < 0) or (GetVariable(ResultIndex).Value = nil) then
     raise ExceptionExpressionEC.Create('Not link var return');
   Result := GetVariable(ResultIndex).Value;
 end;
-{ @end $46C1D0 }
+{ @end $7ACE60 }
 
-{ @routine $46C250 TCompilerEC_Create }
+{ @routine $7ACEC0 TCompilerEC_Create }
 constructor TCompilerEC.Create;
 begin
   inherited Create;
 end;
-{ @end $46C250 }
+{ @end $7ACEC0 }
 
-{ @routine $46C294 TCompilerEC_Destroy }
+{ @routine $7ACEF8 TCompilerEC_Destroy }
 destructor TCompilerEC.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $46C294 }
+{ @end $7ACEF8 }
 
-{ @routine $46C2D0 TCompilerEC_Clear }
+{ @routine $7ACF24 TCompilerEC_Clear }
 procedure TCompilerEC.Clear;
 begin
   while First <> nil do DeleteUnit(Last);
 end;
-{ @end $46C2D0 }
+{ @end $7ACF24 }
 
-{ @routine $46C2F4 TCompilerEC_AddUnit }
+{ @routine $7ACF3C TCompilerEC_AddUnit }
 function TCompilerEC.AddUnit: TCompilerUnitEC;
 var
   Item: TCompilerUnitEC;
@@ -4634,9 +4973,9 @@ begin
   if First = nil then First := Item;
   Result := Item;
 end;
-{ @end $46C2F4 }
+{ @end $7ACF3C }
 
-{ @routine $46C360 TCompilerEC_DeleteUnit }
+{ @routine $7ACF70 TCompilerEC_DeleteUnit }
 procedure TCompilerEC.DeleteUnit(UnitNode: TCompilerUnitEC);
 begin
   if UnitNode.Prev <> nil then UnitNode.Prev.Next := UnitNode.Next;
@@ -4645,88 +4984,100 @@ begin
   if First = UnitNode then First := UnitNode.Next;
   UnitNode.Free;
 end;
-{ @end $46C360 }
+{ @end $7ACF70 }
 
-{ @routine $46C3D8 TCompilerEC_FindReducibleOperator }
+{ @routine $7ACFAC TCompilerEC_FindReducibleOperator }
 function TCompilerEC.FindReducibleOperator: TCompilerUnitEC;
+const
+  precedence_unary = 0;
+  precedence_multiply = 1;
+  precedence_add = 2;
+  precedence_shift = 3;
+  precedence_compare = 4;
+  precedence_bit_and = 5;
+  precedence_bit_xor = 6;
+  precedence_bit_or = 7;
+  precedence_and = 8;
+  precedence_or = 9;
+  precedence_assign = 10;
 var
   i: Integer;
   Item, Following: TCompilerUnitEC;
-  Candidates: array[0..10] of TCompilerUnitEC;
+  Candidates: array[precedence_unary..precedence_assign] of TCompilerUnitEC;
 begin
-  for i := 0 to 10 do Candidates[i] := nil;
+  for i := Low(Candidates) to High(Candidates) do Candidates[i] := nil;
   Item := First;
   while Item <> nil do
   begin
-    if Item.Kind = cuUnaryOperator then
+    if Item.Kind = term_unary_operator then
     begin
-      if (Item.Next <> nil) and (Item.Next.Kind = cuVariable) and (Candidates[0] = nil) then Candidates[0] := Item;
+      if (Item.Next <> nil) and (Item.Next.Kind = term_value_slot) and (Candidates[precedence_unary] = nil) then Candidates[precedence_unary] := Item;
     end
-    else if Item.Kind = cuBinaryOperator then
+    else if Item.Kind = term_binary_operator then
     begin
-      if (Item.Prev.Kind = cuVariable) and (Item.Next.Kind = cuVariable) then
+      if (Item.Prev.Kind = term_value_slot) and (Item.Next.Kind = term_value_slot) then
       begin
         Following := Item.Next.Next;
         while Following <> nil do
         begin
-          if (Following.Kind = cuOpenParen) or (Following.Kind = cuOpenBracket) or
-            (Following.Kind = cuCall) or (Following.Kind = cuCloseParen) or
-            (Following.Kind = cuCloseBracket) then Break;
+          if (Following.Kind = term_open_paren) or (Following.Kind = term_open_bracket) or
+            (Following.Kind = term_function_call) then Break;
+          if (Following.Kind = term_close_paren) or (Following.Kind = term_close_bracket) then Break;
           Following := Following.Next;
         end;
-        if (Following = nil) or ((Following.Kind <> cuOpenParen) and
-          (Following.Kind <> cuOpenBracket) and (Following.Kind <> cuCall)) then
+        if (Following = nil) or ((Following.Kind <> term_open_paren) and
+          (Following.Kind <> term_open_bracket) and (Following.Kind <> term_function_call)) then
         begin
-          if (Item.OperatorToken = ctMultiply) or (Item.OperatorToken = ctDivide) or
-            (Item.OperatorToken = ctModulo) then
+          if (Item.OperatorToken = token_multiply) or (Item.OperatorToken = token_divide) or
+            (Item.OperatorToken = token_modulo) then
           begin
-            if Candidates[1] = nil then Candidates[1] := Item;
+            if Candidates[precedence_multiply] = nil then Candidates[precedence_multiply] := Item;
           end
-          else if (Item.OperatorToken = ctAdd) or (Item.OperatorToken = ctSubtract) then
+          else if (Item.OperatorToken = token_plus) or (Item.OperatorToken = token_minus) then
           begin
-            if Candidates[2] = nil then Candidates[2] := Item;
+            if Candidates[precedence_add] = nil then Candidates[precedence_add] := Item;
           end
-          else if (Item.OperatorToken = ctShiftLeft) or (Item.OperatorToken = ctShiftRight) then
+          else if (Item.OperatorToken = token_shift_left) or (Item.OperatorToken = token_shift_right) then
           begin
-            if Candidates[3] = nil then Candidates[3] := Item;
+            if Candidates[precedence_shift] = nil then Candidates[precedence_shift] := Item;
           end
-          else if (Item.OperatorToken = ctEqual) or (Item.OperatorToken = ctNotEqual) or
-            (Item.OperatorToken = ctLess) or (Item.OperatorToken = ctGreater) or
-            (Item.OperatorToken = ctLessEqual) or (Item.OperatorToken = ctGreaterEqual) then
+          else if (Item.OperatorToken = token_equal) or (Item.OperatorToken = token_not_equal) or
+            (Item.OperatorToken = token_less) or (Item.OperatorToken = token_greater) or
+            (Item.OperatorToken = token_less_equal) or (Item.OperatorToken = token_greater_equal) then
           begin
-            if Candidates[4] = nil then Candidates[4] := Item;
+            if Candidates[precedence_compare] = nil then Candidates[precedence_compare] := Item;
           end
-          else if Item.OperatorToken = ctBitAnd then
+          else if Item.OperatorToken = token_bit_and then
           begin
-            if Candidates[5] = nil then Candidates[5] := Item;
+            if Candidates[precedence_bit_and] = nil then Candidates[precedence_bit_and] := Item;
           end
-          else if Item.OperatorToken = ctBitXor then
+          else if Item.OperatorToken = token_bit_xor then
           begin
-            if Candidates[6] = nil then Candidates[6] := Item;
+            if Candidates[precedence_bit_xor] = nil then Candidates[precedence_bit_xor] := Item;
           end
-          else if Item.OperatorToken = ctBitOr then
+          else if Item.OperatorToken = token_bit_or then
           begin
-            if Candidates[7] = nil then Candidates[7] := Item;
+            if Candidates[precedence_bit_or] = nil then Candidates[precedence_bit_or] := Item;
           end
-          else if Item.OperatorToken = ctAnd then
+          else if Item.OperatorToken = token_logical_and then
           begin
-            if Candidates[8] = nil then Candidates[8] := Item;
+            if Candidates[precedence_and] = nil then Candidates[precedence_and] := Item;
           end
-          else if Item.OperatorToken = ctOr then
+          else if Item.OperatorToken = token_logical_or then
           begin
-            if Candidates[9] = nil then Candidates[9] := Item;
+            if Candidates[precedence_or] = nil then Candidates[precedence_or] := Item;
           end;
         end;
       end;
     end
-    else if Item.Kind = cuAssignment then
+    else if Item.Kind = term_assignment then
     begin
-      if (Item.Prev.Kind = cuVariable) and (Item.Next.Kind = cuVariable) and
-        (Candidates[10] = nil) then Candidates[10] := Item;
+      if (Item.Prev.Kind = term_value_slot) and (Item.Next.Kind = term_value_slot) and
+        (Candidates[precedence_assign] = nil) then Candidates[precedence_assign] := Item;
     end;
     Item := Item.Next;
   end;
-  for i := 0 to 10 do
+  for i := Low(Candidates) to High(Candidates) do
     if Candidates[i] <> nil then
     begin
       Result := Candidates[i];
@@ -4734,9 +5085,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $46C3D8 }
+{ @end $7ACFAC }
 
-{ @routine $46C6A4 TCompilerEC_FindReducibleIndex }
+{ @routine $7AD1C0 TCompilerEC_FindReducibleIndex }
 function TCompilerEC.FindReducibleIndex: TCompilerUnitEC;
 var
   Item, Following: TCompilerUnitEC;
@@ -4744,17 +5095,17 @@ begin
   Item := First;
   while Item <> nil do
   begin
-    if Item.Kind = cuIndex then
+    if Item.Kind = term_array_access then
     begin
       Following := Item.Next;
       while Following <> nil do
       begin
-        if Following.Kind = cuCloseBracket then
+        if Following.Kind = term_close_bracket then
         begin
           Result := Item;
           Exit;
         end;
-        if (Following.Kind <> cuComma) and (Following.Kind <> cuVariable) then Break;
+        if (Following.Kind <> term_comma) and (Following.Kind <> term_value_slot) then Break;
         Following := Following.Next;
       end;
     end;
@@ -4762,9 +5113,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $46C6A4 }
+{ @end $7AD1C0 }
 
-{ @routine $46C724 TCompilerEC_FindReducibleCall }
+{ @routine $7AD204 TCompilerEC_FindReducibleCall }
 function TCompilerEC.FindReducibleCall: TCompilerUnitEC;
 var
   Item, Following: TCompilerUnitEC;
@@ -4772,17 +5123,17 @@ begin
   Item := First;
   while Item <> nil do
   begin
-    if Item.Kind = cuCall then
+    if Item.Kind = term_function_call then
     begin
       Following := Item.Next;
       while Following <> nil do
       begin
-        if Following.Kind = cuCloseParen then
+        if Following.Kind = term_close_paren then
         begin
           Result := Item;
           Exit;
         end;
-        if (Following.Kind <> cuComma) and (Following.Kind <> cuVariable) then Break;
+        if (Following.Kind <> term_comma) and (Following.Kind <> term_value_slot) then Break;
         Following := Following.Next;
       end;
     end;
@@ -4790,9 +5141,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $46C724 }
+{ @end $7AD204 }
 
-{ @routine $46C7A4 TCodeUnitEC_Destroy }
+{ @routine $7AD248 TCodeUnitEC_Destroy }
 destructor TCodeUnitEC.Destroy;
 begin
   if Expression <> nil then
@@ -4802,18 +5153,18 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $46C7A4 }
+{ @end $7AD248 }
 
-{ @routine $46C7F4 TCodeProcessEC_Create }
+{ @routine $7AD280 TCodeProcessEC_Create }
 constructor TCodeProcessEC.Create;
 begin
   inherited Create;
   Handlers := TList.Create;
   Exceptions := TList.Create;
 end;
-{ @end $46C7F4 }
+{ @end $7AD280 }
 
-{ @routine $46C85C TCodeProcessEC_Destroy }
+{ @routine $7AD2D4 TCodeProcessEC_Destroy }
 destructor TCodeProcessEC.Destroy;
 begin
   Clear;
@@ -4823,9 +5174,9 @@ begin
   Exceptions := nil;
   inherited Destroy;
 end;
-{ @end $46C85C }
+{ @end $7AD2D4 }
 
-{ @routine $46C8BC TCodeProcessEC_Clear }
+{ @routine $7AD31C TCodeProcessEC_Clear }
 procedure TCodeProcessEC.Clear;
 var
   Handler: PCodeExceptionHandler;
@@ -4850,20 +5201,21 @@ begin
   end;
   Exceptions.Clear;
 end;
-{ @end $46C8BC }
+{ @end $7AD31C }
 
-{ @routine $46C980 TCodeProcessEC_PushHandler }
+{ @routine $7AD3A0 TCodeProcessEC_PushHandler }
 procedure TCodeProcessEC.PushHandler(Code: TCodeEC; Handler: TCodeUnitEC);
-var Entry: PCodeExceptionHandler;
+var
+  Entry: PCodeExceptionHandler;
 begin
   Entry := HeapAlloc(GetProcessHeap, 0, SizeOf(TCodeExceptionHandler));
   Entry.Code := Code;
   Entry.Handler := Handler;
   Handlers.Add(Entry);
 end;
-{ @end $46C980 }
+{ @end $7AD3A0 }
 
-{ @routine $46C9C4 TCodeProcessEC_PopHandler }
+{ @routine $7AD3CC TCodeProcessEC_PopHandler }
 procedure TCodeProcessEC.PopHandler;
 var
   Entry: PCodeExceptionHandler;
@@ -4875,30 +5227,32 @@ begin
   HeapFree(GetProcessHeap, 0, Entry);
   Handlers.Delete(Count - 1);
 end;
-{ @end $46C9C4 }
+{ @end $7AD3CC }
 
-{ @routine $46CA18 TCodeProcessEC_GetHandler }
+{ @routine $7AD408 TCodeProcessEC_GetHandler }
 function TCodeProcessEC.GetHandler: PCodeExceptionHandler;
-var Count: Integer;
+var
+  Count: Integer;
 begin
   Count := Handlers.Count;
   if Count < 1 then Result := nil
   else Result := Handlers[Count - 1];
 end;
-{ @end $46CA18 }
+{ @end $7AD408 }
 
-{ @routine $46CA54 TCodeProcessEC_PushException }
+{ @routine $7AD420 TCodeProcessEC_PushException }
 procedure TCodeProcessEC.PushException(Value: TVarEC);
-var Entry: PVarEC;
+var
+  Entry: PVarEC;
 begin
   Entry := HeapAlloc(GetProcessHeap, 0, SizeOf(TVarEC));
-  Entry^ := TVarEC.Create(Value.RealVType);
+  Entry^ := TVarEC.Create(Value.ValueKind);
   Entry^.Assume(Value, False);
   Exceptions.Add(Entry);
 end;
-{ @end $46CA54 }
+{ @end $7AD420 }
 
-{ @routine $46CAB0 TCodeProcessEC_PopException }
+{ @routine $7AD46C TCodeProcessEC_PopException }
 procedure TCodeProcessEC.PopException;
 var
   Entry: PVarEC;
@@ -4910,19 +5264,20 @@ begin
   HeapFree(GetProcessHeap, 0, Entry);
   Exceptions.Delete(Count - 1);
 end;
-{ @end $46CAB0 }
+{ @end $7AD46C }
 
-{ @routine $46CB04 TCodeProcessEC_GetException }
+{ @routine $7AD4A8 TCodeProcessEC_GetException }
 function TCodeProcessEC.GetException: PVarEC;
-var Count: Integer;
+var
+  Count: Integer;
 begin
   Count := Exceptions.Count;
   if Count < 1 then Result := nil
   else Result := Exceptions[Count - 1];
 end;
-{ @end $46CB04 }
+{ @end $7AD4A8 }
 
-{ @routine $46CB40 TCodeProcessEC_RaiseUnhandledExceptions }
+{ @routine $7AD4C0 TCodeProcessEC_RaiseUnhandledExceptions }
 procedure TCodeProcessEC.RaiseUnhandledExceptions;
 var
   Entry: PVarEC;
@@ -4934,40 +5289,40 @@ begin
   begin
     Entry := Exceptions[i];
     if i > 0 then Text := Text + #13#10;
-    Text := Text + 'Exception: ' + Entry^.GetString;
+    Text := Text + 'Exception: ' + Entry^.AsString;
   end;
   if Text <> '' then raise ExceptionExpressionEC.Create(Text);
 end;
-{ @end $46CB40 }
+{ @end $7AD4C0 }
 
-{ @routine $46CC58 TCodeEC_Create }
+{ @routine $7AD5C4 TCodeEC_Create }
 constructor TCodeEC.Create;
 begin
   inherited Create;
   LocalVar := TVarArrayEC.Create;
   ScriptFunLinked := False;
 end;
-{ @end $46CC58 }
+{ @end $7AD5C4 }
 
-{ @routine $46CCB4 TCodeEC_Destroy }
+{ @routine $7AD60C TCodeEC_Destroy }
 destructor TCodeEC.Destroy;
 begin
   Clear;
   LocalVar.Free;
   inherited Destroy;
 end;
-{ @end $46CCB4 }
+{ @end $7AD60C }
 
-{ @routine $46CCF8 TCodeEC_Clear }
+{ @routine $7AD640 TCodeEC_Clear }
 procedure TCodeEC.Clear;
 begin
   while First <> nil do DeleteCodeUnit(Last);
   LocalVar.Clear;
   ScriptFunLinked := False;
 end;
-{ @end $46CCF8 }
+{ @end $7AD640 }
 
-{ @routine $46CD30 TCodeEC_CopyFrom }
+{ @routine $7AD664 TCodeEC_CopyFrom }
 procedure TCodeEC.CopyFrom(Source: TCodeEC);
 var
   Dest, Src, DestTarget, SrcTarget: TCodeUnitEC;
@@ -5015,9 +5370,9 @@ begin
   LocalVar.CopyFrom(Source.LocalVar, False);
   ScriptFunLinked := Source.ScriptFunLinked;
 end;
-{ @end $46CD30 }
+{ @end $7AD664 }
 
-{ @routine $46CEBC TCodeEC_CopyFromFast }
+{ @routine $7AD758 TCodeEC_CopyFromFast }
 procedure TCodeEC.CopyFromFast(Source: TCodeEC);
 var
   Dest, Src, DestTarget, SrcTarget: TCodeUnitEC;
@@ -5070,29 +5425,29 @@ begin
   end;
   ScriptFunLinked := Source.ScriptFunLinked;
 end;
-{ @end $46CEBC }
+{ @end $7AD758 }
 
-{ @routine $46D070 TCodeEC_FindVar }
+{ @routine $7AD858 TCodeEC_FindVar }
 function TCodeEC.FindVar(Name: WideString): TVarEC;
 var
   Item: TVarEC;
   i: Integer;
 begin
   Result := LocalVar.GetVarNE(Name);
-  if Result <> nil then Exit;
-  for i := 0 to LocalVar.Count - 1 do
+  if Result <> nil then Exit
+  else for i := 0 to LocalVar.Count - 1 do
   begin
-    Item := LocalVar.GetItem(i);
-    if (Item.Kind = vkFunction) and Item.FunctionValue.IsClassDefinition then
+    Item := LocalVar[i];
+    if (Item.Kind = value_script_function) and Item.FunctionValue.IsClassDefinition then
     begin
       Result := Item.FunctionValue.FindVar(Name);
       if Result <> nil then Exit;
     end;
   end;
 end;
-{ @end $46D070 }
+{ @end $7AD858 }
 
-{ @routine $46D12C TCodeEC_DeleteCodeUnit }
+{ @routine $7AD8F8 TCodeEC_DeleteCodeUnit }
 procedure TCodeEC.DeleteCodeUnit(CodeUnit: TCodeUnitEC);
 begin
   if CodeUnit.Prev <> nil then CodeUnit.Prev.Next := CodeUnit.Next;
@@ -5101,11 +5456,12 @@ begin
   if First = CodeUnit then First := CodeUnit.Next;
   CodeUnit.Free;
 end;
-{ @end $46D12C }
+{ @end $7AD8F8 }
 
-{ @routine $46D1A4 TCodeEC_AddCodeUnit }
+{ @routine $7AD934 TCodeEC_AddCodeUnit }
 function TCodeEC.AddCodeUnit: TCodeUnitEC;
-var Item: TCodeUnitEC;
+var
+  Item: TCodeUnitEC;
 begin
   Item := TCodeUnitEC.Create;
   if Last <> nil then Last.Next := Item;
@@ -5115,11 +5471,12 @@ begin
   if First = nil then First := Item;
   Result := Item;
 end;
-{ @end $46D1A4 }
+{ @end $7AD934 }
 
-{ @routine $46D210 TCodeEC_InsertCodeUnitBefore }
+{ @routine $7AD968 TCodeEC_InsertCodeUnitBefore }
 function TCodeEC.InsertCodeUnitBefore(BeforeUnit: TCodeUnitEC): TCodeUnitEC;
-var Item: TCodeUnitEC;
+var
+  Item: TCodeUnitEC;
 begin
   if BeforeUnit = nil then
   begin
@@ -5134,19 +5491,19 @@ begin
   if First = BeforeUnit then First := Item;
   Result := Item;
 end;
-{ @end $46D210 }
+{ @end $7AD968 }
 
-{ @routine $46D294 TCodeEC_Compile }
-procedure TCodeEC.Compile(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; FirstToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC; var ErrorText: WideString);
+{ @routine $7AD9AC TCodeEC_Compile }
+function TCodeEC.Compile(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; FirstToken: TCodeAnalyzerUnitEC; NextToken: PCodeAnalyzerUnitEC): WideString;
 begin
-  ErrorText := '';
+  Result := '';
   if FirstToken = nil then FirstToken := Analyzer.First;
-  CompileBlock(Analyzer, SourceContext, IncludeResolver, FirstToken, nil, NextToken, nil, nil, nil, ErrorText);
+  Result := CompileBlock(Analyzer, SourceContext, IncludeResolver, FirstToken, nil, NextToken, nil, nil, nil);
 end;
-{ @end $46D294 }
+{ @end $7AD9AC }
 
-{ @routine $46D7E0 TCodeEC_CompileBlock }
-procedure TCodeEC.CompileBlock(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; Token: TCodeAnalyzerUnitEC; BeforeUnit: TCodeUnitEC; NextToken, StatementEnd: PCodeAnalyzerUnitEC; BreakTarget, ContinueTarget: TCodeUnitEC; var ErrorText: WideString);
+{ @routine $7ADE58 TCodeEC_CompileBlock }
+function TCodeEC.CompileBlock(Analyzer: TCodeAnalyzerEC; SourceContext: Pointer; IncludeResolver: TScriptIncludeResolver; Token: TCodeAnalyzerUnitEC; BeforeUnit: TCodeUnitEC; NextToken, StatementEnd: PCodeAnalyzerUnitEC; BreakTarget, ContinueTarget: TCodeUnitEC): WideString;
 var
   Included: TCodeAnalyzerEC;
   IncludedContext: Pointer;
@@ -5163,30 +5520,30 @@ var
   Text: WideString;
   InsertSource: Boolean;
 
-  // @nested $46D2E8 AddScriptLocal
-  procedure AddScriptLocal(TypeName, Name: WideString); // @addr $46D2E8
+  // @nested $7AD9FC AddScriptLocal
+  procedure AddScriptLocal(TypeName, Name: WideString); // @addr $7AD9FC
   begin
-    if TypeName = 'unknown' then LocalVar.Add(Name, vkEmpty)
-    else if TypeName = 'int' then LocalVar.Add(Name, vkInt)
-    else if TypeName = 'dword' then LocalVar.Add(Name, vkDword)
-    else if TypeName = 'float' then LocalVar.Add(Name, vkFloat)
-    else if TypeName = 'str' then LocalVar.Add(Name, vkString)
-    else if TypeName = 'ref' then LocalVar.Add(Name, vkRef)
-    else if TypeName = 'array' then LocalVar.Add(Name, vkArray);
+    if TypeName = 'unknown' then LocalVar.Add(Name, value_empty)
+    else if TypeName = 'int' then LocalVar.Add(Name, value_int32)
+    else if TypeName = 'dword' then LocalVar.Add(Name, value_uint32)
+    else if TypeName = 'float' then LocalVar.Add(Name, value_float64)
+    else if TypeName = 'str' then LocalVar.Add(Name, value_string)
+    else if TypeName = 'ref' then LocalVar.Add(Name, value_reference)
+    else if TypeName = 'array' then LocalVar.Add(Name, value_array);
   end;
 
-  // @nested $46D4A4 IsScriptLocalDeclaration
-  function IsScriptLocalDeclaration(Token: TCodeAnalyzerUnitEC): Boolean; // @addr $46D4A4
+  // @nested $7ADBB8 IsScriptLocalDeclaration
+  function IsScriptLocalDeclaration(Token: TCodeAnalyzerUnitEC): Boolean; // @addr $7ADBB8
   begin
     Result := (Token <> nil) and (Token.Next <> nil) and
-      (Token.Next.TokenKind = ctText) and (Token.TokenKind = ctText) and
+      (Token.Next.TokenKind = token_unquoted_text) and (Token.TokenKind = token_unquoted_text) and
       ((Token.Text = 'unknown') or (Token.Text = 'int') or (Token.Text = 'dword') or
        (Token.Text = 'float') or (Token.Text = 'str') or (Token.Text = 'ref') or
        (Token.Text = 'array')) and IsNonIntegerScriptText(Token.Next.Text);
   end;
 
-  // @nested $46D5EC CompileScriptLocals
-  function CompileScriptLocals(var Token: TCodeAnalyzerUnitEC): WideString; // @addr $46D5EC
+  // @nested $7ADCC4 CompileScriptLocals
+  function CompileScriptLocals(var Token: TCodeAnalyzerUnitEC): WideString; // @addr $7ADCC4
   var
     Item: TCodeUnitEC;
     Next: TCodeAnalyzerUnitEC;
@@ -5195,57 +5552,57 @@ var
     Result := '';
     TypeName := Token.Text;
     Token := Token.Next;
-    while (Token.TokenKind = ctText) and IsNonIntegerScriptText(Token.Text) do
+    while (Token.TokenKind = token_unquoted_text) and IsNonIntegerScriptText(Token.Text) do
     begin
       if LocalVar.GetVarNE(Token.Text) <> nil then
       begin
-        FormatScriptError(0, Token.SourceStart, Result);
+        Result := FormatScriptError(0, Token.SourceStart);
         Exit;
       end;
       AddScriptLocal(TypeName, Token.Text);
       if Token.Next = nil then
       begin
-        FormatScriptError(0, Token.SourceStart + Token.SourceLength, Result);
+        Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
         Exit;
       end;
       Token := Token.Next;
-      if Token.TokenKind = ctComma then
+      if Token.TokenKind = token_comma then
       begin
         Token := Token.Next;
         Continue;
       end;
-      if Token.TokenKind = ctAssign then
+      if Token.TokenKind = token_assign then
       begin
         Item := InsertCodeUnitBefore(BeforeUnit);
-        Item.Opcode := coExpression;
+        Item.Opcode := code_evaluate;
         Item.Expression := TExpressionEC.Create;
         Item.SourceStart := Token.Prev.SourceStart;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
-        Item.Expression.Compile(Analyzer, Token.Prev, nil, @Next, Result);
+        Result := Item.Expression.Compile(Analyzer, Token.Prev, nil, @Next);
         if Result <> '' then Exit;
         Item.SourceLength := Next.Prev.SourceStart + Next.Prev.SourceLength - Item.SourceStart;
         Token := Next;
-        if Token.TokenKind = ctComma then Token := Token.Next;
+        if Token.TokenKind = token_comma then Token := Token.Next;
       end;
     end;
   end;
 
 begin
-  ErrorText := '';
+  Result := '';
   Depth := 0;
   while Token <> nil do
   begin
-    if Token.TokenKind = ctText then
+    if Token.TokenKind = token_unquoted_text then
     begin
       Keyword := LowerCase(AnsiString(Token.Text));
       if IsScriptLocalDeclaration(Token) then
       begin
-        ErrorText := CompileScriptLocals(Token);
-        if ErrorText <> '' then Exit;
-        if Token.TokenKind <> ctSemicolon then
+        Result := CompileScriptLocals(Token);
+        if Result <> '' then Exit;
+        if Token.TokenKind <> token_semicolon then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
         Token := Token.Next;
@@ -5259,7 +5616,7 @@ begin
       else if Keyword = 'if' then
       begin
         EndLabel := InsertCodeUnitBefore(BeforeUnit);
-        EndLabel.Opcode := coLabel;
+        EndLabel.Opcode := code_label;
         EndLabel.SourceStart := 0;
         EndLabel.SourceLength := 0;
         EndLabel.SourceContext := SourceContext;
@@ -5267,31 +5624,31 @@ begin
         begin
           if Token.Next = nil then
           begin
-            FormatScriptError(0, Token.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Token.SourceStart);
             Exit;
           end;
-          if (Token.Next.TokenKind <> ctOpenParen) or (Token.Next.Next = nil) then
+          if (Token.Next.TokenKind <> token_open_paren) or (Token.Next.Next = nil) then
           begin
-            FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Token.Next.SourceStart);
             Exit;
           end;
           Item := InsertCodeUnitBefore(EndLabel);
-          Item.Opcode := coBranchFalse;
+          Item.Opcode := code_jump_if_false;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
           Item.Target := EndLabel;
           Item.Expression := TExpressionEC.Create;
-          Item.Expression.Compile(Analyzer, Token.Next.Next, nil, @Next, ErrorText);
-          if ErrorText <> '' then Exit;
+          Result := Item.Expression.Compile(Analyzer, Token.Next.Next, nil, @Next);
+          if Result <> '' then Exit;
           if Next = nil then
           begin
-            FormatScriptError(0, Token.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Token.SourceStart);
             Exit;
           end;
-          if Next.TokenKind <> ctCloseParen then
+          if Next.TokenKind <> token_close_paren then
           begin
-            FormatScriptError(0, Next.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Next.SourceStart);
             Exit;
           end;
           Token := Next.Next;
@@ -5299,30 +5656,30 @@ begin
           Branch := Item;
           if Token = nil then raise ExceptionExpressionEC.Create('Compiler error, code ends abruptly');
           Item := InsertCodeUnitBefore(EndLabel);
-          Item.Opcode := coJump;
+          Item.Opcode := code_jump;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
           Item.Target := EndLabel;
           LoopStart := Item;
-          if Token.TokenKind = ctSemicolon then Token := Token.Next
+          if Token.TokenKind = token_semicolon then Token := Token.Next
           else
           begin
-            CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, LoopStart,
-              NextToken, @Token, BreakTarget, ContinueTarget, ErrorText);
-            if ErrorText <> '' then Exit;
+            Result := CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, LoopStart,
+              NextToken, @Token, BreakTarget, ContinueTarget);
+            if Result <> '' then Exit;
           end;
           if Token = nil then Exit;
-          if Token.TokenKind <> ctText then Break;
+          if Token.TokenKind <> token_unquoted_text then Break;
           Keyword := LowerCase(AnsiString(Token.Text));
           if Keyword <> 'else' then Break;
           Item := InsertCodeUnitBefore(EndLabel);
-          Item.Opcode := coLabel;
+          Item.Opcode := code_label;
           Item.SourceStart := 0;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
           Branch.Target := Item;
-          if (Token.Next <> nil) and (Token.Next.TokenKind = ctText) and
+          if (Token.Next <> nil) and (Token.Next.TokenKind = token_unquoted_text) and
             (LowerCase(AnsiString(Token.Next.Text)) = 'if') then
           begin
             Token := Token.Next;
@@ -5330,13 +5687,13 @@ begin
           end;
           if Token.Next = nil then
           begin
-            FormatScriptError(0, Token.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Token.SourceStart);
             Exit;
           end;
-          if Token.Next.TokenKind = ctSemicolon then Continue;
-          CompileBlock(Analyzer, SourceContext, IncludeResolver, Token.Next, EndLabel,
-            NextToken, @Token, BreakTarget, ContinueTarget, ErrorText);
-          if ErrorText <> '' then Exit;
+          if Token.Next.TokenKind = token_semicolon then Continue;
+          Result := CompileBlock(Analyzer, SourceContext, IncludeResolver, Token.Next, EndLabel,
+            NextToken, @Token, BreakTarget, ContinueTarget);
+          if Result <> '' then Exit;
           if (StatementEnd <> nil) and (Depth = 0) then
           begin
             StatementEnd^ := Token;
@@ -5349,54 +5706,54 @@ begin
       else if Keyword = 'while' then
       begin
         EndLabel := InsertCodeUnitBefore(BeforeUnit);
-        EndLabel.Opcode := coLabel;
+        EndLabel.Opcode := code_label;
         EndLabel.SourceStart := 0;
         EndLabel.SourceLength := 0;
         EndLabel.SourceContext := SourceContext;
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
-        if (Token.Next.TokenKind <> ctOpenParen) or (Token.Next.Next = nil) then
+        if (Token.Next.TokenKind <> token_open_paren) or (Token.Next.Next = nil) then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         Item := InsertCodeUnitBefore(EndLabel);
-        Item.Opcode := coBranchFalse;
+        Item.Opcode := code_jump_if_false;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
         Item.Target := EndLabel;
         Item.Expression := TExpressionEC.Create;
-        Item.Expression.Compile(Analyzer, Token.Next.Next, nil, @Next, ErrorText);
-        if ErrorText <> '' then Exit;
+        Result := Item.Expression.Compile(Analyzer, Token.Next.Next, nil, @Next);
+        if Result <> '' then Exit;
         if Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
-        if Next.TokenKind <> ctCloseParen then
+        if Next.TokenKind <> token_close_paren then
         begin
-          FormatScriptError(0, Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Next.SourceStart);
           Exit;
         end;
         Token := Next.Next;
         Item.SourceLength := Next.SourceStart - Item.SourceStart + Next.SourceLength;
         LoopStart := Item;
         Item := InsertCodeUnitBefore(EndLabel);
-        Item.Opcode := coJump;
+        Item.Opcode := code_jump;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
         Item.Target := LoopStart;
-        if Token.TokenKind = ctSemicolon then Token := Token.Next
+        if Token.TokenKind = token_semicolon then Token := Token.Next
         else
         begin
-          CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, Item,
-            NextToken, @Token, EndLabel, LoopStart, ErrorText);
-          if ErrorText <> '' then Exit;
+          Result := CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, Item,
+            NextToken, @Token, EndLabel, LoopStart);
+          if Result <> '' then Exit;
         end;
         if (StatementEnd <> nil) and (Depth = 0) then
         begin
@@ -5409,79 +5766,79 @@ begin
       begin
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
-        if Token.Next.TokenKind <> ctOpenParen then
+        if Token.Next.TokenKind <> token_open_paren then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         if Token.Next.Next = nil then
         begin
-          FormatScriptError(0, Token.Next.SourceStart + Token.Next.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart + Token.Next.SourceLength);
           Exit;
         end;
         Token := Token.Next.Next;
-        if Token.TokenKind <> ctSemicolon then
+        if Token.TokenKind <> token_semicolon then
         begin
           if IsScriptLocalDeclaration(Token) then
           begin
-            ErrorText := CompileScriptLocals(Token);
-            if ErrorText <> '' then Exit;
+            Result := CompileScriptLocals(Token);
+            if Result <> '' then Exit;
           end
           else
           begin
             while True do
             begin
               Item := InsertCodeUnitBefore(BeforeUnit);
-              Item.Opcode := coExpression;
+              Item.Opcode := code_evaluate;
               Item.SourceStart := Token.SourceStart;
               Item.SourceLength := 0;
               Item.SourceContext := SourceContext;
               Item.Expression := TExpressionEC.Create;
-              Item.Expression.Compile(Analyzer, Token, nil, @Next, ErrorText);
-              if ErrorText <> '' then Exit;
+              Result := Item.Expression.Compile(Analyzer, Token, nil, @Next);
+              if Result <> '' then Exit;
               if Next = nil then
               begin
-                FormatScriptError(0, Token.SourceStart, ErrorText);
+                Result := FormatScriptError(0, Token.SourceStart);
                 Exit;
               end;
               Item.SourceLength := Next.SourceStart - Item.SourceStart + Next.SourceLength;
-              if Next.TokenKind = ctSemicolon then
+              if Next.TokenKind = token_semicolon then
               begin
                 Token := Next;
                 Break;
               end
-              else if Next.TokenKind = ctComma then Token := Next.Next
+              else if Next.TokenKind = token_comma then Token := Next.Next
               else
               begin
-                FormatScriptError(0, Next.SourceStart, ErrorText);
+                Result := FormatScriptError(0, Next.SourceStart);
                 Exit;
               end;
             end;
           end;
         end;
-        if Token.TokenKind <> ctSemicolon then
+        if Token.TokenKind <> token_semicolon then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
         Token := Token.Next;
         EndLabel := InsertCodeUnitBefore(BeforeUnit);
-        EndLabel.Opcode := coLabel;
+        EndLabel.Opcode := code_label;
         EndLabel.SourceStart := 0;
         EndLabel.SourceLength := 0;
         EndLabel.SourceContext := SourceContext;
-        if Token.TokenKind = ctSemicolon then
+        if Token.TokenKind = token_semicolon then
         begin
           Item := InsertCodeUnitBefore(EndLabel);
-          Item.Opcode := coLabel;
+          Item.Opcode := code_label;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
@@ -5490,27 +5847,27 @@ begin
         else
         begin
           Item := InsertCodeUnitBefore(EndLabel);
-          Item.Opcode := coBranchFalse;
+          Item.Opcode := code_jump_if_false;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
           Item.Target := EndLabel;
           Item.Expression := TExpressionEC.Create;
-          Item.Expression.Compile(Analyzer, Token, nil, @Next, ErrorText);
-          if ErrorText <> '' then Exit;
+          Result := Item.Expression.Compile(Analyzer, Token, nil, @Next);
+          if Result <> '' then Exit;
           if Next = nil then
           begin
-            FormatScriptError(0, Token.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Token.SourceStart);
             Exit;
           end;
-          if Next.TokenKind <> ctSemicolon then
+          if Next.TokenKind <> token_semicolon then
           begin
-            FormatScriptError(0, Next.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Next.SourceStart);
             Exit;
           end;
           if Next.Next = nil then
           begin
-            FormatScriptError(0, Next.SourceStart + Next.SourceLength, ErrorText);
+            Result := FormatScriptError(0, Next.SourceStart + Next.SourceLength);
             Exit;
           end;
           Token := Next.Next;
@@ -5518,16 +5875,16 @@ begin
         end;
         LoopStart := Item;
         Item := InsertCodeUnitBefore(LoopStart);
-        Item.Opcode := coJump;
+        Item.Opcode := code_jump;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
         Item.Target := LoopStart;
         StepStart := nil;
-        if Token.TokenKind = ctCloseParen then
+        if Token.TokenKind = token_close_paren then
         begin
           Item := InsertCodeUnitBefore(LoopStart);
-          Item.Opcode := coLabel;
+          Item.Opcode := code_label;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
@@ -5539,45 +5896,45 @@ begin
           while True do
           begin
             Item := InsertCodeUnitBefore(LoopStart);
-            Item.Opcode := coExpression;
+            Item.Opcode := code_evaluate;
             Item.SourceStart := Token.SourceStart;
             Item.SourceLength := 0;
             Item.SourceContext := SourceContext;
             Item.Expression := TExpressionEC.Create;
-            Item.Expression.Compile(Analyzer, Token, nil, @Next, ErrorText);
-            if ErrorText <> '' then Exit;
+            Result := Item.Expression.Compile(Analyzer, Token, nil, @Next);
+            if Result <> '' then Exit;
             if Next = nil then
             begin
-              FormatScriptError(0, Token.SourceStart, ErrorText);
+              Result := FormatScriptError(0, Token.SourceStart);
               Exit;
             end;
             Item.SourceLength := Next.Prev.SourceStart - Item.SourceStart + Next.Prev.SourceLength;
             if StepStart = nil then StepStart := Item;
-            if Next.TokenKind = ctCloseParen then
+            if Next.TokenKind = token_close_paren then
             begin
               Token := Next.Next;
               Break;
             end
-            else if Next.TokenKind = ctComma then Token := Next.Next
+            else if Next.TokenKind = token_comma then Token := Next.Next
             else
             begin
-              FormatScriptError(0, Next.SourceStart, ErrorText);
+              Result := FormatScriptError(0, Next.SourceStart);
               Exit;
             end;
           end;
         end;
         Item := InsertCodeUnitBefore(EndLabel);
-        Item.Opcode := coJump;
+        Item.Opcode := code_jump;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
         Item.Target := StepStart;
-        if Token.TokenKind = ctSemicolon then Token := Token.Next
+        if Token.TokenKind = token_semicolon then Token := Token.Next
         else
         begin
-          CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, Item,
-            NextToken, @Token, EndLabel, StepStart, ErrorText);
-          if ErrorText <> '' then Exit;
+          Result := CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, Item,
+            NextToken, @Token, EndLabel, StepStart);
+          if Result <> '' then Exit;
         end;
         if (StatementEnd <> nil) and (Depth = 0) then
         begin
@@ -5590,16 +5947,16 @@ begin
       begin
         if (BreakTarget = nil) or (Token.Next = nil) then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
-        if Token.Next.TokenKind <> ctSemicolon then
+        if Token.Next.TokenKind <> token_semicolon then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         Item := InsertCodeUnitBefore(BeforeUnit);
-        Item.Opcode := coJump;
+        Item.Opcode := code_jump;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.Next.SourceStart - Token.SourceStart + Token.Next.SourceLength;
         Item.SourceContext := SourceContext;
@@ -5616,16 +5973,16 @@ begin
       begin
         if (ContinueTarget = nil) or (Token.Next = nil) then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
-        if Token.Next.TokenKind <> ctSemicolon then
+        if Token.Next.TokenKind <> token_semicolon then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         Item := InsertCodeUnitBefore(BeforeUnit);
-        Item.Opcode := coJump;
+        Item.Opcode := code_jump;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.Next.SourceStart - Token.SourceStart + Token.Next.SourceLength;
         Item.SourceContext := SourceContext;
@@ -5642,16 +5999,16 @@ begin
       begin
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
-        if Token.Next.TokenKind <> ctSemicolon then
+        if Token.Next.TokenKind <> token_semicolon then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         Item := InsertCodeUnitBefore(BeforeUnit);
-        Item.Opcode := coExit;
+        Item.Opcode := code_return;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := Token.Next.SourceStart - Token.SourceStart + Token.Next.SourceLength;
         Item.SourceContext := SourceContext;
@@ -5667,17 +6024,17 @@ begin
       begin
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
-        if Token.Next.TokenKind <> ctStringLiteral then
+        if Token.Next.TokenKind <> token_string_literal then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         if not Assigned(IncludeResolver) then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
         InsertSource := Keyword = '#insert';
@@ -5686,7 +6043,7 @@ begin
         if (IntValue = 2) or (IntValue = 3) then
         begin
           Included.Free;
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         if IntValue = 0 then
@@ -5695,12 +6052,12 @@ begin
           if Text <> '' then
           begin
             Included.Free;
-            FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Token.Next.SourceStart);
             Exit;
           end;
-          CompileBlock(Included, IncludedContext, IncludeResolver, Included.First, BeforeUnit,
-            nil, nil, nil, nil, ErrorText);
-          if ErrorText <> '' then
+          Result := CompileBlock(Included, IncludedContext, IncludeResolver, Included.First, BeforeUnit,
+            nil, nil, nil, nil);
+          if Result <> '' then
           begin
             Included.Free;
             Exit;
@@ -5714,97 +6071,97 @@ begin
       begin
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
-        if (Token.Next.TokenKind <> ctText) or not IsNonIntegerScriptText(Token.Next.Text) or
+        if (Token.Next.TokenKind <> token_unquoted_text) or not IsNonIntegerScriptText(Token.Next.Text) or
           (Token.Next.Next = nil) then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
-        if (Token.Next.Next.TokenKind <> ctOpenParen) or (Token.Next.Next.Next = nil) then
+        if (Token.Next.Next.TokenKind <> token_open_paren) or (Token.Next.Next.Next = nil) then
         begin
-          FormatScriptError(0, Token.Next.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.Next.SourceStart);
           Exit;
         end;
-        Value := LocalVar.Add(Token.Next.Text, vkFunction);
-        Definition := Value.GetFunction;
+        Value := LocalVar.Add(Token.Next.Text, value_script_function);
+        Definition := Value.AsFunction;
         Definition.Parent := Self;
         Next := Token.Next.Next.Next;
-        while (Next <> nil) and (Next.TokenKind = ctText) and IsNonIntegerScriptText(Next.Text) do
+        while (Next <> nil) and (Next.TokenKind = token_unquoted_text) and IsNonIntegerScriptText(Next.Text) do
         begin
           Keyword := LowerCase(AnsiString(Next.Text));
           if (Keyword = 'unknown') or (Keyword = 'int') or (Keyword = 'dword') or
             (Keyword = 'float') or (Keyword = 'str') or (Keyword = 'ref') or (Keyword = 'array') then
             Next := Next.Next
           else Keyword := 'unknown';
-          if (Next = nil) or (Next.TokenKind <> ctText) or not IsNonIntegerScriptText(Next.Text) then Break;
+          if (Next = nil) or (Next.TokenKind <> token_unquoted_text) or not IsNonIntegerScriptText(Next.Text) then Break;
           Value := nil;
-          if Keyword = 'unknown' then Value := Definition.LocalVar.Add(Next.Text, vkEmpty)
-          else if Keyword = 'int' then Value := Definition.LocalVar.Add(Next.Text, vkInt)
-          else if Keyword = 'dword' then Value := Definition.LocalVar.Add(Next.Text, vkDword)
-          else if Keyword = 'float' then Value := Definition.LocalVar.Add(Next.Text, vkFloat)
-          else if Keyword = 'str' then Value := Definition.LocalVar.Add(Next.Text, vkString)
-          else if Keyword = 'ref' then Value := Definition.LocalVar.Add(Next.Text, vkRef)
-          else if Keyword = 'array' then Value := Definition.LocalVar.Add(Next.Text, vkArray);
+          if Keyword = 'unknown' then Value := Definition.LocalVar.Add(Next.Text, value_empty)
+          else if Keyword = 'int' then Value := Definition.LocalVar.Add(Next.Text, value_int32)
+          else if Keyword = 'dword' then Value := Definition.LocalVar.Add(Next.Text, value_uint32)
+          else if Keyword = 'float' then Value := Definition.LocalVar.Add(Next.Text, value_float64)
+          else if Keyword = 'str' then Value := Definition.LocalVar.Add(Next.Text, value_string)
+          else if Keyword = 'ref' then Value := Definition.LocalVar.Add(Next.Text, value_reference)
+          else if Keyword = 'array' then Value := Definition.LocalVar.Add(Next.Text, value_array);
           Next := Next.Next;
           if Next = nil then
           begin
-            FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength, ErrorText);
+            Result := FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength);
             Exit;
           end;
-          if (Keyword <> 'ref') and (Next.TokenKind = ctAssign) then
+          if (Keyword <> 'ref') and (Next.TokenKind = token_assign) then
           begin
             if Next.Next = nil then
             begin
-              FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength, ErrorText);
+              Result := FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength);
               Exit;
             end;
             Next := Next.Next;
-            if TryReadFloatLiteral(Next, FloatValue) then Value.SetFloat(FloatValue)
-            else if TryReadDwordLiteral(Next, DwordValue) then Value.SetDword(DwordValue)
-            else if TryReadIntegerLiteral(Next, IntValue) then Value.SetInt(IntValue)
-            else if TryReadStringLiteral(Next, Text) then Value.SetString(Text)
+            if TryReadFloatLiteral(Next, FloatValue) then Value.AsFloat := FloatValue
+            else if TryReadDwordLiteral(Next, DwordValue) then Value.AsDword := DwordValue
+            else if TryReadIntegerLiteral(Next, IntValue) then Value.AsInteger := IntValue
+            else if TryReadStringLiteral(Next, Text) then Value.AsString := Text
             else
             begin
-              FormatScriptError(0, Next.SourceStart, ErrorText);
+              Result := FormatScriptError(0, Next.SourceStart);
               Exit;
             end;
           end;
-          if (Next = nil) or (Next.TokenKind <> ctComma) then Break;
+          if (Next = nil) or (Next.TokenKind <> token_comma) then Break;
           Next := Next.Next;
         end;
-        if (Next = nil) or (Next.TokenKind <> ctCloseParen) then
+        if (Next = nil) or (Next.TokenKind <> token_close_paren) then
         begin
-          FormatScriptError(0, Token.Next.Next.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.Next.Next.SourceStart);
           Exit;
         end;
         Token := Next.Next;
         if Token = nil then
         begin
-          FormatScriptError(0, Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Next.SourceStart);
           Exit;
         end;
-        if (Token.TokenKind <> ctOpenBrace) or (Token.Next = nil) then
+        if (Token.TokenKind <> token_open_brace) or (Token.Next = nil) then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
         ParameterCount := Definition.LocalVar.Count;
-        Definition.LocalVar.Add('funBaseVarCount', vkInt).SetInt(ParameterCount);
-        Definition.LocalVar.Add('result', vkRef);
+        Definition.LocalVar.Add('funBaseVarCount', value_int32).AsInteger := ParameterCount;
+        Definition.LocalVar.Add('result', value_reference);
         Next := nil;
-        Definition.Compile(Analyzer, SourceContext, IncludeResolver, Token.Next, @Next, ErrorText);
-        if ErrorText <> '' then Exit;
+        Result := Definition.Compile(Analyzer, SourceContext, IncludeResolver, Token.Next, @Next);
+        if Result <> '' then Exit;
         if Next = nil then
         begin
-          FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength);
           Exit;
         end;
-        if Next.TokenKind <> ctCloseBrace then
+        if Next.TokenKind <> token_close_brace then
         begin
-          FormatScriptError(0, Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Next.SourceStart);
           Exit;
         end;
         Token := Next.Next;
@@ -5814,59 +6171,59 @@ begin
       begin
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
-        if (Token.Next.TokenKind <> ctText) or not IsNonIntegerScriptText(Token.Next.Text) then
+        if (Token.Next.TokenKind <> token_unquoted_text) or not IsNonIntegerScriptText(Token.Next.Text) then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         if Token.Next.Next = nil then
         begin
-          FormatScriptError(0, Token.Next.SourceStart + Token.Next.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart + Token.Next.SourceLength);
           Exit;
         end;
-        Value := LocalVar.Add(Token.Next.Text, vkFunction);
-        Definition := Value.GetFunction;
+        Value := LocalVar.Add(Token.Next.Text, value_script_function);
+        Definition := Value.AsFunction;
         Definition.Parent := Self;
         Definition.IsClassDefinition := True;
         Definition.Name := Token.Next.Text;
         Token := Token.Next.Next;
-        if Token.TokenKind = ctColon then
+        if Token.TokenKind = token_colon then
         begin
           Token := Token.Next;
           while True do
           begin
-            if Token.TokenKind <> ctText then Break;
+            if Token.TokenKind <> token_unquoted_text then Break;
             BaseValue := LocalVar.GetVarNE(Token.Text);
-            if (BaseValue = nil) or (BaseValue.RealVType <> vkFunction) then
+            if (BaseValue = nil) or (BaseValue.ValueKind <> value_script_function) then
             begin
-              FormatScriptError(0, Token.SourceStart, ErrorText);
+              Result := FormatScriptError(0, Token.SourceStart);
               Exit;
             end;
-            Definition.LocalVar.Add(Token.Text, vkFunction).GetFunction.CopyFrom(BaseValue.GetFunction);
+            Definition.LocalVar.Add(Token.Text, value_script_function).AsFunction.CopyFrom(BaseValue.AsFunction);
             Token := Token.Next;
-            if Token.TokenKind <> ctComma then Break;
+            if Token.TokenKind <> token_comma then Break;
             Token := Token.Next;
           end;
         end;
-        if Token.TokenKind <> ctOpenBrace then
+        if Token.TokenKind <> token_open_brace then
         begin
-          FormatScriptError(0, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart);
           Exit;
         end;
         Next := nil;
-        Definition.Compile(Analyzer, SourceContext, IncludeResolver, Token.Next, @Next, ErrorText);
-        if ErrorText <> '' then Exit;
+        Result := Definition.Compile(Analyzer, SourceContext, IncludeResolver, Token.Next, @Next);
+        if Result <> '' then Exit;
         if Next = nil then
         begin
-          FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength);
           Exit;
         end;
-        if Next.TokenKind <> ctCloseBrace then
+        if Next.TokenKind <> token_close_brace then
         begin
-          FormatScriptError(0, Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Next.SourceStart);
           Exit;
         end;
         Token := Next.Next;
@@ -5876,104 +6233,104 @@ begin
       begin
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
-        if Token.Next.TokenKind <> ctOpenBrace then
+        if Token.Next.TokenKind <> token_open_brace then
         begin
-          FormatScriptError(0, Token.Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Token.Next.SourceStart);
           Exit;
         end;
         LoopStart := InsertCodeUnitBefore(BeforeUnit);
-        LoopStart.Opcode := coPushHandler;
+        LoopStart.Opcode := code_push_handler;
         LoopStart.SourceStart := Token.SourceStart;
         LoopStart.SourceLength := 0;
         LoopStart.SourceContext := SourceContext;
-        CompileBlock(Analyzer, SourceContext, IncludeResolver, Token.Next, BeforeUnit,
-          NextToken, @Token, nil, nil, ErrorText);
-        if ErrorText <> '' then Exit;
+        Result := CompileBlock(Analyzer, SourceContext, IncludeResolver, Token.Next, BeforeUnit,
+          NextToken, @Token, nil, nil);
+        if Result <> '' then Exit;
         Item := InsertCodeUnitBefore(BeforeUnit);
-        Item.Opcode := coPopHandler;
+        Item.Opcode := code_pop_handler;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
         if Token = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
-        if Token.TokenKind <> ctText then
+        if Token.TokenKind <> token_unquoted_text then
         begin
-          FormatScriptError(1001, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(1001, Token.SourceStart);
           Exit;
         end;
         if (Token.Text <> 'catch') and (Token.Text <> 'finally') then
         begin
-          FormatScriptError(1001, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(1001, Token.SourceStart);
           Exit;
         end;
         if Token.Next = nil then
         begin
-          FormatScriptError(1001, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(1001, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
         if Token.Text = 'catch' then IntValue := 0
         else IntValue := 1;
         Token := Token.Next;
         Value := nil;
-        if Token.TokenKind = ctOpenParen then
+        if Token.TokenKind = token_open_paren then
         begin
           if Token.Next = nil then
           begin
-            FormatScriptError(1001, Token.SourceStart + Token.SourceLength, ErrorText);
+            Result := FormatScriptError(1001, Token.SourceStart + Token.SourceLength);
             Exit;
           end;
           Token := Token.Next;
-          if Token.TokenKind <> ctText then
+          if Token.TokenKind <> token_unquoted_text then
           begin
-            FormatScriptError(1001, Token.SourceStart, ErrorText);
+            Result := FormatScriptError(1001, Token.SourceStart);
             Exit;
           end;
-          Value := LocalVar.Add(Token.Text, vkEmpty);
+          Value := LocalVar.Add(Token.Text, value_empty);
           if Token.Next = nil then
           begin
-            FormatScriptError(1001, Token.SourceStart + Token.SourceLength, ErrorText);
+            Result := FormatScriptError(1001, Token.SourceStart + Token.SourceLength);
             Exit;
           end;
           Token := Token.Next;
-          if Token.TokenKind <> ctCloseParen then
+          if Token.TokenKind <> token_close_paren then
           begin
-            FormatScriptError(1001, Token.SourceStart, ErrorText);
+            Result := FormatScriptError(1001, Token.SourceStart);
             Exit;
           end;
           if Token.Next = nil then
           begin
-            FormatScriptError(1001, Token.SourceStart + Token.SourceLength, ErrorText);
+            Result := FormatScriptError(1001, Token.SourceStart + Token.SourceLength);
             Exit;
           end;
           Token := Token.Next;
         end;
-        if Token.TokenKind <> ctOpenBrace then
+        if Token.TokenKind <> token_open_brace then
         begin
-          FormatScriptError(1001, Token.SourceStart, ErrorText);
+          Result := FormatScriptError(1001, Token.SourceStart);
           Exit;
         end;
         EndLabel := InsertCodeUnitBefore(BeforeUnit);
-        EndLabel.Opcode := coLabel;
+        EndLabel.Opcode := code_label;
         EndLabel.SourceStart := 0;
         EndLabel.SourceLength := 0;
         EndLabel.SourceContext := SourceContext;
         if IntValue = 0 then
         begin
           Item := InsertCodeUnitBefore(EndLabel);
-          Item.Opcode := coJump;
+          Item.Opcode := code_jump;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
           Item.Target := EndLabel;
         end;
         Item := InsertCodeUnitBefore(EndLabel);
-        Item.Opcode := coLabel;
+        Item.Opcode := code_label;
         Item.SourceStart := 0;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
@@ -5983,14 +6340,14 @@ begin
         if IntValue = 1 then
         begin
           Item := InsertCodeUnitBefore(Item);
-          Item.Opcode := coThrow;
+          Item.Opcode := code_throw;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := 0;
           Item.SourceContext := SourceContext;
         end;
-        CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, Item,
-          NextToken, @Token, nil, nil, ErrorText);
-        if ErrorText <> '' then Exit;
+        Result := CompileBlock(Analyzer, SourceContext, IncludeResolver, Token, Item,
+          NextToken, @Token, nil, nil);
+        if Result <> '' then Exit;
         if (StatementEnd <> nil) and (Depth = 0) then
         begin
           StatementEnd^ := Token;
@@ -6002,13 +6359,13 @@ begin
       begin
         if Token.Next = nil then
         begin
-          FormatScriptError(0, Token.SourceStart + Token.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Token.SourceStart + Token.SourceLength);
           Exit;
         end;
-        if Token.Next.TokenKind = ctSemicolon then
+        if Token.Next.TokenKind = token_semicolon then
         begin
           Item := InsertCodeUnitBefore(BeforeUnit);
-          Item.Opcode := coThrow;
+          Item.Opcode := code_throw;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := Token.Next.SourceStart - Token.SourceStart + Token.Next.SourceLength;
           Item.SourceContext := SourceContext;
@@ -6017,21 +6374,21 @@ begin
         else
         begin
           Item := InsertCodeUnitBefore(BeforeUnit);
-          Item.Opcode := coThrow;
+          Item.Opcode := code_throw;
           Item.SourceStart := Token.SourceStart;
           Item.SourceLength := Token.Next.SourceStart - Token.SourceStart + Token.Next.SourceLength;
           Item.SourceContext := SourceContext;
           Item.Expression := TExpressionEC.Create;
-          Item.Expression.Compile(Analyzer, Token.Next, nil, @Next, ErrorText);
-          if ErrorText <> '' then Exit;
+          Result := Item.Expression.Compile(Analyzer, Token.Next, nil, @Next);
+          if Result <> '' then Exit;
           if Next = nil then
           begin
-            FormatScriptError(0, Token.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Token.SourceStart);
             Exit;
           end;
-          if Next.TokenKind <> ctSemicolon then
+          if Next.TokenKind <> token_semicolon then
           begin
-            FormatScriptError(0, Next.SourceStart, ErrorText);
+            Result := FormatScriptError(0, Next.SourceStart);
             Exit;
           end;
           Token := Next.Next;
@@ -6047,21 +6404,21 @@ begin
       else
       begin
         Item := InsertCodeUnitBefore(BeforeUnit);
-        Item.Opcode := coExpression;
+        Item.Opcode := code_evaluate;
         Item.Expression := TExpressionEC.Create;
         Item.SourceStart := Token.SourceStart;
         Item.SourceLength := 0;
         Item.SourceContext := SourceContext;
-        Item.Expression.Compile(Analyzer, Token, nil, @Next, ErrorText);
-        if ErrorText <> '' then Exit;
+        Result := Item.Expression.Compile(Analyzer, Token, nil, @Next);
+        if Result <> '' then Exit;
         if Next = nil then
         begin
-          FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength, ErrorText);
+          Result := FormatScriptError(0, Analyzer.Last.SourceStart + Analyzer.Last.SourceLength);
           Exit;
         end;
-        if Next.TokenKind <> ctSemicolon then
+        if Next.TokenKind <> token_semicolon then
         begin
-          FormatScriptError(0, Next.SourceStart, ErrorText);
+          Result := FormatScriptError(0, Next.SourceStart);
           Exit;
         end;
         Item.SourceLength := Next.SourceStart + Next.SourceLength - Item.SourceStart;
@@ -6074,8 +6431,8 @@ begin
         Continue;
       end;
     end
-    else if Token.TokenKind = ctOpenBrace then Inc(Depth)
-    else if Token.TokenKind = ctCloseBrace then
+    else if Token.TokenKind = token_open_brace then Inc(Depth)
+    else if Token.TokenKind = token_close_brace then
     begin
       Dec(Depth);
       if (StatementEnd <> nil) and (Depth = 0) then
@@ -6091,16 +6448,16 @@ begin
     end
     else
     begin
-      FormatScriptError(0, Token.SourceStart, ErrorText);
+      Result := FormatScriptError(0, Token.SourceStart);
       Exit;
     end;
     if Token = nil then Exit;
     Token := Token.Next;
   end;
 end;
-{ @end $46D7E0 }
+{ @end $7ADE58 }
 
-{ @routine $46F95C TCodeEC_LinkAll }
+{ @routine $7AFD64 TCodeEC_LinkAll }
 procedure TCodeEC.LinkAll(Scope: TVarArrayEC; OnlyUnlinked: Boolean);
 var
   Item: TCodeUnitEC;
@@ -6114,50 +6471,47 @@ begin
   end;
   for i := 0 to LocalVar.Count - 1 do
   begin
-    with LocalVar.GetItem(i) do
+    with LocalVar[i] do
     begin
-      if (Kind = vkFunction) and (GetFunction <> nil) then
+      if (Kind = value_script_function) and (GetFunction <> nil) then
         GetFunction.LinkAll(Scope, OnlyUnlinked)
-      else if Kind = vkClass then
+      else if Kind = value_class then
       begin
         if GetClass <> nil then GetClass.LinkAll(Scope, OnlyUnlinked);
       end;
     end;
   end;
 end;
-{ @end $46F95C }
+{ @end $7AFD64 }
 
-{ @routine $46FA2C TCodeEC_LinkLocalScopes }
+{ @routine $7AFE0C TCodeEC_LinkLocalScopes }
 procedure TCodeEC.LinkLocalScopes;
 var
   i: Integer;
 begin
   for i := 0 to LocalVar.Count - 1 do
   begin
-    with LocalVar.GetItem(i) do
+    with LocalVar[i] do
     begin
-      if Kind = vkFunction then
-      begin
-        if FunctionValue <> nil then
-        begin
-          if FunctionValue.IsClassDefinition then FunctionValue.LinkLocalScopes;
-        end;
-      end;
+      if (Kind = value_script_function) and
+        (FunctionValue <> nil) and
+        FunctionValue.IsClassDefinition then
+        FunctionValue.LinkLocalScopes;
     end;
   end;
   LinkAll(LocalVar, False);
 end;
-{ @end $46FA2C }
+{ @end $7AFE0C }
 
-{ @routine $46FAA4 SetScriptStepCallback }
+{ @routine $7AFE5C SetScriptStepCallback }
 procedure SetScriptStepCallback(Callback: TScriptStepCallback; Interval: Integer);
 begin
   ScriptStepCallback := Callback;
   ScriptStepInterval := Interval;
 end;
-{ @end $46FAA4 }
+{ @end $7AFE5C }
 
-{ @routine $46FAC4 TCodeEC_Run }
+{ @routine $7AFE68 TCodeEC_Run }
 procedure TCodeEC.Run(Process: TCodeProcessEC);
 var
   Item: TCodeUnitEC;
@@ -6182,7 +6536,7 @@ begin
       Dec(Steps, ScriptStepInterval);
       if Assigned(ScriptStepCallback) then ScriptStepCallback(TotalSteps);
     end;
-    if Item.Opcode = coExpression then
+    if Item.Opcode = code_evaluate then
     begin
       try
         Item.Expression.Evaluate(Process, Self, nil);
@@ -6190,12 +6544,12 @@ begin
         raise;
       end;
     end
-    else if Item.Opcode = coJump then
+    else if Item.Opcode = code_jump then
     begin
       Item := Item.Target;
       Continue;
     end
-    else if Item.Opcode = coBranchFalse then
+    else if Item.Opcode = code_jump_if_false then
     begin
       try
         Item.Expression.Evaluate(Process, Self, nil);
@@ -6208,7 +6562,7 @@ begin
         Continue;
       end;
     end
-    else if Item.Opcode = coExit then
+    else if Item.Opcode = code_return then
     begin
       while True do
       begin
@@ -6218,9 +6572,9 @@ begin
       end;
       Break;
     end
-    else if Item.Opcode = coPushHandler then Process.PushHandler(Self, Item.Target)
-    else if Item.Opcode = coPopHandler then Process.PopHandler
-    else if Item.Opcode = coThrow then
+    else if Item.Opcode = code_push_handler then Process.PushHandler(Self, Item.Target)
+    else if Item.Opcode = code_pop_handler then Process.PopHandler
+    else if Item.Opcode = code_throw then
     begin
       if Item.Expression <> nil then
       begin
@@ -6256,9 +6610,9 @@ begin
   ScriptCallTracePosition := 0;
   ScriptCallTraceCount := 0;
 end;
-{ @end $46FAC4 }
+{ @end $7AFE68 }
 
-{ @routine $46FD7C TCodeEC_RunDebug }
+{ @routine $7B00BC TCodeEC_RunDebug }
 procedure TCodeEC.RunDebug(Process: TCodeProcessEC; DebugContext: TScriptDebugState);
 var
   Item: TCodeUnitEC;
@@ -6290,7 +6644,7 @@ begin
       DebugContext.CurrentCode := Self;
       if DebugContext.StepMode = 1 then DebugContext.Paused := True;
     end;
-    if Item.Opcode = coExpression then
+    if Item.Opcode = code_evaluate then
     begin
       try
         Item.Expression.Evaluate(Process, Self, DebugContext);
@@ -6298,12 +6652,12 @@ begin
         raise;
       end;
     end
-    else if Item.Opcode = coJump then
+    else if Item.Opcode = code_jump then
     begin
       Item := Item.Target;
       Continue;
     end
-    else if Item.Opcode = coBranchFalse then
+    else if Item.Opcode = code_jump_if_false then
     begin
       try
         Item.Expression.Evaluate(Process, Self, DebugContext);
@@ -6316,7 +6670,7 @@ begin
         Continue;
       end;
     end
-    else if Item.Opcode = coExit then
+    else if Item.Opcode = code_return then
     begin
       while True do
       begin
@@ -6326,9 +6680,9 @@ begin
       end;
       Break;
     end
-    else if Item.Opcode = coPushHandler then Process.PushHandler(Self, Item.Target)
-    else if Item.Opcode = coPopHandler then Process.PopHandler
-    else if Item.Opcode = coThrow then
+    else if Item.Opcode = code_push_handler then Process.PushHandler(Self, Item.Target)
+    else if Item.Opcode = code_pop_handler then Process.PopHandler
+    else if Item.Opcode = code_throw then
     begin
       if Item.Expression <> nil then
       begin
@@ -6368,9 +6722,9 @@ begin
   ScriptCallTracePosition := 0;
   ScriptCallTraceCount := 0;
 end;
-{ @end $46FD7C }
+{ @end $7B00BC }
 
-{ @routine $4700F8 EF_Min }
+{ @routine $7B03A0 EF_Min }
 procedure EF_Min(av: array of TVarEC; code: TCodeEC);
 var
   i, Count: Integer;
@@ -6380,18 +6734,17 @@ begin
   av[0].Assume(av[1], False);
   for i := 2 to Count - 1 do
   begin
-    if (av[0].RealVType = vkString) and (av[i].RealVType in [vkInt, vkDword, vkFloat]) then
-      av[0].ConvertToKind(av[i].RealVType)
-    else if av[i].RealVType = vkFloat then
-    begin
-      if av[0].RealVType in [vkInt, vkDword] then av[0].ConvertToKind(av[i].RealVType);
+    if (av[0].ValueKind = value_string) and (av[i].ValueKind in [value_int32, value_uint32, value_float64]) then
+      av[0].ConvertToKind(av[i].ValueKind)
+    else if (av[i].ValueKind = value_float64) and (av[0].ValueKind in [value_int32, value_uint32]) then begin
+       av[0].ConvertToKind(av[i].ValueKind);
     end;
     if av[0].GreaterThan(av[i]) then av[0].Assume(av[i], False);
   end;
 end;
-{ @end $4700F8 }
+{ @end $7B03A0 }
 
-{ @routine $470210 EF_Max }
+{ @routine $7B0458 EF_Max }
 procedure EF_Max(av: array of TVarEC; code: TCodeEC);
 var
   i, Count: Integer;
@@ -6401,55 +6754,54 @@ begin
   av[0].Assume(av[1], False);
   for i := 2 to Count - 1 do
   begin
-    if (av[0].RealVType = vkString) and (av[i].RealVType in [vkInt, vkDword, vkFloat]) then
-      av[0].ConvertToKind(av[i].RealVType)
-    else if av[i].RealVType = vkFloat then
-    begin
-      if av[0].RealVType in [vkInt, vkDword] then av[0].ConvertToKind(av[i].RealVType);
+    if (av[0].ValueKind = value_string) and (av[i].ValueKind in [value_int32, value_uint32, value_float64]) then
+      av[0].ConvertToKind(av[i].ValueKind)
+    else if (av[i].ValueKind = value_float64) and (av[0].ValueKind in [value_int32, value_uint32]) then begin
+       av[0].ConvertToKind(av[i].ValueKind);
     end;
     if av[0].LessThan(av[i]) then av[0].Assume(av[i], False);
   end;
 end;
-{ @end $470210 }
+{ @end $7B0458 }
 
-{ @routine $470350 EF_NewArray }
+{ @routine $7B0538 EF_NewArray }
 procedure EF_NewArray(av: array of TVarEC; code: TCodeEC);
 var
   i, Count: Integer;
   Dimensions: array of Integer;
 begin
   Count := High(av) + 1;
-  av[0].ResetKind(vkArray);
+  av[0].ResetKind(value_array);
   if Count < 2 then Exit;
   Dec(Count);
   SetLength(Dimensions, Count);
   for i := 0 to Count - 1 do
   begin
-    if (av[i + 1].RealVType <> vkInt) or (av[i + 1].GetInt < 1) then
+    if (av[i + 1].ValueKind <> value_int32) or (av[i + 1].AsInteger < 1) then
     begin
       Dimensions := nil;
       Exit;
     end;
-    Dimensions[i] := av[i + 1].GetInt;
+    Dimensions[i] := av[i + 1].AsInteger;
   end;
   av[0].CreateArray(Dimensions);
   Dimensions := nil;
 end;
-{ @end $470350 }
+{ @end $7B0538 }
 
-{ @routine $470478 EF_ArrayChange }
+{ @routine $7B0634 EF_ArrayChange }
 procedure EF_ArrayChange(av: array of TVarEC; code: TCodeEC);
 var
   Dimension: Integer;
 begin
   if High(av) < 2 then Exit;
   Dimension := 0;
-  if High(av) >= 3 then Dimension := av[3].GetInt;
-  av[1].ResizeArray(av[2].GetInt, Dimension);
+  if High(av) >= 3 then Dimension := av[3].AsInteger;
+  av[1].ResizeArray(av[2].AsInteger, Dimension);
 end;
-{ @end $470478 }
+{ @end $7B0634 }
 
-{ @routine $4704DC EF_Free }
+{ @routine $7B0680 EF_Free }
 procedure EF_Free(av: array of TVarEC; code: TCodeEC);
 var
   Count, i: Integer;
@@ -6459,290 +6811,290 @@ begin
   av[0].Assume(av[1], False);
   for i := 0 to Count - 1 do av[i + 1].FreeArray;
 end;
-{ @end $4704DC }
+{ @end $7B0680 }
 
-{ @routine $470550 EF_Count }
+{ @routine $7B06D0 EF_Count }
 procedure EF_Count(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1 - 1;
   if Count < 1 then Exit;
-  if av[1].RealVType = vkArray then av[0].SetInt(av[1].GetArray.Count);
-  if av[1].RealVType = vkString then av[0].SetInt(Length(av[1].GetString));
+  if av[1].ValueKind = value_array then av[0].AsInteger := av[1].AsArray.Count;
+  if av[1].ValueKind = value_string then av[0].AsInteger := Length(av[1].AsString);
 end;
-{ @end $470550 }
+{ @end $7B06D0 }
 
-{ @routine $470610 EF_Copy }
+{ @routine $7B076C EF_Copy }
 procedure EF_Copy(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1 - 1;
   if Count < 2 then Exit;
-  av[1].ResetKind(av[2].RealVType);
+  av[1].ResetKind(av[2].ValueKind);
   av[1].Assume(av[2], True);
 end;
-{ @end $470610 }
+{ @end $7B076C }
 
-{ @routine $470674 EF_Abs }
+{ @routine $7B07BC EF_Abs }
 procedure EF_Abs(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  if av[1].RealVType = vkInt then av[0].SetInt(Abs(av[1].GetInt))
-  else av[0].SetFloat(Abs(av[1].GetFloat));
+  if av[1].ValueKind = value_int32 then av[0].AsInteger := Abs(av[1].AsInteger)
+  else av[0].AsFloat := Abs(av[1].AsFloat);
 end;
-{ @end $470674 }
+{ @end $7B07BC }
 
-{ @routine $4706F8 EF_ArcTan }
+{ @routine $7B0820 EF_ArcTan }
 procedure EF_ArcTan(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetFloat(ArcTan(av[1].GetFloat));
+  av[0].AsFloat := ArcTan(av[1].AsFloat);
 end;
-{ @end $4706F8 }
+{ @end $7B0820 }
 
-{ @routine $470758 EF_Exp }
+{ @routine $7B086C EF_Exp }
 procedure EF_Exp(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetFloat(Exp(av[1].GetFloat));
+  av[0].AsFloat := Exp(av[1].AsFloat);
 end;
-{ @end $470758 }
+{ @end $7B086C }
 
-{ @routine $4707B8 EF_Ln }
+{ @routine $7B08B8 EF_Ln }
 procedure EF_Ln(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetFloat(Ln(av[1].GetFloat));
+  av[0].AsFloat := Ln(av[1].AsFloat);
 end;
-{ @end $4707B8 }
+{ @end $7B08B8 }
 
-{ @routine $470818 EF_Round }
+{ @routine $7B0904 EF_Round }
 procedure EF_Round(av: array of TVarEC; code: TCodeEC);
 var
   Count, Step: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  if Count >= 3 then Step := av[2].GetInt else Step := 1;
-  if av[1].RealVType = vkFloat then av[0].SetInt(Integer(Round(av[1].GetFloat / Step)) * Step)
-  else av[0].SetInt(Integer(Round(av[1].GetInt / Step)) * Step);
+  if Count >= 3 then Step := av[2].AsInteger else Step := 1;
+  if av[1].ValueKind = value_float64 then av[0].AsInteger := Integer(Round(av[1].AsFloat / Step)) * Step
+  else av[0].AsInteger := Integer(Round(av[1].AsInteger / Step)) * Step;
 end;
-{ @end $470818 }
+{ @end $7B0904 }
 
-{ @routine $4708D0 EF_Sin }
+{ @routine $7B09A0 EF_Sin }
 procedure EF_Sin(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetFloat(Sin(av[1].GetFloat));
+  av[0].AsFloat := Sin(av[1].AsFloat);
 end;
-{ @end $4708D0 }
+{ @end $7B09A0 }
 
-{ @routine $470930 EF_Cos }
+{ @routine $7B09EC EF_Cos }
 procedure EF_Cos(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetFloat(Cos(av[1].GetFloat));
+  av[0].AsFloat := Cos(av[1].AsFloat);
 end;
-{ @end $470930 }
+{ @end $7B09EC }
 
-{ @routine $470990 EF_Sqr }
+{ @routine $7B0A38 EF_Sqr }
 procedure EF_Sqr(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  if av[1].RealVType = vkInt then av[0].SetInt(av[1].GetInt * av[1].GetInt)
-  else av[0].SetFloat(Sqr(av[1].GetFloat));
+  if av[1].ValueKind = value_int32 then av[0].AsInteger := av[1].AsInteger * av[1].AsInteger
+  else av[0].AsFloat := Sqr(av[1].AsFloat);
 end;
-{ @end $470990 }
+{ @end $7B0A38 }
 
-{ @routine $470A20 EF_Sqrt }
+{ @routine $7B0AA8 EF_Sqrt }
 procedure EF_Sqrt(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetFloat(Sqrt(av[1].GetFloat));
+  av[0].AsFloat := Sqrt(av[1].AsFloat);
 end;
-{ @end $470A20 }
+{ @end $7B0AA8 }
 
-{ @routine $470A80 EF_Frac }
+{ @routine $7B0AF4 EF_Frac }
 procedure EF_Frac(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetFloat(Frac(av[1].GetFloat));
+  av[0].AsFloat := Frac(av[1].AsFloat);
 end;
-{ @end $470A80 }
+{ @end $7B0AF4 }
 
-{ @routine $470AE0 EF_Int }
+{ @routine $7B0B40 EF_Int }
 procedure EF_Int(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetInt(Trunc(av[1].GetFloat));
+  av[0].AsInteger := Trunc(av[1].AsFloat);
 end;
-{ @end $470AE0 }
+{ @end $7B0B40 }
 
-{ @routine $470B34 EF_Ord }
+{ @routine $7B0B80 EF_Ord }
 procedure EF_Ord(av: array of TVarEC; code: TCodeEC);
 var
   Text: WideString;
 begin
   if High(av) < 1 then Exit;
-  Text := av[1].GetString;
-  if Length(Text) > 0 then av[0].SetInt(Ord(Text[1]));
+  Text := av[1].AsString;
+  if Length(Text) > 0 then av[0].AsInteger := Ord(Text[1]);
 end;
-{ @end $470B34 }
+{ @end $7B0B80 }
 
-{ @routine $470BC0 EF_Rnd }
+{ @routine $7B0BF8 EF_Rnd }
 procedure EF_Rnd(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetInt(Random(av[1].GetInt));
+  av[0].AsInteger := Random(av[1].AsInteger);
 end;
-{ @end $470BC0 }
+{ @end $7B0BF8 }
 
-{ @routine $470C14 EF_Randomize }
+{ @routine $7B0C38 EF_Randomize }
 procedure EF_Randomize(av: array of TVarEC; code: TCodeEC);
 begin
   Randomize;
 end;
-{ @end $470C14 }
+{ @end $7B0C38 }
 
-{ @routine $470C44 EF_RandSeed }
+{ @routine $7B0C5C EF_RandSeed }
 procedure EF_RandSeed(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 1 then Exit;
-  av[0].SetInt(RandSeed);
-  if Count >= 2 then RandSeed := av[1].GetInt;
+  av[0].AsInteger := RandSeed;
+  if Count >= 2 then RandSeed := av[1].AsInteger;
 end;
-{ @end $470C44 }
+{ @end $7B0C5C }
 
-{ @routine $470CA8 EF_SubStr }
+{ @routine $7B0CA8 EF_SubStr }
 procedure EF_SubStr(av: array of TVarEC; code: TCodeEC);
 var
   Count, Start, Size, TextLength: Integer;
 begin
   Count := High(av) + 1;
   if Count < 3 then Exit;
-  TextLength := Length(av[1].GetString);
-  Start := av[2].GetInt;
-  if Count >= 4 then Size := av[3].GetInt else Size := 1999999999;
+  TextLength := Length(av[1].AsString);
+  Start := av[2].AsInteger;
+  if Count >= 4 then Size := av[3].AsInteger else Size := 1999999999;
   if (Start < 0) or (Start >= TextLength) then
   begin
-    av[0].SetString('');
+    av[0].AsString := '';
     Exit;
   end;
   if Start + Size > TextLength then Size := TextLength - Start;
-  av[0].SetString(Copy(av[1].GetString, Start + 1, Size));
+  av[0].AsString := Copy(av[1].AsString, Start + 1, Size);
 end;
-{ @end $470CA8 }
+{ @end $7B0CA8 }
 
-{ @routine $470DC0 EF_FindSubStr }
+{ @routine $7B0D8C EF_FindSubStr }
 procedure EF_FindSubStr(av: array of TVarEC; code: TCodeEC);
 var
   Start, TextLength, SearchLength: Integer;
   Text, Search: WideString;
 begin
   if High(av) < 2 then Exit;
-  Text := av[1].GetString;
-  Search := av[2].GetString;
+  Text := av[1].AsString;
+  Search := av[2].AsString;
   Start := 0;
-  if High(av) >= 3 then Start := av[3].GetInt;
+  if High(av) >= 3 then Start := av[3].AsInteger;
   TextLength := Length(Text);
   SearchLength := Length(Search);
   if TextLength - Start < SearchLength then
   begin
-    av[0].SetInt(-1);
+    av[0].AsInteger := -1;
     Exit;
   end;
   if (TextLength < 1) and (SearchLength < 1) then
   begin
-    av[0].SetInt(-1);
+    av[0].AsInteger := -1;
     Exit;
   end;
   while Start <= TextLength - SearchLength do
   begin
     if CompareMem(Pointer(PAnsiChar(Text) + Start * SizeOf(WideChar)), PWideChar(Search), SearchLength * 2) then
     begin
-      av[0].SetInt(Start);
+      av[0].AsInteger := Start;
       Exit;
     end;
     Inc(Start);
   end;
-  av[0].SetInt(-1);
+  av[0].AsInteger := -1;
 end;
-{ @end $470DC0 }
+{ @end $7B0D8C }
 
-{ @routine $470EF8 EF_Trim }
+{ @routine $7B0EA8 EF_Trim }
 procedure EF_Trim(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetString(TrimScriptString(av[1].GetString));
+  av[0].AsString := TrimScriptString(av[1].AsString);
 end;
-{ @end $470EF8 }
+{ @end $7B0EA8 }
 
-{ @routine $470F90 EF_ToAnsi }
+{ @routine $7B0F24 EF_ToAnsi }
 procedure EF_ToAnsi(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetString(av[1].GetString);
+  av[0].AsString := av[1].AsString;
   av[0].PackAnsiString;
 end;
-{ @end $470F90 }
+{ @end $7B0F24 }
 
-{ @routine $47101C EF_ToUnicode }
+{ @routine $7B0F98 EF_ToUnicode }
 procedure EF_ToUnicode(av: array of TVarEC; code: TCodeEC);
 var
   Count: Integer;
 begin
   Count := High(av) + 1;
   if Count < 2 then Exit;
-  av[0].SetString(av[1].GetString);
+  av[0].AsString := av[1].AsString;
   av[0].UnpackAnsiString;
 end;
-{ @end $47101C }
+{ @end $7B0F98 }
 
-{ @routine $4710A8 EF_LowerCase }
+{ @routine $7B100C EF_LowerCase }
 procedure EF_LowerCase(av: array of TVarEC; code: TCodeEC);
 var
   Text: WideString;
@@ -6750,30 +7102,30 @@ var
   Start, Count: Integer;
 begin
   if High(av) < 1 then Exit;
-  Text := av[1].GetString;
+  Text := av[1].AsString;
   Start := 0;
-  if High(av) >= 2 then Start := av[2].GetInt;
-  if High(av) >= 3 then Count := av[3].GetInt else Count := Length(Text) - Start;
+  if High(av) >= 2 then Start := av[2].AsInteger;
+  if High(av) >= 3 then Count := av[3].AsInteger else Count := Length(Text) - Start;
   if (Start < 0) or (Start + Count > Length(Text)) or (Count < 1) then
   begin
-    av[0].SetString(Text);
+    av[0].AsString := Text;
     Exit;
   end;
   if GetVersion < $80000000 then
   begin
     CharLowerBuffW(PWideChar(Text) + Start, Count);
-    av[0].SetString(Text);
+    av[0].AsString := Text;
   end
   else
   begin
     AnsiText := Text;
-    CharLowerBuffA(PAnsiChar(AnsiText) + Start, Count);
-    av[0].SetString(AnsiText);
+    CharLowerBuffA(PAnsiChar(Cardinal(PAnsiChar(AnsiText)) + Cardinal(Start)), Count);
+    av[0].AsString := AnsiText;
   end;
 end;
-{ @end $4710A8 }
+{ @end $7B100C }
 
-{ @routine $471208 EF_UpperCase }
+{ @routine $7B1138 EF_UpperCase }
 procedure EF_UpperCase(av: array of TVarEC; code: TCodeEC);
 var
   Text: WideString;
@@ -6781,47 +7133,47 @@ var
   Start, Count: Integer;
 begin
   if High(av) < 1 then Exit;
-  Text := av[1].GetString;
+  Text := av[1].AsString;
   Start := 0;
-  if High(av) >= 2 then Start := av[2].GetInt;
-  if High(av) >= 3 then Count := av[3].GetInt else Count := Length(Text) - Start;
+  if High(av) >= 2 then Start := av[2].AsInteger;
+  if High(av) >= 3 then Count := av[3].AsInteger else Count := Length(Text) - Start;
   if (Start < 0) or (Start + Count > Length(Text)) or (Count < 1) then
   begin
-    av[0].SetString(Text);
+    av[0].AsString := Text;
     Exit;
   end;
   if GetVersion < $80000000 then
   begin
     CharUpperBuffW(PWideChar(Text) + Start, Count);
-    av[0].SetString(Text);
+    av[0].AsString := Text;
   end
   else
   begin
     AnsiText := Text;
     // Native ANSI fallback lowercases even for UpperCase.
-    CharLowerBuffA(PAnsiChar(AnsiText) + Start, Count);
-    av[0].SetString(AnsiText);
+    CharLowerBuffA(PAnsiChar(Cardinal(PAnsiChar(AnsiText)) + Cardinal(Start)), Count);
+    av[0].AsString := AnsiText;
   end;
 end;
-{ @end $471208 }
+{ @end $7B1138 }
 
-{ @routine $471368 EF_LoadLibrary }
+{ @routine $7B1264 EF_LoadLibrary }
 procedure EF_LoadLibrary(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then Exit;
-  av[0].SetDword(LoadLibraryW(PWideChar(av[1].GetString)));
+  av[0].AsDword := LoadLibraryW(PWideChar(av[1].AsString));
 end;
-{ @end $471368 }
+{ @end $7B1264 }
 
-{ @routine $4713F0 EF_FreeLibrary }
+{ @routine $7B12D8 EF_FreeLibrary }
 procedure EF_FreeLibrary(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then Exit;
-  av[0].SetInt(Integer(FreeLibrary(av[1].GetDword)));
+  av[0].AsInteger := Integer(FreeLibrary(av[1].AsDword));
 end;
-{ @end $4713F0 }
+{ @end $7B12D8 }
 
-{ @routine $471440 TVarEC_SetLibrarySignature }
+{ @routine $7B1314 TVarEC_SetLibrarySignature }
 procedure TVarEC.SetLibrarySignature(Signature: array of Dword);
 var
   i, Last: Integer;
@@ -6830,9 +7182,9 @@ begin
   SetLength(LibraryFunData, Last + 1);
   for i := 0 to Last do LibraryFunData[i] := Signature[i];
 end;
-{ @end $471440 }
+{ @end $7B1314 }
 
-{ @routine $4714C0 EF_LibraryFunction }
+{ @routine $7B1374 EF_LibraryFunction }
 procedure EF_LibraryFunction(av: array of TVarEC; code: TCodeEC);
 var
   i: Integer;
@@ -6840,23 +7192,23 @@ var
   KindName: WideString;
 begin
   if High(av) < 3 then Exit;
-  Proc := GetProcAddress(av[1].GetDword, PAnsiChar(AnsiString(av[3].GetString)));
+  Proc := GetProcAddress(av[1].AsDword, PAnsiChar(AnsiString(av[3].AsString)));
   if Proc = nil then
   begin
-    av[0].SetInt(0);
+    av[0].AsInteger := 0;
     Exit;
   end;
-  av[0].ConvertToKind(vkLibraryFun);
+  av[0].ConvertToKind(value_library_function);
   SetLength(av[0].LibraryFunData, 2 + High(av) - 3);
-  if av[2].GetString = 'int' then av[0].LibraryFunData[0] := 1
-  else if av[2].GetString = 'dword' then av[0].LibraryFunData[0] := 2
-  else if av[2].GetString = 'float' then av[0].LibraryFunData[0] := 3
-  else if av[2].GetString = 'str' then av[0].LibraryFunData[0] := 4
+  if av[2].AsString = 'int' then av[0].LibraryFunData[0] := 1
+  else if av[2].AsString = 'dword' then av[0].LibraryFunData[0] := 2
+  else if av[2].AsString = 'float' then av[0].LibraryFunData[0] := 3
+  else if av[2].AsString = 'str' then av[0].LibraryFunData[0] := 4
   else av[0].LibraryFunData[0] := 0;
   av[0].LibraryFunData[1] := Dword(Proc);
   for i := 0 to High(av) - 3 - 1 do
   begin
-    KindName := av[4 + i].GetString;
+    KindName := av[4 + i].AsString;
     if KindName = 'int' then av[0].LibraryFunData[2 + i] := 1
     else if KindName = 'dword' then av[0].LibraryFunData[2 + i] := 2
     else if KindName = 'float' then av[0].LibraryFunData[2 + i] := 3
@@ -6866,9 +7218,9 @@ begin
     else raise ExceptionExpressionEC.Create('LibraryFunction. Unknown type');
   end;
 end;
-{ @end $4714C0 }
+{ @end $7B1374 }
 
-{ @routine $47184C EF_New }
+{ @routine $7B1684 EF_New }
 procedure EF_New(av: array of TVarEC; code: TCodeEC);
 var
   Found: TVarEC;
@@ -6877,72 +7229,70 @@ begin
   if High(av) <> 1 then Exit;
   if code = nil then Exit;
   while (code <> nil) and (code.Parent <> nil) do code := code.Parent;
-  Found := code.LocalVar.GetVar(av[1].GetString);
-  if Found.RealVType = vkFunction then
+  Found := code.LocalVar.NamedItems[av[1].AsString];
+  if Found.ValueKind = value_script_function then
   begin
-    Definition := Found.GetFunction;
-    if Definition.IsClassDefinition then
-    begin
-      Instance := TCodeEC.Create;
-      Instance.CopyFromFast(Definition);
-      Instance.LinkLocalScopes;
-      av[0].SetClass(Instance);
-    end;
+    Definition := Found.AsFunction;
+    if not Definition.IsClassDefinition then Exit;
+    Instance := TCodeEC.Create;
+    Instance.CopyFromFast(Definition);
+    Instance.LinkLocalScopes;
+    av[0].AsClass := Instance;
   end;
 end;
-{ @end $47184C }
+{ @end $7B1684 }
 
-{ @routine $471944 EF_Delete }
+{ @routine $7B1748 EF_Delete }
 procedure EF_Delete(av: array of TVarEC; code: TCodeEC);
 begin
   if High(av) <> 1 then Exit;
-  if av[1].RealVType = vkClass then
+  if av[1].ValueKind = value_class then
   begin
-    av[1].GetClass.Free;
-    av[1].ResetKind(vkEmpty);
+    av[1].AsClass.Free;
+    av[1].ResetKind(value_empty);
   end;
 end;
-{ @end $471944 }
+{ @end $7B1748 }
 
-{ @routine $4719A0 RegisterExpressionBuiltins }
+{ @routine $7B1790 RegisterExpressionBuiltins }
 procedure RegisterExpressionBuiltins(Scope: TVarArrayEC);
 begin
-  Scope.Add('pi', vkFloat).SetFloat(Pi);
-  Scope.Add('min', vkExternFun).SetExternFun(@EF_Min);
-  Scope.Add('max', vkExternFun).SetExternFun(@EF_Max);
-  Scope.Add('newarray', vkExternFun).SetExternFun(@EF_NewArray);
-  Scope.Add('arraychange', vkExternFun).SetExternFun(@EF_ArrayChange);
-  Scope.Add('free', vkExternFun).SetExternFun(@EF_Free);
-  Scope.Add('count', vkExternFun).SetExternFun(@EF_Count);
-  Scope.Add('copy', vkExternFun).SetExternFun(@EF_Copy);
-  Scope.Add('abs', vkExternFun).SetExternFun(@EF_Abs);
-  Scope.Add('arctan', vkExternFun).SetExternFun(@EF_ArcTan);
-  Scope.Add('exp', vkExternFun).SetExternFun(@EF_Exp);
-  Scope.Add('ln', vkExternFun).SetExternFun(@EF_Ln);
-  Scope.Add('round', vkExternFun).SetExternFun(@EF_Round);
-  Scope.Add('sin', vkExternFun).SetExternFun(@EF_Sin);
-  Scope.Add('cos', vkExternFun).SetExternFun(@EF_Cos);
-  Scope.Add('sqr', vkExternFun).SetExternFun(@EF_Sqr);
-  Scope.Add('sqrt', vkExternFun).SetExternFun(@EF_Sqrt);
-  Scope.Add('frac', vkExternFun).SetExternFun(@EF_Frac);
-  Scope.Add('int', vkExternFun).SetExternFun(@EF_Int);
-  Scope.Add('ord', vkExternFun).SetExternFun(@EF_Ord);
-  Scope.Add('rnd', vkExternFun).SetExternFun(@EF_Rnd);
-  Scope.Add('randomize', vkExternFun).SetExternFun(@EF_Randomize);
-  Scope.Add('randseed', vkExternFun).SetExternFun(@EF_RandSeed);
-  Scope.Add('substr', vkExternFun).SetExternFun(@EF_SubStr);
-  Scope.Add('findsubstr', vkExternFun).SetExternFun(@EF_FindSubStr);
-  Scope.Add('trim', vkExternFun).SetExternFun(@EF_Trim);
-  Scope.Add('toansi', vkExternFun).SetExternFun(@EF_ToAnsi);
-  Scope.Add('tounicode', vkExternFun).SetExternFun(@EF_ToUnicode);
-  Scope.Add('lowercase', vkExternFun).SetExternFun(@EF_LowerCase);
-  Scope.Add('uppercase', vkExternFun).SetExternFun(@EF_UpperCase);
-  Scope.Add('loadlibrary', vkExternFun).SetExternFun(@EF_LoadLibrary);
-  Scope.Add('freelibrary', vkExternFun).SetExternFun(@EF_FreeLibrary);
-  Scope.Add('libraryfunction', vkExternFun).SetExternFun(@EF_LibraryFunction);
-  Scope.Add('new', vkExternFun).SetExternFun(@EF_New);
-  Scope.Add('delete', vkExternFun).SetExternFun(@EF_Delete);
+  Scope.Add('pi', value_float64).AsFloat := Pi;
+  Scope.Add('min', value_host_function).AsExternFun := @EF_Min;
+  Scope.Add('max', value_host_function).AsExternFun := @EF_Max;
+  Scope.Add('newarray', value_host_function).AsExternFun := @EF_NewArray;
+  Scope.Add('arraychange', value_host_function).AsExternFun := @EF_ArrayChange;
+  Scope.Add('free', value_host_function).AsExternFun := @EF_Free;
+  Scope.Add('count', value_host_function).AsExternFun := @EF_Count;
+  Scope.Add('copy', value_host_function).AsExternFun := @EF_Copy;
+  Scope.Add('abs', value_host_function).AsExternFun := @EF_Abs;
+  Scope.Add('arctan', value_host_function).AsExternFun := @EF_ArcTan;
+  Scope.Add('exp', value_host_function).AsExternFun := @EF_Exp;
+  Scope.Add('ln', value_host_function).AsExternFun := @EF_Ln;
+  Scope.Add('round', value_host_function).AsExternFun := @EF_Round;
+  Scope.Add('sin', value_host_function).AsExternFun := @EF_Sin;
+  Scope.Add('cos', value_host_function).AsExternFun := @EF_Cos;
+  Scope.Add('sqr', value_host_function).AsExternFun := @EF_Sqr;
+  Scope.Add('sqrt', value_host_function).AsExternFun := @EF_Sqrt;
+  Scope.Add('frac', value_host_function).AsExternFun := @EF_Frac;
+  Scope.Add('int', value_host_function).AsExternFun := @EF_Int;
+  Scope.Add('ord', value_host_function).AsExternFun := @EF_Ord;
+  Scope.Add('rnd', value_host_function).AsExternFun := @EF_Rnd;
+  Scope.Add('randomize', value_host_function).AsExternFun := @EF_Randomize;
+  Scope.Add('randseed', value_host_function).AsExternFun := @EF_RandSeed;
+  Scope.Add('substr', value_host_function).AsExternFun := @EF_SubStr;
+  Scope.Add('findsubstr', value_host_function).AsExternFun := @EF_FindSubStr;
+  Scope.Add('trim', value_host_function).AsExternFun := @EF_Trim;
+  Scope.Add('toansi', value_host_function).AsExternFun := @EF_ToAnsi;
+  Scope.Add('tounicode', value_host_function).AsExternFun := @EF_ToUnicode;
+  Scope.Add('lowercase', value_host_function).AsExternFun := @EF_LowerCase;
+  Scope.Add('uppercase', value_host_function).AsExternFun := @EF_UpperCase;
+  Scope.Add('loadlibrary', value_host_function).AsExternFun := @EF_LoadLibrary;
+  Scope.Add('freelibrary', value_host_function).AsExternFun := @EF_FreeLibrary;
+  Scope.Add('libraryfunction', value_host_function).AsExternFun := @EF_LibraryFunction;
+  Scope.Add('new', value_host_function).AsExternFun := @EF_New;
+  Scope.Add('delete', value_host_function).AsExternFun := @EF_Delete;
 end;
-{ @end $4719A0 }
+{ @end $7B1790 }
 
 end.

@@ -1,5 +1,4 @@
 unit GI_StatusBar;
-// Unit bracket (inferred): .text 0x004A50A8..0x004A5A2C; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -14,24 +13,23 @@ type
     LeftImage: TImageGI; // @offset 0x158
     CenterImage: TImageGI; // @offset 0x15C
     RightImage: TImageGI; // @offset 0x160
-
-    constructor Create(Owner: TObjectGI); // @addr 0x4A51D0
-    destructor Destroy; override; // @addr 0x4A5324
-    procedure Clear; override; // @addr 0x4A5380 @note "Preserves Value; resets the range to 0..100."
-    procedure SetRange(MinValue, MaxValue: Double); // @addr 0x4A53B8 @note "If MinValue exceeds MaxValue, lowers MinValue to MaxValue. Does not clamp the stored Value."
-    procedure SetValue(NewValue: Double); // @addr 0x4A5440
-    procedure SetSize(Size: TPoint); override; // @addr 0x4A54D4
-    procedure UpdateImageLayout; // @addr 0x4A550C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4A584C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4A5880
-    procedure LoadStatusProperties(Block: TBlockParEC); // @addr 0x4A58A8
+    procedure Clear; override; // @addr 0x0049C7A4 @note "Preserves Value; resets the range to 0..100."
+    procedure SetSize(Size: TPoint); override; // @addr 0x0049C8C4
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0049CB84
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0049CBB0
+    constructor Create(Owner: TObjectGI); // @addr 0x0049C644
+    destructor Destroy; override; // @addr 0x0049C75C
+    procedure SetRange(MinValue: Double; MaxValue: Double); // @addr 0x0049C7CC @note "If MinValue exceeds MaxValue, lowers MinValue to MaxValue. Does not clamp the stored Value."
+    procedure SetValue(NewValue: Double); // @addr 0x0049C844
+    procedure UpdateImageLayout; // @addr 0x0049C8F4
+    procedure LoadStatusProperties(Block: TBlockParEC); // @addr 0x0049CBCC
   end;
 
 implementation
 
-uses Classes, EC_Str, GI_Main;
+uses GR_Main, Classes, EC_Str, GI_Main;
 
-{ @routine $4A51D0 TStatusBarGI_Create }
+{ @routine $49C644 TStatusBarGI_Create }
 constructor TStatusBarGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -39,20 +37,20 @@ begin
   CenterImage := TImageGI.Create(Self);
   RightImage := TImageGI.Create(Self);
   LeftImage.SetDepth(1);
-  LeftImage.SetImageKindX(ikxLeft);
-  LeftImage.SetImageKindY(ikyCenter);
+  LeftImage.KindX := image_x_left;
+  LeftImage.KindY := image_y_center;
   CenterImage.SetDepth(1);
-  CenterImage.SetImageKindX(ikxLeftFill);
-  CenterImage.SetImageKindY(ikyCenter);
+  CenterImage.KindX := image_x_tile_left;
+  CenterImage.KindY := image_y_center;
   RightImage.SetDepth(1);
-  RightImage.SetImageKindX(ikxLeft);
-  RightImage.SetImageKindY(ikyCenter);
+  RightImage.KindX := image_x_left;
+  RightImage.KindY := image_y_center;
   Minimum := 0;
   Maximum := 100;
 end;
-{ @end $4A51D0 }
+{ @end $49C644 }
 
-{ @routine $4A5324 TStatusBarGI_Destroy }
+{ @routine $49C75C TStatusBarGI_Destroy }
 destructor TStatusBarGI.Destroy;
 begin
   LeftImage.Free;
@@ -60,18 +58,18 @@ begin
   RightImage.Free;
   inherited Destroy;
 end;
-{ @end $4A5324 }
+{ @end $49C75C }
 
-{ @routine $4A5380 TStatusBarGI_Clear }
+{ @routine $49C7A4 TStatusBarGI_Clear }
 procedure TStatusBarGI.Clear;
 begin
   Minimum := 0;
   Maximum := 100;
   inherited Clear;
 end;
-{ @end $4A5380 }
+{ @end $49C7A4 }
 
-{ @routine $4A53B8 TStatusBarGI_SetRange }
+{ @routine $49C7CC TStatusBarGI_SetRange }
 procedure TStatusBarGI.SetRange(MinValue, MaxValue: Double);
 begin
   if MinValue > MaxValue then MinValue := MaxValue;
@@ -83,9 +81,9 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A53B8 }
+{ @end $49C7CC }
 
-{ @routine $4A5440 TStatusBarGI_SetValue }
+{ @routine $49C844 TStatusBarGI_SetValue }
 procedure TStatusBarGI.SetValue(NewValue: Double);
 begin
   if NewValue < Minimum then NewValue := Minimum;
@@ -97,18 +95,18 @@ begin
     Invalidate;
   end;
 end;
-{ @end $4A5440 }
+{ @end $49C844 }
 
-{ @routine $4A54D4 TStatusBarGI_SetSize }
+{ @routine $49C8C4 TStatusBarGI_SetSize }
 procedure TStatusBarGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
   UpdateImageLayout;
   Invalidate;
 end;
-{ @end $4A54D4 }
+{ @end $49C8C4 }
 
-{ @routine $4A550C TStatusBarGI_UpdateImageLayout }
+{ @routine $49C8F4 TStatusBarGI_UpdateImageLayout }
 procedure TStatusBarGI.UpdateImageLayout;
 var Width: Integer;
 begin
@@ -116,59 +114,59 @@ begin
   else Width := Round((Value - Minimum) / (Maximum - Minimum) * ClientSize.X);
   if Minimum = Value then
   begin
-    LeftImage.SetSize(Classes.Point(0, ClientSize.Y));
-    CenterImage.SetSize(Classes.Point(0, ClientSize.Y));
-    RightImage.SetSize(Classes.Point(0, ClientSize.Y));
+    LeftImage.ObjectSize := Classes.Point(0, ClientSize.Y);
+    CenterImage.ObjectSize := Classes.Point(0, ClientSize.Y);
+    RightImage.ObjectSize := Classes.Point(0, ClientSize.Y);
   end
   else if LeftImage.GetContentSize.X + RightImage.GetContentSize.X >= Width then
   begin
-    LeftImage.SetSize(Classes.Point(LeftImage.GetContentSize.X, ClientSize.Y));
-    CenterImage.SetSize(Classes.Point(0, ClientSize.Y));
-    RightImage.SetSize(Classes.Point(RightImage.GetContentSize.X, ClientSize.Y));
-    LeftImage.SetPosition(Classes.Point(0, 0));
-    CenterImage.SetPosition(Classes.Point(LeftImage.ClientSize.X, 0));
-    RightImage.SetPosition(Classes.Point(LeftImage.ClientSize.X, 0));
+    LeftImage.ObjectSize := Classes.Point(LeftImage.GetContentSize.X, ClientSize.Y);
+    CenterImage.ObjectSize := Classes.Point(0, ClientSize.Y);
+    RightImage.ObjectSize := Classes.Point(RightImage.GetContentSize.X, ClientSize.Y);
+    LeftImage.Pos := Classes.Point(0, 0);
+    CenterImage.Pos := Classes.Point(LeftImage.ClientSize.X, 0);
+    RightImage.Pos := Classes.Point(LeftImage.ClientSize.X, 0);
   end
   else
   begin
-    LeftImage.SetSize(Classes.Point(LeftImage.GetContentSize.X, ClientSize.Y));
-    CenterImage.SetSize(Classes.Point(Width - LeftImage.ClientSize.X - RightImage.ClientSize.X, ClientSize.Y));
-    RightImage.SetSize(Classes.Point(RightImage.GetContentSize.X, ClientSize.Y));
-    LeftImage.SetPosition(Classes.Point(0, 0));
-    CenterImage.SetPosition(Classes.Point(LeftImage.ClientSize.X, 0));
-    RightImage.SetPosition(Classes.Point(LeftImage.ClientSize.X + CenterImage.ClientSize.X, 0));
-    CenterImage.SetImageKindX(ikxLeftFill);
+    LeftImage.ObjectSize := Classes.Point(LeftImage.GetContentSize.X, ClientSize.Y);
+    CenterImage.ObjectSize := Classes.Point(Width - LeftImage.ClientSize.X - RightImage.ClientSize.X, ClientSize.Y);
+    RightImage.ObjectSize := Classes.Point(RightImage.GetContentSize.X, ClientSize.Y);
+    LeftImage.Pos := Classes.Point(0, 0);
+    CenterImage.Pos := Classes.Point(LeftImage.ClientSize.X, 0);
+    RightImage.Pos := Classes.Point(LeftImage.ClientSize.X + CenterImage.ClientSize.X, 0);
+    CenterImage.KindX := image_x_tile_left;
   end;
 end;
-{ @end $4A550C }
+{ @end $49C8F4 }
 
-{ @routine $4A584C TStatusBarGI_LoadFromConfigPath }
+{ @routine $49CB84 TStatusBarGI_LoadFromConfigPath }
 procedure TStatusBarGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadStatusProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4A584C }
+{ @end $49CB84 }
 
-{ @routine $4A5880 TStatusBarGI_LoadFromBlock }
+{ @routine $49CBB0 TStatusBarGI_LoadFromBlock }
 procedure TStatusBarGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadStatusProperties(Block);
 end;
-{ @end $4A5880 }
+{ @end $49CBB0 }
 
-{ @routine $4A58A8 TStatusBarGI_LoadStatusProperties }
+{ @routine $49CBCC TStatusBarGI_LoadStatusProperties }
 procedure TStatusBarGI.LoadStatusProperties(Block: TBlockParEC);
 begin
-  if Block.CountParams('ImageLeft') > 0 then LeftImage.SetImagePath(Block.GetParam('ImageLeft'));
-  if Block.CountParams('ImageMiddle') > 0 then CenterImage.SetImagePath(Block.GetParam('ImageMiddle'));
-  if Block.CountParams('ImageRight') > 0 then RightImage.SetImagePath(Block.GetParam('ImageRight'));
+  if Block.CountParams('ImageLeft') > 0 then LeftImage.ImageSourcePath := Block.GetParam('ImageLeft');
+  if Block.CountParams('ImageMiddle') > 0 then CenterImage.ImageSourcePath := Block.GetParam('ImageMiddle');
+  if Block.CountParams('ImageRight') > 0 then RightImage.ImageSourcePath := Block.GetParam('ImageRight');
   if (Block.CountParams('Min') > 0) and (Block.CountParams('Max') > 0) then
     SetRange(ExtractDecimalToSingleW(Block.GetParam('Min')), ExtractDecimalToSingleW(Block.GetParam('Max')));
   if Block.CountParams('Cur') > 0 then SetValue(ExtractDecimalToSingleW(Block.GetParam('Cur')));
   UpdateImageLayout;
 end;
-{ @end $4A58A8 }
+{ @end $49CBCC }
 
 end.

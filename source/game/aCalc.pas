@@ -1,76 +1,73 @@
 unit aCalc;
-// Native wrappers occupy $4DC734..$4DC77F, separate from ThreadCalc.
-// PACKAGEINFO visits aCalc immediately before its ThreadCalc dependency.
 
 interface
 
 uses ThreadCalc;
 
-// UI-facing turn calculation wrappers.
-procedure WaitForTurnCalculationUI; // @addr 0x4DC734
-function IsTurnCalculationRunningUI: Boolean; // @addr 0x4DC73C
-procedure CalculateGalaxyTurnAndWait; // @addr 0x4DC750
-procedure QueueGalaxyTurnCalculation; // @addr 0x4DC75C
-procedure CalculatePlayerStarTurnAndWait; // @addr 0x4DC764
-procedure QueuePlayerStarTurnCalculation; // @addr 0x4DC770
-procedure QueuePlayerStarPreparation; // @addr 0x4DC778
-
 var
-  TurnCalculationPhase: TTurnCalculationPhase; // @addr 0x88A23C
+  TurnCalculationPhase: TTurnCalculationPhase; // @addr 0x0081ADB0
+// UI-facing turn calculation wrappers.
+procedure WaitForTurnCalculationUI; // @addr 0x004C95F4
+function IsTurnCalculationRunningUI: Boolean; // @addr 0x004C95FC
+procedure CalculateGalaxyTurnAndWait; // @addr 0x004C9604
+procedure QueueGalaxyTurnCalculation; // @addr 0x004C9610
+procedure CalculatePlayerStarTurnAndWait; // @addr 0x004C9618
+procedure QueuePlayerStarTurnCalculation; // @addr 0x004C9624
+procedure QueuePlayerStarPreparation; // @addr 0x004C962C
 
 implementation
 
-uses ThreadCalc;
 
-{ @routine $4DC734 WaitForTurnCalculationUI }
+
+{ @routine $4C95F4 WaitForTurnCalculationUI }
 procedure WaitForTurnCalculationUI;
 begin
   WaitForTurnCalculation;
 end;
-{ @end $4DC734 }
+{ @end $4C95F4 }
 
-{ @routine $4DC73C IsTurnCalculationRunningUI }
+{ @routine $4C95FC IsTurnCalculationRunningUI }
 function IsTurnCalculationRunningUI: Boolean;
 begin
   Result := IsTurnCalculationRunning;
 end;
-{ @end $4DC73C }
+{ @end $4C95FC }
 
-{ @routine $4DC750 CalculateGalaxyTurnAndWait }
+{ @routine $4C9604 CalculateGalaxyTurnAndWait }
 procedure CalculateGalaxyTurnAndWait;
 begin
   StartGalaxyTurnCalculation;
   WaitForTurnCalculation;
 end;
-{ @end $4DC750 }
+{ @end $4C9604 }
 
-{ @routine $4DC75C QueueGalaxyTurnCalculation }
+{ @routine $4C9610 QueueGalaxyTurnCalculation }
 procedure QueueGalaxyTurnCalculation;
 begin
   StartGalaxyTurnCalculation;
 end;
-{ @end $4DC75C }
+{ @end $4C9610 }
 
-{ @routine $4DC764 CalculatePlayerStarTurnAndWait }
+{ @routine $4C9618 CalculatePlayerStarTurnAndWait }
 procedure CalculatePlayerStarTurnAndWait;
 begin
   StartPlayerStarTurnCalculation;
   WaitForTurnCalculation;
 end;
-{ @end $4DC764 }
+{ @end $4C9618 }
 
-{ @routine $4DC770 QueuePlayerStarTurnCalculation }
+{ @routine $4C9624 QueuePlayerStarTurnCalculation }
 procedure QueuePlayerStarTurnCalculation;
 begin
   StartPlayerStarTurnCalculation;
 end;
-{ @end $4DC770 }
+{ @end $4C9624 }
 
-{ @routine $4DC778 QueuePlayerStarPreparation }
+{ @routine $4C962C QueuePlayerStarPreparation }
 procedure QueuePlayerStarPreparation;
 begin
   StartPlayerStarPreparation;
 end;
-{ @end $4DC778 }
+{ @end $4C962C }
 
 end.

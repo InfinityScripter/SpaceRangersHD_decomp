@@ -1,196 +1,93 @@
 unit aConst;
-// Unit bracket (inferred): .text 0x0082B050..0x0083803E; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Unit bracket (inferred): .itext 0x008779C0..0x008779C0; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses Windows, aGalaxyStruct;
 
 type
-  TOwnerWeaponAvailabilityTable = array[TOwnerId] of TWeaponAvailability;
-  POwnerWeaponAvailabilityTable = ^TOwnerWeaponAvailabilityTable;
+  TSizeLevel = 0..5; // @size $01 Zero, Mini, Small, Average, Big and Huge.
 
-  // Names and ordinals from the native bon* configuration/script table.
+  TOwnerWeaponAvailabilityTable = array[TOwnerId] of TWeaponAvailability;
+  // Ordinals follow the native bon* configuration/script table; its keys stay unchanged.
   TEquipmentBonusKind = (
-    bonHull = 0,
-    bonFuel = 1,
-    bonSpeed = 2,
-    bonJump = 3,
-    bonRadar = 4,
-    bonScan = 5,
-    bonDroid = 6,
-    bonHook = 7,
-    bonDef = 8,
-    bonWEnergy = 9,
-    bonWSplinter = 10,
-    bonWMissile = 11,
-    bonWRadius = 12,
-    bonSlotRadar = 13,
-    bonSlotScaner = 14,
-    bonSlotDroid = 15,
-    bonSlotHook = 16,
-    bonSlotDef = 17,
-    bonSlotWeapon = 18,
-    bonSlotArt = 19,
-    bonSlotForsage = 20,
-    bonHookRadius = 21,
-    bonSkill1 = 22,
-    bonSkill2 = 23,
-    bonSkill3 = 24,
-    bonSkill4 = 25,
-    bonSkill5 = 26,
-    bonSkill6 = 27,
-    bonMass = 28,
-    bonExtraAkrinEff = 29,
-    bonExtraAkrinPenalty = 30,
-    bonAmmo = 31,
-    bonShots = 32,
-    bonMissileSpeed = 33,
-    bonShotSpeed = 34,
-    bonHookMaxSpeed = 35,
-    bonHookMinSpeed = 36,
-    bonStimCapacity = 37,
-    bonZonds = 38,
-    bonAttacks = 39,
-    bonResistAsteroid = 40,
-    bonAIValue = 41,
-    bonNull = 42
+    bonus_armor = 0,
+    bonus_fuel_capacity = 1,
+    bonus_speed = 2,
+    bonus_jump_range = 3,
+    bonus_radar_range = 4,
+    bonus_scanner_power = 5,
+    bonus_repair_points = 6,
+    bonus_hook_power = 7,
+    bonus_defense = 8,
+    bonus_energy_damage = 9,
+    bonus_splinter_damage = 10,
+    bonus_missile_damage = 11,
+    bonus_weapon_range = 12,
+    bonus_radar_slots = 13,
+    bonus_scanner_slots = 14,
+    bonus_repair_robot_slots = 15,
+    bonus_cargo_hook_slots = 16,
+    bonus_defense_slots = 17,
+    bonus_weapon_slots = 18,
+    bonus_artefact_slots = 19,
+    bonus_afterburner_slots = 20,
+    bonus_hook_range = 21,
+    bonus_accuracy = 22,
+    bonus_maneuverability = 23,
+    bonus_technical = 24,
+    bonus_trading = 25,
+    bonus_charisma = 26,
+    bonus_leadership = 27,
+    bonus_mass = 28,
+    bonus_acryn_effect = 29,
+    bonus_acryn_penalty = 30,
+    bonus_ammo_capacity = 31,
+    bonus_shot_count = 32,
+    bonus_missile_speed = 33,
+    bonus_shot_delay_reduction = 34,
+    bonus_hook_max_speed = 35,
+    bonus_hook_min_speed = 36,
+    bonus_stimulant_capacity = 37,
+    bonus_satellite_limit = 38,
+    bonus_attack_count = 39,
+    bonus_asteroid_resistance = 40,
+    bonus_ai_item_value = 41,
+    bonus_none = 42
   ); // @size 0x1
 
   TEquipmentBonuses = array[TEquipmentBonusKind] of Integer;
-
-  TEquipmentBonusNameTable = array[TEquipmentBonusKind] of WideString;
-
-  PEquipmentBonusNameTable = ^TEquipmentBonusNameTable;
-
   TShipSlotKind = (
-    sskFuelTanks = 0,
-    sskEngine = 1,
-    sskRadar = 2,
-    sskScanner = 3,
-    sskRepairRobot = 4,
-    sskCargoHook = 5,
-    sskDefGenerator = 6,
-    sskWeapon = 7,
-    sskArtefact = 8,
-    sskAfterburner = 9,
-    sskUnsupported = 10
+    slot_fuel_tanks = 0,
+    slot_engine = 1,
+    slot_radar = 2,
+    slot_scanner = 3,
+    slot_repair_robot = 4,
+    slot_cargo_hook = 5,
+    slot_defense_generator = 6,
+    slot_weapon = 7,
+    slot_artefact = 8,
+    slot_afterburner = 9,
+    slot_unsupported = 10
   ); // @size 0x1
 
   TEquipmentSizeFactorTable = array[1..5] of Single;
-
-  PEquipmentSizeFactorTable = ^TEquipmentSizeFactorTable;
-
-  TStationEquipmentOfferQuota = packed record // @size 0x24
-    Hulls: Integer; // @offset 0x00
-    FuelTanks: Integer; // @offset 0x04
-    Engines: Integer; // @offset 0x08
-    Radars: Integer; // @offset 0x0C
-    Scanners: Integer; // @offset 0x10
-    RepairRobots: Integer; // @offset 0x14
-    CargoHooks: Integer; // @offset 0x18
-    DefGenerators: Integer; // @offset 0x1C
-    Weapons: Integer; // @offset 0x20  Shared quota for item types 50..68.
-  end;
-  TStationEquipmentOfferQuotaTable = array[TStationType] of TStationEquipmentOfferQuota;
-  PStationEquipmentOfferQuotaTable = ^TStationEquipmentOfferQuotaTable;
-
   TWeaponRangeLevelFactors = array[1..8] of Single;
-  // These helpers copy a byte-aligned set parameter. The separately compiled
-  // aGalaxyStruct mask has the same bits but different DCU alignment.
-  TItemTypeSelection = set of 0..79; // @size 10
-  TScriptActionTypeNames = array[TScriptActionType] of WideString;
-  TGoodsLegalityTable = array[TGoodsIndex, oiMaloc..oiGaal, TPlanetGovernment] of Boolean;
-
-  TProgramNameTable = array[TProgramIndex] of WideString;
+  TGoodsLegalityTable = array[TGoodsIndex] of array[owner_maloc..owner_gaal] of array[TPlanetGovernment] of Boolean;
   TProgramDurationTable = array[TProgramIndex] of Integer;
-  TWeaponDamageClass = (wdcEnergy = 0, wdcSplinter = 1, wdcMissile = 2); // @size $01
+  TWeaponDamageClass = (damage_class_energy = 0, damage_class_splinter = 1, damage_class_missile = 2); // @size $01
 
   THullLevelStats = record // @size $10
     Armor: Byte; // @offset $00
-    Fragility: array[TWeaponDamageClass] of Single; // @offset $04 Energy, splinter, missile; loaded by $832C94.
+    Fragility: array[TWeaponDamageClass] of Single; // @offset $04 Energy, splinter, missile; loaded by $78470C.
   end;
   THullLevelStatsTable = array[1..8] of THullLevelStats;
 
-  TTransportTypeNameTable = array[0..2] of WideString;
-  THullShipTypeMask = set of THullType; // @size $02 ht* hull-category bits, distinct from TShip.TypeId.
-
 var
-  // Native WideString defaults: initialization pairs $8381A4..$8382F8.
-  // Native WideString defaults: initialization pairs $83887C..$838A68.
+  IntegrityDataBegin: Cardinal = 0; // @addr $81018C Four-byte zero boundary marker for the dormant native data checksum; original name unresolved.
+  CurrentSaveVersion: Integer = 167; // @addr 0x00810190 @note "167 in this binary."
+  MinimumLoadableSaveVersion: Integer = 44; // @addr 0x00810194 @note "44 in this binary; enforced by the save-manager load action."
+  LocalizedTextLinePrefix: WideString = '    '; // @addr 0x00810198
 
-procedure IncrementWordSaturating(var Value: Word); // @addr $837B34
-function OwnerToSys(OwnerId: TOwnerId): WideString; // @addr $82E4EC
-function IsKnownOwnerName(const Name: WideString): Boolean; // @addr $82E764
-function MatchesOwnerName(OwnerId: TOwnerId; const Name: WideString): Boolean; // @addr $82E94C Unrecognized names act as a wildcard.
-function MatchesCareerName(Career: TRangerCareer; const Names: WideString): Boolean; // @addr $82E9E0 Case-sensitive substring, Any, or empty string.
-
-procedure LoadArtefactConfiguration; // @addr $82FFD8
-procedure LoadDamageSkillQuestMarketConfiguration; // @addr $8324BC
-procedure LoadEquipmentConfiguration; // @addr $832C94
-procedure LoadWeaponConfiguration; // @addr $8337CC
-procedure LoadMicroModuleConfiguration; // @addr $834674
-procedure InitializeCaptainHealthDefinitions; // @addr $835D18
-procedure LoadHullSeriesConfiguration; // @addr $836DBC
-
-procedure InitializeGameplayConfig; // @addr 0x82D200
-
-function ItemTypeToSlotKind(ItemType: TItemType): TShipSlotKind; // @addr 0x82F368
-function ClassifyWeaponDamageFlags(Flags: TDamageFlagSet): TWeaponDamageClass; // @addr $837CF0 Missile bit takes precedence over splinter; otherwise energy.
-function ShipToHullType(Ship: TObject): THullType; // @addr $82F1F4 Class/subtype mapping used by hull generation and legacy saves; only TObject RTTI operations precede explicit subclass casts.
-function RaceToOwner(RaceId: TOwnerId): TOwnerId; // @addr $82DDD4 @note "Identity conversion for Coalition races 0..4; raises for all other values."
-function OwnerFromInternalName(const Name: WideString): TOwnerId; // @addr $82E638
-
-function OwnerToRace(OwnerId: TOwnerId): TOwnerId; // @addr 0x82DD48 @note "Identity conversion for Coalition owners 0..4; raises for all other values."
-function RaceToSys(RaceId: TOwnerId): WideString; // @addr 0x82DED4 @note "Raises outside Coalition races 0..4."
-function NumberToRace(Value: Integer): TOwnerId; // @addr 0x82E8C0 @note "Accepts 0..4; raises otherwise."
-function SysToReward(const Name: WideString): TAwardKind; // @addr 0x82EA40 @note "Case-sensitive lookup; raises for an unknown name."
-function SysToShipType(const Name: WideString): TShipType; // @addr 0x82EBE8 @note "Case-sensitive lookup among 14 ship types; raises for an unknown name."
-function OwnerToFilmColor(OwnerId: TOwnerId): Cardinal; // @addr 0x82DFE4 @note "Maps owner IDs 0..5 and 7 to fixed RGB colors through CurrentPixelFormat; other values use magenta."
-function CustomFactionToFilmColor(Faction: WideString): Cardinal; // @addr $82E0F4
-function GetCustomFactionPlanetIconNumber(Faction: WideString): Integer; // @addr $82E380 @note "Race.PlanetIconNum lookup; returns -1 for an absent entry. Film owner codes offset a nonnegative result by eight."
-function SizeTagToLevel(const Tag: WideString): Byte; // @addr $82F100 @note "Zero, Mini, Small, Average, Big, Huge map to 0..5; unknown tags map to zero."
-function GenerateValueForSizeLevel(Level: Byte; Minimum, Maximum: Integer; VariationPercent: Byte; Seed: Cardinal): Integer; // @addr $82EF58 @note "Seeded variation around a size bucket; unknown nonzero levels use the midpoint."
-function GetAverageItemSize(ItemType: TItemType): Integer; // @addr 0x82EC68
-function PickRandomItemType(Mask: TItemTypeSelection): Byte; // @addr $837B50 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>);"
-function PickRandomItemTypeFromSeed(Mask: TItemTypeSelection; var Seed: Cardinal): Byte; // @addr $837BCC @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, unsigned int *Seed@<edx>);" @note "Selects a set bit among 0..75 while advancing Seed; an empty mask returns 76."
-function CountItemTypesInMask(Mask: TItemTypeSelection): Integer; // @addr 0x837C50 @ida "int __usercall $name@<eax>(TItemTypeSelection *Mask@<eax>);" @note "Copies the ten-byte mask, then counts bits 0..75; ignores storage bits 76..79."
-function GetItemTypeFromMask(Mask: TItemTypeSelection; Index: Integer): Byte; // @addr 0x837C98 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, int Index@<edx>);" @note "One-based selected-bit index among types 0..75; returns zero if no index matches."
-function PickRandomEquipmentOwner(RandomValue: Dword): TOwnerId; // @addr 0x82E9BC @note "Only Coalition manufacturers are eligible."
-
-function LookupNamedColorTag(Name: WideString): WideString; // @addr $82E244
-
-// Repeated Path values are joined with CRLF; no separator precedes an empty accumulator.
-// Missing paths return empty and may create intermediate blocks.
-// Both lookups expand <br>, <ll> and <Player>; the player's name is highlighted.
-// LocalizedText leaves <clr>/<clrEnd> intact; LocalizedColorText expands them.
-function LocalizedText(const Path: WideString): WideString; // @addr 0x82F3F4
-function LocalizedColorText(const Path: WideString): WideString; // @addr 0x82F644 @note "Also expands <clr> and <clrEnd> to yellow opening and closing color tags."
-procedure ExpandLocalizedTextMarkup(var Text: WideString); // @addr 0x82F900 @note "Expands <br>, <ll>, <Player>, <clr> and <clrEnd>; leaves <Player> intact when no player exists."
-procedure ExpandLocalizedTextMarkupAndPrefixLines(var Text: WideString); // @addr 0x82FAF8 @note "Expands markup, trims outer whitespace, then applies LocalizedTextLinePrefix to the first line and after each CRLF."
-
-// Collects at most ten nonempty variants: Path, then contiguous numeric suffixes
-// starting at 1 (0 when the base lookup is empty). A missing suffix prevents reaching later ones.
-function PickLocalizedTextVariant(const Path: WideString; SeedOffset: Integer): WideString; // @addr 0x82FD44 @note "Selection uses (CurrentTurn + SeedOffset) div 10, except in chaotic mode. No variants produces an unavailable-text diagnostic."
-
-var
-  // Native managed-string initialization pairs at $838B94, $838B8C, $838B84.
-
-function RelationValueToLevel(Value: Byte): TRelationLevel; // @addr $82F30C Buckets 0..100; out-of-range values map to normal.
-
-function GetFactionEmblemPath(Faction: WideString): WideString; // @addr $82E458
-
-function FindMicroModuleTemplateByCustomTag(CustomTag: WideString): Integer; // @addr $82FF48 First matching template; -1 when absent.
-
-var
-
-// Managed declarations follow the verified native finalization order.
-var
-  IntegrityDataBegin: Cardinal = 0; // @addr $87CD7C Four-byte zero boundary marker for the dormant native data checksum; original name unresolved.
-var
-  CurrentSaveVersion: Integer = 167; // @addr 0x87CD80 @note "167 in this binary."
-  MinimumLoadableSaveVersion: Integer = 44; // @addr 0x87CD84 @note "44 in this binary; enforced by the save-manager load action."
-  LocalizedTextLinePrefix: WideString = '    '; // @addr 0x87CD88
 type
   TEconomyInfo = packed record // @size 0x10
     InternalName: WideString; // @offset 0x00  SaveToBlock/LoadFromBlock economy token.
@@ -199,25 +96,20 @@ type
     InventionProgressScale: Single; // @offset 0x0C
   end;
 
-  TPlanetEconomyInfoTable = array[TPlanetEconomy] of TEconomyInfo;
-
-  PPlanetEconomyInfoTable = ^TPlanetEconomyInfoTable;
-
-  // Native record RTTI at $82A290.
   TRelationTypeInfo = record // @size $0C
-    InternalName: WideString; // @offset $00 Native initializer descriptors $82A2C4..$82A300.
+    InternalName: WideString; // @offset $00
     DisplayName: WideString; // @offset $04 Used by live and recorded object-information panels.
     MinimumValue: Integer; // @offset $08 Native thresholds 0, 10, 30, 60, 80.
   end;
 
-  TRelationInfoTable = array[TRelationLevel] of TRelationTypeInfo;
-
 var
-  GalaxyStarCount: Integer = 73; // @addr $87CD8C Constellations.GalaxyCountStars config; SF_GalaxyPtr('StarCnt') exposes its address.
-  GalaxySizeY: Integer = 100; // @addr $87CD90 Constellations.GalaxySizeY config; also scales hyperspace route length.
-  GalaxySizeX: Integer = 145; // @addr $87CD94 Constellations.GalaxySizeX configuration.
+  GalaxyStarCount: Integer = 73; // @addr $81019C Constellations.GalaxyCountStars config; SF_GalaxyPtr('StarCnt') exposes its address.
+  GalaxySizeY: Integer = 100; // @addr $8101A0 Constellations.GalaxySizeY config; also scales hyperspace route length.
+  GalaxySizeX: Integer = 145; // @addr $8101A4 Constellations.GalaxySizeX configuration.
+
 const
-  MaximumNewGameDifficulty: Byte = 9; // @addr $87CD98
+  MaximumNewGameDifficulty: Byte = 9; // @addr $8101A8
+
 var
   GalaxyDifficultyTuning: TGalaxyDifficultyTuningTable = (
     (GoodsEventDurationFactor: 0.7;
@@ -369,73 +261,67 @@ var
       MaximumResearchMaterialConsumption: 0;
       MaximumQuestProgramRewardCount: 0;
       ArcadeDamageTakenScale: 0.0;
-      CoalitionToPirateBalanceRatio: 0.0)); // @addr $87CD9C
+      CoalitionToPirateBalanceRatio: 0.0)); // @addr $8101AC
   RelationInfo: array[TRelationLevel] of TRelationTypeInfo = (
     (InternalName: 'War'; DisplayName: ''; MinimumValue: 0),
     (InternalName: 'Bad'; DisplayName: ''; MinimumValue: 10),
     (InternalName: 'Normal'; DisplayName: ''; MinimumValue: 30),
     (InternalName: 'Good'; DisplayName: ''; MinimumValue: 60),
-    (InternalName: 'Best'; DisplayName: ''; MinimumValue: 80)); // @addr $87CFCC
+    (InternalName: 'Best'; DisplayName: ''; MinimumValue: 80)); // @addr $8103DC
   PlanetEconomyInfo: array[TPlanetEconomy] of TEconomyInfo = (
     (InternalName: 'Agriculture'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 0.7),
     (InternalName: 'Mixed'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 1.0),
-    (InternalName: 'Industrial'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 1.4)); // @addr $87D008
+    (InternalName: 'Industrial'; DisplayName: ''; ShortDisplayName: ''; InventionProgressScale: 1.4)); // @addr $810418
+
 type
-  TShipTypeInfo = record // @size $04 Native managed-record RTTI at $82A358.
+  TShipTypeInfo = record // @size $04
     Name: WideString; // @offset $00
   end;
 
-  TShipTypeNameTable = array[TShipType] of TShipTypeInfo;
-
-  PShipTypeNameTable = ^TShipTypeNameTable;
-
 var
-  ShipTypeNames: array[TShipType] of TShipTypeInfo = ((Name: 'Kling'), (Name: 'Ranger'), (Name: 'Transport'), (Name: 'Pirate'), (Name: 'Warrior'), (Name: 'Tranclucator'), (Name: 'RC'), (Name: 'PB'), (Name: 'WB'), (Name: 'SB'), (Name: 'BK'), (Name: 'MC'), (Name: 'CB'), (Name: 'UB')); // @addr $87D038
+  ShipTypeNames: array[TShipType] of TShipTypeInfo = ((Name: 'Kling'), (Name: 'Ranger'), (Name: 'Transport'), (Name: 'Pirate'), (Name: 'Warrior'), (Name: 'Tranclucator'), (Name: 'RC'), (Name: 'PB'), (Name: 'WB'), (Name: 'SB'), (Name: 'BK'), (Name: 'MC'), (Name: 'CB'), (Name: 'UB')); // @addr $810448
+
 type
-  // Native record RTTI at $82A45C.
   TStatusInfo = record // @size $28
     Name: WideString; // @offset $00 Native career identifier.
-    MinimumWealthToAverageRatio: Double; // @offset $08 NeedsWealthCatchup ($7283D0): Wealth / AverageRangerCapital threshold.
+    MinimumWealthToAverageRatio: Double; // @offset $08 NeedsWealthCatchup ($7046D0): Wealth / AverageRangerCapital threshold.
     MinimumWealthToBestRatio: Double; // @offset $10 Wealth / MaxRangerWealth threshold in the same catch-up test.
-    MinimumStrengthToAverageRatio: Double; // @offset $18 NeedsStrengthCatchup ($728360): Strength / AverageRangerStrength threshold.
+    MinimumStrengthToAverageRatio: Double; // @offset $18 NeedsStrengthCatchup ($704688): Strength / AverageRangerStrength threshold.
     MinimumStrengthToBestRatio: Double; // @offset $20 Strength / BestRangerStrength threshold in the same catch-up test.
   end;
 
-  TCareerTuningTable = array[TRangerCareer] of TStatusInfo;
-
 var
-  StationDefaultStandings: array[TStationType] of TShipStanding = (ssCoalitionMilitary, ssPiratePassive, ssCoalitionMilitary, ssCoalitionActive, ssCoalitionActive, ssNeutral, ssPirateMilitary, ssUnaligned); // @addr $87D070 Standing used to gate station spawning by faction, including the custom station.
-  NonTargetableStationStandingMasks: TFactionStandingMasks = ([ssCoalitionMilitary..ssNeutral], [ssDominator], [ssPiratePassive..ssPirateMilitary]); // @addr $87D078 Standing masks used by TPlayer.CanSelectShipTarget.
-  FactionStandingMasks: TFactionStandingMasks = ([ssCoalitionMilitary..ssPiratePassive], [ssDominator], [ssCoalitionPassive..ssPirateMilitary]); // @addr $87D080
+  StationDefaultStandings: array[TStationType] of TShipStanding = (standing_coalition_military, standing_pirate_passive, standing_coalition_military, standing_coalition_active, standing_coalition_active, standing_neutral, standing_pirate_military, standing_unaligned); // @addr $810480 Standing used to gate station spawning by faction, including the custom station.
+  NonTargetableStationStandingMasks: TFactionStandingMasks = ([standing_coalition_military..standing_neutral], [standing_dominator], [standing_pirate_passive..standing_pirate_military]); // @addr $810488 Standing masks used by TPlayer.CanSelectShipTarget.
+  FactionStandingMasks: TFactionStandingMasks = ([standing_coalition_military..standing_pirate_passive], [standing_dominator], [standing_coalition_passive..standing_pirate_military]); // @addr $810490
   CareerTuning: array[TRangerCareer] of TStatusInfo = (
     (Name: 'Trader'; MinimumWealthToAverageRatio: 1.5; MinimumWealthToBestRatio: 0.4; MinimumStrengthToAverageRatio: 0.9; MinimumStrengthToBestRatio: 0.3),
     (Name: 'Pirate'; MinimumWealthToAverageRatio: 0.9; MinimumWealthToBestRatio: 0.35; MinimumStrengthToAverageRatio: 1.1; MinimumStrengthToBestRatio: 0.5),
     (Name: 'Warrior'; MinimumWealthToAverageRatio: 0.8; MinimumWealthToBestRatio: 0.25; MinimumStrengthToAverageRatio: 1.2; MinimumStrengthToBestRatio: 0.6)
-  ); // @addr $87D088 Names from native initialization pairs $838B9C..$838BAC.
-  TransportTypeNames: array[0..2] of WideString = ('Transport', 'Liner', 'Diplomat'); // @addr $87D100
+  ); // @addr $810498
+  TransportTypeNames: array[TTransportType] of WideString = ('Transport', 'Liner', 'Diplomat'); // @addr $810510
 
 type
-  // Native record RTTI at $82A510.
   TKlingTypeInfo = record // @size $38
     DisplayNames: array[TDominatorSeries] of WideString; // @offset $00 Replaced by localized ShipType.Dominator names during configuration loading.
-    MinimumHullSize: Integer; // @offset $0C InitGenerated ($5E978C): random hull-size bounds before HullCapacityScale.
-    MaximumHullSize: Integer; // @offset $10 Also averaged by SelectChameleonVisualType ($7515F0).
-    InitialWealthScale: Double; // @offset $18 InitializeDominator ($5E91DC): scales Galaxy.MaxRangerWealth.
+    MinimumHullSize: Integer; // @offset $0C InitGenerated ($5A2D2C): random hull-size bounds before HullCapacityScale.
+    MaximumHullSize: Integer; // @offset $10 Also averaged by SelectChameleonVisualType ($6BB610).
+    InitialWealthScale: Double; // @offset $18 InitializeDominator ($5A2834): scales Galaxy.MaxRangerWealth.
     BaseNodeReserve: Word; // @offset $20 Base reserve before randomized initialization and applicable difficulty modifiers.
     KillExperience: Word; // @offset $22
     RankPoints: Word; // @offset $24
     PirateRankPoints: Word; // @offset $26
     RankImageIndex: Integer; // @offset $28 Rank graphic selected by scanner and ship screens.
-    FactionStrengthWeight: Double; // @offset $30 Multiplies Dominator strength in TStar.GetCachedFactionStrength ($7C5088).
+    FactionStrengthWeight: Double; // @offset $30 Multiplies Dominator strength in TStar.GetCachedFactionStrength ($7F3EE8).
   end;
   TDominatorDisplayIndex = 0..7; // @size $01 Position in DominatorDisplayOrder, not a ship type ID.
-  TDominatorShipDefinitions = array[TKlingType] of TKlingTypeInfo;
 
 const
-  DominatorDisplayOrder: array[TDominatorDisplayIndex] of TKlingType = (ktBoss, ktBertor, ktEquantor, ktUrgant, ktSmersh, ktMenoc, ktShtip, ktKlig); // @addr $87D10C
+  DominatorDisplayOrder: array[TDominatorDisplayIndex] of TDominatorKind = (dominator_boss, dominator_bertor, dominator_equantor, dominator_urgant, dominator_smersh, dominator_menoc, dominator_shtip, dominator_klig); // @addr $81051C
+
 var
-  DominatorShipTypeKeys: array[TKlingType] of WideString = ('K0', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7'); // @addr $87D114 Military-base rank-dialog keys, not display names.
-  DominatorShipDefinitions: array[TKlingType] of TKlingTypeInfo = (
+  DominatorShipTypeKeys: array[TDominatorKind] of WideString = ('K0', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7'); // @addr $810524 Military-base rank-dialog keys, not display names.
+  DominatorShipDefinitions: array[TDominatorKind] of TKlingTypeInfo = (
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 0; MaximumHullSize: 0; InitialWealthScale: 10; BaseNodeReserve: 500; KillExperience: 5000; RankPoints: 250; PirateRankPoints: 0; RankImageIndex: 7; FactionStrengthWeight: 10),
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 900; MaximumHullSize: 1400; InitialWealthScale: 0.7; BaseNodeReserve: 100; KillExperience: 1000; RankPoints: 48; PirateRankPoints: 16; RankImageIndex: 5; FactionStrengthWeight: 5),
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 700; MaximumHullSize: 900; InitialWealthScale: 0.6; BaseNodeReserve: 50; KillExperience: 500; RankPoints: 24; PirateRankPoints: 8; RankImageIndex: 4; FactionStrengthWeight: 3.5),
@@ -444,15 +330,12 @@ var
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 250; MaximumHullSize: 350; InitialWealthScale: 0.2; BaseNodeReserve: 10; KillExperience: 100; RankPoints: 3; PirateRankPoints: 1; RankImageIndex: 1; FactionStrengthWeight: 1),
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 1250; MaximumHullSize: 2000; InitialWealthScale: 2; BaseNodeReserve: 200; KillExperience: 2000; RankPoints: 60; PirateRankPoints: 24; RankImageIndex: 7; FactionStrengthWeight: 7.5),
     (DisplayNames: ('Blazer', 'Keller', 'Terron'); MinimumHullSize: 150; MaximumHullSize: 250; InitialWealthScale: 0.15; BaseNodeReserve: 5; KillExperience: 50; RankPoints: 1; PirateRankPoints: 1; RankImageIndex: 1; FactionStrengthWeight: 0)
-  ); // @addr $87D134 TKlingType order; native name initializer pairs $838A84..$838B3C.
-var
-  DominatorRetreatStrengthByTier: array[0..3] of Double = (2, 2.2, 2.6, 3); // @addr $87D2F4 Minimum reinforced-system strength by constellation distance tier.
-  DominatorSeriesNames: array[TDominatorSeries] of WideString = ('Blazer', 'Keller', 'Terron'); // @addr $87D314
-var
-  DominatorResearchRateMultipliers: array[TDominatorSeries] of Double = (1.0, 1.2, 0.8); // @addr $87D320 Native Blazer, Keller, Terron research multipliers.
-  ResearchProgramCostFactors: array[TDominatorSeries] of Double = (1, 1.4, 1.8); // @addr $87D338
-var
-  ScriptActionTypeNames: array[TScriptActionType] of WideString = (
+  ); // @addr $810544 TDominatorKind order.
+  DominatorRetreatStrengthByTier: array[0..3] of Double = (2, 2.2, 2.6, 3); // @addr $810704 Minimum reinforced-system strength by constellation distance tier.
+  DominatorSeriesNames: array[TDominatorSeries] of WideString = ('Blazer', 'Keller', 'Terron'); // @addr $810724
+  DominatorResearchRateMultipliers: array[TDominatorSeries] of Double = (1.0, 1.2, 0.8); // @addr $810730 Native Blazer, Keller, Terron research multipliers.
+  ResearchProgramCostFactors: array[TDominatorSeries] of Double = (1, 1.4, 1.8); // @addr $810748
+  ScriptActionTypeNames: array[TScriptEventKind] of WideString = (
     't_OnStep', 't_OnWeaponShot', 't_OnMissileShot',
     't_OnDealingDamage', 't_OnDealingFatalDamage', 't_OnDealingKamikazeDamage',
     't_OnTakingDamage', 't_OnTakingDamageEn', 't_OnTakingDamageSp',
@@ -473,9 +356,9 @@ var
     't_OnShowingStarInfo', 't_OnNonStandartEqChange', 't_OnCustomTargetting',
     't_OnCustomTargettingCheck', 't_OnStartAB', 't_OnABItemDrop',
     't_OnGovItemReward', 't_OnCheckingUsability', 't_OnCheckingUsability2',
-    't_OnCheckingUsabilityGoods', 't_OnDeath'); // @addr $87D350
+    't_OnCheckingUsabilityGoods', 't_OnDeath'); // @addr $810760
+
 type
-  // Native enum RTTI at $82B04C names aConst and all 76 members.
   TItemType = (
     t_Food = 0,
     t_Medicine = 1,
@@ -555,60 +438,139 @@ type
     t_UselessCountableItem = 75
   ); // @size 0x1
 
+  TItemTypeSelection = set of TItemType; // @size 10 Final four bits are storage padding.
+
 const
-  // English Items.Weapon.Name resource names; retain the native enum spellings for RTTI.
-  t_IndustrialLaser = t_Weapon1;
-  t_FragmentationCannon = t_Weapon2;
-  t_Flux = t_Weapon3;
-  t_MissileLauncher = t_Weapon4;
-  t_Treton = t_Weapon5;
-  t_WavePhaser = t_Weapon6;
-  t_FlowBlaster = t_Weapon7;
-  t_ElectronicCutter = t_Weapon8;
-  t_Multiresonator = t_Weapon9;
-  t_AtomicVision = t_Weapon10;
-  t_Disintegrator = t_Weapon11;
-  t_Turbogravitron = t_Weapon12;
-  t_IMHO9000 = t_Weapon13;
-  t_Vertix = t_Weapon14;
-  t_TorpedoTube = t_Weapon15;
-  t_Esodapher = t_Weapon16;
-  t_Caphasitor = t_Weapon17;
-  t_Lirecron = t_Weapon18;
+  // Readable item names for callers; native TItemType spellings above are
+  // retained verbatim for RTTI. Weapon names follow Items.Weapon.Name.
+  item_food = t_Food;
+  item_medicine = t_Medicine;
+  item_technical_goods = t_Technics;
+  item_luxury = t_Luxury;
+  item_minerals = t_Minerals;
+  item_alcohol = t_Alcohol;
+  item_arms = t_Arms;
+  item_narcotics = t_Narcotics;
+  item_custom_artefact = t_Artefact;
+  item_custom_artefact_no_wear = t_Artefact2;
+  artefact_hull = t_ArtefactHull;
+  artefact_fuel = t_ArtefactFuel;
+  artefact_speed = t_ArtefactSpeed;
+  artefact_power = t_ArtefactPower;
+  artefact_radar = t_ArtefactRadar;
+  artefact_scanner = t_ArtefactScaner;
+  artefact_repair_robot = t_ArtefactDroid;
+  artefact_nano_repair = t_ArtefactNano;
+  artefact_cargo_hook = t_ArtefactHook;
+  artefact_defense = t_ArtefactDef;
+  artefact_analyzer = t_ArtefactAnalyzer;
+  artefact_extra_loot = t_ArtefactMiniExpl;
+  artefact_antigravity = t_ArtefactAntigrav;
+  artefact_transmitter = t_ArtefactTransmitter;
+  artefact_bomb = t_ArtefactBomb;
+  artefact_tranclucator = t_ArtefactTranclucator;
+  artefact_defense_to_energy = t_ArtDefToEnergy;
+  artefact_energy_pulse = t_ArtEnergyPulse;
+  artefact_energy_defense = t_ArtEnergyDef;
+  artefact_splinter = t_ArtSplinter;
+  artefact_decelerate = t_ArtDecelerate;
+  artefact_missile_defense = t_ArtMissileDef;
+  artefact_afterburner = t_ArtForsage;
+  artefact_weapon_to_speed = t_ArtWeaponToSpeed;
+  artefact_hyperjump = t_ArtGiperJump;
+  artefact_black_hole = t_ArtBlackHole;
+  artefact_defense_to_weapon_slot = t_ArtDefToArms1;
+  artefact_defense_slot_to_weapons = t_ArtDefToArms2;
+  artefact_artefactor = t_ArtArtefactor;
+  artefact_health_protection = t_ArtBio;
+  artefact_point_defense = t_ArtPDTurret;
+  artefact_extra_missiles = t_ArtFastRacks;
+  item_hull = t_Hull;
+  item_fuel_tanks = t_FuelTanks;
+  item_engine = t_Engine;
+  item_radar = t_Radar;
+  item_scanner = t_Scaner;
+  item_repair_robot = t_RepairRobot;
+  item_cargo_hook = t_CargoHook;
+  item_defense_generator = t_DefGenerator;
+  item_industrial_laser = t_Weapon1;
+  item_fragmentation_cannon = t_Weapon2;
+  item_flux = t_Weapon3;
+  item_missile_launcher = t_Weapon4;
+  item_treton = t_Weapon5;
+  item_wave_phaser = t_Weapon6;
+  item_flow_blaster = t_Weapon7;
+  item_electronic_cutter = t_Weapon8;
+  item_multiresonator = t_Weapon9;
+  item_atomic_vision = t_Weapon10;
+  item_disintegrator = t_Weapon11;
+  item_turbogravitron = t_Weapon12;
+  item_imho9000 = t_Weapon13;
+  item_vertix = t_Weapon14;
+  item_torpedo_tube = t_Weapon15;
+  item_esodapher = t_Weapon16;
+  item_caphasitor = t_Weapon17;
+  item_lirecron = t_Weapon18;
+  item_custom_weapon = t_CustomWeapon;
+  item_nodes = t_Protoplasm;
+  item_misc = t_UselessItem;
+  item_micro_module = t_MicroModule;
+  item_fuel_container = t_Cistern;
+  item_satellite = t_Satellite;
+  item_treasure_map = t_TreasureMap;
+  item_stackable_misc = t_UselessCountableItem;
 
   // Equipment slot and shop APIs use the first weapon type to represent all weapons.
-  WeaponCategoryItemType = t_IndustrialLaser;
+  weapon_category = item_industrial_laser;
+
+  WeaponItemTypes = [item_industrial_laser..item_custom_weapon];
+  StandardWeaponItemTypes = [item_industrial_laser..item_lirecron];
+  UtilityEquipmentTypes = [item_fuel_tanks..item_defense_generator];
 
 type
-  TEquipmentInventionIndexTable = array[t_Hull..t_DefGenerator] of TPlanetInvention;
-
-  PEquipmentInventionIndexTable = ^TEquipmentInventionIndexTable;
-
-  // Native record RTTI at $82B460.
+  TEquipmentInventionIndexTable = array[item_hull..item_defense_generator] of TResearchTrack;
   SEquipment = record // @size $8
     ItemType: TItemType; // @offset $0
     Name: WideString; // @offset $4
   end;
 
   // Nine quotas per Coalition race, with every weapon sharing the final category.
-  TPlanetEquipmentOfferQuotaRow = array[t_Hull..WeaponCategoryItemType] of Integer;
-  TPlanetEquipmentOfferQuotaTable = array[oiMaloc..oiGaal] of TPlanetEquipmentOfferQuotaRow;
-  PPlanetEquipmentOfferQuotaTable = ^TPlanetEquipmentOfferQuotaTable;
-
-  TEquipmentSlotLayouts = array[0..7] of SEquipment;
+  TPlanetEquipmentOfferQuotaRow = array[item_hull..weapon_category] of Integer;
+  TPlanetEquipmentOfferQuotaTable = array[owner_maloc..owner_gaal] of TPlanetEquipmentOfferQuotaRow;
+  // The final item category is shared by every weapon subtype.
+  TStationEquipmentOfferQuota = packed record // @size 0x24
+    case Boolean of
+      False: (
+        Hulls: Integer; // @offset 0x00
+        FuelTanks: Integer; // @offset 0x04
+        Engines: Integer; // @offset 0x08
+        Radars: Integer; // @offset 0x0C
+        Scanners: Integer; // @offset 0x10
+        RepairRobots: Integer; // @offset 0x14
+        CargoHooks: Integer; // @offset 0x18
+        DefGenerators: Integer; // @offset 0x1C
+        Weapons: Integer; // @offset 0x20  Shared quota for item types 50..68.
+      );
+      True: (
+        ByItemCategory: TPlanetEquipmentOfferQuotaRow; // @offset 0x00
+      );
+  end;
+  TStationEquipmentOfferQuotaTable = array[TStationType] of TStationEquipmentOfferQuota;
 
 var
-  NonNegotiatingShipTypes: TShipTypeMask = [stKling, stTranclucator..rstCustomStation]; // @addr $87D448  Excluded from ransom offers and ordinary ally requests.
+  NonNegotiatingShipTypes: TShipTypeMask = [ship_dominator, ship_tranclucator..station_custom]; // @addr $810858  Excluded from ransom offers and ordinary ally requests.
+
 const
   EquipmentSlotLayouts: array[0..7] of SEquipment = (
-    (ItemType: t_FuelTanks; Name: 'FuelTanks'),
-    (ItemType: t_Engine; Name: 'Engine'),
-    (ItemType: t_Radar; Name: 'Radar'),
-    (ItemType: t_Scaner; Name: 'Scaner'),
-    (ItemType: t_RepairRobot; Name: 'RepairRobot'),
-    (ItemType: t_CargoHook; Name: 'CargoHook'),
-    (ItemType: t_DefGenerator; Name: 'DefGenerator'),
-    (ItemType: WeaponCategoryItemType; Name: 'Weapon')); // @addr $87D44C Name initialization descriptors at $83883C..$838878; used by both the ship inventory and scanner.
+    (ItemType: item_fuel_tanks; Name: 'FuelTanks'),
+    (ItemType: item_engine; Name: 'Engine'),
+    (ItemType: item_radar; Name: 'Radar'),
+    (ItemType: item_scanner; Name: 'Scaner'),
+    (ItemType: item_repair_robot; Name: 'RepairRobot'),
+    (ItemType: item_cargo_hook; Name: 'CargoHook'),
+    (ItemType: item_defense_generator; Name: 'DefGenerator'),
+    (ItemType: weapon_category; Name: 'Weapon')); // @addr $81085C Used by both the ship inventory and scanner.
+
 var
   ItemTypeNames: array[TItemType] of WideString = (
     'Food', 'Medicine', 'Technics', 'Luxury',
@@ -629,10 +591,11 @@ var
     'W11', 'W12', 'W13', 'W14',
     'W15', 'W16', 'W17', 'W18',
     'CustomWeapon', 'Protoplasm', 'UselessItem', 'Nod',
-    'Cistern', 'Satellite', 'TreasureMap', 'UselessCountableItem'); // @addr 0x87D48C
-  ArtefactLootPools: array[0..3] of array of TItemType; // @addr 0x88B118
-  CustomArtefactLootPools: array[0..3] of array of WideString; // @addr 0x88B128
-  UselessItemLootPools: array[0..3] of array of WideString; // @addr 0x88B138
+    'Cistern', 'Satellite', 'TreasureMap', 'UselessCountableItem'); // @addr 0x0081089C
+  ArtefactLootPools: array[TItemLootPool] of array of TItemType; // @addr 0x0081B8E0
+  CustomArtefactLootPools: array[TItemLootPool] of array of WideString; // @addr 0x0081B8F0
+  UselessItemLootPools: array[TItemLootPool] of array of WideString; // @addr 0x0081B900
+
 type
   TGoodsInfo = packed record // @size 0x30
     InternalName: WideString; // @offset 0x00  Built-in identifiers such as Food, Technics and Arms.
@@ -646,10 +609,6 @@ type
     EconomyFactors: array[TPlanetEconomy] of Single; // @offset 0x20  Agricultural, mixed, industrial.
     PirateEconomyFactor: Single; // @offset 0x2C
   end;
-
-  TGoodsInfoTable = array[TGoodsIndex] of TGoodsInfo;
-
-  PGoodsInfoTable = ^TGoodsInfoTable;
 
 var
   GoodsMarket: array[TGoodsIndex] of TGoodsInfo = (
@@ -732,10 +691,10 @@ var
       MaxPrice: 550;
       TradeExperienceFactor: 1.833;
       EconomyFactors: (1.1, 1.0, 0.9);
-      PirateEconomyFactor: 2.0)); // @addr $87D5BC
-var
-  GoodsTextOrder: TGoodsTextOrder = (0, 1, 5, 4, 3, 2, 6, 7); // @addr $87D73C
-  MissionTypeNames: array[0..4] of WideString = ('SendLetter', 'KillShip', 'PlanetQuest', 'DefSystem', 'DefShip'); // @addr $87D744
+      PirateEconomyFactor: 2.0)); // @addr $8109CC
+  GoodsTextOrder: TGoodsTextOrder = (0, 1, 5, 4, 3, 2, 6, 7); // @addr $810B4C
+  MissionTypeNames: array[0..4] of WideString = ('SendLetter', 'KillShip', 'PlanetQuest', 'DefSystem', 'DefShip'); // @addr $810B54
+
 type
   TOwnerInfo = packed record // @size 0x20
     InternalName: WideString; // @offset 0x00
@@ -744,25 +703,17 @@ type
     EquipmentDurabilityFactor: Single; // @offset 0x0C  Reciprocal scales equipment wear and nano-artefact condition repair.
     MinimumAfterburnerWear: Integer; // @offset 0x10
     MaximumAfterburnerWear: Integer; // @offset 0x14
-    FearThresholdScale: Single; // @offset $18 Scales hull/win-ratio fear and ransom thresholds ($51A5C0/$51A72C); also transport enemy selection ($721AE0).
+    FearThresholdScale: Single; // @offset $18 Scales hull/win-ratio fear and ransom thresholds ($595CB4/$595DF0); also transport enemy selection ($59EB60).
     ColorTag: WideString; // @offset 0x1C
   end;
-
-  TOwnerInfoTable = array[TOwnerId] of TOwnerInfo;
-
-  POwnerInfoTable = ^TOwnerInfoTable;
 
   TGovermentInfo = record // @size 0xA0
     InternalName: WideString; // @offset 0x00
     DisplayName: WideString; // @offset 0x04
     RevolutionRelationDelta: array[TRangerCareer] of ShortInt; // @offset 0x08  TRangerCareer order.
-    QuestOfferProbabilities: array[TQuestType] of Single; // @offset 0x0C  TQuestType order.
+    QuestOfferProbabilities: array[TQuestKind] of Single; // @offset 0x0C  TQuestKind order.
     GoodsFactors: array[TGoodsIndex] of TPlanetGoodsFactors; // @offset 0x20
   end;
-
-  TPlanetGovernmentMarketTable = array[TPlanetGovernment] of TGovermentInfo;
-
-  PPlanetGovernmentMarketTable = ^TPlanetGovernmentMarketTable;
 
 var
   OwnerInfo: array[TOwnerId] of TOwnerInfo = (
@@ -829,9 +780,8 @@ var
       MinimumAfterburnerWear: 16;
       MaximumAfterburnerWear: 20;
       FearThresholdScale: 0.5;
-      ColorTag: '<color=255,255,255>')); // @addr $87D758
-var
-  PlanetOwnerMasks: TPlanetOwnerMasks = (Coalition: [oiMaloc..oiGaal]; Dominators: [oiDominator]; PirateClan: [oiPirate]); // @addr $87D858
+      ColorTag: '<color=255,255,255>')); // @addr $810B68
+  PlanetOwnerMasks: TPlanetOwnerMasks = (Coalition: [owner_maloc..owner_gaal]; Dominators: [owner_dominator]; PirateClan: [owner_pirate]); // @addr $810C68
   OwnerRelations: TOwnerRelationTable = (
     (100, 80, 70, 40, 60, 0, 0, 30),
     (70, 100, 70, 30, 40, 0, 0, 30),
@@ -840,8 +790,7 @@ var
     (70, 70, 80, 90, 100, 0, 0, 30),
     (0, 0, 0, 0, 0, 100, 0, 0),
     (0, 0, 0, 0, 0, 0, 100, 0),
-    (50, 50, 50, 50, 50, 0, 0, 100)); // @addr $87D85C
-var
+    (50, 50, 50, 50, 50, 0, 0, 100)); // @addr $810C6C
   PlanetRaceMarket: TPlanetRaceMarketTable = (
     (InventionProgressScale: 0.85;
       InitialInventionBoostCount: 5;
@@ -927,13 +876,13 @@ var
       FriendlyRelationScale: 1.3;
       PirateRelationFactor: 0.6;
       UnknownFactor9C: 0.9;
-      PirateRelationCeiling: 35)); // @addr $87D89C
+      PirateRelationCeiling: 35)); // @addr $810CAC
   PlanetEquipmentOfferQuotas: TPlanetEquipmentOfferQuotaTable = (
     (3, 2, 2, 2, 1, 2, 2, 2, 6),
     (4, 2, 2, 2, 1, 2, 2, 2, 5),
     (4, 2, 2, 2, 2, 1, 2, 2, 5),
     (3, 2, 2, 1, 1, 2, 2, 1, 4),
-    (3, 2, 2, 2, 2, 1, 2, 2, 4)); // @addr $87DBE4
+    (3, 2, 2, 2, 2, 1, 2, 2, 4)); // @addr $810FF4
   StationEquipmentOfferQuotas: TStationEquipmentOfferQuotaTable = (
     (Hulls: 4; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 2; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4),
     (Hulls: 3; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 3; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4),
@@ -943,8 +892,8 @@ var
     (Hulls: 2; FuelTanks: 1; Engines: 2; Radars: 1; Scanners: 2; RepairRobots: 1; CargoHooks: 2; DefGenerators: 2; Weapons: 1),
     (Hulls: 3; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 3; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4),
     (Hulls: 4; FuelTanks: 2; Engines: 2; Radars: 2; Scanners: 2; RepairRobots: 2; CargoHooks: 2; DefGenerators: 2; Weapons: 4)
-  ); // @addr $87DC98 Native defaults; aRuins accesses this table through an external-unit reference. Original defining unit is inferred.
-  StationGoodsFactors: array[TStationType, TGoodsIndex] of TPlanetGoodsFactors = (
+  ); // @addr $8110A8 Native defaults; aRuins accesses this table through an external-unit reference. Original defining unit is inferred.
+  StationGoodsFactors: array[TStationType] of array[TGoodsIndex] of TPlanetGoodsFactors = (
     ((PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.15), (PriceFactor: 0.8; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.5; StockFactor: 0.01)),
     ((PriceFactor: 0.9; StockFactor: 0.15), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.2), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 0.8; StockFactor: 0.15), (PriceFactor: 0.9; StockFactor: 0.2), (PriceFactor: 0.9; StockFactor: 0.3), (PriceFactor: 0.9; StockFactor: 0.2)),
     ((PriceFactor: 1.1; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.4; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 0.5; StockFactor: 0.01)),
@@ -952,7 +901,7 @@ var
     ((PriceFactor: 0.9; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.9; StockFactor: 0.3), (PriceFactor: 1.1; StockFactor: 0.1), (PriceFactor: 0.8; StockFactor: 0.1), (PriceFactor: 0.9; StockFactor: 0.1), (PriceFactor: 1.0; StockFactor: 0.2), (PriceFactor: 1.1; StockFactor: 0.1)),
     ((PriceFactor: 0.8; StockFactor: 0.2), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 1.0; StockFactor: 0.2), (PriceFactor: 1.0; StockFactor: 0.05), (PriceFactor: 0.8; StockFactor: 0.05), (PriceFactor: 0.9; StockFactor: 0.15), (PriceFactor: 0.9; StockFactor: 0.1), (PriceFactor: 0.7; StockFactor: 0.2)),
     ((PriceFactor: 1.1; StockFactor: 0.05), (PriceFactor: 1.1; StockFactor: 0.05), (PriceFactor: 0.9; StockFactor: 0.25), (PriceFactor: 1.0; StockFactor: 0.1), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 0.9; StockFactor: 0.3), (PriceFactor: 0.8; StockFactor: 0.3), (PriceFactor: 0.8; StockFactor: 0.25)),
-    ((PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01))); // @addr $87DDB8
+    ((PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01), (PriceFactor: 1.0; StockFactor: 0.01))); // @addr $8111C8
   PlanetGovernmentMarket: array[TPlanetGovernment] of TGovermentInfo = (
     (InternalName: 'Anarchy';
       DisplayName: '';
@@ -1018,9 +967,9 @@ var
         (PriceFactor: 1.1; StockFactor: 1.0),
         (PriceFactor: 1.0; StockFactor: 0.8),
         (PriceFactor: 1.0; StockFactor: 0.5),
-        (PriceFactor: 1.1; StockFactor: 0.6)))); // @addr $87E1B8
+        (PriceFactor: 1.1; StockFactor: 0.6)))); // @addr $8115C8
+
 type
-  // Native record RTTI at $82C078.
   TRewardInfo = record // @size 0x0C
     AwardId: Byte; // @offset 0x00
     Name: WideString; // @offset 0x04
@@ -1036,47 +985,42 @@ var
     ((True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, True)),
     ((True, False, False, True, True), (True, True, True, True, True), (True, True, True, True, True), (True, True, True, False, False), (True, False, False, True, True)),
     ((True, True, True, True, True), (True, True, True, True, True), (True, True, True, True, False), (True, True, False, False, False), (True, True, False, False, False)),
-    ((True, False, False, False, False), (True, True, True, True, True), (True, False, True, False, False), (True, True, False, False, False), (True, False, False, False, False))); // @addr $87E4D8 Indexed by goods, native race and government; False marks prohibited goods.
-  MedalNames: array[0..5] of WideString = ('ForLiberationSystem', 'ForAccomplishment', 'ForSecretMission', 'ForCowardice', 'ForPerfidy', 'ForPlanetBattle'); // @addr $87E5A0
-  CoalitionRankNames: array[TShipRank] of WideString = ('Rookie', 'Cadet', 'Pilot', 'Wingman', 'Leader', 'Ace', 'Commander', 'Admiral'); // @addr $87E5B8 Native initialization table.
-var
-  CoalitionRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 2000, 0); // @addr $87E5D8 Zero threshold at the maximum rank.
-  PirateRankNames: array[TShipRank] of WideString = ('Noobie', 'Kid', 'Rader', 'Skipper', 'Rough', 'Ataman', 'Khan', 'Baron'); // @addr $87E5E8 Native initialization descriptors at $83841C..$838458.
-var
-  PirateRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 3000, 0); // @addr $87E608 Zero threshold at the maximum rank.
-  SkillConfigNames: array[TPilotSkill] of WideString = ('sAccuracy', 'sMobility', 'sTechnical', 'sTrader', 'sCharm', 'sLeadership'); // @addr $87E618
-var
-  RaceSkillEvaluationFactors: array[oiMaloc..oiGaal, TPilotSkill] of Single = (
+    ((True, False, False, False, False), (True, True, True, True, True), (True, False, True, False, False), (True, True, False, False, False), (True, False, False, False, False))); // @addr $8118E8 Indexed by goods, native race and government; False marks prohibited goods.
+  MedalNames: array[0..5] of WideString = ('ForLiberationSystem', 'ForAccomplishment', 'ForSecretMission', 'ForCowardice', 'ForPerfidy', 'ForPlanetBattle'); // @addr $8119B0
+  CoalitionRankNames: array[TShipRank] of WideString = ('Rookie', 'Cadet', 'Pilot', 'Wingman', 'Leader', 'Ace', 'Commander', 'Admiral'); // @addr $8119C8 Native initialization table.
+  CoalitionRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 2000, 0); // @addr $8119E8 Zero threshold at the maximum rank.
+  PirateRankNames: array[TShipRank] of WideString = ('Noobie', 'Kid', 'Rader', 'Skipper', 'Rough', 'Ataman', 'Khan', 'Baron'); // @addr $8119F8
+  PirateRankPointThresholds: array[TShipRank] of Word = (100, 250, 450, 700, 1000, 1500, 3000, 0); // @addr $811A18 Zero threshold at the maximum rank.
+  SkillConfigNames: array[TPilotSkill] of WideString = ('sAccuracy', 'sMobility', 'sTechnical', 'sTrader', 'sCharm', 'sLeadership'); // @addr $811A28
+  RaceSkillEvaluationFactors: array[owner_maloc..owner_gaal] of array[TPilotSkill] of Single = (
     (1.2, 1.1, 0.9, 0.8, 1.0, 1.0),
     (1.0, 1.2, 0.8, 1.1, 1.0, 0.9),
     (0.9, 0.8, 1.0, 1.2, 1.0, 1.1),
     (1.1, 1.0, 1.2, 0.8, 0.9, 1.0),
-    (0.8, 0.9, 1.1, 1.0, 1.2, 1.0)); // @addr $87E630 Native race, then TPilotSkill; used by ranger bonus evaluation and character setup.
-  PilotSkillEffects: array[0..6, TPilotSkill] of Word = (
+    (0.8, 0.9, 1.1, 1.0, 1.2, 1.0)); // @addr $811A40 Native race, then TPilotSkill; used by ranger bonus evaluation and character setup.
+  PilotSkillEffects: array[0..6] of array[TPilotSkill] of Word = (
     (0, 0, 0, 30, 0, 0), (17, 17, 8, 38, 17, 1),
     (33, 33, 17, 47, 33, 2), (50, 50, 25, 55, 50, 3),
     (67, 67, 33, 63, 67, 4), (83, 83, 42, 72, 83, 5),
-    (100, 100, 50, 80, 100, 6)); // @addr $87E6A8 Level, then TPilotSkill; Trading supplies the item resale percentage.
-  TechnicalSkillSatelliteLimits: array[0..6] of Word = (2, 3, 4, 5, 6, 7, 8); // @addr $87E6FC
-  TradingSkillSalePercent: array[0..6] of Word = (0, 8, 16, 25, 33, 41, 50); // @addr $87E70C Fraction of the purchase/sale spread recovered by the Trading skill.
-  LeadershipExperiencePercent: array[0..6] of Word = (0, 5, 10, 15, 20, 25, 30); // @addr $87E71C
-  MaxPlanetNews: Integer = 9; // @addr $87E72C Loaded from GalaxyNews.MaxCntPlanetNews; caps visible-system economic events.
-  SizeTagNames: array[0..5] of WideString = ('Zero', 'Mini', 'Small', 'Average', 'Big', 'Huge'); // @addr $87E730
+    (100, 100, 50, 80, 100, 6)); // @addr $811AB8 Level, then TPilotSkill; Trading supplies the item resale percentage.
+  TechnicalSkillSatelliteLimits: array[0..6] of Word = (2, 3, 4, 5, 6, 7, 8); // @addr $811B0C
+  TradingSkillSalePercent: array[0..6] of Word = (0, 8, 16, 25, 33, 41, 50); // @addr $811B1C Fraction of the purchase/sale spread recovered by the Trading skill.
+  LeadershipExperiencePercent: array[0..6] of Word = (0, 5, 10, 15, 20, 25, 30); // @addr $811B2C
+  MaxPlanetNews: Integer = 9; // @addr $811B3C Loaded from GalaxyNews.MaxCntPlanetNews; caps visible-system economic events.
+  SizeTagNames: array[0..5] of WideString = ('Zero', 'Mini', 'Small', 'Average', 'Big', 'Huge'); // @addr $811B40
+
 type
-  // Native record RTTI at $82C38C.
   TPrimaryDamageTypeInfo = record // @size $08
     Kind: TWeaponDamageClass; // @offset $00
     BonusKind: TEquipmentBonusKind; // @offset $01
     Name: WideString; // @offset $04
   end;
 
-  TWeaponDamageClassTable = array[TWeaponDamageClass] of TPrimaryDamageTypeInfo;
-
 var
-  WealthDemandScales: array[0..5] of Single = (0.0, 0.01, 0.0125, 0.016666667, 0.02, 0.025); // @addr $87E748 Fractions of cached ship wealth used for negotiated amounts.
-  MinimumHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0); // @addr $87E760 Includes the unsupported-slot sentinel.
-  DefaultHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $87E78C Artefact limit can be overridden by gameplay configuration.
-  RangerHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+  WealthDemandScales: array[0..5] of Single = (0.0, 0.01, 0.0125, 0.016666667, 0.02, 0.025); // @addr $811B58 Fractions of cached ship wealth used for negotiated amounts.
+  MinimumHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0); // @addr $811B70 Includes the unsupported-slot sentinel.
+  DefaultHullSlotCounts: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $811B9C Artefact limit can be overridden by gameplay configuration.
+  RangerHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 4, 2, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 3, 2, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 0),
@@ -1084,8 +1028,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 3, 3, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $87E7B8 Native base slot counts; final column is unsupported kind.
-  WarriorHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811BC8 Native base slot counts; final column is unsupported kind.
+  WarriorHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 0, 0, 1, 5, 1, 0, 0),
     (1, 1, 1, 1, 0, 1, 1, 4, 0, 1, 0),
     (1, 1, 1, 1, 1, 0, 1, 4, 1, 1, 0),
@@ -1093,8 +1037,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $87E918 Native base slot counts; final column is unsupported kind.
-  PirateHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811D28 Native base slot counts; final column is unsupported kind.
+  PirateHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 0, 1, 1, 4, 2, 1, 0),
     (1, 1, 1, 1, 1, 1, 0, 5, 3, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 0),
@@ -1102,8 +1046,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $87EA78 Native base slot counts; final column is unsupported kind.
-  TransportHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811E88 Native base slot counts; final column is unsupported kind.
+  TransportHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 0, 0, 1, 0, 3, 0, 0, 0),
     (1, 1, 1, 0, 1, 1, 1, 2, 1, 0, 0),
     (1, 1, 1, 0, 1, 1, 0, 2, 0, 0, 0),
@@ -1111,8 +1055,8 @@ var
     (1, 1, 1, 0, 1, 1, 1, 2, 0, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $87EBD8 Native base slot counts; final column is unsupported kind.
-  LinerHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $811FE8 Native base slot counts; final column is unsupported kind.
+  LinerHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 0, 1, 0, 1, 4, 0, 0, 0),
     (1, 1, 1, 0, 1, 0, 1, 4, 0, 0, 0),
     (1, 1, 1, 0, 1, 0, 0, 4, 0, 0, 0),
@@ -1120,8 +1064,8 @@ var
     (1, 1, 1, 1, 0, 0, 0, 3, 2, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $87ED38 Native base slot counts; final column is unsupported kind.
-  DiplomatHullSlots: array[TOwnerId, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $812148 Native base slot counts; final column is unsupported kind.
+  DiplomatHullSlots: array[TOwnerId] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 4, 1, 0, 0),
     (1, 1, 1, 1, 1, 1, 0, 3, 1, 1, 0),
     (1, 1, 1, 1, 1, 0, 1, 2, 1, 1, 0),
@@ -1129,9 +1073,9 @@ var
     (1, 1, 1, 1, 1, 0, 1, 2, 3, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
     (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0),
-    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $87EE98 Native base slot counts; final column is unsupported kind.
-  TranclucatorHullSlots: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 1, 1, 1, 5, 4, 0, 0); // @addr $87EFF8 Native base slot counts; final column is unsupported kind.
-  StationHullSlots: array[TStationType, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 4, 4, 1, 0)); // @addr $8122A8 Native base slot counts; final column is unsupported kind.
+  TranclucatorHullSlots: array[TShipSlotKind] of Integer = (1, 1, 0, 0, 1, 1, 1, 5, 4, 0, 0); // @addr $812408 Native base slot counts; final column is unsupported kind.
+  StationHullSlots: array[TStationType] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
@@ -1139,8 +1083,8 @@ var
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
-    (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0)); // @addr $87F024 Native base slot counts; final column is unsupported kind.
-  DominatorHullSlots: array[TKlingType, TShipSlotKind] of Integer = (
+    (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0)); // @addr $812434 Native base slot counts; final column is unsupported kind.
+  DominatorHullSlots: array[TDominatorKind] of array[TShipSlotKind] of Integer = (
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
@@ -1148,28 +1092,31 @@ var
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
     (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0),
-    (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0)); // @addr $87F184 Native base slot counts; final column is unsupported kind.
-  SpecialHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $87F2E4 Native base slot counts; final column is unsupported kind.
-  FlagshipHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0); // @addr $87F310 Native base slot counts; final column is unsupported kind.
-  HullSlotBonusKinds: array[TShipSlotKind] of TEquipmentBonusKind = (bonNull, bonNull, bonSlotRadar, bonSlotScaner, bonSlotDroid, bonSlotHook, bonSlotDef, bonSlotWeapon, bonSlotArt, bonSlotForsage, bonNull); // @addr $87F33C
-  OwnerWeaponAvailability: TOwnerWeaponAvailabilityTable = (waMalocOnly, waPelengOnly, waPeopleOnly, waFeiOnly, waGaalOnly, waNotSoldAndNodeRepair, waNotSold, waPirateOnly); // @addr $87F348
+    (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0)); // @addr $812594 Native base slot counts; final column is unsupported kind.
+  SpecialHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 1, 0); // @addr $8126F4 Native base slot counts; final column is unsupported kind.
+  FlagshipHullSlots: array[TShipSlotKind] of Integer = (1, 1, 1, 1, 1, 1, 1, 5, 4, 0, 0); // @addr $812720 Native base slot counts; final column is unsupported kind.
+  HullSlotBonusKinds: array[TShipSlotKind] of TEquipmentBonusKind = (bonus_none, bonus_none, bonus_radar_slots, bonus_scanner_slots, bonus_repair_robot_slots, bonus_cargo_hook_slots, bonus_defense_slots, bonus_weapon_slots, bonus_artefact_slots, bonus_afterburner_slots, bonus_none); // @addr $81274C
+  OwnerWeaponAvailability: TOwnerWeaponAvailabilityTable = (availability_maloc_only, availability_peleng_only, availability_human_only, availability_feyan_only, availability_gaal_only, availability_not_sold_node_repair, availability_not_sold, availability_pirate_only); // @addr $812758
   WeaponDamageFlagNames: array[0..20] of WideString = (
     'Energy', 'Splinter', 'Missile', 'Decelerate', 'Destruct', 'Drain', 'Shock',
     'Acid', 'Magnetic', 'DecelerateA', 'DecelerateAEx', 'Undefendable', 'NonLethal',
     'ScanBonus', 'BonusToDamaged', 'MoreDrop', 'DropCargo', 'ReduceEngine',
-    'BlockWeapon', 'BlockDroid', 'NoDelta'); // @addr $87F350 Native managed-string descriptors.
+    'BlockWeapon', 'BlockDroid', 'NoDelta'); // @addr $812760 Native managed-string descriptors.
   WeaponDamageClasses: array[TWeaponDamageClass] of TPrimaryDamageTypeInfo = (
-    (Kind: wdcEnergy; BonusKind: bonWEnergy; Name: 'Energy'),
-    (Kind: wdcSplinter; BonusKind: bonWSplinter; Name: 'Splinter'),
-    (Kind: wdcMissile; BonusKind: bonWMissile; Name: 'Missile')
-  ); // @addr $87F3A4 Native scalar values and WideString initializer descriptors.
+    (Kind: damage_class_energy; BonusKind: bonus_energy_damage; Name: 'Energy'),
+    (Kind: damage_class_splinter; BonusKind: bonus_splinter_damage; Name: 'Splinter'),
+    (Kind: damage_class_missile; BonusKind: bonus_missile_damage; Name: 'Missile')
+  ); // @addr $8127B4 Native scalar values and WideString initializer descriptors.
+
 type
-  // Native record RTTI at $82C600.
+  PMicroModuleTemplate = ^TMicroModuleInfo;
+  THullSeriesTypeMask = set of THullType; // @size $02
+
   THullTypeInfo = record // @size $64
     Name: WideString; // @offset $00
     Text: WideString; // @offset $04
     AllowedOwners: TOwnerMask; // @offset $08
-    AllowedShipTypes: THullShipTypeMask; // @offset $09
+    AllowedShipTypes: THullSeriesTypeMask; // @offset $09
     SlotBonuses: array[TShipSlotKind] of Integer; // @offset $0C Includes the unsupported slot sentinel.
     SizePercent: Integer; // @offset $38 Hull capacity multiplier divided by 100.
     CostPercent: Integer; // @offset $3C Hull price multiplier divided by 100.
@@ -1182,9 +1129,6 @@ type
     SystemNameCRC: Cardinal; // @offset $60 CRC32 of the UTF-16 config block name.
   end;
 
-  THullSeriesDefinitions = array of THullTypeInfo;
-
-  // Native record RTTI at $82C634.
   TMicroModuleInfo = record // @size 0x124
     SpecialOnly: Boolean; // @offset 0x00
     BlocksMicroModuleSlot: Boolean; // @offset 0x01
@@ -1199,11 +1143,11 @@ type
     FragilityFactor: Single; // @offset 0xC8
     FragilityFactorByDamageClass: array[TWeaponDamageClass] of Single; // @offset 0xCC Energy, splinter and missile wear factors.
     Priority: Byte; // @offset 0xD8
-    AllowedHullOwnerMask: TOwnerMask; // @offset 0xD9  OwnerId bits; bit 7 also accepts PirateBuilt hulls (IsBonusCompatibleWithHull, $809600).
+    AllowedHullOwnerMask: TOwnerMask; // @offset 0xD9  OwnerId bits; bit 7 also accepts PirateBuilt hulls (IsBonusCompatibleWithHull, $6FDEC0).
     AllowedCustomHullFactions: WideString; // @offset 0xDC
     CustomFaction: WideString; // @offset 0xE0
     AllowedDominatorSeriesMask: TDominatorSeriesMask; // @offset 0xE4
-    AllowedItemTypes: TItemTypeSelection; // @offset 0xE5  Bitset indexed by item type, covering 0..79.
+    AllowedItemTypes: TItemTypeSelection; // @offset 0xE5  Item-type set, including four trailing storage bits.
     AllowedCustomWeaponTypes: WideString; // @offset 0xF0
     OfferStationTypes: TShipTypeMask; // @offset 0xF4  Bitset indexed by station ship type.
     OfferStationNames: WideString; // @offset 0xF8  Bracketed Ruins configuration tokens.
@@ -1221,19 +1165,9 @@ type
     WeaponDamageFlags: TDamageFlagSet; // @offset 0x120
   end;
 
-  PMicroModuleTemplate = ^TMicroModuleInfo;
-
-  TMicroModuleTemplates = array of TMicroModuleInfo;
-
-  PMicroModuleTemplates = ^TMicroModuleTemplates;
-
-  TMicroModuleCandidateIndices = array of Integer;
-
-  PMicroModuleCandidateIndices = ^TMicroModuleCandidateIndices;
-
 var
-  CombatStatusHullFactors: array[0..6] of Single = (1, 1, 1, 0.3, 0.3, 0, 0); // @addr $87F3BC Indexed by TCombatStatusEffectType.
-  CombatStatusAccumulationFactors: array[0..6] of Single = (0, 0, 0.1, 0, 0, 0.025, 0); // @addr $87F3D8
+  CombatStatusHullFactors: array[TCombatEffectKind] of Single = (1, 1, 1, 0.3, 0.3, 0, 0); // @addr $8127CC Indexed by TCombatEffectKind.
+  CombatStatusAccumulationFactors: array[TCombatEffectKind] of Single = (0, 0, 0.1, 0, 0, 0.025, 0); // @addr $8127E8
   EquipmentBonusNames: array[TEquipmentBonusKind] of WideString = (
     'bonHull', 'bonFuel', 'bonSpeed',
     'bonJump', 'bonRadar', 'bonScan',
@@ -1249,23 +1183,20 @@ var
     'bonMissileSpeed', 'bonShotSpeed', 'bonHookMaxSpeed',
     'bonHookMinSpeed', 'bonStimCapacity', 'bonZonds',
     'bonAttacks', 'bonResistAsteroid', 'bonAIValue',
-    'bonNull'); // @addr $87F3F4
+    'bonNull'); // @addr $812804
+
 type
   tInventionInfo = record // @size 0x08
     Name: WideString; // @offset $00 Native initialization names the research levels.
     InitialLevel: Byte; // @offset 0x04
-    RequiredMainTechLevel: Byte; // @offset 0x05  Compared with InventionLevels[piMainTech], not ResearchLevelPercent.
+    RequiredMainTechLevel: Byte; // @offset 0x05  Compared with InventionLevels[research_main_technology], not ResearchLevelPercent.
   end;
 
-  TPlanetInventionInfoTable = array[TPlanetInvention] of tInventionInfo;
-
-  PPlanetInventionInfoTable = ^TPlanetInventionInfoTable;
-
 var
-  EquipmentBonusSkills: array[0..5] of TPilotSkill = (psAccuracy, psManeuverability, psTechnical, psTrading, psCharisma, psLeadership); // @addr $87F4A0 Maps bonSkill1..bonSkill6 to native pilot skills.
-  EquipmentSizeFactors: TEquipmentSizeFactorTable = (2.0, 1.5, 1.0, 0.7, 0.5); // @addr $87F4A8
-  WeaponRangeLevelFactors: TWeaponRangeLevelFactors = (0.9, 0.95, 0.95, 1.0, 1.0, 1.05, 1.05, 1.1); // @addr $87F4BC Native technology multiplier, immediately after EquipmentSizeFactors.
-  PlanetInventionInfo: array[TPlanetInvention] of tInventionInfo = (
+  EquipmentBonusSkills: array[bonus_accuracy..bonus_leadership] of TPilotSkill = (skill_accuracy, skill_maneuverability, skill_technical, skill_trading, skill_charisma, skill_leadership); // @addr $8128B0 Maps bonus_accuracy..bonus_leadership to native pilot skills.
+  EquipmentSizeFactors: TEquipmentSizeFactorTable = (2.0, 1.5, 1.0, 0.7, 0.5); // @addr $8128B8
+  WeaponRangeLevelFactors: TWeaponRangeLevelFactors = (0.9, 0.95, 0.95, 1.0, 1.0, 1.05, 1.05, 1.1); // @addr $8128CC Native technology multiplier, immediately after EquipmentSizeFactors.
+  PlanetInventionInfo: array[TResearchTrack] of tInventionInfo = (
     (Name: 'Hull level'; InitialLevel: 1; RequiredMainTechLevel: 1),
     (Name: 'FuelTanks level'; InitialLevel: 1; RequiredMainTechLevel: 1),
     (Name: 'Engine level'; InitialLevel: 1; RequiredMainTechLevel: 1),
@@ -1285,13 +1216,17 @@ var
     (Name: 'Weapon9 level'; InitialLevel: 1; RequiredMainTechLevel: 6),
     (Name: 'Weapon10 level'; InitialLevel: 1; RequiredMainTechLevel: 7),
     (Name: 'Weapon11 level'; InitialLevel: 1; RequiredMainTechLevel: 7),
-    (Name: 'Weapon12 level'; InitialLevel: 1; RequiredMainTechLevel: 8)); // @addr $87F4DC
+    (Name: 'Weapon12 level'; InitialLevel: 1; RequiredMainTechLevel: 8)); // @addr $8128EC
+
 type
-  TWeaponInfo = record // @size 0x78
+  PWeaponInfo = ^TWeaponInfo;
+  TWeaponInfo = packed record // @size 0x78
     ItemType: TItemType; // @offset 0x00
+    Gap1: array[0..2] of Byte; { @offset 1 }
     ConfigName: WideString; // @offset 0x04  Custom weapon configuration key.
     TechLevel: Byte; // @offset 0x08
-    InventionIndex: TPlanetInvention; // @offset 0x09  Planetary invention used to determine the available weapon level.
+    InventionIndex: TResearchTrack; // @offset 0x09  Planetary invention used to determine the available weapon level.
+    GapA: array[0..1] of Byte; { @offset 10 }
     CostFactor: Single; // @offset 0x0C
     MinDamage: Integer; // @offset 0x10
     MaxDamage: Integer; // @offset 0x14
@@ -1315,136 +1250,130 @@ type
     DefaultPalette: Integer; // @offset 0x6C
     Availability: TWeaponAvailability; // @offset 0x70
     ArcadeWeaponType: Byte; // @offset 0x71
+    Gap72: array[0..1] of Byte; { @offset 114 }
     TypeHash: Cardinal; // @offset 0x74  Built-in templates use 171 * ItemType; custom templates use CRC32 of the UTF-16 configuration name.
   end;
 
-  PWeaponInfo = ^TWeaponInfo;
-
-  TWeaponInfoTable = array[t_IndustrialLaser..t_Lirecron] of TWeaponInfo;
-
-  PWeaponInfoTable = ^TWeaponInfoTable;
-
 var
-  GoodsInflationMin: Single; // @addr $88B148
-  GoodsInflationMax: Single; // @addr $88B14C
-  GoodsStockMin: Single; // @addr $88B150
-  GoodsStockMax: Single; // @addr $88B154
-  GoodsInflationStartTurn: Integer; // @addr $88B158
-  GoodsInflationEndTurn: Integer; // @addr $88B15C
-  QuestTuning: TQuestTuningTable; // @addr $88B160
-  SkillTrainingCosts: array[0..6, TPilotSkill] of Word; // @addr $88B19C Levels 1..6 loaded from configuration; level zero is cleared.
-  TotalSkillTrainingCost: Integer; // @addr $88B1F0 Sum of all six levels of all six skills.
-  QuestExperience: TQuestExperienceTable; // @addr $88B1F4
-  HullArtefactArmor: Integer; // @addr $88B208 Config kArtefactHull.
-  HullArtefactStatusDecayFactor: Single; // @addr $88B20C Set to 1.5 by native configuration loading.
-  FuelArtefactBase: Integer; // @addr $88B210
-  SpeedArtefactFactor: Single; // @addr $88B214 Config kArtefactSpeed.
-  EngineArtefactBase: Integer; // @addr $88B218
-  RadarArtefactRange: Integer; // @addr $88B21C Config kArtefactRadar.
-  ScannerArtefactPower: Integer; // @addr $88B220 Config kArtefactScaner.
-  DroidArtefactRepair: Integer; // @addr $88B224 Config kArtefactDroid.
-  DroidArtefactWear: Single; // @addr $88B228 Config kArtefactDroidWear.
-  DroidArtefactStatusDecayFactor: Single; // @addr $88B22C Set to 1.5 by native configuration loading.
-  NanoArtefactRepair: Integer; // @addr $88B230 Loaded from Artefacts.NumericValues.
-  DefenseArtefactBonus: Single; // @addr $88B234 Config kArtefactDef.
-  AntigravityArtefactMassFactor: Single; // @addr $88B238 Config kArtefactAntigrav.
-  CargoHookArtefactPower: Integer; // @addr $88B23C Config kArtefactHook.
-  CargoHookArtefactRange: Integer; // @addr $88B240 Config kArtefactHookRaduis.
-  CargoHookArtefactSpeed: Integer; // @addr $88B244 Config kArtefactHookSpeed.
-  WeaponToSpeedArtefactBonus: Integer; // @addr $88B248 Config kArtWeaponToSpeed.
-  DefenseToEnergyUpperFactor: Single; // @addr $88B24C Config kArtDefToEnergyUp.
-  DefenseToEnergyMinimumFactor: Single; // @addr $88B250 Config kArtDefToEnergyMin.
-  DefenseToEnergyPenalty: Single; // @addr $88B254 Config kArtDefToEnergyPenalty.
-  DefenseToWeaponPenalty: Single; // @addr $88B258 Config kArtDefToArms1Penalty.
-  EnergyPulseArtefactFactor: Single; // @addr $88B25C Config kArtEnergyPulse.
-  EnergyPulseArtefactChance: Single; // @addr $88B260 Config kArtEnergyPulseChance.
-  SplinterArtefactFactor: Single; // @addr $88B264 Config kArtSplinter.
-  HyperJumpArtefactRange: Integer; // @addr $88B268 Config kArtGiperJump.
-  StarHeatArtefactReduction: Single; // @addr $88B26C Configured star-heat reduction per active artefact.
-  ExtraMissileChance: Single; // @addr $88B270
-  AfterburnerArtefactWearFactor: Single; // @addr $88B274 Config kArtForsage.
-  HullArtefactBoostArmor: Integer; // @addr $88B278 Config kArtefactHullEx.
-  HullArtefactBoostStatusDecay: Single; // @addr $88B27C Set to 0.5 by native configuration loading.
-  FuelArtefactBoost: Integer; // @addr $88B280
-  SpeedArtefactBoostFactor: Single; // @addr $88B284 Config kArtefactSpeedEx.
-  EngineArtefactBoost: Integer; // @addr $88B288
-  RadarArtefactBoostRange: Integer; // @addr $88B28C Config kArtefactRadarEx.
-  ScannerArtefactBoostPower: Integer; // @addr $88B290 Config kArtefactScanerEx.
-  DroidArtefactBoostRepair: Integer; // @addr $88B294 Config kArtefactDroidEx.
-  DroidArtefactBoostWear: Single; // @addr $88B298 Config kArtefactDroidWearEx.
-  DroidArtefactBoostStatusDecay: Single; // @addr $88B29C Set to 0.5 by native configuration loading.
-  NanoArtefactBoostRepair: Integer; // @addr $88B2A0 Loaded from Artefacts.NumericValues.
-  DefenseArtefactBoost: Single; // @addr $88B2A4 Config kArtefactDefEx.
-  AntigravityArtefactBoostFactor: Single; // @addr $88B2A8 Config kArtefactAntigravEx.
-  CargoHookArtefactBoostPower: Integer; // @addr $88B2AC Config kArtefactHookEx.
-  CargoHookArtefactBoostRange: Integer; // @addr $88B2B0 Config kArtefactHookRaduisEx.
-  CargoHookArtefactBoostSpeed: Integer; // @addr $88B2B4 Config kArtefactHookSpeedEx.
-  WeaponToSpeedArtefactBoost: Integer; // @addr $88B2B8 Config kArtWeaponToSpeedEx.
-  DefenseToEnergyUpperBoost: Single; // @addr $88B2BC Config kArtDefToEnergyUpEx.
-  DefenseToEnergyMinimumBoost: Single; // @addr $88B2C0 Config kArtDefToEnergyMinEx.
-  DefenseToEnergyBoostPenalty: Single; // @addr $88B2C4 Config kArtDefToEnergyPenaltyEx.
-  EnergyPulseArtefactBoostFactor: Single; // @addr $88B2C8 Config kArtEnergyPulseEx.
-  SplinterArtefactBoostFactor: Single; // @addr $88B2CC Config kArtSplinterEx.
-  HyperJumpArtefactBoostRange: Integer; // @addr $88B2D0 Config kArtGiperJumpEx.
-  StarHeatArtefactBoostReduction: Single; // @addr $88B2D4 Boosted additional reduction.
-  ExtraMissileBoostChance: Single; // @addr $88B2D8 Loaded from Artefacts.NumericValues.
-  AfterburnerArtefactBoostWearFactor: Single; // @addr $88B2DC Config kArtForsageEx.
-  MinTransmitterPower: Integer; // @addr $88B2E0 Loaded from Artefacts.NumericValues.
-  AverageTransmitterPower: Integer; // @addr $88B2E4 Loaded from Artefacts.NumericValues.
-  MaxTransmitterPower: Integer; // @addr $88B2E8 Loaded from Artefacts.NumericValues.
-  TransmitterSameSystemPenalty: Integer; // @addr $88B2EC Loaded from Artefacts.NumericValues.
-  TransmitterAnySystemPenalty: Integer; // @addr $88B2F0 Loaded from Artefacts.NumericValues.
-  TransmitterSameSystemPenaltyTurns: Integer; // @addr $88B2F4 Loaded from Artefacts.NumericValues.
-  TransmitterAnySystemPenaltyTurns: Integer; // @addr $88B2F8 Loaded from Artefacts.NumericValues.
-  SubportalRewardPenalty: Integer; // @addr $88B2FC
-  SubportalRewardPenaltyTurns: Integer; // @addr $88B300
-  ItemExplosionBonusDamage: Integer; // @addr $88B304 Added when Item.DestroyFlag is two.
-  BombMinimumDamage: Integer; // @addr $88B308 Damage at the blast radius.
-  BombMaximumDamage: Integer; // @addr $88B30C Damage at the center.
-  BombDamageRadius: Integer; // @addr $88B310
-  ItemExplosionRadiusSquared: Integer; // @addr $88B314 Square of configured BombRadius.
-  PointDefensePassCount: Integer; // @addr $88B318
-  PointDefenseBaseRange: Integer; // @addr $88B31C
-  PointDefenseBonusRange: Integer; // @addr $88B320
-  AsteroidMinDamageFactor: Single; // @addr 0x88B324 @note "Asteroid.kAsteroidMinDamagePercent divided by 100; fraction of hull capacity."
-  AsteroidMaxDamageFactor: Single; // @addr 0x88B328 @note "Asteroid.kAsteroidMaxDamagePercent divided by 100."
-  AsteroidMinDamageFactorWithDefGenerator: Single; // @addr 0x88B32C @note "Asteroid.kAsteroidMinDamagePercentDef divided by 100."
-  AsteroidMaxDamageFactorWithDefGenerator: Single; // @addr 0x88B330 @note "Asteroid.kAsteroidMaxDamagePercentDef divided by 100."
-  HullCapacityScale: Single; // @addr $88B334 Hull capacities are multiplied by this configuration value.
-  HullBaseSize: Integer; // @addr $88B338
-  FuelTanksBaseSize: Integer; // @addr $88B33C
-  EngineBaseSize: Integer; // @addr $88B340
-  RadarBaseSize: Integer; // @addr $88B344
-  ScannerBaseSize: Integer; // @addr $88B348
-  RepairRobotBaseSize: Integer; // @addr $88B34C
-  CargoHookBaseSize: Integer; // @addr $88B350
-  DefGeneratorBaseSize: Integer; // @addr $88B354
-  AfterburnerSpeedFactor: Single; // @addr $88B358 Config native equipment configuration.
-  FuelCapacityByLevel: array[1..8] of Byte; // @addr $88B35C Loaded from equipment configuration.
-  EngineLevelStats: TEngineLevelStatsTable; // @addr $88B364 Loaded by the native equipment configuration initializer.
-  HullLevelStats: THullLevelStatsTable; // @addr $88B384 Per-technology armor and energy/splinter/missile fragility, used by THull getters.
-  RepairRobotLevelPoints: array[1..8] of Byte; // @addr $88B404 Loaded from mRepair.
-  DefGeneratorLevelFactors: array[1..8] of Single; // @addr $88B40C
-  RadarLevelRanges: array[1..8] of Word; // @addr $88B42C Loaded from equipment configuration.
-  CargoHookLevelStats: TCargoHookLevelStatsTable; // @addr $88B43C
-  HullFragilityByOwner: array[TWeaponDamageClass, TOwnerId] of Single; // @addr $88B4BC Damage class, then owner; loaded from mFragilityByOwner*.
-  HullFragilityByType: array[THullType] of Single; // @addr $88B51C Loaded from mFragilityByShipType.
-  WeaponInfos: array[t_IndustrialLaser..t_Lirecron] of TWeaponInfo; // @addr 0x88B548
-var
-  EquipmentInventionIndices: TEquipmentInventionIndexTable = (piHull, piFuelTanks, piEngine, piRadar, piScanner, piRepairRobot, piCargoHook, piMainTech); // @addr $87F57C
-  CoalitionProjectNames: array[TCoalitionProject] of WideString = ('CreateRC', 'CreatePB', 'CreateWB', 'CreateSB', 'CreateBK', 'CreateMC', 'RangersSubsidy', 'PiratesSubsidy', 'TransportSubsidy', 'LostSubsidy', 'WarSubsidy', 'WarOperation'); // @addr $87F584
+  GoodsInflationMin: Single; // @addr $81B910
+  GoodsInflationMax: Single; // @addr $81B914
+  GoodsStockMin: Single; // @addr $81B918
+  GoodsStockMax: Single; // @addr $81B91C
+  GoodsInflationStartTurn: Integer; // @addr $81B920
+  GoodsInflationEndTurn: Integer; // @addr $81B924
+  QuestTuning: TQuestTuningTable; // @addr $81B928
+  SkillTrainingCosts: array[0..6] of array[TPilotSkill] of Word; // @addr $81B964 Levels 1..6 loaded from configuration; level zero is cleared.
+  TotalSkillTrainingCost: Integer; // @addr $81B9B8 Sum of all six levels of all six skills.
+  QuestExperience: TQuestExperienceTable; // @addr $81B9BC
+  HullArtefactArmor: Integer; // @addr $81B9D0 Config kArtefactHull.
+  HullArtefactStatusDecayFactor: Single; // @addr $81B9D4 Set to 1.5 by native configuration loading.
+  FuelArtefactBase: Integer; // @addr $81B9D8
+  SpeedArtefactFactor: Single; // @addr $81B9DC Config kArtefactSpeed.
+  EngineArtefactBase: Integer; // @addr $81B9E0
+  RadarArtefactRange: Integer; // @addr $81B9E4 Config kArtefactRadar.
+  ScannerArtefactPower: Integer; // @addr $81B9E8 Config kArtefactScaner.
+  DroidArtefactRepair: Integer; // @addr $81B9EC Config kArtefactDroid.
+  DroidArtefactWear: Single; // @addr $81B9F0 Config kArtefactDroidWear.
+  DroidArtefactStatusDecayFactor: Single; // @addr $81B9F4 Set to 1.5 by native configuration loading.
+  NanoArtefactRepair: Integer; // @addr $81B9F8 Loaded from Artefacts.NumericValues.
+  DefenseArtefactBonus: Single; // @addr $81B9FC Config kArtefactDef.
+  AntigravityArtefactMassFactor: Single; // @addr $81BA00 Config kArtefactAntigrav.
+  CargoHookArtefactPower: Integer; // @addr $81BA04 Config kArtefactHook.
+  CargoHookArtefactRange: Integer; // @addr $81BA08 Config kArtefactHookRaduis.
+  CargoHookArtefactSpeed: Integer; // @addr $81BA0C Config kArtefactHookSpeed.
+  WeaponToSpeedArtefactBonus: Integer; // @addr $81BA10 Config kArtWeaponToSpeed.
+  DefenseToEnergyUpperFactor: Single; // @addr $81BA14 Config kArtDefToEnergyUp.
+  DefenseToEnergyMinimumFactor: Single; // @addr $81BA18 Config kArtDefToEnergyMin.
+  DefenseToEnergyPenalty: Single; // @addr $81BA1C Config kArtDefToEnergyPenalty.
+  DefenseToWeaponPenalty: Single; // @addr $81BA20 Config kArtDefToArms1Penalty.
+  EnergyPulseArtefactFactor: Single; // @addr $81BA24 Config kArtEnergyPulse.
+  EnergyPulseArtefactChance: Single; // @addr $81BA28 Config kArtEnergyPulseChance.
+  SplinterArtefactFactor: Single; // @addr $81BA2C Config kArtSplinter.
+  HyperJumpArtefactRange: Integer; // @addr $81BA30 Config kArtGiperJump.
+  StarHeatArtefactReduction: Single; // @addr $81BA34 Configured star-heat reduction per active artefact.
+  ExtraMissileChance: Single; // @addr $81BA38
+  AfterburnerArtefactWearFactor: Single; // @addr $81BA3C Config kArtForsage.
+  HullArtefactBoostArmor: Integer; // @addr $81BA40 Config kArtefactHullEx.
+  HullArtefactBoostStatusDecay: Single; // @addr $81BA44 Set to 0.5 by native configuration loading.
+  FuelArtefactBoost: Integer; // @addr $81BA48
+  SpeedArtefactBoostFactor: Single; // @addr $81BA4C Config kArtefactSpeedEx.
+  EngineArtefactBoost: Integer; // @addr $81BA50
+  RadarArtefactBoostRange: Integer; // @addr $81BA54 Config kArtefactRadarEx.
+  ScannerArtefactBoostPower: Integer; // @addr $81BA58 Config kArtefactScanerEx.
+  DroidArtefactBoostRepair: Integer; // @addr $81BA5C Config kArtefactDroidEx.
+  DroidArtefactBoostWear: Single; // @addr $81BA60 Config kArtefactDroidWearEx.
+  DroidArtefactBoostStatusDecay: Single; // @addr $81BA64 Set to 0.5 by native configuration loading.
+  NanoArtefactBoostRepair: Integer; // @addr $81BA68 Loaded from Artefacts.NumericValues.
+  DefenseArtefactBoost: Single; // @addr $81BA6C Config kArtefactDefEx.
+  AntigravityArtefactBoostFactor: Single; // @addr $81BA70 Config kArtefactAntigravEx.
+  CargoHookArtefactBoostPower: Integer; // @addr $81BA74 Config kArtefactHookEx.
+  CargoHookArtefactBoostRange: Integer; // @addr $81BA78 Config kArtefactHookRaduisEx.
+  CargoHookArtefactBoostSpeed: Integer; // @addr $81BA7C Config kArtefactHookSpeedEx.
+  WeaponToSpeedArtefactBoost: Integer; // @addr $81BA80 Config kArtWeaponToSpeedEx.
+  DefenseToEnergyUpperBoost: Single; // @addr $81BA84 Config kArtDefToEnergyUpEx.
+  DefenseToEnergyMinimumBoost: Single; // @addr $81BA88 Config kArtDefToEnergyMinEx.
+  DefenseToEnergyBoostPenalty: Single; // @addr $81BA8C Config kArtDefToEnergyPenaltyEx.
+  EnergyPulseArtefactBoostFactor: Single; // @addr $81BA90 Config kArtEnergyPulseEx.
+  SplinterArtefactBoostFactor: Single; // @addr $81BA94 Config kArtSplinterEx.
+  HyperJumpArtefactBoostRange: Integer; // @addr $81BA98 Config kArtGiperJumpEx.
+  StarHeatArtefactBoostReduction: Single; // @addr $81BA9C Boosted additional reduction.
+  ExtraMissileBoostChance: Single; // @addr $81BAA0 Loaded from Artefacts.NumericValues.
+  AfterburnerArtefactBoostWearFactor: Single; // @addr $81BAA4 Config kArtForsageEx.
+  MinTransmitterPower: Integer; // @addr $81BAA8 Loaded from Artefacts.NumericValues.
+  AverageTransmitterPower: Integer; // @addr $81BAAC Loaded from Artefacts.NumericValues.
+  MaxTransmitterPower: Integer; // @addr $81BAB0 Loaded from Artefacts.NumericValues.
+  TransmitterSameSystemPenalty: Integer; // @addr $81BAB4 Loaded from Artefacts.NumericValues.
+  TransmitterAnySystemPenalty: Integer; // @addr $81BAB8 Loaded from Artefacts.NumericValues.
+  TransmitterSameSystemPenaltyTurns: Integer; // @addr $81BABC Loaded from Artefacts.NumericValues.
+  TransmitterAnySystemPenaltyTurns: Integer; // @addr $81BAC0 Loaded from Artefacts.NumericValues.
+  SubportalRewardPenalty: Integer; // @addr $81BAC4
+  SubportalRewardPenaltyTurns: Integer; // @addr $81BAC8
+  ItemExplosionBonusDamage: Integer; // @addr $81BACC Added when Item.DestroyFlag is two.
+  BombMinimumDamage: Integer; // @addr $81BAD0 Damage at the blast radius.
+  BombMaximumDamage: Integer; // @addr $81BAD4 Damage at the center.
+  BombDamageRadius: Integer; // @addr $81BAD8
+  ItemExplosionRadiusSquared: Integer; // @addr $81BADC Square of configured BombRadius.
+  PointDefensePassCount: Integer; // @addr $81BAE0
+  PointDefenseBaseRange: Integer; // @addr $81BAE4
+  PointDefenseBonusRange: Integer; // @addr $81BAE8
+  AsteroidMinDamageFactor: Single; // @addr 0x0081BAEC @note "Asteroid.kAsteroidMinDamagePercent divided by 100; fraction of hull capacity."
+  AsteroidMaxDamageFactor: Single; // @addr 0x0081BAF0 @note "Asteroid.kAsteroidMaxDamagePercent divided by 100."
+  AsteroidMinDamageFactorWithDefGenerator: Single; // @addr 0x0081BAF4 @note "Asteroid.kAsteroidMinDamagePercentDef divided by 100."
+  AsteroidMaxDamageFactorWithDefGenerator: Single; // @addr 0x0081BAF8 @note "Asteroid.kAsteroidMaxDamagePercentDef divided by 100."
+  HullCapacityScale: Single; // @addr $81BAFC Hull capacities are multiplied by this configuration value.
+  HullBaseSize: Integer; // @addr $81BB00
+  FuelTanksBaseSize: Integer; // @addr $81BB04
+  EngineBaseSize: Integer; // @addr $81BB08
+  RadarBaseSize: Integer; // @addr $81BB0C
+  ScannerBaseSize: Integer; // @addr $81BB10
+  RepairRobotBaseSize: Integer; // @addr $81BB14
+  CargoHookBaseSize: Integer; // @addr $81BB18
+  DefGeneratorBaseSize: Integer; // @addr $81BB1C
+  AfterburnerSpeedFactor: Single; // @addr $81BB20 Config native equipment configuration.
+  FuelCapacityByLevel: array[1..8] of Byte; // @addr $81BB24 Loaded from equipment configuration.
+  EngineLevelStats: TEngineLevelStatsTable; // @addr $81BB2C Loaded by the native equipment configuration initializer.
+  HullLevelStats: THullLevelStatsTable; // @addr $81BB4C Per-technology armor and energy/splinter/missile fragility, used by THull getters.
+  RepairRobotLevelPoints: array[1..8] of Byte; // @addr $81BBCC Loaded from mRepair.
+  DefGeneratorLevelFactors: array[1..8] of Single; // @addr $81BBD4
+  RadarLevelRanges: array[1..8] of Word; // @addr $81BBF4 Loaded from equipment configuration.
+  CargoHookLevelStats: TCargoHookLevelStatsTable; // @addr $81BC04
+  HullFragilityByOwner: array[TWeaponDamageClass] of array[TOwnerId] of Single; // @addr $81BC84 Damage class, then owner; loaded from mFragilityByOwner*.
+  HullFragilityByType: array[THullType] of Single; // @addr $81BCE4 Loaded from mFragilityByShipType.
+  WeaponInfos: array[item_industrial_laser..item_lirecron] of TWeaponInfo; // @addr 0x0081BD10
+  EquipmentInventionIndices: TEquipmentInventionIndexTable = (research_hull, research_fuel_tanks, research_engine, research_radar, research_scanner, research_repair_robot, research_cargo_hook, research_main_technology); // @addr $81298C
+  CoalitionProjectNames: array[TCoalitionProject] of WideString = ('CreateRC', 'CreatePB', 'CreateWB', 'CreateSB', 'CreateBK', 'CreateMC', 'RangersSubsidy', 'PiratesSubsidy', 'TransportSubsidy', 'LostSubsidy', 'WarSubsidy', 'WarOperation'); // @addr $812994
+
 type
   // Locations where captain health effects can be acquired.
   THealthLocation = (
-    hlPlanet = 0,
-    hlDocked = 1,
-    hlNormalSpace = 2,
-    hlCombat = 3
+    health_on_planet = 0,
+    health_docked = 1,
+    health_in_space = 2,
+    health_in_combat = 3
   ); // @size $01
   THealthLocations = set of THealthLocation; // @size $01
 
-  // Native record RTTI at $82CFAC.
-  TIllnessInfo = record // @size $28 Native TIllnessInfo RTTI at $82CFB0.
+  TIllnessInfo = record // @size $28
     Name: WideString; // @offset $00
     Text: WideString; // @offset $04
     AllowedLocationOwners: TOwnerMask; // @offset $08
@@ -1460,65 +1389,161 @@ type
     Duration: Integer; // @offset $24
   end;
 
-  TCaptainHealthDefinitions = array[TCaptainHealthEffect] of TIllnessInfo;
-
   TRadiationHealthDefinitions = array[1..1] of TIllnessInfo;
 
 var
-  StationServiceRepeatPeriods: array[TCoalitionProject] of Integer = (100, 400, 300, 200, 350, 250, 150, 220, 40, 50, 70, 80); // @addr $87F5B4
+  StationServiceRepeatPeriods: array[TCoalitionProject] of Integer = (100, 400, 300, 200, 350, 250, 150, 220, 40, 50, 70, 80); // @addr $8129C4
   ProgramNames: array[TProgramIndex] of WideString = (
     'KellerCall', 'LogicalNegation', 'Dematerial', 'Energotron', 'SabCrack', 'Intercom',
-    'Shipwreck', 'WeaponBlocking', 'Insanity', 'Shock', 'SelfDestruction', 'Disconnection'); // @addr $87F5E4 Native WideString initializer descriptors at $838044..$8380A0.
-var
-  ProgramDuration: TProgramDurationTable = (0, 0, 0, 0, 0, 0, 0, 10, 23, 7, 0, 0); // @addr $87F614
-  PirateProgramBatchSizes: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 5, 3, 3, 3, 3, 1, 1); // @addr $87F644
-  PirateProgramBaseCosts: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 500, 1000, 800, 300, 200, 1200, 900); // @addr $87F674
-  GoodsMarketBaseCaptured: Boolean = False; // @addr $87F6A4 Set after the one-time localized base-table copy.
-  IntegrityDataEnd: Cardinal = 0; // @addr $87F6A8 Four-byte zero marker at the exclusive boundary of that native checksum span.
-  LastMedicalPolicyTicks: Integer = 0; // @addr $87F6AC Updated by TPlayer.NextDay and read by TfGameEnd.OnOpen; score-related role not fully recovered.
-var
-  HullMassEvaluationStart: Integer; // @addr $88BDB8 Initialized from HullBaseSize and EquipmentSizeFactors[5].
-  HullMassEvaluationEnd: Integer; // @addr $88BDBC Initialized from HullBaseSize and EquipmentSizeFactors[1].
-  WearMassMin: Integer; // @addr $88BDC0
-  WearMassMax: Integer; // @addr $88BDC4
-  GoodsMarketBase: array[TGoodsIndex] of TGoodsInfo; // @addr $88BDC8
-  MicroModuleTemplates: array of TMicroModuleInfo; // @addr 0x88BF48
-var
-  MicroModuleTemplateCount: Integer; // @addr 0x88BF4C
-  HullSeriesDefinitions: array of THullTypeInfo; // @addr $88BF50 Loaded from HullType configuration, sorted by numeric suffix.
-var
-  HullSeriesCount: Integer; // @addr $88BF54 Native count used by CheatIdeal and hull-series configuration.
-  CaptainHealthDefinitions: array[TCaptainHealthEffect] of TIllnessInfo; // @addr $88BF58 Disease and stimulant definitions.
-  RadiationHealthDefinitions: TRadiationHealthDefinitions; // @addr $88C318 Finalized as one TIllnessInfo alongside the 24 captain effects at $838003.
-  MicroModuleCandidateIndices: array of Integer; // @addr 0x88C340 @note "Shared selection scratch, sized to MicroModuleTemplateCount when templates load. Callers track the used prefix separately."
+    'Shipwreck', 'WeaponBlocking', 'Insanity', 'Shock', 'SelfDestruction', 'Disconnection'); // @addr $8129F4
+  ProgramDuration: TProgramDurationTable = (0, 0, 0, 0, 0, 0, 0, 10, 23, 7, 0, 0); // @addr $812A24
+  PirateProgramBatchSizes: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 5, 3, 3, 3, 3, 1, 1); // @addr $812A54
+  PirateProgramBaseCosts: array[TProgramIndex] of Integer = (0, 0, 0, 0, 0, 500, 1000, 800, 300, 200, 1200, 900); // @addr $812A84
+  GoodsMarketBaseCaptured: Boolean = False; // @addr $812AB4 Set after the one-time localized base-table copy.
+  IntegrityDataEnd: Cardinal = 0; // @addr $812AB8 Four-byte zero marker at the exclusive boundary of that native checksum span.
+  LastMedicalPolicyTicks: Integer = 0; // @addr $812ABC Updated by TPlayer.NextDay and read by TfGameEnd.OnOpen; score-related role not fully recovered.
+  HullMassEvaluationStart: Integer; // @addr $81C580 Initialized from HullBaseSize and EquipmentSizeFactors[5].
+  HullMassEvaluationEnd: Integer; // @addr $81C584 Initialized from HullBaseSize and EquipmentSizeFactors[1].
+  WearMassMin: Integer; // @addr $81C588
+  WearMassMax: Integer; // @addr $81C58C
+  GoodsMarketBase: array[TGoodsIndex] of TGoodsInfo; // @addr $81C590
+  MicroModuleTemplates: array of TMicroModuleInfo; // @addr 0x0081C710
+  MicroModuleTemplateCount: Integer; // @addr 0x0081C714
+  HullSeriesDefinitions: array of THullTypeInfo; // @addr $81C718 Loaded from HullType configuration, sorted by numeric suffix.
+  HullSeriesCount: Integer; // @addr $81C71C Native count used by CheatIdeal and hull-series configuration.
+  CaptainHealthDefinitions: array[disease_blindness..stimulant_absolute_status] of TIllnessInfo; // @addr $81C720 Disease and stimulant definitions.
+  RadiationHealthDefinitions: TRadiationHealthDefinitions; // @addr $81CAE0 Finalized as one TIllnessInfo alongside the 24 captain effects.
+  MicroModuleCandidateIndices: array of Integer; // @addr 0x0081CB08 @note "Shared selection scratch, sized to MicroModuleTemplateCount when templates load. Callers track the used prefix separately."
+procedure InitializeGameplayConfig; // @addr 0x0077F0F4
+function OwnerToRace(OwnerId: TOwnerId): TOwnerId; // @addr 0x0077FB0C @note "Identity conversion for Coalition owners 0..4; raises for all other values."
+function RaceToOwner(RaceId: TOwnerId): TOwnerId; // @addr $77FB78 @note "Identity conversion for Coalition races 0..4; raises for all other values."
+function RaceToSys(RaceId: TOwnerId): WideString; // @addr 0x0077FC68 @note "Raises outside Coalition races 0..4."
+function OwnerToFilmColor(OwnerId: TOwnerId): Cardinal; // @addr 0x0077FD64 @note "Maps owner IDs 0..5 and 7 to fixed RGB colors through CurrentPixelFormat; other values use magenta."
+function CustomFactionToFilmColor(Faction: WideString): Cardinal; // @addr $77FE40
+function LookupStarFactionColorTag(Faction: WideString; ControlFaction: TStarFaction): WideString; // @addr $77FF80
+function LookupNamedColorTag(Name: WideString): WideString; // @addr $78012C
+function GetCustomFactionPlanetIconNumber(Faction: WideString): Integer; // @addr $780264 @note "Race.PlanetIconNum lookup; returns -1 for an absent entry. Film owner codes offset a nonnegative result by eight."
+function GetFactionEmblemPath(Faction: WideString): WideString; // @addr $780330
+function OwnerToSys(OwnerId: TOwnerId): WideString; // @addr $7803C0
+function OwnerFromInternalName(const Name: WideString): TOwnerId; // @addr $7804F8
+function IsKnownOwnerName(const Name: WideString): Boolean; // @addr $780600
+function NumberToRace(Value: Integer): TOwnerId; // @addr 0x00780730 @note "Accepts 0..4; raises otherwise."
+function MatchesOwnerName(OwnerId: TOwnerId; const Name: WideString): Boolean; // @addr $780798 Unrecognized names act as a wildcard.
+function PickRandomEquipmentOwner(RandomValue: Dword): TOwnerId; // @addr 0x00780800 @note "Only Coalition manufacturers are eligible."
+function MatchesCareerName(Career: TRangerCareer; const Names: WideString): Boolean; // @addr $780814 Case-sensitive substring, Any, or empty string.
+function SysToReward(const Name: WideString): TAwardKind; // @addr 0x00780864 @note "Case-sensitive lookup; raises for an unknown name."
+function SysToShipType(const Name: WideString): TShipType; // @addr 0x007809F0 @note "Case-sensitive lookup among 14 ship types; raises for an unknown name."
+function GetAverageItemSize(ItemType: TItemType): Integer; // @addr 0x00780A58
+function GenerateValueForSizeLevel(Level: TSizeLevel; Minimum: Integer; Maximum: Integer; VariationPercent: Byte; Seed: Cardinal): Integer; // @addr $780C50 @note "Seeded variation around a size bucket; unknown nonzero levels use the midpoint."
+function SizeTagToLevel(const Tag: WideString): Byte; // @addr $780DCC @note "Zero, Mini, Small, Average, Big, Huge map to 0..5; unknown tags map to zero."
+function ShipToHullType(Ship: TObject): THullType; // @addr $780EA0 Class/subtype mapping used by hull generation and legacy saves; only TObject RTTI operations precede explicit subclass casts.
+function RelationValueToLevel(Value: TPercent): TRelationLevel; // @addr $780F8C Buckets 0..100; out-of-range values map to normal.
+function ItemTypeToSlotKind(ItemType: TItemType): TShipSlotKind; // @addr 0x00780FC8
+// Repeated Path values are joined with CRLF; no separator precedes an empty accumulator.
+// Missing paths return empty and may create intermediate blocks.
+// Both lookups expand <br>, <ll> and <Player>; the player's name is highlighted.
+// LocalizedText leaves <clr>/<clrEnd> intact; LocalizedColorText expands them.
+function LocalizedText(const Path: WideString): WideString; // @addr 0x00781028
+function LocalizedColorText(const Path: WideString): WideString; // @addr 0x00781250 @note "Also expands <clr> and <clrEnd> to yellow opening and closing color tags."
+procedure ExpandLocalizedTextMarkup(var Text: WideString); // @addr 0x007814E0 @note "Expands <br>, <ll>, <Player>, <clr> and <clrEnd>; leaves <Player> intact when no player exists."
+procedure ExpandLocalizedTextMarkupAndPrefixLines(var Text: WideString); // @addr 0x007816C0 @note "Expands markup, trims outer whitespace, then applies LocalizedTextLinePrefix to the first line and after each CRLF."
+
+// Collects at most ten nonempty variants: Path, then contiguous numeric suffixes
+// starting at 1 (0 when the base lookup is empty). A missing suffix prevents reaching later ones.
+function PickLocalizedTextVariant(const Path: WideString; SeedOffset: Integer): WideString; // @addr 0x007818F0 @note "Selection uses (CurrentTurn + SeedOffset) div 10, except in chaotic mode. No variants produces an unavailable-text diagnostic."
+function FindMicroModuleTemplateByCustomTag(CustomTag: WideString): Integer; // @addr $781AD4 First matching template; -1 when absent.
+procedure LoadArtefactConfiguration; // @addr $781B4C
+procedure LoadDamageSkillQuestMarketConfiguration; // @addr $783F8C
+procedure LoadEquipmentConfiguration; // @addr $78470C
+procedure LoadWeaponConfiguration; // @addr $7851A0
+procedure LoadMicroModuleConfiguration; // @addr $785F04
+procedure InitializeCaptainHealthDefinitions; // @addr $78740C
+procedure LoadHullSeriesConfiguration; // @addr $788578
+procedure IncrementWordSaturating(var Value: Word); // @addr $7891A4
+function PickRandomItemType(Mask: TItemTypeSelection): Byte; // @addr $7891B0 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>);"
+function PickRandomItemTypeFromSeed(Mask: TItemTypeSelection; var Seed: Cardinal): Byte; // @addr $789208 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, unsigned int *Seed@<edx>);" @note "Selects a set bit among 0..75 while advancing Seed; an empty mask returns 76."
+function CountItemTypesInMask(Mask: TItemTypeSelection): Integer; // @addr 0x00789264 @ida "int __usercall $name@<eax>(TItemTypeSelection *Mask@<eax>);" @note "Copies the ten-byte mask, then counts bits 0..75; ignores storage bits 76..79."
+function GetItemTypeFromMask(Mask: TItemTypeSelection; Index: Integer): TItemType; // @addr 0x00789294 @ida "unsigned __int8 __usercall $name@<al>(TItemTypeSelection *Mask@<eax>, int Index@<edx>);" @note "One-based selected-bit index among types 0..75; returns zero if no index matches."
+function ClassifyWeaponDamageFlags(Flags: TDamageFlagSet): TWeaponDamageClass; // @addr $7892D0 Missile bit takes precedence over splinter; otherwise energy.
+
+{$IFDEF DECOMP_METADATA}
+type
+  POwnerWeaponAvailabilityTable = ^TOwnerWeaponAvailabilityTable;
+  TEquipmentBonusNameTable = array[TEquipmentBonusKind] of WideString;
+
+  PEquipmentBonusNameTable = ^TEquipmentBonusNameTable;
+  PEquipmentSizeFactorTable = ^TEquipmentSizeFactorTable;
+  TScriptActionTypeNames = array[TScriptEventKind] of WideString;
+  TProgramNameTable = array[TProgramIndex] of WideString;
+  TTransportTypeNameTable = array[TTransportType] of WideString;
+  TPlanetEconomyInfoTable = array[TPlanetEconomy] of TEconomyInfo;
+
+  PPlanetEconomyInfoTable = ^TPlanetEconomyInfoTable;
+  TRelationInfoTable = array[TRelationLevel] of TRelationTypeInfo;
+  TShipTypeNameTable = array[TShipType] of TShipTypeInfo;
+
+  PShipTypeNameTable = ^TShipTypeNameTable;
+  TCareerTuningTable = array[TRangerCareer] of TStatusInfo;
+  TDominatorShipDefinitions = array[TDominatorKind] of TKlingTypeInfo;
+  PEquipmentInventionIndexTable = ^TEquipmentInventionIndexTable;
+  PPlanetEquipmentOfferQuotaTable = ^TPlanetEquipmentOfferQuotaTable;
+  PStationEquipmentOfferQuotaTable = ^TStationEquipmentOfferQuotaTable;
+
+  TEquipmentSlotLayouts = array[0..7] of SEquipment;
+  TGoodsInfoTable = array[TGoodsIndex] of TGoodsInfo;
+
+  PGoodsInfoTable = ^TGoodsInfoTable;
+  TOwnerInfoTable = array[TOwnerId] of TOwnerInfo;
+
+  POwnerInfoTable = ^TOwnerInfoTable;
+  TPlanetGovernmentMarketTable = array[TPlanetGovernment] of TGovermentInfo;
+
+  PPlanetGovernmentMarketTable = ^TPlanetGovernmentMarketTable;
+  TWeaponDamageClassTable = array[TWeaponDamageClass] of TPrimaryDamageTypeInfo;
+  THullSeriesDefinitions = array of THullTypeInfo;
+  TMicroModuleTemplates = array of TMicroModuleInfo;
+
+  PMicroModuleTemplates = ^TMicroModuleTemplates;
+
+  TMicroModuleCandidateIndices = array of Integer;
+
+  PMicroModuleCandidateIndices = ^TMicroModuleCandidateIndices;
+  TPlanetInventionInfoTable = array[TResearchTrack] of tInventionInfo;
+
+  PPlanetInventionInfoTable = ^TPlanetInventionInfoTable;
+  TWeaponInfoTable = array[item_industrial_laser..item_lirecron] of TWeaponInfo;
+
+  PWeaponInfoTable = ^TWeaponInfoTable;
+  TCaptainHealthDefinitions = array[disease_blindness..stimulant_absolute_status] of TIllnessInfo;
+{$ENDIF}
 
 implementation
 
-// @unit-initialization $8779C0
-// @unit-finalization $837D1C
+// @unit-initialization $8079AC
+// @unit-finalization $7892EC
 
-uses aItem, aShip, Math, CrcUnit, EC_BlockPar, Globals, GlobalsV, EC_Str, GR_Main, SysUtils, aGalaxy, aPlayer, aMyFunction, aRanger, aWarrior, aPirate, aTransport, aKling, aTranclucator, aRuins;
+uses SE_Weapon, aItem, aShip, Math, CrcUnit, EC_BlockPar, Globals, GlobalsV, EC_Str, GR_Main, SysUtils, aGalaxy, aPlayer, aMyFunction, aRanger, aWarrior, aPirate, aTransport, aKling, aTranclucator, aRuins;
 
-{ @routine $82D200 InitializeGameplayConfig }
+{ @routine $77F0F4 InitializeGameplayConfig }
 procedure InitializeGameplayConfig;
 var
   Level, GoodsIndex: Byte;
   Government: TPlanetGovernment;
   Relation: TRelationLevel;
-  KlingKind: TKlingType; Series: TDominatorSeries; Owner: TOwnerId;
+  KlingKind: TDominatorKind; Series: TDominatorSeries; Owner: TOwnerId;
   Economy: TPlanetEconomy;
   Difficulty: ^TGalaxyDifficultyTuning;
 
-  // @nested $82D188 ExtrapolateLinearDifficulty
-  function ExtrapolateLinearDifficulty(Level: Byte; Level2, Level3: Single): Single; // @addr $82D188 @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @calls "0x82d358 0x82d374 0x82d391 0x82d3ca 0x82d3eb 0x82d416 0x82d453 0x82d474" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
+  // @nested $77F084 ExtrapolateLinearDifficulty
+  function ExtrapolateLinearDifficulty(Level: TDifficultyLevel; Level2, Level3: Single): Single; // @addr $77F084 @calls "0x0077F240,0x0077F253,0x0077F267,0x0077F29A,0x0077F2B5,0x0077F2DA,0x0077F311,0x0077F32C" @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
   var Delta: Integer;
   begin
     Delta := Level - 3;
     Result := Level3 + (Level3 - Level2) * Delta;
   end;
 
-  // @nested $82D1B8 ExtrapolateGeometricDifficulty
-  function ExtrapolateGeometricDifficulty(Level: Byte; Level2, Level3: Single): Single; // @addr $82D1B8 @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @calls "0x82d491 0x82d4ae 0x82d4cb 0x82d4f6 0x82d517 0x82d534" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
+  // @nested $77F0B0 ExtrapolateGeometricDifficulty
+  function ExtrapolateGeometricDifficulty(Level: Byte; Level2, Level3: Single): Single; // @addr $77F0B0 @calls "0x0077F340,0x0077F357,0x0077F36E,0x0077F393,0x0077F3AE,0x0077F3C5" @ida "float __userpurge $name@<st0>(unsigned __int8 Level@<al>, float Level3@<^0>, float Level2@<^4>, void *ParentFrame@<^8>);" @stackpop 0x8 @note "Nested in InitializeGameplayConfig; unused caller-popped static link."
   var Delta: Integer;
   begin
     Delta := Level - 3;
@@ -1561,12 +1586,12 @@ begin
   for GoodsIndex := Low(TGoodsIndex) to High(TGoodsIndex) do GoodsMarket[GoodsIndex].TradeName := LocalizedText('Items.Goods.NameBuy.' + IntToStr(GoodsIndex + 1));
   for Government := Low(TPlanetGovernment) to High(TPlanetGovernment) do PlanetGovernmentMarket[Government].DisplayName := LocalizedText('Goverment.Type.' + IntToStr(Ord(Government)));
   for Relation := Low(TRelationLevel) to High(TRelationLevel) do RelationInfo[Relation].DisplayName := LocalizedText('Relations.Type.' + IntToStr(Ord(Relation)));
-  for KlingKind := Low(TKlingType) to High(TKlingType) do
+  for KlingKind := Low(TDominatorKind) to High(TDominatorKind) do
     for Series := Low(TDominatorSeries) to High(TDominatorSeries) do
       DominatorShipDefinitions[KlingKind].DisplayNames[Series] := LookupLocalizedTextByKey('ShipType.Dominator.' + DominatorSeriesNames[Series] + '.' + IntToStr(Ord(KlingKind)));
-  for Owner := oiMaloc to oiPirate do OwnerInfo[Owner].DisplayName := LookupLocalizedTextByKey('Race.Name.' + OwnerInfo[Owner].InternalName);
+  for Owner := owner_maloc to owner_pirate do OwnerInfo[Owner].DisplayName := LookupLocalizedTextByKey('Race.Name.' + OwnerInfo[Owner].InternalName);
   // Both identical localization passes are present in the native initializer.
-  for Owner := oiMaloc to oiPirate do OwnerInfo[Owner].DisplayName := LookupLocalizedTextByKey('Race.Name.' + OwnerInfo[Owner].InternalName);
+  for Owner := owner_maloc to owner_pirate do OwnerInfo[Owner].DisplayName := LookupLocalizedTextByKey('Race.Name.' + OwnerInfo[Owner].InternalName);
   for Economy := Low(TPlanetEconomy) to High(TPlanetEconomy) do
   begin
     PlanetEconomyInfo[Economy].DisplayName := LookupLocalizedTextByKey('Economy.Name.' + IntToStr(Ord(Economy)));
@@ -1586,60 +1611,60 @@ begin
   InitializeCaptainHealthDefinitions;
   LoadHullSeriesConfiguration;
   if LanguageDataConfig.CountParamsByPath('Artefacts.NumericValues.MaxSlots') > 0 then
-    DefaultHullSlotCounts[sskArtefact] := Max(4, Min(32, ExtractDigitsToIntW(LanguageDataConfig.GetParamByPath('Artefacts.NumericValues.MaxSlots'))))
-  else DefaultHullSlotCounts[sskArtefact] := 4;
+    DefaultHullSlotCounts[slot_artefact] := Max(4, Min(32, ExtractDigitsToIntW(LanguageDataConfig.GetParamByPath('Artefacts.NumericValues.MaxSlots'))))
+  else DefaultHullSlotCounts[slot_artefact] := 4;
   HullMassEvaluationStart := Round(HullBaseSize * EquipmentSizeFactors[5] * 2);
   HullMassEvaluationEnd := Round(HullBaseSize * EquipmentSizeFactors[1] * 2);
   WearMassMin := Round(HullBaseSize * EquipmentSizeFactors[1] * 5);
   WearMassMax := Round(HullBaseSize * EquipmentSizeFactors[1] * 50);
 end;
-{ @end $82D200 }
+{ @end $77F0F4 }
 
-{ @routine $82DD48 OwnerToRace }
+{ @routine $77FB0C OwnerToRace }
 function OwnerToRace(OwnerId: TOwnerId): TOwnerId;
 begin
   case OwnerId of
-    oiMaloc: Result := oiMaloc;
-    oiPeleng: Result := oiPeleng;
-    oiHuman: Result := oiHuman;
-    oiFeyan: Result := oiFeyan;
-    oiGaal: Result := oiGaal;
+    owner_maloc: Result := owner_maloc;
+    owner_peleng: Result := owner_peleng;
+    owner_human: Result := owner_human;
+    owner_feyan: Result := owner_feyan;
+    owner_gaal: Result := owner_gaal;
   else
     begin
       raise Exception.Create('Error in OwnerToRace');
-      Result := oiMaloc;
+      Result := owner_maloc;
     end;
   end;
 end;
-{ @end $82DD48 }
+{ @end $77FB0C }
 
-{ @routine $82DDD4 RaceToOwner }
+{ @routine $77FB78 RaceToOwner }
 function RaceToOwner(RaceId: TOwnerId): TOwnerId;
 begin
   case RaceId of
-    oiMaloc: Result := oiMaloc;
-    oiPeleng: Result := oiPeleng;
-    oiHuman: Result := oiHuman;
-    oiFeyan: Result := oiFeyan;
-    oiGaal: Result := oiGaal;
+    owner_maloc: Result := owner_maloc;
+    owner_peleng: Result := owner_peleng;
+    owner_human: Result := owner_human;
+    owner_feyan: Result := owner_feyan;
+    owner_gaal: Result := owner_gaal;
   else
     begin
       raise Exception.Create('Error in RaceToOwner ' + IntToWideString(Ord(RaceId)));
-      Result := oiMaloc;
+      Result := owner_maloc;
     end;
   end;
 end;
-{ @end $82DDD4 }
+{ @end $77FB78 }
 
-{ @routine $82DED4 RaceToSys }
+{ @routine $77FC68 RaceToSys }
 function RaceToSys(RaceId: TOwnerId): WideString;
 begin
   case RaceId of
-    oiMaloc: Result := 'Maloc';
-    oiPeleng: Result := 'Peleng';
-    oiHuman: Result := 'People';
-    oiFeyan: Result := 'Fei';
-    oiGaal: Result := 'Gaal';
+    owner_maloc: Result := 'Maloc';
+    owner_peleng: Result := 'Peleng';
+    owner_human: Result := 'People';
+    owner_feyan: Result := 'Fei';
+    owner_gaal: Result := 'Gaal';
   else
     begin
       raise Exception.Create('Error in RaceToSys');
@@ -1647,25 +1672,25 @@ begin
     end;
   end;
 end;
-{ @end $82DED4 }
+{ @end $77FC68 }
 
-{ @routine $82DFE4 OwnerToFilmColor }
+{ @routine $77FD64 OwnerToFilmColor }
 function OwnerToFilmColor(OwnerId: TOwnerId): Cardinal;
 begin
   case OwnerId of
-    oiMaloc: Result := CurrentPixelFormat.PackRgbBytes(255, 0, 0);
-    oiPeleng: Result := CurrentPixelFormat.PackRgbBytes(0, 255, 0);
-    oiHuman: Result := CurrentPixelFormat.PackRgbBytes(0, $47, $EA);
-    oiFeyan: Result := CurrentPixelFormat.PackRgbBytes(255, $93, $F1);
-    oiGaal: Result := CurrentPixelFormat.PackRgbBytes($ED, $F7, $3E);
-    oiDominator: Result := CurrentPixelFormat.PackRgbBytes($61, $A7, $BE);
-    oiPirate: Result := CurrentPixelFormat.PackRgbBytes(255, 255, 255);
+    owner_maloc: Result := CurrentPixelFormat.PackRgbBytes(255, 0, 0);
+    owner_peleng: Result := CurrentPixelFormat.PackRgbBytes(0, 255, 0);
+    owner_human: Result := CurrentPixelFormat.PackRgbBytes(0, $47, $EA);
+    owner_feyan: Result := CurrentPixelFormat.PackRgbBytes(255, $93, $F1);
+    owner_gaal: Result := CurrentPixelFormat.PackRgbBytes($ED, $F7, $3E);
+    owner_dominator: Result := CurrentPixelFormat.PackRgbBytes($61, $A7, $BE);
+    owner_pirate: Result := CurrentPixelFormat.PackRgbBytes(255, 255, 255);
   else Result := CurrentPixelFormat.PackRgbBytes(255, 0, 255);
   end;
 end;
-{ @end $82DFE4 }
+{ @end $77FD64 }
 
-{ @routine $82E0F4 CustomFactionToFilmColor }
+{ @routine $77FE40 CustomFactionToFilmColor }
 function CustomFactionToFilmColor(Faction: WideString): Cardinal;
 var
   Block: TBlockParEC;
@@ -1685,11 +1710,44 @@ begin
         Exit;
       end;
     end;
-  Result := OwnerToFilmColor(oiUninhabited);
+  Result := OwnerToFilmColor(owner_uninhabited);
 end;
-{ @end $82E0F4 }
+{ @end $77FE40 }
 
-{ @routine $82E244 LookupNamedColorTag }
+{ @routine $77FF80 LookupStarFactionColorTag }
+function LookupStarFactionColorTag(Faction: WideString; ControlFaction: TStarFaction): WideString;
+var
+  Block: TBlockParEC;
+  Text: WideString;
+begin
+  Block := GameDataConfig.GetBlock('Race').FindBlock('Color');
+  if Block <> nil then
+  begin
+    Text := Faction + IntToWideString(Ord(ControlFaction));
+    if Block.CountParamsByPath(Text) > 0 then
+    begin
+      Text := Block.GetParam(Text);
+      if CountDelimitedPartsW(Text, ',') >= 3 then
+      begin
+        Result := '<color=' + Text + '>';
+        Exit;
+      end;
+    end;
+    if Block.CountParamsByPath(Faction) > 0 then
+    begin
+      Text := Block.GetParam(Faction);
+      if CountDelimitedPartsW(Text, ',') >= 3 then
+      begin
+        Result := '<color=' + Text + '>';
+        Exit;
+      end;
+    end;
+  end;
+  Result := '<color=255,000,255>';
+end;
+{ @end $77FF80 }
+
+{ @routine $78012C LookupNamedColorTag }
 function LookupNamedColorTag(Name: WideString): WideString;
 var
   Block: TBlockParEC;
@@ -1708,9 +1766,9 @@ begin
     end;
   Result := '<color=255,000,255>';
 end;
-{ @end $82E244 }
+{ @end $78012C }
 
-{ @routine $82E380 GetCustomFactionPlanetIconNumber }
+{ @routine $780264 GetCustomFactionPlanetIconNumber }
 function GetCustomFactionPlanetIconNumber(Faction: WideString): Integer;
 var Block: TBlockParEC;
 begin
@@ -1719,46 +1777,46 @@ begin
     Result := ExtractDigitsToIntW(Block.GetParamByPathOrMarker(Faction))
   else Result := -1;
 end;
-{ @end $82E380 }
+{ @end $780264 }
 
-{ @routine $82E458 GetFactionEmblemPath }
+{ @routine $780330 GetFactionEmblemPath }
 function GetFactionEmblemPath(Faction: WideString): WideString;
 begin
   Result := GameDataConfig.GetParamByPathOrMarker('Race.Emblem.2' + Faction);
 end;
-{ @end $82E458 }
+{ @end $780330 }
 
-{ @routine $82E4EC OwnerToSys }
+{ @routine $7803C0 OwnerToSys }
 function OwnerToSys(OwnerId: TOwnerId): WideString;
 begin
   case OwnerId of
-    oiMaloc: Result := 'Maloc';
-    oiPeleng: Result := 'Peleng';
-    oiHuman: Result := 'People';
-    oiFeyan: Result := 'Fei';
-    oiGaal: Result := 'Gaal';
-    oiDominator: Result := 'Kling';
-    oiPirate: Result := 'PirateClan';
+    owner_maloc: Result := 'Maloc';
+    owner_peleng: Result := 'Peleng';
+    owner_human: Result := 'People';
+    owner_feyan: Result := 'Fei';
+    owner_gaal: Result := 'Gaal';
+    owner_dominator: Result := 'Kling';
+    owner_pirate: Result := 'PirateClan';
   else Result := 'None';
   end;
 end;
-{ @end $82E4EC }
+{ @end $7803C0 }
 
-{ @routine $82E638 OwnerFromInternalName }
+{ @routine $7804F8 OwnerFromInternalName }
 function OwnerFromInternalName(const Name: WideString): TOwnerId;
 begin
-  if Name = 'Maloc' then begin Result := oiMaloc; Exit; end;
-  if Name = 'Peleng' then begin Result := oiPeleng; Exit; end;
-  if Name = 'People' then begin Result := oiHuman; Exit; end;
-  if Name = 'Fei' then begin Result := oiFeyan; Exit; end;
-  if Name = 'Gaal' then begin Result := oiGaal; Exit; end;
-  if Name = 'Kling' then begin Result := oiDominator; Exit; end;
-  if Name = 'PirateClan' then begin Result := oiPirate; Exit; end;
-  Result := oiUninhabited;
+  if Name = 'Maloc' then Result := owner_maloc
+  else if Name = 'Peleng' then Result := owner_peleng
+  else if Name = 'People' then Result := owner_human
+  else if Name = 'Fei' then Result := owner_feyan
+  else if Name = 'Gaal' then Result := owner_gaal
+  else if Name = 'Kling' then Result := owner_dominator
+  else if Name = 'PirateClan' then Result := owner_pirate
+  else Result := owner_uninhabited;
 end;
-{ @end $82E638 }
+{ @end $7804F8 }
 
-{ @routine $82E764 IsKnownOwnerName }
+{ @routine $780600 IsKnownOwnerName }
 function IsKnownOwnerName(const Name: WideString): Boolean;
 begin
   Result := False;
@@ -1771,118 +1829,118 @@ begin
   if not Result then Result := Name = 'None';
   if not Result then Result := Name = 'PirateClan';
 end;
-{ @end $82E764 }
+{ @end $780600 }
 
-{ @routine $82E8C0 NumberToRace }
+{ @routine $780730 NumberToRace }
 function NumberToRace(Value: Integer): TOwnerId;
 begin
   case Value of
-    0: Result := oiMaloc;
-    1: Result := oiPeleng;
-    2: Result := oiHuman;
-    3: Result := oiFeyan;
-    4: Result := oiGaal;
+    0: Result := owner_maloc;
+    1: Result := owner_peleng;
+    2: Result := owner_human;
+    3: Result := owner_feyan;
+    4: Result := owner_gaal;
   else
     begin
       raise Exception.Create('Error in NumberToRace');
-      Result := oiMaloc;
+      Result := owner_maloc;
     end;
   end;
 end;
-{ @end $82E8C0 }
+{ @end $780730 }
 
-{ @routine $82E94C MatchesOwnerName }
+{ @routine $780798 MatchesOwnerName }
 function MatchesOwnerName(OwnerId: TOwnerId; const Name: WideString): Boolean;
 begin
   Result := not IsKnownOwnerName(Name) or (Name = OwnerToSys(OwnerId));
 end;
-{ @end $82E94C }
+{ @end $780798 }
 
-{ @routine $82E9BC PickRandomEquipmentOwner }
+{ @routine $780800 PickRandomEquipmentOwner }
 function PickRandomEquipmentOwner(RandomValue: Dword): TOwnerId;
 begin
   Result := TOwnerId(SeededRandomIntRange(0, 4, RandomValue));
 end;
-{ @end $82E9BC }
+{ @end $780800 }
 
-{ @routine $82E9E0 MatchesCareerName }
+{ @routine $780814 MatchesCareerName }
 function MatchesCareerName(Career: TRangerCareer; const Names: WideString): Boolean;
 begin
   if (Pos(CareerTuning[Career].Name, Names) > 0) or (Names = 'Any') or (Names = '') then Result := True
   else Result := False;
 end;
-{ @end $82E9E0 }
+{ @end $780814 }
 
-{ @routine $82EA40 SysToReward }
+{ @routine $780864 SysToReward }
 function SysToReward(const Name: WideString): TAwardKind;
 begin
-  if Name = 'ForLiberationSystem' then Result := atLiberation
-  else if Name = 'ForAccomplishment' then Result := atAccomplishment
-  else if Name = 'ForSecretMission' then Result := atSecretMission
-  else if Name = 'ForCowardice' then Result := atCowardice
-  else if Name = 'ForPerfidy' then Result := atPerfidy
-  else if Name = 'ForPlanetBattle' then Result := atPlanetBattle
-  else begin RaiseWideMessage('Error in SysToReward'); Result := atPerfidy; end;
+  if Name = 'ForLiberationSystem' then Result := award_liberation
+  else if Name = 'ForAccomplishment' then Result := award_accomplishment
+  else if Name = 'ForSecretMission' then Result := award_secret_mission
+  else if Name = 'ForCowardice' then Result := award_cowardice
+  else if Name = 'ForPerfidy' then Result := award_perfidy
+  else if Name = 'ForPlanetBattle' then Result := award_planet_battle
+  else begin RaiseWideMessage('Error in SysToReward'); Result := award_perfidy; end;
 end;
-{ @end $82EA40 }
+{ @end $780864 }
 
-{ @routine $82EBE8 SysToShipType }
+{ @routine $7809F0 SysToShipType }
 function SysToShipType(const Name: WideString): TShipType;
 var Kind: TShipType;
 begin
   for Kind := Low(TShipType) to High(TShipType) do
     if ShipTypeNames[Kind].Name = Name then begin Result := Kind; Exit; end;
   RaiseWideMessage('Error in SysToShipType');
-  Result := stKling;
+  Result := ship_dominator;
 end;
-{ @end $82EBE8 }
+{ @end $7809F0 }
 
-{ @routine $82EC68 GetAverageItemSize }
+{ @routine $780A58 GetAverageItemSize }
 function GetAverageItemSize(ItemType: TItemType): Integer;
 begin
   case ItemType of
-    t_ArtefactHull: Result := 12;
-    t_ArtefactFuel: Result := 4;
-    t_ArtefactSpeed: Result := 12;
-    t_ArtefactPower: Result := 7;
-    t_ArtefactRadar: Result := 10;
-    t_ArtefactScaner: Result := 8;
-    t_ArtefactDroid: Result := 10;
-    t_ArtefactNano: Result := 3;
-    t_ArtefactHook: Result := 3;
-    t_ArtefactDef: Result := 12;
-    t_ArtefactAnalyzer: Result := 5;
-    t_ArtefactMiniExpl: Result := 10;
-    t_ArtefactAntigrav: Result := 20;
-    t_ArtefactTransmitter: Result := 3;
-    t_ArtefactBomb: Result := 5;
-    t_ArtefactTranclucator: Result := 50;
-    t_ArtDefToEnergy: Result := 5;
-    t_ArtEnergyPulse: Result := 8;
-    t_ArtEnergyDef: Result := 5;
-    t_ArtSplinter: Result := 10;
-    t_ArtDecelerate: Result := 5;
-    t_ArtMissileDef: Result := 6;
-    t_ArtForsage: Result := 6;
-    t_ArtWeaponToSpeed: Result := 7;
-    t_ArtGiperJump: Result := 5;
-    t_ArtBlackHole: Result := 3;
-    t_ArtDefToArms1: Result := 9;
-    t_ArtDefToArms2: Result := 7;
-    t_ArtArtefactor: Result := 3;
-    t_ArtBio: Result := 2;
-    t_ArtPDTurret: Result := 15;
-    t_ArtFastRacks: Result := 10;
-    t_Hull: Result := HullBaseSize;
-    t_FuelTanks: Result := FuelTanksBaseSize;
-    t_Engine: Result := EngineBaseSize;
-    t_Radar: Result := RadarBaseSize;
-    t_Scaner: Result := ScannerBaseSize;
-    t_RepairRobot: Result := RepairRobotBaseSize;
-    t_CargoHook: Result := CargoHookBaseSize;
-    t_DefGenerator: Result := DefGeneratorBaseSize;
+    artefact_hull: Result := 12;
+    artefact_fuel: Result := 4;
+    artefact_speed: Result := 12;
+    artefact_power: Result := 7;
+    artefact_radar: Result := 10;
+    artefact_scanner: Result := 8;
+    artefact_repair_robot: Result := 10;
+    artefact_nano_repair: Result := 3;
+    artefact_cargo_hook: Result := 3;
+    artefact_defense: Result := 12;
+    artefact_analyzer: Result := 5;
+    artefact_extra_loot: Result := 10;
+    artefact_antigravity: Result := 20;
+    artefact_transmitter: Result := 3;
+    artefact_bomb: Result := 5;
+    artefact_tranclucator: Result := 50;
+    artefact_defense_to_energy: Result := 5;
+    artefact_energy_pulse: Result := 8;
+    artefact_energy_defense: Result := 5;
+    artefact_splinter: Result := 10;
+    artefact_decelerate: Result := 5;
+    artefact_missile_defense: Result := 6;
+    artefact_afterburner: Result := 6;
+    artefact_weapon_to_speed: Result := 7;
+    artefact_hyperjump: Result := 5;
+    artefact_black_hole: Result := 3;
+    artefact_defense_to_weapon_slot: Result := 9;
+    artefact_defense_slot_to_weapons: Result := 7;
+    artefact_artefactor: Result := 3;
+    artefact_health_protection: Result := 2;
+    artefact_point_defense: Result := 15;
+    artefact_extra_missiles: Result := 10;
+    item_hull: Result := HullBaseSize;
+    item_fuel_tanks: Result := FuelTanksBaseSize;
+    item_engine: Result := EngineBaseSize;
+    item_radar: Result := RadarBaseSize;
+    item_scanner: Result := ScannerBaseSize;
+    item_repair_robot: Result := RepairRobotBaseSize;
+    item_cargo_hook: Result := CargoHookBaseSize;
+    item_defense_generator: Result := DefGeneratorBaseSize;
   else
-    if ItemType in [t_IndustrialLaser..t_CustomWeapon] then Result := WeaponInfos[ItemType].AverageSize
+    if ItemType in WeaponItemTypes then Result := WeaponInfos[ItemType].AverageSize
     else
     begin
       Exception.Create('Error ItemAverageSize'); // Native allocates the exception without raising it.
@@ -1890,10 +1948,10 @@ begin
     end;
   end;
 end;
-{ @end $82EC68 }
+{ @end $780A58 }
 
-{ @routine $82EF58 GenerateValueForSizeLevel }
-function GenerateValueForSizeLevel(Level: Byte; Minimum, Maximum: Integer; VariationPercent: Byte; Seed: Cardinal): Integer;
+{ @routine $780C50 GenerateValueForSizeLevel }
+function GenerateValueForSizeLevel(Level: TSizeLevel; Minimum, Maximum: Integer; VariationPercent: Byte; Seed: Cardinal): Integer;
 var Center, Bound: Integer;
 begin
   case Level of
@@ -1905,7 +1963,7 @@ begin
     5: Center := Maximum;
   else Center := (Minimum + Maximum) div 2;
   end;
-  if SeededRandomUnitFloat(Seed + Cardinal(Center)) < 0.5 then
+  if SeededRandomUnitFloat(Seed + Center) < 0.5 then
   begin
     Bound := Min(Maximum, Round(Center / 100 * VariationPercent + Center));
     Result := SeededRandomIntRange(Center, Bound, Seed);
@@ -1916,9 +1974,9 @@ begin
     Result := SeededRandomIntRange(Bound, Center, Seed);
   end;
 end;
-{ @end $82EF58 }
+{ @end $780C50 }
 
-{ @routine $82F100 SizeTagToLevel }
+{ @routine $780DCC SizeTagToLevel }
 function SizeTagToLevel(const Tag: WideString): Byte;
 begin
   if Tag = 'Zero' then Result := 0
@@ -1929,63 +1987,63 @@ begin
   else if Tag = 'Huge' then Result := 5
   else Result := 0;
 end;
-{ @end $82F100 }
+{ @end $780DCC }
 
-{ @routine $82F1F4 ShipToHullType }
+{ @routine $780EA0 ShipToHullType }
 function ShipToHullType(Ship: TObject): THullType;
 begin
-  Result := htRanger;
-  if Ship is TRanger then Result := htRanger
-  else if Ship is TWarrior then Result := htWarrior
-  else if Ship is TPirate then Result := htPirate
+  Result := hull_ranger;
+  if Ship is TRanger then Result := hull_ranger
+  else if Ship is TWarrior then Result := hull_warrior
+  else if Ship is TPirate then Result := hull_pirate
   else if Ship is TTransport then
   begin
-    if TTransport(Ship).TransportType = ttTransport then Result := htTransport
-    else if TTransport(Ship).TransportType = ttLiner then Result := htLiner
-    else Result := htDiplomat;
+    if TTransport(Ship).TransportType = transport_standard then Result := hull_transport
+    else if TTransport(Ship).TransportType = transport_liner then Result := hull_liner
+    else Result := hull_diplomat;
   end
-  else if Ship is TKling then Result := htKling
-  else if Ship is TTranclucator then Result := htTranclucator
-  else if Ship is TRuins then Result := htStation
+  else if Ship is TKling then Result := hull_dominator
+  else if Ship is TTranclucator then Result := hull_tranclucator
+  else if Ship is TRuins then Result := hull_station
   else RaiseWideMessage('ShipToSShipType');
 end;
-{ @end $82F1F4 }
+{ @end $780EA0 }
 
-{ @routine $82F30C RelationValueToLevel }
-function RelationValueToLevel(Value: Byte): TRelationLevel;
+{ @routine $780F8C RelationValueToLevel }
+function RelationValueToLevel(Value: TPercent): TRelationLevel;
 begin
   case Value of
-    0..RelationBadMin - 1: Result := rlHostile;
-    RelationBadMin..RelationNormalMin - 1: Result := rlBad;
-    RelationNormalMin..RelationGoodMin - 1: Result := rlNormal;
-    RelationGoodMin..RelationExcellentMin - 1: Result := rlGood;
-    RelationExcellentMin..100: Result := rlExcellent;
+    0..RelationBadMin - 1: Result := relation_level_hostile;
+    RelationBadMin..RelationNormalMin - 1: Result := relation_level_bad;
+    RelationNormalMin..RelationGoodMin - 1: Result := relation_level_normal;
+    RelationGoodMin..RelationExcellentMin - 1: Result := relation_level_good;
+    RelationExcellentMin..100: Result := relation_level_excellent;
   else
-    Result := rlNormal;
+    Result := relation_level_normal;
   end;
 end;
-{ @end $82F30C }
+{ @end $780F8C }
 
-{ @routine $82F368 ItemTypeToSlotKind }
+{ @routine $780FC8 ItemTypeToSlotKind }
 function ItemTypeToSlotKind(ItemType: TItemType): TShipSlotKind;
 begin
   case ItemType of
-    t_FuelTanks: Result := sskFuelTanks;
-    t_Engine: Result := sskEngine;
-    t_Radar: Result := sskRadar;
-    t_Scaner: Result := sskScanner;
-    t_RepairRobot: Result := sskRepairRobot;
-    t_CargoHook: Result := sskCargoHook;
-    t_DefGenerator: Result := sskDefGenerator;
+    item_fuel_tanks: Result := slot_fuel_tanks;
+    item_engine: Result := slot_engine;
+    item_radar: Result := slot_radar;
+    item_scanner: Result := slot_scanner;
+    item_repair_robot: Result := slot_repair_robot;
+    item_cargo_hook: Result := slot_cargo_hook;
+    item_defense_generator: Result := slot_defense_generator;
   else
-    if ItemType in [t_IndustrialLaser..t_CustomWeapon] then Result := sskWeapon
-    else if ItemType in [t_Artefact..t_ArtFastRacks] then Result := sskArtefact
-    else Result := sskUnsupported;
+    if ItemType in WeaponItemTypes then Result := slot_weapon
+    else if ItemType in [item_custom_artefact..artefact_extra_missiles] then Result := slot_artefact
+    else Result := slot_unsupported;
   end;
 end;
-{ @end $82F368 }
+{ @end $780FC8 }
 
-{ @routine $82F3F4 LocalizedText }
+{ @routine $781028 LocalizedText }
 function LocalizedText(const Path: WideString): WideString;
 var
   I, Count: Integer;
@@ -2005,9 +2063,9 @@ begin
       Result := ReplaceAllWideString(Result, '<Player>', TextHighlightColorTag + GetPlayer.Name + EndColorTag);
   end;
 end;
-{ @end $82F3F4 }
+{ @end $781028 }
 
-{ @routine $82F644 LocalizedColorText }
+{ @routine $781250 LocalizedColorText }
 function LocalizedColorText(const Path: WideString): WideString;
 var
   I, Count: Integer;
@@ -2029,9 +2087,9 @@ begin
     Result := ReplaceAllWideString(Result, '<clrEnd>', EndColorTag);
   end;
 end;
-{ @end $82F644 }
+{ @end $781250 }
 
-{ @routine $82F900 ExpandLocalizedTextMarkup }
+{ @routine $7814E0 ExpandLocalizedTextMarkup }
 procedure ExpandLocalizedTextMarkup(var Text: WideString);
 begin
   if FindTextPosW('<', Text) > 0 then
@@ -2044,9 +2102,9 @@ begin
     Text := ReplaceAllWideString(Text, '<clrEnd>', EndColorTag);
   end;
 end;
-{ @end $82F900 }
+{ @end $7814E0 }
 
-{ @routine $82FAF8 ExpandLocalizedTextMarkupAndPrefixLines }
+{ @routine $7816C0 ExpandLocalizedTextMarkupAndPrefixLines }
 procedure ExpandLocalizedTextMarkupAndPrefixLines(var Text: WideString);
 begin
   if FindTextPosW('<', Text) > 0 then
@@ -2061,9 +2119,9 @@ begin
   Text := LocalizedTextLinePrefix + TrimWideString(Text);
   Text := ReplaceAllWideString(Text, #13#10, #13#10 + LocalizedTextLinePrefix);
 end;
-{ @end $82FAF8 }
+{ @end $7816C0 }
 
-{ @routine $82FD44 PickLocalizedTextVariant }
+{ @routine $7818F0 PickLocalizedTextVariant }
 function PickLocalizedTextVariant(const Path: WideString; SeedOffset: Integer): WideString;
 var
   Count, I: Integer;
@@ -2087,9 +2145,9 @@ begin
     Result := Variants[Count];
   end;
 end;
-{ @end $82FD44 }
+{ @end $7818F0 }
 
-{ @routine $82FF48 FindMicroModuleTemplateByCustomTag }
+{ @routine $781AD4 FindMicroModuleTemplateByCustomTag }
 function FindMicroModuleTemplateByCustomTag(CustomTag: WideString): Integer;
 var I: Integer;
 begin
@@ -2097,11 +2155,11 @@ begin
     if MicroModuleTemplates[I].CustomTag = CustomTag then begin Result := I; Exit; end;
   Result := -1;
 end;
-{ @end $82FF48 }
+{ @end $781AD4 }
 
-{ @routine $82FFD8 LoadArtefactConfiguration }
+{ @routine $781B4C LoadArtefactConfiguration }
 procedure LoadArtefactConfiguration;
-const ArtefactTypes = [0..79] - [0..9] - [42..79];
+const ArtefactTypes = [artefact_hull..artefact_extra_missiles];
 var
   Index: Integer;
   Config, Block: TBlockParEC;
@@ -2189,7 +2247,7 @@ begin
   Config := LanguageDataConfig.GetBlockByPath('Artefacts');
   for Index := 1 to CountItemTypesInMask(ArtefactTypes) do
   begin
-    Kind := TItemType(GetItemTypeFromMask([0..79] - [0..9] - [42..79], Index));
+    Kind := GetItemTypeFromMask([artefact_hull..artefact_extra_missiles], Index);
     Block := Config.GetBlock(ItemTypeNames[Kind]);
     CanBeABDrop := (Block.CountParams('CanBeABDrop') <= 0) or (ExtractDigitsToIntW(Block.GetParam('CanBeABDrop')) > 0);
     CanBeTreasure := (Block.CountParams('CanBeTreasure') <= 0) or (ExtractDigitsToIntW(Block.GetParam('CanBeTreasure')) > 0);
@@ -2202,17 +2260,17 @@ begin
       Inc(AnyCount);
     end;
   end;
-  SetLength(ArtefactLootPools[0], ABDropCount);
-  SetLength(ArtefactLootPools[1], TreasureCount);
-  SetLength(ArtefactLootPools[2], RewardCount);
-  SetLength(ArtefactLootPools[3], AnyCount);
+  SetLength(ArtefactLootPools[loot_arcade_battle], ABDropCount);
+  SetLength(ArtefactLootPools[loot_treasure], TreasureCount);
+  SetLength(ArtefactLootPools[loot_reward], RewardCount);
+  SetLength(ArtefactLootPools[loot_any_available], AnyCount);
   ABDropCount := 0;
   TreasureCount := 0;
   RewardCount := 0;
   AnyCount := 0;
   for Index := 1 to CountItemTypesInMask(ArtefactTypes) do
   begin
-    Kind := TItemType(GetItemTypeFromMask([0..79] - [0..9] - [42..79], Index));
+    Kind := GetItemTypeFromMask([artefact_hull..artefact_extra_missiles], Index);
     Block := Config.GetBlock(ItemTypeNames[Kind]);
     CanBeABDrop := (Block.CountParams('CanBeABDrop') <= 0) or (ExtractDigitsToIntW(Block.GetParam('CanBeABDrop')) > 0);
     CanBeTreasure := (Block.CountParams('CanBeTreasure') <= 0) or (ExtractDigitsToIntW(Block.GetParam('CanBeTreasure')) > 0);
@@ -2221,20 +2279,20 @@ begin
     begin
       if CanBeABDrop then
       begin
-        ArtefactLootPools[0][ABDropCount] := Kind;
+        ArtefactLootPools[loot_arcade_battle][ABDropCount] := Kind;
         Inc(ABDropCount);
       end;
       if CanBeTreasure then
       begin
-        ArtefactLootPools[1][TreasureCount] := Kind;
+        ArtefactLootPools[loot_treasure][TreasureCount] := Kind;
         Inc(TreasureCount);
       end;
       if CanBeReward then
       begin
-        ArtefactLootPools[2][RewardCount] := Kind;
+        ArtefactLootPools[loot_reward][RewardCount] := Kind;
         Inc(RewardCount);
       end;
-      ArtefactLootPools[3][AnyCount] := Kind;
+      ArtefactLootPools[loot_any_available][AnyCount] := Kind;
       Inc(AnyCount);
     end;
   end;
@@ -2257,10 +2315,10 @@ begin
       Inc(AnyCount);
     end;
   end;
-  SetLength(CustomArtefactLootPools[0], ABDropCount);
-  SetLength(CustomArtefactLootPools[1], TreasureCount);
-  SetLength(CustomArtefactLootPools[2], RewardCount);
-  SetLength(CustomArtefactLootPools[3], AnyCount);
+  SetLength(CustomArtefactLootPools[loot_arcade_battle], ABDropCount);
+  SetLength(CustomArtefactLootPools[loot_treasure], TreasureCount);
+  SetLength(CustomArtefactLootPools[loot_reward], RewardCount);
+  SetLength(CustomArtefactLootPools[loot_any_available], AnyCount);
   ABDropCount := 0;
   TreasureCount := 0;
   RewardCount := 0;
@@ -2276,20 +2334,20 @@ begin
       ItemName := Config.GetBlockNameByIndex(Index);
       if CanBeABDrop then
       begin
-        CustomArtefactLootPools[0][ABDropCount] := ItemName;
+        CustomArtefactLootPools[loot_arcade_battle][ABDropCount] := ItemName;
         Inc(ABDropCount);
       end;
       if CanBeTreasure then
       begin
-        CustomArtefactLootPools[1][TreasureCount] := ItemName;
+        CustomArtefactLootPools[loot_treasure][TreasureCount] := ItemName;
         Inc(TreasureCount);
       end;
       if CanBeReward then
       begin
-        CustomArtefactLootPools[2][RewardCount] := ItemName;
+        CustomArtefactLootPools[loot_reward][RewardCount] := ItemName;
         Inc(RewardCount);
       end;
-      CustomArtefactLootPools[3][AnyCount] := ItemName;
+      CustomArtefactLootPools[loot_any_available][AnyCount] := ItemName;
       Inc(AnyCount);
     end;
   end;
@@ -2312,10 +2370,10 @@ begin
       Inc(AnyCount);
     end;
   end;
-  SetLength(UselessItemLootPools[0], ABDropCount);
-  SetLength(UselessItemLootPools[1], TreasureCount);
-  SetLength(UselessItemLootPools[2], RewardCount);
-  SetLength(UselessItemLootPools[3], AnyCount);
+  SetLength(UselessItemLootPools[loot_arcade_battle], ABDropCount);
+  SetLength(UselessItemLootPools[loot_treasure], TreasureCount);
+  SetLength(UselessItemLootPools[loot_reward], RewardCount);
+  SetLength(UselessItemLootPools[loot_any_available], AnyCount);
   ABDropCount := 0;
   TreasureCount := 0;
   RewardCount := 0;
@@ -2331,33 +2389,33 @@ begin
       ItemName := Config.GetBlockNameByIndex(Index);
       if CanBeABDrop then
       begin
-        UselessItemLootPools[0][ABDropCount] := ItemName;
+        UselessItemLootPools[loot_arcade_battle][ABDropCount] := ItemName;
         Inc(ABDropCount);
       end;
       if CanBeTreasure then
       begin
-        UselessItemLootPools[1][TreasureCount] := ItemName;
+        UselessItemLootPools[loot_treasure][TreasureCount] := ItemName;
         Inc(TreasureCount);
       end;
       if CanBeReward then
       begin
-        UselessItemLootPools[2][RewardCount] := ItemName;
+        UselessItemLootPools[loot_reward][RewardCount] := ItemName;
         Inc(RewardCount);
       end;
-      UselessItemLootPools[3][AnyCount] := ItemName;
+      UselessItemLootPools[loot_any_available][AnyCount] := ItemName;
       Inc(AnyCount);
     end;
   end;
 end;
-{ @end $82FFD8 }
+{ @end $781B4C }
 
-{ @routine $8324BC LoadDamageSkillQuestMarketConfiguration }
+{ @routine $783F8C LoadDamageSkillQuestMarketConfiguration }
 procedure LoadDamageSkillQuestMarketConfiguration;
 var
   Level, Cost: Integer;
   Block: TBlockParEC;
   Values: WideString;
-  QuestKind: TQuestType;
+  QuestKind: TQuestKind;
   Skill: TPilotSkill;
 begin
   Block := LanguageDataConfig.GetBlockByPath('Asteroid');
@@ -2378,13 +2436,13 @@ begin
     end;
   end;
   Values := LanguageDataConfig.GetBlockByPath('Quest').GetParam('QuestPoints');
-  for QuestKind := Low(TQuestType) to High(TQuestType) do QuestExperience[QuestKind] := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestType)), ',')));
+  for QuestKind := Low(TQuestKind) to High(TQuestKind) do QuestExperience[QuestKind] := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestKind)), ',')));
   Values := LanguageDataConfig.GetBlockByPath('Quest').GetParam('QuestTurns');
-  for QuestKind := Low(TQuestType) to High(TQuestType) do QuestTuning[QuestKind].BaseDuration := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestType)), ',')));
+  for QuestKind := Low(TQuestKind) to High(TQuestKind) do QuestTuning[QuestKind].BaseDuration := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestKind)), ',')));
   Values := LanguageDataConfig.GetBlockByPath('Quest').GetParam('QuestMoneyBase');
-  for QuestKind := Low(TQuestType) to High(TQuestType) do QuestTuning[QuestKind].BaseRewardMoney := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestType)), ',')));
+  for QuestKind := Low(TQuestKind) to High(TQuestKind) do QuestTuning[QuestKind].BaseRewardMoney := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestKind)), ',')));
   Values := LanguageDataConfig.GetBlockByPath('Quest').GetParam('QuestMoneyPerc');
-  for QuestKind := Low(TQuestType) to High(TQuestType) do QuestTuning[QuestKind].RewardCapitalPercent := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestType)), ',')));
+  for QuestKind := Low(TQuestKind) to High(TQuestKind) do QuestTuning[QuestKind].RewardCapitalPercent := StrToInt(AnsiString(ExtractDelimitedPartW(Values, Ord(QuestKind) - Ord(Low(TQuestKind)), ',')));
   Block := LanguageDataConfig.GetBlockByPath('Items.Goods');
   GoodsInflationMin := ExtractDecimalToSingleW(Block.GetParam('kInflationMin'));
   GoodsInflationMax := ExtractDecimalToSingleW(Block.GetParam('kInflationMax'));
@@ -2397,9 +2455,9 @@ begin
     GoodsInflationEndTurn := ExtractDigitsToIntW(Block.GetParam('InflationEndTurn'))
   else GoodsInflationEndTurn := 10000;
 end;
-{ @end $8324BC }
+{ @end $783F8C }
 
-{ @routine $832C94 LoadEquipmentConfiguration }
+{ @routine $78470C LoadEquipmentConfiguration }
 procedure LoadEquipmentConfiguration;
 var Level: Byte; Block: TBlockParEC; Values: WideString; DamageKind: TWeaponDamageClass; Owner: TOwnerId; HullKind: THullType;
 begin
@@ -2467,25 +2525,25 @@ begin
   for Level := Low(CargoHookLevelStats) to High(CargoHookLevelStats) do
     CargoHookLevelStats[Level].MaxPullSpeed := ExtractDecimalToSingleW(ExtractDelimitedPartW(Values, Level - Low(CargoHookLevelStats), ','));
 end;
-{ @end $832C94 }
+{ @end $78470C }
 
-{ @routine $8337CC LoadWeaponConfiguration }
+{ @routine $7851A0 LoadWeaponConfiguration }
 procedure LoadWeaponConfiguration;
-const WeaponTypes = [0..79] - [0..49,68..79];
 var
   Level, Index: Integer;
   Block: TBlockParEC;
   Values: WideString;
-  Kind, DamageKind: Byte;
+  Kind: TItemType;
+  DamageKind: Byte;
 begin
-  for Index := 1 to CountItemTypesInMask(WeaponTypes) do
+  for Index := 1 to CountItemTypesInMask(StandardWeaponItemTypes) do
   begin
-    Kind := GetItemTypeFromMask(WeaponTypes, Index);
-    Block := LanguageDataConfig.GetBlockByPath('Items.Weapon.Stats.' + IntToStr(Kind + 1 - 50));
-    with WeaponInfos[TItemType(Kind)] do
+    Kind := GetItemTypeFromMask(StandardWeaponItemTypes, Index);
+    Block := LanguageDataConfig.GetBlockByPath('Items.Weapon.Stats.' + IntToStr(Ord(Kind) + 1 - 50));
+    with WeaponInfos[Kind] do
     begin
-      ItemType := TItemType(Kind);
-      ConfigName := ItemTypeNames[TItemType(Kind)];
+      ItemType := Kind;
+      ConfigName := ItemTypeNames[Kind];
       TechLevel := StrToInt(AnsiString(Block.GetParam('TechLevel')));
       CostFactor := ExtractDecimalToSingleW(Block.GetParam('kCost'));
       MinDamage := StrToInt(AnsiString(Block.GetParam('MinDamage')));
@@ -2497,27 +2555,27 @@ begin
         SecondaryDamageRadius := StrToInt(AnsiString(Block.GetParam('SecondaryDamageRadius')))
       else SecondaryDamageRadius := 0;
       MiningFactor := StrToFloat(AnsiString(Block.GetParam('MiningFactor')));
-      ArcadeWeaponType := Kind;
-      Availability := waFree;
+      ArcadeWeaponType := Ord(Kind);
+      Availability := availability_unrestricted;
       DamageFlags := [];
       Values := Block.GetParam('DamageSet');
       for DamageKind := Low(WeaponDamageFlagNames) to High(WeaponDamageFlagNames) do
-        if not (DamageKind in [Ord(dkDecelerateA), Ord(dkDecelerateAEx), Ord(dkNonLethal)]) and (Pos(WeaponDamageFlagNames[DamageKind], Values) > 0) then
-          Include(DamageFlags, TDamageKind(DamageKind));
-      ShotType := wstNormal;
+        if not (DamageKind in [Ord(damage_flag_artefact_slow), Ord(damage_flag_extra_artefact_slow), Ord(damage_flag_nonlethal)]) and (Pos(WeaponDamageFlagNames[DamageKind], Values) > 0) then
+          Include(DamageFlags, TDamageFlag(DamageKind));
+      ShotType := shot_single_target;
       ShotCount := 1;
       Values := Block.GetParam('ShotType');
       if Pos('Normal', Values) > 0 then
       begin
       end
-      else if Pos('Splash', Values) > 0 then ShotType := wstSplash
-      else if Pos('Exploder', Values) > 0 then ShotType := wstExploder
-      else if Pos('AreaDamage', Values) > 0 then ShotType := wstAreaDamage
-      else if Pos('Torpedo', Values) > 0 then ShotType := wstTorpedo
-      else if Pos('Missile', Values) > 0 then ShotType := wstMissile
-      else if Pos('Rocket', Values) > 0 then ShotType := wstRocket
-      else if Pos('Chain', Values) > 0 then ShotType := wstChain;
-      if ShotType in [wstChain, wstMissile, wstRocket] then ShotCount := ExtractDigitsToIntW(Values);
+      else if Pos('Splash', Values) > 0 then ShotType := shot_splash
+      else if Pos('Exploder', Values) > 0 then ShotType := shot_explode_on_kill
+      else if Pos('AreaDamage', Values) > 0 then ShotType := shot_area_damage
+      else if Pos('Torpedo', Values) > 0 then ShotType := shot_torpedo
+      else if Pos('Missile', Values) > 0 then ShotType := shot_missile
+      else if Pos('Rocket', Values) > 0 then ShotType := shot_rocket
+      else if Pos('Chain', Values) > 0 then ShotType := shot_chain;
+      if ShotType in [shot_chain, shot_missile, shot_rocket] then ShotCount := ExtractDigitsToIntW(Values);
       AttackCount := 1;
       if Block.CountParams('AttackCount') > 0 then AttackCount := StrToInt(AnsiString(Block.GetParam('AttackCount')));
       MissileRange := 0;
@@ -2532,64 +2590,64 @@ begin
       for Level := 1 to 8 do DamageScaleByLevel[Level] := ExtractDecimalToSingleW(ExtractDelimitedPartW(Values, Level - 1, ','));
     end;
   end;
-  for Level := 1 to CountItemTypesInMask(WeaponTypes) do
+  for Level := 1 to CountItemTypesInMask(StandardWeaponItemTypes) do
   begin
-    Kind := GetItemTypeFromMask(WeaponTypes, Level);
-    WeaponInfos[TItemType(Kind)].PrimarySE := 'Weapon.' + IntToStr(Kind - 50);
-    WeaponInfos[TItemType(Kind)].SecondarySE := 'Weapon.NoGraph';
-    if WeaponInfos[TItemType(Kind)].ShotType in [wstTorpedo, wstMissile, wstRocket] then
-      WeaponInfos[TItemType(Kind)].AreaSE := 'Weapon.MissileHit'
-    else WeaponInfos[TItemType(Kind)].AreaSE := '';
-    WeaponInfos[TItemType(Kind)].DefaultPalette := 0;
-    WeaponInfos[TItemType(Kind)].TypeHash := Kind * 171;
+    Kind := GetItemTypeFromMask(StandardWeaponItemTypes, Level);
+    WeaponInfos[Kind].PrimarySE := 'Weapon.' + IntToStr(Ord(Kind) - 50);
+    WeaponInfos[Kind].SecondarySE := 'Weapon.NoGraph';
+    if WeaponInfos[Kind].ShotType in [shot_torpedo, shot_missile, shot_rocket] then
+      WeaponInfos[Kind].AreaSE := 'Weapon.MissileHit'
+    else WeaponInfos[Kind].AreaSE := '';
+    WeaponInfos[Kind].DefaultPalette := 0;
+    WeaponInfos[Kind].TypeHash := Ord(Kind) * 171;
   end;
-  WeaponInfos[t_Multiresonator].SecondarySE := 'Weapon.Nine';
-  WeaponInfos[t_IMHO9000].SecondarySE := 'Weapon.12';
-  WeaponInfos[t_Vertix].AreaSE := 'Weapon.13';
-  WeaponInfos[t_IndustrialLaser].InventionIndex := piIndustrialLaser;
-  WeaponInfos[t_FragmentationCannon].InventionIndex := piFragmentationCannon;
-  WeaponInfos[t_Flux].InventionIndex := piFlux;
-  WeaponInfos[t_MissileLauncher].InventionIndex := piMissileLauncher;
-  WeaponInfos[t_Treton].InventionIndex := piTreton;
-  WeaponInfos[t_WavePhaser].InventionIndex := piWavePhaser;
-  WeaponInfos[t_FlowBlaster].InventionIndex := piFlowBlaster;
-  WeaponInfos[t_ElectronicCutter].InventionIndex := piElectronicCutter;
-  WeaponInfos[t_Multiresonator].InventionIndex := piMultiresonator;
-  WeaponInfos[t_AtomicVision].InventionIndex := piAtomicVision;
-  WeaponInfos[t_Disintegrator].InventionIndex := piDisintegrator;
-  WeaponInfos[t_Turbogravitron].InventionIndex := piTurbogravitron;
-  WeaponInfos[t_IMHO9000].InventionIndex := piTurbogravitron;
-  WeaponInfos[t_Vertix].InventionIndex := piTurbogravitron;
-  WeaponInfos[t_TorpedoTube].InventionIndex := piTurbogravitron;
-  WeaponInfos[t_Esodapher].InventionIndex := piMultiresonator;
-  WeaponInfos[t_Caphasitor].InventionIndex := piFlux;
-  WeaponInfos[t_Lirecron].InventionIndex := piMissileLauncher;
-  WeaponInfos[t_IMHO9000].Availability := waNotSoldAndNodeRepair;
-  WeaponInfos[t_Vertix].Availability := waNotSoldAndNodeRepair;
-  WeaponInfos[t_TorpedoTube].Availability := waNotSoldAndNodeRepair;
-  WeaponInfos[t_Esodapher].Availability := waPirateOnly;
-  WeaponInfos[t_Caphasitor].Availability := waPirateOnly;
-  WeaponInfos[t_Lirecron].Availability := waPirateOnly;
+  WeaponInfos[item_multiresonator].SecondarySE := 'Weapon.Nine';
+  WeaponInfos[item_imho9000].SecondarySE := 'Weapon.12';
+  WeaponInfos[item_vertix].AreaSE := 'Weapon.13';
+  WeaponInfos[item_industrial_laser].InventionIndex := research_industrial_laser;
+  WeaponInfos[item_fragmentation_cannon].InventionIndex := research_fragmentation_cannon;
+  WeaponInfos[item_flux].InventionIndex := research_flux;
+  WeaponInfos[item_missile_launcher].InventionIndex := research_missile_launcher;
+  WeaponInfos[item_treton].InventionIndex := research_treton;
+  WeaponInfos[item_wave_phaser].InventionIndex := research_wave_phaser;
+  WeaponInfos[item_flow_blaster].InventionIndex := research_flow_blaster;
+  WeaponInfos[item_electronic_cutter].InventionIndex := research_electronic_cutter;
+  WeaponInfos[item_multiresonator].InventionIndex := research_multiresonator;
+  WeaponInfos[item_atomic_vision].InventionIndex := research_atomic_vision;
+  WeaponInfos[item_disintegrator].InventionIndex := research_disintegrator;
+  WeaponInfos[item_turbogravitron].InventionIndex := research_turbogravitron;
+  WeaponInfos[item_imho9000].InventionIndex := research_turbogravitron;
+  WeaponInfos[item_vertix].InventionIndex := research_turbogravitron;
+  WeaponInfos[item_torpedo_tube].InventionIndex := research_turbogravitron;
+  WeaponInfos[item_esodapher].InventionIndex := research_multiresonator;
+  WeaponInfos[item_caphasitor].InventionIndex := research_flux;
+  WeaponInfos[item_lirecron].InventionIndex := research_missile_launcher;
+  WeaponInfos[item_imho9000].Availability := availability_not_sold_node_repair;
+  WeaponInfos[item_vertix].Availability := availability_not_sold_node_repair;
+  WeaponInfos[item_torpedo_tube].Availability := availability_not_sold_node_repair;
+  WeaponInfos[item_esodapher].Availability := availability_pirate_only;
+  WeaponInfos[item_caphasitor].Availability := availability_pirate_only;
+  WeaponInfos[item_lirecron].Availability := availability_pirate_only;
 end;
-{ @end $8337CC }
+{ @end $7851A0 }
 
-{ @routine $834674 LoadMicroModuleConfiguration }
+{ @routine $785F04 LoadMicroModuleConfiguration }
 procedure LoadMicroModuleConfiguration;
-const WeaponTypes = [0..79] - [0..49] - [68..79];
 var
   Block: TBlockParEC;
   Tokens: WideString;
   Index, Position, Part: Integer;
   Value, CustomName: WideString;
-  Kind, DamageKind: Byte;
+  Kind: TItemType;
+  DamageKind: Byte;
   BonusKind: TEquipmentBonusKind;
   DamageClass: TWeaponDamageClass;
   StationKind: TStationType;
   BlockIndices: array of Integer;
   SortKeys: array of Integer;
 
-  // @nested $834430 ReadMicroModuleParam
-  function ReadMicroModuleParam(ParamName: WideString): WideString; // @addr $834430 @note "Nested in LoadMicroModuleConfiguration; reads its current Block through the caller-popped static link."
+  // @nested $785CF8 ReadMicroModuleParam
+  function ReadMicroModuleParam(ParamName: WideString): WideString; // @addr $785CF8 @note "Nested in LoadMicroModuleConfiguration; reads its current Block through the caller-popped static link."
   var I, Count: Integer;
   begin
     Result := '';
@@ -2606,8 +2664,8 @@ var
     end;
   end;
 
-  // @nested $8345E4 ConsumeMicroModuleToken
-  function ConsumeMicroModuleToken(Token: WideString): Boolean; // @addr $8345E4 @note "Nested in LoadMicroModuleConfiguration; removes every occurrence of Token from its remaining-token string."
+  // @nested $785E7C ConsumeMicroModuleToken
+  function ConsumeMicroModuleToken(Token: WideString): Boolean; // @addr $785E7C @note "Nested in LoadMicroModuleConfiguration; removes every occurrence of Token from its remaining-token string."
   begin
     if Pos(Token, Tokens) > 0 then
     begin
@@ -2664,7 +2722,7 @@ begin
       begin
         Value := ReadMicroModuleParam(EquipmentBonusNames[BonusKind]);
         if Value = '' then StatBonuses[BonusKind] := 0
-        else if BonusKind in [bonExtraAkrinEff, bonExtraAkrinPenalty] then StatBonuses[BonusKind] := Round(ExtractDecimalToSingleW(Value) * 100)
+        else if BonusKind in [bonus_acryn_effect, bonus_acryn_penalty] then StatBonuses[BonusKind] := Round(ExtractDecimalToSingleW(Value) * 100)
         else StatBonuses[BonusKind] := StrToInt(AnsiString(Value));
       end;
       Value := ReadMicroModuleParam('Cost');
@@ -2682,9 +2740,9 @@ begin
       Value := ReadMicroModuleParam('Owner');
       if (Value = '') or (Value = 'Any') then
       begin
-        if SpecialOnly then AllowedHullOwnerMask := [oiMaloc..oiGaal, oiPirate]
-        else AllowedHullOwnerMask := [oiMaloc..oiDominator, oiPirate];
-        AllowedDominatorSeriesMask := [dsBlazer..dsTerron];
+        if SpecialOnly then AllowedHullOwnerMask := [owner_maloc..owner_gaal, owner_pirate]
+        else AllowedHullOwnerMask := [owner_maloc..owner_dominator, owner_pirate];
+        AllowedDominatorSeriesMask := [series_blazer..series_terron];
         AllowedCustomHullFactions := '';
       end
       else
@@ -2693,39 +2751,39 @@ begin
         AllowedDominatorSeriesMask := [];
         Tokens := ReplaceAllWideString(Value, ' ', '');
         Tokens := '<' + ReplaceAllWideString(Tokens, ',', '>,<') + '>';
-        if ConsumeMicroModuleToken('<Maloc>') then Include(AllowedHullOwnerMask, oiMaloc);
-        if ConsumeMicroModuleToken('<Peleng>') then Include(AllowedHullOwnerMask, oiPeleng);
-        if ConsumeMicroModuleToken('<People>') then Include(AllowedHullOwnerMask, oiHuman);
-        if ConsumeMicroModuleToken('<Fei>') then Include(AllowedHullOwnerMask, oiFeyan);
-        if ConsumeMicroModuleToken('<Gaal>') then Include(AllowedHullOwnerMask, oiGaal);
-        if ConsumeMicroModuleToken('<PirateClan>') then Include(AllowedHullOwnerMask, oiPirate);
-        if ConsumeMicroModuleToken('<None>') then Include(AllowedHullOwnerMask, oiUninhabited);
+        if ConsumeMicroModuleToken('<Maloc>') then Include(AllowedHullOwnerMask, owner_maloc);
+        if ConsumeMicroModuleToken('<Peleng>') then Include(AllowedHullOwnerMask, owner_peleng);
+        if ConsumeMicroModuleToken('<People>') then Include(AllowedHullOwnerMask, owner_human);
+        if ConsumeMicroModuleToken('<Fei>') then Include(AllowedHullOwnerMask, owner_feyan);
+        if ConsumeMicroModuleToken('<Gaal>') then Include(AllowedHullOwnerMask, owner_gaal);
+        if ConsumeMicroModuleToken('<PirateClan>') then Include(AllowedHullOwnerMask, owner_pirate);
+        if ConsumeMicroModuleToken('<None>') then Include(AllowedHullOwnerMask, owner_uninhabited);
         if SpecialOnly then
         begin
-          if ConsumeMicroModuleToken('<Kling>') then Include(AllowedHullOwnerMask, oiDominator);
+          if ConsumeMicroModuleToken('<Kling>') then Include(AllowedHullOwnerMask, owner_dominator);
           ConsumeMicroModuleToken('<NonKling>');
         end
         else
         begin
-          if not ConsumeMicroModuleToken('<NonKling>') then Include(AllowedHullOwnerMask, oiDominator);
+          if not ConsumeMicroModuleToken('<NonKling>') then Include(AllowedHullOwnerMask, owner_dominator);
           ConsumeMicroModuleToken('<Kling>');
         end;
         if ConsumeMicroModuleToken('<Blazer>') then
         begin
-          Include(AllowedDominatorSeriesMask, dsBlazer);
-          if SpecialOnly then Include(AllowedHullOwnerMask, oiDominator);
+          Include(AllowedDominatorSeriesMask, series_blazer);
+          if SpecialOnly then Include(AllowedHullOwnerMask, owner_dominator);
         end;
         if ConsumeMicroModuleToken('<Terron>') then
         begin
-          Include(AllowedDominatorSeriesMask, dsTerron);
-          if SpecialOnly then Include(AllowedHullOwnerMask, oiDominator);
+          Include(AllowedDominatorSeriesMask, series_terron);
+          if SpecialOnly then Include(AllowedHullOwnerMask, owner_dominator);
         end;
         if ConsumeMicroModuleToken('<Keller>') then
         begin
-          Include(AllowedDominatorSeriesMask, dsKeller);
-          if SpecialOnly then Include(AllowedHullOwnerMask, oiDominator);
+          Include(AllowedDominatorSeriesMask, series_keller);
+          if SpecialOnly then Include(AllowedHullOwnerMask, owner_dominator);
         end;
-        if AllowedDominatorSeriesMask = [] then AllowedDominatorSeriesMask := [dsBlazer..dsTerron];
+        if AllowedDominatorSeriesMask = [] then AllowedDominatorSeriesMask := [series_blazer..series_terron];
         AllowedCustomHullFactions := '';
         for Part := 0 to CountDelimitedPartsW(Tokens, ',') - 1 do
         begin
@@ -2741,7 +2799,7 @@ begin
       Value := ReadMicroModuleParam('Equipments');
       if (Value = '') or (Value = 'Any') then
       begin
-        AllowedItemTypes := [Ord(t_Hull)..Ord(t_CustomWeapon)];
+        AllowedItemTypes := [item_hull..item_custom_weapon];
         AllowedCustomWeaponTypes := 'Any';
       end
       else
@@ -2750,24 +2808,24 @@ begin
         AllowedCustomWeaponTypes := '';
         Tokens := ReplaceAllWideString(Value, ' ', '');
         Tokens := '<' + ReplaceAllWideString(Tokens, ',', '>,<') + '>';
-        if ConsumeMicroModuleToken('<Hull>') then Include(AllowedItemTypes, Ord(t_Hull));
-        if ConsumeMicroModuleToken('<FuelTank>') then Include(AllowedItemTypes, Ord(t_FuelTanks));
-        if ConsumeMicroModuleToken('<Engine>') then Include(AllowedItemTypes, Ord(t_Engine));
-        if ConsumeMicroModuleToken('<Radar>') then Include(AllowedItemTypes, Ord(t_Radar));
-        if ConsumeMicroModuleToken('<Scaner>') then Include(AllowedItemTypes, Ord(t_Scaner));
-        if ConsumeMicroModuleToken('<Droid>') then Include(AllowedItemTypes, Ord(t_RepairRobot));
-        if ConsumeMicroModuleToken('<Hook>') then Include(AllowedItemTypes, Ord(t_CargoHook));
-        if ConsumeMicroModuleToken('<DefGenerator>') then Include(AllowedItemTypes, Ord(t_DefGenerator));
-        for Part := 1 to CountItemTypesInMask(WeaponTypes) do
+        if ConsumeMicroModuleToken('<Hull>') then Include(AllowedItemTypes, item_hull);
+        if ConsumeMicroModuleToken('<FuelTank>') then Include(AllowedItemTypes, item_fuel_tanks);
+        if ConsumeMicroModuleToken('<Engine>') then Include(AllowedItemTypes, item_engine);
+        if ConsumeMicroModuleToken('<Radar>') then Include(AllowedItemTypes, item_radar);
+        if ConsumeMicroModuleToken('<Scaner>') then Include(AllowedItemTypes, item_scanner);
+        if ConsumeMicroModuleToken('<Droid>') then Include(AllowedItemTypes, item_repair_robot);
+        if ConsumeMicroModuleToken('<Hook>') then Include(AllowedItemTypes, item_cargo_hook);
+        if ConsumeMicroModuleToken('<DefGenerator>') then Include(AllowedItemTypes, item_defense_generator);
+        for Part := 1 to CountItemTypesInMask(StandardWeaponItemTypes) do
         begin
-          Kind := GetItemTypeFromMask([Ord(t_Food)..79] - [Ord(t_Food)..Ord(t_DefGenerator)] - [Ord(t_CustomWeapon)..79], Part);
-          if ConsumeMicroModuleToken('<' + ItemTypeNames[TItemType(Kind)] + '>') then
+          Kind := GetItemTypeFromMask(StandardWeaponItemTypes, Part);
+          if ConsumeMicroModuleToken('<' + ItemTypeNames[Kind] + '>') then
             Include(AllowedItemTypes, Kind)
-          else if (Pos('<WMissile>', Tokens) > 0) and (dkMissile in WeaponInfos[TItemType(Kind)].DamageFlags) then
+          else if (Pos('<WMissile>', Tokens) > 0) and (damage_flag_missile in WeaponInfos[Kind].DamageFlags) then
             Include(AllowedItemTypes, Kind)
-          else if (Pos('<WSplinter>', Tokens) > 0) and (dkSplinter in WeaponInfos[TItemType(Kind)].DamageFlags) then
+          else if (Pos('<WSplinter>', Tokens) > 0) and (damage_flag_splinter in WeaponInfos[Kind].DamageFlags) then
             Include(AllowedItemTypes, Kind)
-          else if (Pos('<WEnergy>', Tokens) > 0) and (dkEnergy in WeaponInfos[TItemType(Kind)].DamageFlags) then
+          else if (Pos('<WEnergy>', Tokens) > 0) and (damage_flag_energy in WeaponInfos[Kind].DamageFlags) then
             Include(AllowedItemTypes, Kind);
         end;
         for Part := 0 to CountDelimitedPartsW(Tokens, ',') - 1 do
@@ -2782,17 +2840,17 @@ begin
       OfferStationTypes := [];
       OfferStationNames := ReplaceAllWideString(Value, ' ', '');
       OfferStationNames := '<' + ReplaceAllWideString(OfferStationNames, ',', '>,<') + '>';
-      if Value = 'Any' then OfferStationTypes := [rstRangerCenter..rstDominion]
+      if Value = 'Any' then OfferStationTypes := [station_ranger_center..station_dominion]
       else if Value <> '' then
-        for StationKind := rstRangerCenter to rstDominion do
+        for StationKind := station_ranger_center to station_dominion do
           if Pos(ShipTypeNames[StationKind].Name, Value) > 0 then Include(OfferStationTypes, StationKind);
       OnPlanets := ExtractDigitsToIntW(ReadMicroModuleParam('OnPlanets')) <> 0;
       Value := ReadMicroModuleParam('WeaponMods');
       WeaponDamageFlags := [];
       if Value <> '' then
         for DamageKind := Low(WeaponDamageFlagNames) to High(WeaponDamageFlagNames) do
-          if not (DamageKind in [Ord(dkEnergy)..Ord(dkMissile)]) and not (DamageKind in [Ord(dkDecelerateA), Ord(dkDecelerateAEx), Ord(dkNonLethal)]) and (Pos(WeaponDamageFlagNames[DamageKind], Value) > 0) then
-            Include(WeaponDamageFlags, TDamageKind(DamageKind));
+          if not (DamageKind in [Ord(damage_flag_energy)..Ord(damage_flag_missile)]) and not (DamageKind in [Ord(damage_flag_artefact_slow), Ord(damage_flag_extra_artefact_slow), Ord(damage_flag_nonlethal)]) and (Pos(WeaponDamageFlagNames[DamageKind], Value) > 0) then
+            Include(WeaponDamageFlags, TDamageFlag(DamageKind));
       KindGraph := ReadMicroModuleParam('KindGraph');
       MissileGraph := ReadMicroModuleParam('MissileGraph');
       Value := ReadMicroModuleParam('ShotVisual');
@@ -2805,277 +2863,277 @@ begin
   BlockIndices := nil;
   SortKeys := nil;
 end;
-{ @end $834674 }
+{ @end $785F04 }
 
-{ @routine $835D18 InitializeCaptainHealthDefinitions }
+{ @routine $78740C InitializeCaptainHealthDefinitions }
 procedure InitializeCaptainHealthDefinitions;
 var I: Integer; Path, Value: WideString;
 begin
-  CaptainHealthDefinitions[heBlindness].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heBlindness].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heBlindness].AllowedRatingBands := [2, 3, 4, 5];
-  CaptainHealthDefinitions[heBlindness].AllowedRanks := [2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heBlindness].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heBlindness].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heBlindness].DevelopmentRate := 100.0;
-  CaptainHealthDefinitions[heBlindness].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heBlindness].Locations := [hlCombat];
-  CaptainHealthDefinitions[heBlindness].Duration := 150;
+  CaptainHealthDefinitions[disease_blindness].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_blindness].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_blindness].AllowedRatingBands := [2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_blindness].AllowedRanks := [2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_blindness].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_blindness].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[disease_blindness].DevelopmentRate := 100.0;
+  CaptainHealthDefinitions[disease_blindness].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_blindness].Locations := [health_in_combat];
+  CaptainHealthDefinitions[disease_blindness].Duration := 150;
 
-  CaptainHealthDefinitions[heChekumash].AllowedLocationOwners := [oiPeleng];
-  CaptainHealthDefinitions[heChekumash].AllowedOwners := [oiPeleng, oiHuman, oiFeyan, oiGaal];
-  CaptainHealthDefinitions[heChekumash].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heChekumash].AllowedRanks := [3, 4, 5];
-  CaptainHealthDefinitions[heChekumash].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heChekumash].MedicalPriceSizeLevel := 4;
-  CaptainHealthDefinitions[heChekumash].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heChekumash].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heChekumash].Locations := [hlPlanet];
-  CaptainHealthDefinitions[heChekumash].Duration := 555;
+  CaptainHealthDefinitions[disease_chekumash].AllowedLocationOwners := [owner_peleng];
+  CaptainHealthDefinitions[disease_chekumash].AllowedOwners := [owner_peleng, owner_human, owner_feyan, owner_gaal];
+  CaptainHealthDefinitions[disease_chekumash].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_chekumash].AllowedRanks := [3, 4, 5];
+  CaptainHealthDefinitions[disease_chekumash].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_chekumash].MedicalPriceSizeLevel := 4;
+  CaptainHealthDefinitions[disease_chekumash].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[disease_chekumash].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_chekumash].Locations := [health_on_planet];
+  CaptainHealthDefinitions[disease_chekumash].Duration := 555;
 
-  CaptainHealthDefinitions[heHolyFanaticism].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heHolyFanaticism].AllowedOwners := [oiMaloc, oiPeleng, oiHuman];
-  CaptainHealthDefinitions[heHolyFanaticism].AllowedRatingBands := [3, 4, 5];
-  CaptainHealthDefinitions[heHolyFanaticism].AllowedRanks := [3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heHolyFanaticism].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heHolyFanaticism].MedicalPriceSizeLevel := 3;
-  CaptainHealthDefinitions[heHolyFanaticism].DevelopmentRate := 100.0;
-  CaptainHealthDefinitions[heHolyFanaticism].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heHolyFanaticism].Locations := [hlCombat];
-  CaptainHealthDefinitions[heHolyFanaticism].Duration := 200;
+  CaptainHealthDefinitions[disease_holy_fanaticism].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_holy_fanaticism].AllowedOwners := [owner_maloc, owner_peleng, owner_human];
+  CaptainHealthDefinitions[disease_holy_fanaticism].AllowedRatingBands := [3, 4, 5];
+  CaptainHealthDefinitions[disease_holy_fanaticism].AllowedRanks := [3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_holy_fanaticism].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_holy_fanaticism].MedicalPriceSizeLevel := 3;
+  CaptainHealthDefinitions[disease_holy_fanaticism].DevelopmentRate := 100.0;
+  CaptainHealthDefinitions[disease_holy_fanaticism].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_holy_fanaticism].Locations := [health_in_combat];
+  CaptainHealthDefinitions[disease_holy_fanaticism].Duration := 200;
 
-  CaptainHealthDefinitions[heComplexImmunocide].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heComplexImmunocide].AllowedOwners := [oiPeleng, oiHuman, oiFeyan, oiGaal];
-  CaptainHealthDefinitions[heComplexImmunocide].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heComplexImmunocide].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heComplexImmunocide].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heComplexImmunocide].MedicalPriceSizeLevel := 5;
-  CaptainHealthDefinitions[heComplexImmunocide].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heComplexImmunocide].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heComplexImmunocide].Locations := [hlNormalSpace];
-  CaptainHealthDefinitions[heComplexImmunocide].Duration := 1000;
+  CaptainHealthDefinitions[disease_complex_immunocide].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_complex_immunocide].AllowedOwners := [owner_peleng, owner_human, owner_feyan, owner_gaal];
+  CaptainHealthDefinitions[disease_complex_immunocide].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_complex_immunocide].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_complex_immunocide].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_complex_immunocide].MedicalPriceSizeLevel := 5;
+  CaptainHealthDefinitions[disease_complex_immunocide].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[disease_complex_immunocide].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_complex_immunocide].Locations := [health_in_space];
+  CaptainHealthDefinitions[disease_complex_immunocide].Duration := 1000;
 
-  CaptainHealthDefinitions[heMysteriousLuatanza].AllowedLocationOwners := [oiGaal];
-  CaptainHealthDefinitions[heMysteriousLuatanza].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heMysteriousLuatanza].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heMysteriousLuatanza].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heMysteriousLuatanza].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heMysteriousLuatanza].MedicalPriceSizeLevel := 1;
-  CaptainHealthDefinitions[heMysteriousLuatanza].DevelopmentRate := 10.0;
-  CaptainHealthDefinitions[heMysteriousLuatanza].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heMysteriousLuatanza].Locations := [hlPlanet, hlDocked];
-  CaptainHealthDefinitions[heMysteriousLuatanza].Duration := 170;
+  CaptainHealthDefinitions[disease_mysterious_luatanza].AllowedLocationOwners := [owner_gaal];
+  CaptainHealthDefinitions[disease_mysterious_luatanza].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_mysterious_luatanza].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_mysterious_luatanza].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_mysterious_luatanza].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_mysterious_luatanza].MedicalPriceSizeLevel := 1;
+  CaptainHealthDefinitions[disease_mysterious_luatanza].DevelopmentRate := 10.0;
+  CaptainHealthDefinitions[disease_mysterious_luatanza].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_mysterious_luatanza].Locations := [health_on_planet, health_docked];
+  CaptainHealthDefinitions[disease_mysterious_luatanza].Duration := 170;
 
-  CaptainHealthDefinitions[heDrugAddiction].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heDrugAddiction].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heDrugAddiction].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heDrugAddiction].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heDrugAddiction].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heDrugAddiction].MedicalPriceSizeLevel := 4;
-  CaptainHealthDefinitions[heDrugAddiction].DevelopmentRate := 100.0;
-  CaptainHealthDefinitions[heDrugAddiction].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heDrugAddiction].Locations := [];
-  CaptainHealthDefinitions[heDrugAddiction].Duration := 1000;
+  CaptainHealthDefinitions[disease_drug_addiction].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_drug_addiction].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_drug_addiction].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_drug_addiction].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_drug_addiction].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_drug_addiction].MedicalPriceSizeLevel := 4;
+  CaptainHealthDefinitions[disease_drug_addiction].DevelopmentRate := 100.0;
+  CaptainHealthDefinitions[disease_drug_addiction].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_drug_addiction].Locations := [];
+  CaptainHealthDefinitions[disease_drug_addiction].Duration := 1000;
 
-  CaptainHealthDefinitions[heWhirlwindConcussion].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heWhirlwindConcussion].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heWhirlwindConcussion].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heWhirlwindConcussion].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heWhirlwindConcussion].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heWhirlwindConcussion].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heWhirlwindConcussion].DevelopmentRate := 100.0;
-  CaptainHealthDefinitions[heWhirlwindConcussion].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heWhirlwindConcussion].Locations := [hlCombat];
-  CaptainHealthDefinitions[heWhirlwindConcussion].Duration := 130;
+  CaptainHealthDefinitions[disease_whirlwind_concussion].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_whirlwind_concussion].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_whirlwind_concussion].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_whirlwind_concussion].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_whirlwind_concussion].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_whirlwind_concussion].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[disease_whirlwind_concussion].DevelopmentRate := 100.0;
+  CaptainHealthDefinitions[disease_whirlwind_concussion].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_whirlwind_concussion].Locations := [health_in_combat];
+  CaptainHealthDefinitions[disease_whirlwind_concussion].Duration := 130;
 
-  CaptainHealthDefinitions[hePulledMuscle].AllowedLocationOwners := [oiPeleng, oiHuman, oiFeyan, oiGaal];
-  CaptainHealthDefinitions[hePulledMuscle].AllowedOwners := [oiPeleng, oiHuman, oiFeyan, oiGaal];
-  CaptainHealthDefinitions[hePulledMuscle].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[hePulledMuscle].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[hePulledMuscle].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[hePulledMuscle].MedicalPriceSizeLevel := 1;
-  CaptainHealthDefinitions[hePulledMuscle].DevelopmentRate := 100.0;
-  CaptainHealthDefinitions[hePulledMuscle].InfectionChance := 1.0;
-  CaptainHealthDefinitions[hePulledMuscle].Locations := [hlCombat];
-  CaptainHealthDefinitions[hePulledMuscle].Duration := 100;
+  CaptainHealthDefinitions[disease_pulled_muscle].AllowedLocationOwners := [owner_peleng, owner_human, owner_feyan, owner_gaal];
+  CaptainHealthDefinitions[disease_pulled_muscle].AllowedOwners := [owner_peleng, owner_human, owner_feyan, owner_gaal];
+  CaptainHealthDefinitions[disease_pulled_muscle].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_pulled_muscle].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_pulled_muscle].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_pulled_muscle].MedicalPriceSizeLevel := 1;
+  CaptainHealthDefinitions[disease_pulled_muscle].DevelopmentRate := 100.0;
+  CaptainHealthDefinitions[disease_pulled_muscle].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_pulled_muscle].Locations := [health_in_combat];
+  CaptainHealthDefinitions[disease_pulled_muscle].Duration := 100;
 
-  CaptainHealthDefinitions[heGrandMalosausus].AllowedLocationOwners := [oiMaloc];
-  CaptainHealthDefinitions[heGrandMalosausus].AllowedOwners := [oiMaloc];
-  CaptainHealthDefinitions[heGrandMalosausus].AllowedRatingBands := [2, 3, 4, 5];
-  CaptainHealthDefinitions[heGrandMalosausus].AllowedRanks := [2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heGrandMalosausus].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heGrandMalosausus].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heGrandMalosausus].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heGrandMalosausus].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heGrandMalosausus].Locations := [hlPlanet, hlDocked, hlNormalSpace];
-  CaptainHealthDefinitions[heGrandMalosausus].Duration := 180;
+  CaptainHealthDefinitions[disease_grand_malosausus].AllowedLocationOwners := [owner_maloc];
+  CaptainHealthDefinitions[disease_grand_malosausus].AllowedOwners := [owner_maloc];
+  CaptainHealthDefinitions[disease_grand_malosausus].AllowedRatingBands := [2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_grand_malosausus].AllowedRanks := [2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_grand_malosausus].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_grand_malosausus].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[disease_grand_malosausus].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[disease_grand_malosausus].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_grand_malosausus].Locations := [health_on_planet, health_docked, health_in_space];
+  CaptainHealthDefinitions[disease_grand_malosausus].Duration := 180;
 
-  CaptainHealthDefinitions[heBitterPelenosia].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heBitterPelenosia].AllowedOwners := [oiPeleng];
-  CaptainHealthDefinitions[heBitterPelenosia].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heBitterPelenosia].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heBitterPelenosia].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heBitterPelenosia].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heBitterPelenosia].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heBitterPelenosia].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heBitterPelenosia].Locations := [hlPlanet, hlDocked, hlNormalSpace];
-  CaptainHealthDefinitions[heBitterPelenosia].Duration := 122;
+  CaptainHealthDefinitions[disease_bitter_pelenosia].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_bitter_pelenosia].AllowedOwners := [owner_peleng];
+  CaptainHealthDefinitions[disease_bitter_pelenosia].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_bitter_pelenosia].AllowedRanks := [1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_bitter_pelenosia].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_bitter_pelenosia].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[disease_bitter_pelenosia].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[disease_bitter_pelenosia].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_bitter_pelenosia].Locations := [health_on_planet, health_docked, health_in_space];
+  CaptainHealthDefinitions[disease_bitter_pelenosia].Duration := 122;
 
-  CaptainHealthDefinitions[heAkaSezyanka].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heAkaSezyanka].AllowedOwners := [oiFeyan];
-  CaptainHealthDefinitions[heAkaSezyanka].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heAkaSezyanka].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heAkaSezyanka].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heAkaSezyanka].MedicalPriceSizeLevel := 4;
-  CaptainHealthDefinitions[heAkaSezyanka].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heAkaSezyanka].InfectionChance := 1.0;
-  CaptainHealthDefinitions[heAkaSezyanka].Locations := [hlPlanet, hlDocked];
-  CaptainHealthDefinitions[heAkaSezyanka].Duration := 164;
+  CaptainHealthDefinitions[disease_aka_sezyanka].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_aka_sezyanka].AllowedOwners := [owner_feyan];
+  CaptainHealthDefinitions[disease_aka_sezyanka].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_aka_sezyanka].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_aka_sezyanka].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_aka_sezyanka].MedicalPriceSizeLevel := 4;
+  CaptainHealthDefinitions[disease_aka_sezyanka].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[disease_aka_sezyanka].InfectionChance := 1.0;
+  CaptainHealthDefinitions[disease_aka_sezyanka].Locations := [health_on_planet, health_docked];
+  CaptainHealthDefinitions[disease_aka_sezyanka].Duration := 164;
 
-  CaptainHealthDefinitions[heNewMolizone].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heNewMolizone].AllowedOwners := [oiGaal];
-  CaptainHealthDefinitions[heNewMolizone].AllowedRatingBands := [2, 3, 4, 5];
-  CaptainHealthDefinitions[heNewMolizone].AllowedRanks := [2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heNewMolizone].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heNewMolizone].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heNewMolizone].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heNewMolizone].InfectionChance := 0.5;
-  CaptainHealthDefinitions[heNewMolizone].Locations := [hlPlanet, hlDocked, hlNormalSpace];
-  CaptainHealthDefinitions[heNewMolizone].Duration := 88;
+  CaptainHealthDefinitions[disease_new_molizone].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[disease_new_molizone].AllowedOwners := [owner_gaal];
+  CaptainHealthDefinitions[disease_new_molizone].AllowedRatingBands := [2, 3, 4, 5];
+  CaptainHealthDefinitions[disease_new_molizone].AllowedRanks := [2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[disease_new_molizone].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[disease_new_molizone].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[disease_new_molizone].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[disease_new_molizone].InfectionChance := 0.5;
+  CaptainHealthDefinitions[disease_new_molizone].Locations := [health_on_planet, health_docked, health_in_space];
+  CaptainHealthDefinitions[disease_new_molizone].Duration := 88;
 
-  RadiationHealthDefinitions[1].AllowedLocationOwners := [oiMaloc..oiGaal];
-  RadiationHealthDefinitions[1].AllowedOwners := [oiMaloc..oiGaal];
+  RadiationHealthDefinitions[1].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  RadiationHealthDefinitions[1].AllowedOwners := [owner_maloc..owner_gaal];
   RadiationHealthDefinitions[1].AllowedRatingBands := [1, 2, 3, 4, 5];
   RadiationHealthDefinitions[1].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  RadiationHealthDefinitions[1].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
+  RadiationHealthDefinitions[1].AllowedCareers := [career_trader, career_pirate, career_warrior];
   RadiationHealthDefinitions[1].MedicalPriceSizeLevel := 4;
   RadiationHealthDefinitions[1].DevelopmentRate := 100.0;
   RadiationHealthDefinitions[1].InfectionChance := 0.0;
   RadiationHealthDefinitions[1].Locations := [];
   RadiationHealthDefinitions[1].Duration := 30;
 
-  CaptainHealthDefinitions[heMaloqSizha].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heMaloqSizha].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heMaloqSizha].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heMaloqSizha].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heMaloqSizha].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heMaloqSizha].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heMaloqSizha].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heMaloqSizha].InfectionChance := 0.9;
-  CaptainHealthDefinitions[heMaloqSizha].Duration := 140;
+  CaptainHealthDefinitions[stimulant_maloq_sizha].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_maloq_sizha].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_maloq_sizha].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_maloq_sizha].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_maloq_sizha].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_maloq_sizha].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_maloq_sizha].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_maloq_sizha].InfectionChance := 0.9;
+  CaptainHealthDefinitions[stimulant_maloq_sizha].Duration := 140;
 
-  CaptainHealthDefinitions[heOneEyedKhamas].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heOneEyedKhamas].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heOneEyedKhamas].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heOneEyedKhamas].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heOneEyedKhamas].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heOneEyedKhamas].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heOneEyedKhamas].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heOneEyedKhamas].InfectionChance := 0.9;
-  CaptainHealthDefinitions[heOneEyedKhamas].Duration := 130;
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].InfectionChance := 0.9;
+  CaptainHealthDefinitions[stimulant_one_eyed_khamas].Duration := 130;
 
-  CaptainHealthDefinitions[heStardust].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heStardust].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heStardust].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heStardust].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heStardust].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heStardust].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heStardust].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heStardust].InfectionChance := 0.8;
-  CaptainHealthDefinitions[heStardust].Duration := 140;
+  CaptainHealthDefinitions[stimulant_stardust].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_stardust].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_stardust].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_stardust].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_stardust].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_stardust].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_stardust].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_stardust].InfectionChance := 0.8;
+  CaptainHealthDefinitions[stimulant_stardust].Duration := 140;
 
-  CaptainHealthDefinitions[heSuperTechnician].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heSuperTechnician].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heSuperTechnician].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heSuperTechnician].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heSuperTechnician].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heSuperTechnician].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heSuperTechnician].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heSuperTechnician].InfectionChance := 0.4;
-  CaptainHealthDefinitions[heSuperTechnician].Duration := 120;
+  CaptainHealthDefinitions[stimulant_super_technician].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_super_technician].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_super_technician].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_super_technician].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_super_technician].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_super_technician].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_super_technician].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_super_technician].InfectionChance := 0.4;
+  CaptainHealthDefinitions[stimulant_super_technician].Duration := 120;
 
-  CaptainHealthDefinitions[heGaalianAlacrity].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heGaalianAlacrity].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heGaalianAlacrity].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heGaalianAlacrity].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heGaalianAlacrity].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heGaalianAlacrity].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heGaalianAlacrity].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heGaalianAlacrity].InfectionChance := 0.9;
-  CaptainHealthDefinitions[heGaalianAlacrity].Duration := 90;
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].InfectionChance := 0.9;
+  CaptainHealthDefinitions[stimulant_gaalian_alacrity].Duration := 90;
 
-  CaptainHealthDefinitions[heBloodDjogar].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heBloodDjogar].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heBloodDjogar].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heBloodDjogar].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heBloodDjogar].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heBloodDjogar].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heBloodDjogar].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heBloodDjogar].InfectionChance := 0.8;
-  CaptainHealthDefinitions[heBloodDjogar].Duration := 300;
+  CaptainHealthDefinitions[stimulant_blood_djogar].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_blood_djogar].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_blood_djogar].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_blood_djogar].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_blood_djogar].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_blood_djogar].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_blood_djogar].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_blood_djogar].InfectionChance := 0.8;
+  CaptainHealthDefinitions[stimulant_blood_djogar].Duration := 300;
 
-  CaptainHealthDefinitions[heRagobamWhisper].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heRagobamWhisper].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heRagobamWhisper].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heRagobamWhisper].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heRagobamWhisper].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heRagobamWhisper].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heRagobamWhisper].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heRagobamWhisper].InfectionChance := 0.9;
-  CaptainHealthDefinitions[heRagobamWhisper].Duration := 140;
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].InfectionChance := 0.9;
+  CaptainHealthDefinitions[stimulant_ragobam_whisper].Duration := 140;
 
-  CaptainHealthDefinitions[heShakhmandooLeader].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heShakhmandooLeader].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heShakhmandooLeader].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heShakhmandooLeader].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heShakhmandooLeader].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heShakhmandooLeader].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heShakhmandooLeader].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heShakhmandooLeader].InfectionChance := 0.9;
-  CaptainHealthDefinitions[heShakhmandooLeader].Duration := 200;
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].InfectionChance := 0.9;
+  CaptainHealthDefinitions[stimulant_shakhmandoo_leader].Duration := 200;
 
-  CaptainHealthDefinitions[hePsychotropicCache].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[hePsychotropicCache].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[hePsychotropicCache].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[hePsychotropicCache].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[hePsychotropicCache].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[hePsychotropicCache].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[hePsychotropicCache].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[hePsychotropicCache].InfectionChance := 0.9;
-  CaptainHealthDefinitions[hePsychotropicCache].Duration := 200;
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].InfectionChance := 0.9;
+  CaptainHealthDefinitions[stimulant_psychotropic_cache].Duration := 200;
 
-  CaptainHealthDefinitions[heBusinessMark].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heBusinessMark].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heBusinessMark].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heBusinessMark].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heBusinessMark].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heBusinessMark].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heBusinessMark].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heBusinessMark].InfectionChance := 0.25;
-  CaptainHealthDefinitions[heBusinessMark].Duration := 150;
+  CaptainHealthDefinitions[stimulant_business_mark].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_business_mark].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_business_mark].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_business_mark].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_business_mark].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_business_mark].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_business_mark].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_business_mark].InfectionChance := 0.25;
+  CaptainHealthDefinitions[stimulant_business_mark].Duration := 150;
 
-  CaptainHealthDefinitions[heDoubleplex].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heDoubleplex].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heDoubleplex].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heDoubleplex].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heDoubleplex].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heDoubleplex].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heDoubleplex].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heDoubleplex].InfectionChance := 0.15;
-  CaptainHealthDefinitions[heDoubleplex].Duration := 90;
+  CaptainHealthDefinitions[stimulant_doubleplex].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_doubleplex].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_doubleplex].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_doubleplex].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_doubleplex].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_doubleplex].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_doubleplex].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_doubleplex].InfectionChance := 0.15;
+  CaptainHealthDefinitions[stimulant_doubleplex].Duration := 90;
 
-  CaptainHealthDefinitions[heAbsoluteStatus].AllowedLocationOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heAbsoluteStatus].AllowedOwners := [oiMaloc..oiGaal];
-  CaptainHealthDefinitions[heAbsoluteStatus].AllowedRatingBands := [1, 2, 3, 4, 5];
-  CaptainHealthDefinitions[heAbsoluteStatus].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
-  CaptainHealthDefinitions[heAbsoluteStatus].AllowedCareers := [rcTrader, rcPirate, rcWarrior];
-  CaptainHealthDefinitions[heAbsoluteStatus].MedicalPriceSizeLevel := 2;
-  CaptainHealthDefinitions[heAbsoluteStatus].DevelopmentRate := 1.0;
-  CaptainHealthDefinitions[heAbsoluteStatus].InfectionChance := 0.2;
-  CaptainHealthDefinitions[heAbsoluteStatus].Duration := 120;
+  CaptainHealthDefinitions[stimulant_absolute_status].AllowedLocationOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_absolute_status].AllowedOwners := [owner_maloc..owner_gaal];
+  CaptainHealthDefinitions[stimulant_absolute_status].AllowedRatingBands := [1, 2, 3, 4, 5];
+  CaptainHealthDefinitions[stimulant_absolute_status].AllowedRanks := [0, 1, 2, 3, 4, 5, 6, 7];
+  CaptainHealthDefinitions[stimulant_absolute_status].AllowedCareers := [career_trader, career_pirate, career_warrior];
+  CaptainHealthDefinitions[stimulant_absolute_status].MedicalPriceSizeLevel := 2;
+  CaptainHealthDefinitions[stimulant_absolute_status].DevelopmentRate := 1.0;
+  CaptainHealthDefinitions[stimulant_absolute_status].InfectionChance := 0.2;
+  CaptainHealthDefinitions[stimulant_absolute_status].Duration := 120;
 
-  for I := 1 to 12 do
-    with CaptainHealthDefinitions[TCaptainHealthEffect(I)] do
+  for I := disease_blindness to disease_new_molizone do
+    with CaptainHealthDefinitions[I] do
     begin
       Path := 'Illness.Illness.' + IntToStr(I - 1);
       Name := LocalizedText(Path + '.Name');
@@ -3085,7 +3143,7 @@ begin
       if Value <> '' then Duration := StrToInt(AnsiString(Value));
     end;
 
-  for I := 1 to 1 do
+  for I := Low(RadiationHealthDefinitions) to High(RadiationHealthDefinitions) do
     with RadiationHealthDefinitions[I] do
     begin
       Path := 'Illness.ExtraIllness.' + IntToStr(I);
@@ -3097,7 +3155,7 @@ begin
     end;
 
   for I := 1 to 12 do
-    with CaptainHealthDefinitions[TCaptainHealthEffect(12 + I)] do
+    with CaptainHealthDefinitions[12 + I] do
     begin
       Path := 'Illness.Stimulant.' + IntToStr(I - 1);
       Name := LocalizedText(Path + '.Name');
@@ -3107,9 +3165,9 @@ begin
       if Value <> '' then Duration := StrToInt(AnsiString(Value));
     end;
 end;
-{ @end $835D18 }
+{ @end $78740C }
 
-{ @routine $836DBC LoadHullSeriesConfiguration }
+{ @routine $788578 LoadHullSeriesConfiguration }
 procedure LoadHullSeriesConfiguration;
 var
   Block: TBlockParEC;
@@ -3119,8 +3177,8 @@ var
   BlockIndices: array of Integer;
   SortKeys: array of Integer;
 
-  // @nested $836C08 ReadHullSeriesParam
-  function ReadHullSeriesParam(ParamName: WideString): WideString; // @addr $836C08 @note "Nested in LoadHullSeriesConfiguration; reads its current Block through the caller-popped static link."
+  // @nested $7883F4 ReadHullSeriesParam
+  function ReadHullSeriesParam(ParamName: WideString): WideString; // @addr $7883F4 @note "Nested in LoadHullSeriesConfiguration; reads its current Block through the caller-popped static link."
   var I, Count: Integer;
   begin
     Result := '';
@@ -3180,55 +3238,55 @@ begin
       Text := ReadHullSeriesParam('Text');
       Value := ReadHullSeriesParam('Race');
       AllowedOwners := [];
-      if (Value = '') or (Value = 'Any') then AllowedOwners := [oiMaloc..oiGaal]
+      if (Value = '') or (Value = 'Any') then AllowedOwners := [owner_maloc..owner_gaal]
       else
       begin
-        if Pos('Maloc', Value) > 0 then Include(AllowedOwners, oiMaloc);
-        if Pos('Peleng', Value) > 0 then Include(AllowedOwners, oiPeleng);
-        if Pos('People', Value) > 0 then Include(AllowedOwners, oiHuman);
-        if Pos('Fei', Value) > 0 then Include(AllowedOwners, oiFeyan);
-        if Pos('Gaal', Value) > 0 then Include(AllowedOwners, oiGaal);
+        if Pos('Maloc', Value) > 0 then Include(AllowedOwners, owner_maloc);
+        if Pos('Peleng', Value) > 0 then Include(AllowedOwners, owner_peleng);
+        if Pos('People', Value) > 0 then Include(AllowedOwners, owner_human);
+        if Pos('Fei', Value) > 0 then Include(AllowedOwners, owner_feyan);
+        if Pos('Gaal', Value) > 0 then Include(AllowedOwners, owner_gaal);
       end;
       Value := ReadHullSeriesParam('ShipType');
       AllowedShipTypes := [];
-      if (Value = '') or (Value = 'Any') then AllowedShipTypes := [htRanger..htDiplomat]
+      if (Value = '') or (Value = 'Any') then AllowedShipTypes := [hull_ranger..hull_diplomat]
       else
       begin
-        if Pos('Transport', Value) > 0 then Include(AllowedShipTypes, htTransport);
-        if Pos('Liner', Value) > 0 then Include(AllowedShipTypes, htLiner);
-        if Pos('Diplomat', Value) > 0 then Include(AllowedShipTypes, htDiplomat);
-        if Pos('Ranger', Value) > 0 then Include(AllowedShipTypes, htRanger);
-        if Pos('Pirate', Value) > 0 then Include(AllowedShipTypes, htPirate);
-        if Pos('Warrior', Value) > 0 then Include(AllowedShipTypes, htWarrior);
-        if Pos('Flagman', Value) > 0 then Include(AllowedShipTypes, htFlagship);
+        if Pos('Transport', Value) > 0 then Include(AllowedShipTypes, hull_transport);
+        if Pos('Liner', Value) > 0 then Include(AllowedShipTypes, hull_liner);
+        if Pos('Diplomat', Value) > 0 then Include(AllowedShipTypes, hull_diplomat);
+        if Pos('Ranger', Value) > 0 then Include(AllowedShipTypes, hull_ranger);
+        if Pos('Pirate', Value) > 0 then Include(AllowedShipTypes, hull_pirate);
+        if Pos('Warrior', Value) > 0 then Include(AllowedShipTypes, hull_warrior);
+        if Pos('Flagman', Value) > 0 then Include(AllowedShipTypes, hull_flagship);
       end;
-      SlotBonuses[sskFuelTanks] := 0;
-      SlotBonuses[sskEngine] := 0;
-      SlotBonuses[sskUnsupported] := 0;
+      SlotBonuses[slot_fuel_tanks] := 0;
+      SlotBonuses[slot_engine] := 0;
+      SlotBonuses[slot_unsupported] := 0;
       Value := ReadHullSeriesParam('Radar');
-      if Value = '' then SlotBonuses[sskRadar] := 0
-      else SlotBonuses[sskRadar] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_radar] := 0
+      else SlotBonuses[slot_radar] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Scaner');
-      if Value = '' then SlotBonuses[sskScanner] := 0
-      else SlotBonuses[sskScanner] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_scanner] := 0
+      else SlotBonuses[slot_scanner] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Droid');
-      if Value = '' then SlotBonuses[sskRepairRobot] := 0
-      else SlotBonuses[sskRepairRobot] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_repair_robot] := 0
+      else SlotBonuses[slot_repair_robot] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Hook');
-      if Value = '' then SlotBonuses[sskCargoHook] := 0
-      else SlotBonuses[sskCargoHook] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_cargo_hook] := 0
+      else SlotBonuses[slot_cargo_hook] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Def');
-      if Value = '' then SlotBonuses[sskDefGenerator] := 0
-      else SlotBonuses[sskDefGenerator] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_defense_generator] := 0
+      else SlotBonuses[slot_defense_generator] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Weapon');
-      if Value = '' then SlotBonuses[sskWeapon] := 0
-      else SlotBonuses[sskWeapon] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_weapon] := 0
+      else SlotBonuses[slot_weapon] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Artefact');
-      if Value = '' then SlotBonuses[sskArtefact] := 0
-      else SlotBonuses[sskArtefact] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_artefact] := 0
+      else SlotBonuses[slot_artefact] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Forsage');
-      if Value = '' then SlotBonuses[sskAfterburner] := 0
-      else SlotBonuses[sskAfterburner] := StrToInt(AnsiString(Value));
+      if Value = '' then SlotBonuses[slot_afterburner] := 0
+      else SlotBonuses[slot_afterburner] := StrToInt(AnsiString(Value));
       Value := ReadHullSeriesParam('Size');
       if Value = '' then SizePercent := 100
       else SizePercent := StrToInt(AnsiString(Value));
@@ -3253,77 +3311,77 @@ begin
     end;
   end;
 end;
-{ @end $836DBC }
+{ @end $788578 }
 
-{ @routine $837B34 IncrementWordSaturating }
+{ @routine $7891A4 IncrementWordSaturating }
 procedure IncrementWordSaturating(var Value: Word);
 begin
   if Value < High(Word) then Inc(Value);
 end;
-{ @end $837B34 }
+{ @end $7891A4 }
 
-{ @routine $837B50 PickRandomItemType }
+{ @routine $7891B0 PickRandomItemType }
 function PickRandomItemType(Mask: TItemTypeSelection): Byte;
 var
-  ItemType: Byte;
+  ItemType: TItemType;
   Count: Integer;
 begin
   Count := 0;
-  for ItemType := Ord(Low(TItemType)) to Ord(High(TItemType)) do
+  for ItemType := Low(TItemType) to High(TItemType) do
     if ItemType in Mask then Inc(Count);
   Count := RandomIntRange(1, Count);
-  for ItemType := Ord(Low(TItemType)) to Ord(High(TItemType)) do
+  for ItemType := Low(TItemType) to High(TItemType) do
     if ItemType in Mask then
     begin
       Dec(Count);
       if Count = 0 then Break;
     end;
-  Result := ItemType;
+  Result := Ord(ItemType);
 end;
-{ @end $837B50 }
+{ @end $7891B0 }
 
-{ @routine $837BCC PickRandomItemTypeFromSeed }
+{ @routine $789208 PickRandomItemTypeFromSeed }
 function PickRandomItemTypeFromSeed(Mask: TItemTypeSelection; var Seed: Cardinal): Byte;
 var
-  ItemType: Byte;
+  ItemType: TItemType;
   Count: Integer;
 begin
   Count := 0;
-  for ItemType := Ord(Low(TItemType)) to Ord(High(TItemType)) do
+  for ItemType := Low(TItemType) to High(TItemType) do
     if ItemType in Mask then Inc(Count);
   Count := NextRandomIntRange(1, Count, Seed);
-  for ItemType := Ord(Low(TItemType)) to Ord(High(TItemType)) do
+  for ItemType := Low(TItemType) to High(TItemType) do
     if ItemType in Mask then
     begin
       Dec(Count);
       if Count = 0 then Break;
     end;
-  Result := ItemType;
+  Result := Ord(ItemType);
 end;
-{ @end $837BCC }
+{ @end $789208 }
 
-{ @routine $837C50 CountItemTypesInMask }
+{ @routine $789264 CountItemTypesInMask }
 function CountItemTypesInMask(Mask: TItemTypeSelection): Integer;
 var
-  ItemType: Byte;
+  ItemType: TItemType;
   Count: Integer;
 begin
   Count := 0;
-  for ItemType := Ord(Low(TItemType)) to Ord(High(TItemType)) do
+  for ItemType := Low(TItemType) to High(TItemType) do
     if ItemType in Mask then Inc(Count);
   Result := Count;
 end;
-{ @end $837C50 }
+{ @end $789264 }
 
-{ @routine $837C98 GetItemTypeFromMask }
-function GetItemTypeFromMask(Mask: TItemTypeSelection; Index: Integer): Byte;
+{ @routine $789294 GetItemTypeFromMask }
+function GetItemTypeFromMask(Mask: TItemTypeSelection; Index: Integer): TItemType;
 var
-  ItemType: Byte;
+  ItemType: TItemType;
   Count: Integer;
 begin
   Count := 0;
-  Result := 0;
-  for ItemType := Ord(Low(TItemType)) to Ord(High(TItemType)) do
+  Result := item_food;
+  for ItemType := Low(TItemType) to High(TItemType) do
   begin
     if ItemType in Mask then Inc(Count);
     if Count = Index then
@@ -3333,15 +3391,15 @@ begin
     end;
   end;
 end;
-{ @end $837C98 }
+{ @end $789294 }
 
-{ @routine $837CF0 ClassifyWeaponDamageFlags }
+{ @routine $7892D0 ClassifyWeaponDamageFlags }
 function ClassifyWeaponDamageFlags(Flags: TDamageFlagSet): TWeaponDamageClass;
 begin
-  if dkMissile in Flags then Result := wdcMissile
-  else if dkSplinter in Flags then Result := wdcSplinter
-  else Result := wdcEnergy;
+  if damage_flag_missile in Flags then Result := damage_class_missile
+  else if damage_flag_splinter in Flags then Result := damage_class_splinter
+  else Result := damage_class_energy;
 end;
-{ @end $837CF0 }
+{ @end $7892D0 }
 
 end.

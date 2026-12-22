@@ -1,137 +1,127 @@
 unit GI_Frame;
-// Unit bracket (inferred): .text 0x004AB1D4..0x004ABA02; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses EC_BlockPar, GI_MessageLoop, Types;
 
 type
-  TFrameKindGI = (fkHide=0, fkRect=1); // @size 0x01
+  TFrameBorderKindGI = (frame_no_border=0, frame_rect_border=1); // @size 0x01
   TFrameGI = class(TObjectGI) // @size 0x130
   public
-    Kind: TFrameKindGI; // @offset 0x120
+    Kind: TFrameBorderKindGI; // @offset 0x120
     Color: Cardinal; // @offset 0x124
     FillColor: Cardinal; // @offset 0x128
     Fill: Boolean; // @offset 0x12C
     FillAlpha: Byte; // @offset 0x12D
-
-    constructor Create(Owner: TObjectGI); // @addr 0x4AB2F4
-    destructor Destroy; override; // @addr 0x4AB35C
-    procedure Clear; override; // @addr 0x4AB390 @note "Preserves fill and color fields."
-    procedure SetKind(Value: TFrameKindGI); // @addr 0x4AB3AC
-    procedure SetColor(Value: Cardinal); // @addr 0x4AB3E4
-    procedure SetFillColor(Value: Cardinal); // @addr 0x4AB41C
-    procedure SetFill(Value: Boolean); // @addr 0x4AB454
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x4AB48C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x4AB4C0
-    procedure LoadFrameProperties(Block: TBlockParEC); // @addr 0x4AB4E8
-    procedure Draw(ClipRect: TRect); override; // @addr 0x4AB694 @note "Fill is independent of Kind. FillAlpha values other than 255 all produce alpha 64."
+    procedure Clear; override; // @addr 0x00482254 @note "Preserves fill and color fields."
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x004822E4
+    procedure Draw(ClipRect: TRect); override; // @addr 0x004824C8 @note "Fill is independent of Kind. FillAlpha values other than 255 all produce alpha 64."
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x00482310
+    constructor Create(Owner: TObjectGI); // @addr 0x004821E0
+    destructor Destroy; override; // @addr 0x0048222C
+    procedure SetKind(Value: TFrameBorderKindGI); // @addr 0x00482264
+    procedure SetColor(Value: Cardinal); // @addr 0x00482284
+    procedure SetFillColor(Value: Cardinal); // @addr 0x004822A4
+    procedure SetFill(Value: Boolean); // @addr 0x004822C4
+    procedure LoadFrameProperties(Block: TBlockParEC); // @addr 0x0048232C
   end;
 
 implementation
 
-uses Classes, EC_Mem, GI_Main, GR_DX, GR_Main;
+uses GlobalsV, Classes, EC_Mem, GI_Main, GR_DX, GR_Main;
 
-{ @routine $4AB2F4 TFrameGI_Create }
+{ @routine $4821E0 TFrameGI_Create }
 constructor TFrameGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
-  Kind := fkHide;
+  Kind := frame_no_border;
   Fill := False;
   FillAlpha := 255;
 end;
-{ @end $4AB2F4 }
+{ @end $4821E0 }
 
-{ @routine $4AB35C TFrameGI_Destroy }
+{ @routine $48222C TFrameGI_Destroy }
 destructor TFrameGI.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $4AB35C }
+{ @end $48222C }
 
-{ @routine $4AB390 TFrameGI_Clear }
+{ @routine $482254 TFrameGI_Clear }
 procedure TFrameGI.Clear;
 begin
-  Kind := fkHide;
+  Kind := frame_no_border;
   inherited Clear;
 end;
-{ @end $4AB390 }
+{ @end $482254 }
 
-{ @routine $4AB3AC TFrameGI_SetKind }
-procedure TFrameGI.SetKind(Value: TFrameKindGI);
+{ @routine $482264 TFrameGI_SetKind }
+procedure TFrameGI.SetKind(Value: TFrameBorderKindGI);
 begin
-  if Kind <> Value then
-  begin
-    Kind := Value;
-    Invalidate;
-  end;
+  if Kind = Value then Exit;
+  Kind := Value;
+  Invalidate;
 end;
-{ @end $4AB3AC }
+{ @end $482264 }
 
-{ @routine $4AB3E4 TFrameGI_SetColor }
+{ @routine $482284 TFrameGI_SetColor }
 procedure TFrameGI.SetColor(Value: Cardinal);
 begin
-  if Color <> Value then
-  begin
-    Color := Value;
-    Invalidate;
-  end;
+  if Color = Value then Exit;
+  Color := Value;
+  Invalidate;
 end;
-{ @end $4AB3E4 }
+{ @end $482284 }
 
-{ @routine $4AB41C TFrameGI_SetFillColor }
+{ @routine $4822A4 TFrameGI_SetFillColor }
 procedure TFrameGI.SetFillColor(Value: Cardinal);
 begin
-  if FillColor <> Value then
-  begin
-    FillColor := Value;
-    Invalidate;
-  end;
+  if FillColor = Value then Exit;
+  FillColor := Value;
+  Invalidate;
 end;
-{ @end $4AB41C }
+{ @end $4822A4 }
 
-{ @routine $4AB454 TFrameGI_SetFill }
+{ @routine $4822C4 TFrameGI_SetFill }
 procedure TFrameGI.SetFill(Value: Boolean);
 begin
-  if Fill <> Value then
-  begin
-    Fill := Value;
-    Invalidate;
-  end;
+  if Fill = Value then Exit;
+  Fill := Value;
+  Invalidate;
 end;
-{ @end $4AB454 }
+{ @end $4822C4 }
 
-{ @routine $4AB48C TFrameGI_LoadFromConfigPath }
+{ @routine $4822E4 TFrameGI_LoadFromConfigPath }
 procedure TFrameGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadFrameProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4AB48C }
+{ @end $4822E4 }
 
-{ @routine $4AB4C0 TFrameGI_LoadFromBlock }
+{ @routine $482310 TFrameGI_LoadFromBlock }
 procedure TFrameGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadFrameProperties(Block);
 end;
-{ @end $4AB4C0 }
+{ @end $482310 }
 
-{ @routine $4AB4E8 TFrameGI_LoadFrameProperties }
+{ @routine $48232C TFrameGI_LoadFrameProperties }
 procedure TFrameGI.LoadFrameProperties(Block: TBlockParEC);
 begin
   if Block.CountParams('Kind') > 0 then
   begin
-    if Block.GetParam('Kind') = 'Hide' then Kind := fkHide
-    else if Block.GetParam('Kind') = 'Rect' then Kind := fkRect;
+    if Block.GetParam('Kind') = 'Hide' then Kind := frame_no_border
+    else if Block.GetParam('Kind') = 'Rect' then Kind := frame_rect_border;
   end;
   if Block.CountParams('Color') > 0 then SetColor(GetColorGI(Block.GetParam('Color')));
   if Block.CountParams('ColorFill') > 0 then SetFillColor(GetColorGI(Block.GetParam('ColorFill')));
   if Block.CountParams('Fill') > 0 then SetFill(ParseEnabledNameGI(Block.GetParam('Fill')));
 end;
-{ @end $4AB4E8 }
+{ @end $48232C }
 
-{ @routine $4AB694 TFrameGI_Draw }
+{ @routine $4824C8 TFrameGI_Draw }
 procedure TFrameGI.Draw(ClipRect: TRect);
 begin
   if Fill then
@@ -158,7 +148,7 @@ begin
           FillColor, 64, ClipRect);
     end;
   end;
-  if Kind = fkRect then
+  if Kind = frame_rect_border then
   begin
     if HardwareRenderingEnabled then
     begin
@@ -184,6 +174,6 @@ begin
     end;
   end;
 end;
-{ @end $4AB694 }
+{ @end $4824C8 }
 
 end.

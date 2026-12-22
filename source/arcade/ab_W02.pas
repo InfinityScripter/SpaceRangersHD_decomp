@@ -1,6 +1,4 @@
 unit ab_W02;
-// Unit bracket (inferred): .text 0x004F432C..0x004F48F1; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native TabW02 projectile family: $4F4394..$4F48F2.
 
 interface
 
@@ -14,18 +12,18 @@ type
     Phase: Integer; // @offset $B8  0 launch, 1 armed, 2 explosion.
     ExpireTick: Integer; // @offset $BC
     ArmTick: Integer; // @offset $C0
-    constructor Create; // @addr $4F4394
-    destructor Destroy; override; // @addr $4F4418
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $4F4470
-    procedure Advance; override; // @addr $4F45CC
-    procedure UpdateVisuals; override; // @addr $4F48E0
+    procedure Advance; override; // @addr $54455C
+    procedure UpdateVisuals; override; // @addr $5447F0
+    constructor Create; // @addr $544388
+    destructor Destroy; override; // @addr $5443F4
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $544430
   end;
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
-{ @routine $4F4394 TabW02_Create }
+{ @routine $544388 TabW02_Create }
 constructor TabW02.Create;
 begin
   inherited Create;
@@ -35,9 +33,9 @@ begin
   CollisionRadius := 1;
   Collidable := False;
 end;
-{ @end $4F4394 }
+{ @end $544388 }
 
-{ @routine $4F4418 TabW02_Destroy }
+{ @routine $5443F4 TabW02_Destroy }
 destructor TabW02.Destroy;
 begin
   if Image <> nil then
@@ -47,9 +45,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4F4418 }
+{ @end $5443F4 }
 
-{ @routine $4F4470 TabW02_Launch }
+{ @routine $544430 TabW02_Launch }
 procedure TabW02.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 begin
   SourceObject := Owner;
@@ -60,12 +58,12 @@ begin
   ArmTick := ArcadeTickCount + 25;
   if Offset <> 0 then State := AdvanceSphericalStateOnCurrentSphere(State, Offset);
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w02_f', 'GAI,Bm.AB.w02_s', False);
-  ab_WorldImage_SetFrameMode(Image, afmRandomStart);
+  ab_WorldImage_SetFrameMode(Image, animation_random_start);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $4F4470 }
+{ @end $544430 }
 
-{ @routine $4F45CC TabW02_Advance }
+{ @routine $54455C TabW02_Advance }
 procedure TabW02.Advance;
 var
   Collision: TabObject;
@@ -118,13 +116,13 @@ begin
   end
   else if Phase = 2 then DeletionPending := Image.Finished;
 end;
-{ @end $4F45CC }
+{ @end $54455C }
 
-{ @routine $4F48E0 TabW02_UpdateVisuals }
+{ @routine $5447F0 TabW02_UpdateVisuals }
 procedure TabW02.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $4F48E0 }
+{ @end $5447F0 }
 
 end.

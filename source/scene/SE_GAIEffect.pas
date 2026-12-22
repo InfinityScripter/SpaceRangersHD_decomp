@@ -1,5 +1,4 @@
 unit SE_GAIEffect;
-// Unit bracket (inferred): .text 0x0060371C..0x00603BFB; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -15,35 +14,35 @@ type
     Animation: TgaiGI; // @offset $60
     StepsPerFrame: Integer; // @offset $64
     StepIndex: Integer; // @offset $68
-    destructor Destroy; override; // @addr $603850
-    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $603884
-    procedure DetachFromSpace; override; // @addr $603A60
-    procedure SetImagePosition(Value: TPoint); // @addr $603A90
-    procedure SetDurationScale(Value: Single); // @addr $603AB8
-    procedure Advance; override; // @addr $603AD0
-    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $603B5C
-    constructor Create(const GraphKey: WideString; UnusedPosition: TPoint); // @addr $6037EC
+    procedure AttachToSpace(ASpace: TSpaceSE); override; // @addr $664AF4
+    procedure DetachFromSpace; override; // @addr $664C7C
+    procedure Advance; override; // @addr $664CCC
+    procedure LoadTemplate(Block: TBlockParEC); override; // @addr $664D24
+    constructor Create(const GraphKey: WideString; UnusedPosition: TPoint); // @addr $664A74
+    destructor Destroy; override; // @addr $664ACC
+    procedure SetImagePosition(Value: TPoint); // @addr $664C9C
+    procedure SetDurationScale(Value: Single); // @addr $664CBC
   end;
 
 implementation
 
-uses Math, EC_Struct, GlobalsV, GR_Sound;
-{ @routine $6037EC TGAIEffectSE_Create }
+uses GR_Main, Globals, Math, EC_Struct, GlobalsV, GR_Sound;
+{ @routine $664A74 TGAIEffectSE_Create }
 constructor TGAIEffectSE.Create(const GraphKey: WideString; UnusedPosition: TPoint);
 begin
   inherited Create(GraphKey, UnusedPosition);
   DurationScale := 1;
 end;
-{ @end $6037EC }
+{ @end $664A74 }
 
-{ @routine $603850 TGAIEffectSE_Destroy }
+{ @routine $664ACC TGAIEffectSE_Destroy }
 destructor TGAIEffectSE.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $603850 }
+{ @end $664ACC }
 
-{ @routine $603884 TGAIEffectSE_AttachToSpace }
+{ @routine $664AF4 TGAIEffectSE_AttachToSpace }
 procedure TGAIEffectSE.AttachToSpace(ASpace: TSpaceSE);
 var
   StepDuration, Duration: Integer;
@@ -51,11 +50,11 @@ begin
   inherited AttachToSpace(ASpace);
   Animation := TgaiGI.Create(Space.MapPanel);
   Animation.SetImagePath(ImagePath);
-  Animation.SetSize(Animation.GetContentSize);
-  Animation.SetOrigin(HalfPoint(Animation.ClientSize));
+  Animation.ObjectSize := Animation.GetContentSize;
+  Animation.Sme := HalfPoint(Animation.ClientSize);
   Animation.SetDepthByName(DepthExpression);
-  Animation.SetPositionModeW(True);
-  Animation.SetPosition(ImagePosition);
+  Animation.World := True;
+  Animation.Pos := ImagePosition;
   Animation.SequenceIndex := 0;
   Animation.UpdateAutoGeometry;
   Animation.StopAutoPlayback;
@@ -70,9 +69,9 @@ begin
       if Space.ContainsMapPoint(PointToPointF(Animation.LocalPosition)) then SoundManager.PlaySound(SoundPath);
   StepIndex := 0;
 end;
-{ @end $603884 }
+{ @end $664AF4 }
 
-{ @routine $603A60 TGAIEffectSE_DetachFromSpace }
+{ @routine $664C7C TGAIEffectSE_DetachFromSpace }
 procedure TGAIEffectSE.DetachFromSpace;
 begin
   if Animation <> nil then
@@ -82,50 +81,48 @@ begin
   end;
   inherited DetachFromSpace;
 end;
-{ @end $603A60 }
+{ @end $664C7C }
 
-{ @routine $603A90 TGAIEffectSE_SetImagePosition }
+{ @routine $664C9C TGAIEffectSE_SetImagePosition }
 procedure TGAIEffectSE.SetImagePosition(Value: TPoint);
 begin
   ImagePosition := Value;
 end;
-{ @end $603A90 }
+{ @end $664C9C }
 
-{ @routine $603AB8 TGAIEffectSE_SetDurationScale }
+{ @routine $664CBC TGAIEffectSE_SetDurationScale }
 procedure TGAIEffectSE.SetDurationScale(Value: Single);
 begin
   DurationScale := Value;
 end;
-{ @end $603AB8 }
+{ @end $664CBC }
 
-{ @routine $603AD0 TGAIEffectSE_Advance }
+{ @routine $664CCC TGAIEffectSE_Advance }
 procedure TGAIEffectSE.Advance;
 begin
-  if IsAttachedToSpace then
+  if not IsAttachedToSpace then Exit;
+  if Animation <> nil then
   begin
-    if Animation <> nil then
+    if Animation.SequenceFrame = Animation.SequenceFrameCount - 1 then
     begin
-      if Animation.SequenceFrame = Animation.SequenceFrameCount - 1 then
-      begin
-        Animation.Free;
-        Animation := nil;
-        DetachFromSpace;
-      end
-      else if StepIndex mod StepsPerFrame = 0 then
-        Animation.SetSequenceFrame(Animation.SequenceFrame + 1);
-    end;
-    Inc(StepIndex);
+      Animation.Free;
+      Animation := nil;
+      DetachFromSpace;
+    end
+    else if StepIndex mod StepsPerFrame = 0 then
+      Animation.SetSequenceFrame(Animation.SequenceFrame + 1);
   end;
+  Inc(StepIndex);
 end;
-{ @end $603AD0 }
+{ @end $664CCC }
 
-{ @routine $603B5C TGAIEffectSE_LoadTemplate }
+{ @routine $664D24 TGAIEffectSE_LoadTemplate }
 procedure TGAIEffectSE.LoadTemplate(Block: TBlockParEC);
 begin
   inherited LoadTemplate(Block);
   ImagePath := Block.GetParam('GAI');
   if Block.CountParams('Sound') > 0 then SoundPath := Block.GetParam('Sound');
 end;
-{ @end $603B5C }
+{ @end $664D24 }
 
 end.

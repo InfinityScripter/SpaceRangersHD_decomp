@@ -1,5 +1,4 @@
 unit fPanelMain;
-// Unit bracket (inferred): .text 0x008137D8..0x00818331; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -9,9 +8,9 @@ type
   TfPanelMain = class(TObjectEx) // @size 0x88
   public
     Screen: TMessageLoopGI; // @offset 0x4
-    StatusTimer: PCallbackTimerGI; // @offset 0x8
-    MessagePulseTimer: PCallbackTimerGI; // @offset 0xC
-    MessageSlideTimer: PCallbackTimerGI; // @offset 0x10
+    StatusTimer: TCallbackTimerIdGI; // @offset 0x8
+    MessagePulseTimer: TCallbackTimerIdGI; // @offset 0xC
+    MessageSlideTimer: TCallbackTimerIdGI; // @offset 0x10
     HelpLabel: TLabelGI; // @offset 0x14
     DisplayedShipId: Cardinal; // @offset $18 Last ship selected through a persistent message.
     DisplayedPlanetId: Cardinal; // @offset $1C Last planet selected through a persistent message.
@@ -32,100 +31,99 @@ type
     DisplayedTurn: Integer; // @offset 0x58
     DateSlideProgress: Single; // @offset 0x5C
     TargetTurn: Integer; // @offset 0x60
-    DateTimer: PCallbackTimerGI; // @offset 0x64
+    DateTimer: TCallbackTimerIdGI; // @offset 0x64
     DateTimerIntervalMs: Integer; // @offset 0x68
     AuxiliaryItems: TList; // @offset $6C Owned list of borrowed persistent messages awaiting deletion animation.
     MoneyWarningActive: Boolean; // @offset 0x70
     MoneyWarningTicks: Integer; // @offset 0x74
-    MoneyWarningTimer: PCallbackTimerGI; // @offset 0x78
+    MoneyWarningTimer: TCallbackTimerIdGI; // @offset 0x78
     CargoWarningActive: Boolean; // @offset 0x7C
     CargoWarningTicks: Integer; // @offset 0x80
-    CargoWarningTimer: PCallbackTimerGI; // @offset 0x84
+    CargoWarningTimer: TCallbackTimerIdGI; // @offset 0x84
 
-    constructor Create; // @addr 0x8138D8
-    destructor Destroy; override; // @addr 0x813934
-    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x813970
-    procedure OnOpen; // @addr 0x814340
-    procedure OnClose; // @addr 0x8144B8
-    procedure RefreshMoneyAndCargo; // @addr 0x814654
-    procedure RefreshDate; // @addr 0x8149B0
-    procedure SetDateRange(FirstTurn, LastTurn: Integer); // @addr 0x814B88
-    procedure StartDateAnimation(IntervalMs: Integer); // @addr 0x814BF4
-    procedure AdvanceDateAnimation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $814C84
-    procedure RefreshStatusTimer(Timer: PCallbackTimerGI; UserData: Integer); // @addr $815CE4
-    procedure AdvanceMessageSlide(Timer: PCallbackTimerGI; UserData: Integer); // @addr $81740C
-    procedure AdvanceMoneyWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $817D1C
-    procedure AdvanceCargoWarning(Timer: PCallbackTimerGI; UserData: Integer); // @addr $817DEC
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x814D70
-    procedure ShipClicked(Sender: TObjectGI); // @addr 0x815034
-    procedure QuestClicked(Sender: TObjectGI); // @addr 0x815234
-    procedure GalaxyClicked(Sender: TObjectGI); // @addr 0x815348
-    procedure JournalClicked(Sender: TObjectGI); // @addr 0x815468
-    procedure MenuClicked(Sender: TObjectGI); // @addr 0x81557C
-    procedure TryAutoTurnSave; // @addr 0x815660
-    procedure QuickSave; // @addr 0x8157B0
-    procedure QuickLoad(SlotIndex: Integer); // @addr 0x815978
-    procedure RefreshEndTurnButton; // @addr 0x8160B0
-    procedure DisableNavigationButtons; // @addr 0x8160F0
-    procedure EnableNavigationButtons; // @addr 0x816208
-    procedure RebuildMessageButtons(SkipLock: Boolean); // @addr $816320
-    procedure ClearMessageButtons; // @addr $8168F0
-    function RemoveDismissibleMessages(Key: WideString): Boolean; // @addr $8169C4
-    procedure MessageMouseEnter(Sender: TObjectGI); // @addr $816A68
-    procedure MessageMouseLeave(Sender: TObjectGI); // @addr $816CDC
-    procedure DeleteMessage(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint; SkipLock: Boolean); // @addr $816D1C
-    procedure MessageRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $816FD4
-    procedure AdvanceMessageDeletion(Sender: TObjectGI); // @addr $817010
-    procedure FinishMessageDeletion(Sender: TObjectGI); // @addr $8171DC
-    procedure MessageClicked(Sender: TObjectGI); // @addr $817500
-    procedure PlayUnreadMessageSounds; // @addr $817AB8
-    procedure PulseUnreadMessages(Timer: PCallbackTimerGI; UserData: Integer); // @addr $815D00
-    procedure ProcessKeyDown(Key: Cardinal); // @addr $817F48
-    procedure PostMouseMove; // @addr $818238
-    procedure SlideMessagesIn; // @addr 0x817328
-    procedure SlideMessagesOut; // @addr 0x817398
-    procedure FlashMoneyWarning; // @addr 0x817CB0
-    procedure FlashCargoWarning; // @addr 0x817D70
-    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr 0x817E50
-    procedure ShowHelpText(Text: WideString; Visible: Boolean); // @addr 0x817EC8
-
-    procedure Show; // @addr 0x8145AC
-    procedure Hide; // @addr 0x814618
+    constructor Create; // @addr 0x0074A674
+    destructor Destroy; override; // @addr 0x0074A6BC
+    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x0074A6EC
+    procedure OnOpen; // @addr 0x0074AF80
+    procedure OnClose; // @addr 0x0074B090
+    procedure Show; // @addr 0x0074B12C
+    procedure Hide; // @addr 0x0074B18C
+    procedure RefreshMoneyAndCargo; // @addr 0x0074B1C0
+    procedure RefreshDate; // @addr 0x0074B4D8
+    procedure SetDateRange(FirstTurn: Integer; LastTurn: Integer); // @addr 0x0074B65C
+    procedure StartDateAnimation(IntervalMs: Integer); // @addr 0x0074B688
+    procedure AdvanceDateAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $74B6E8
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr 0x0074B790
+    procedure ShipClicked(Sender: TObjectGI); // @addr 0x0074BA2C
+    procedure QuestClicked(Sender: TObjectGI); // @addr 0x0074BBDC
+    procedure GalaxyClicked(Sender: TObjectGI); // @addr 0x0074BCC8
+    procedure JournalClicked(Sender: TObjectGI); // @addr 0x0074BDC4
+    procedure MenuClicked(Sender: TObjectGI); // @addr 0x0074BEB0
+    procedure TryAutoTurnSave; // @addr 0x0074BF68
+    procedure QuickSave; // @addr 0x0074C098
+    procedure QuickLoad(SlotIndex: Integer); // @addr 0x0074C248
+    procedure RefreshStatusTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $74C598
+    procedure PulseUnreadMessages(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $74C5A0
+    procedure RefreshEndTurnButton; // @addr 0x0074C8D4
+    procedure DisableNavigationButtons; // @addr 0x0074C904
+    procedure EnableNavigationButtons; // @addr 0x0074C9F8
+    procedure RebuildMessageButtons(SkipLock: Boolean); // @addr $74CAF0
+    procedure ClearMessageButtons; // @addr $74D04C
+    function RemoveDismissibleMessages(Key: WideString): Boolean; // @addr $74D0F4
+    procedure MessageMouseEnter(Sender: TObjectGI); // @addr $74D190
+    procedure MessageMouseLeave(Sender: TObjectGI); // @addr $74D3C0
+    procedure DeleteMessage(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint; SkipLock: Boolean); // @addr $74D3F4
+    procedure MessageRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $74D654
+    procedure AdvanceMessageDeletion(Sender: TObjectGI); // @addr $74D680
+    procedure FinishMessageDeletion(Sender: TObjectGI); // @addr $74D800
+    procedure SlideMessagesIn; // @addr 0x0074D914
+    procedure SlideMessagesOut; // @addr 0x0074D960
+    procedure AdvanceMessageSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $74D9B4
+    procedure MessageClicked(Sender: TObjectGI); // @addr $74DA50
+    procedure PlayUnreadMessageSounds; // @addr $74DFA4
+    procedure FlashMoneyWarning; // @addr 0x0074E168
+    procedure AdvanceMoneyWarning(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $74E1B4
+    procedure FlashCargoWarning; // @addr 0x0074E1E4
+    procedure AdvanceCargoWarning(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $74E23C
+    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr 0x0074E278
+    procedure ShowHelpText(Text: WideString; Visible: Boolean); // @addr 0x0074E2D4
+    procedure ProcessKeyDown(Key: Cardinal); // @addr $74E348
+    procedure PostMouseMove; // @addr $74E604
   end;
 
   TMessageLoopGIWithMainPanel = class(TMessageLoopGI) // @size 0xD4
   public
     MainPanel: TfPanelMain; // @offset 0xD0
-    constructor Create; // @addr 0x818284
-    destructor Destroy; override; // @addr 0x8182DC
+    constructor Create; // @addr 0x0074E644
+    destructor Destroy; override; // @addr 0x0074E68C
   end;
 
 var
-  CurrentDateColor: Cardinal; // @addr $88B110 Normal date text style, selected during layout.
-  AdvancingDateColor: Cardinal; // @addr $88B114 Date-transition text style, selected during layout.
+  CurrentDateColor: Cardinal; // @addr $81B8D8 Normal date text style, selected during layout.
+  AdvancingDateColor: Cardinal; // @addr $81B8DC Date-transition text style, selected during layout.
 
 implementation
 
-uses aMyFunction, aGalaxy, aScript, aPlayer, Globals, GlobalsV, GR_Main, SysUtils, ThreadCalc, aCalc, fStarMap, GI_Window, GI_GAI, GI_Main, GR_gi, Windows, Messages, fPanelLoad, fShip2, fRating2, fGalaxy2, fJournal, fSaveManager, GI_MessageBox, aConst, EC_Str, aPlanet, aGalaxyStruct, aGalaxyEvent, aSaveLoad, aEFilm, aShip;
+uses GI_GI, aMyFunction, aGalaxy, aScript, aPlayer, Globals, GlobalsV, GR_Main, SysUtils, ThreadCalc, aCalc, fStarMap, GI_Window, GI_GAI, GI_Main, GR_gi, Windows, Messages, fPanelLoad, fShip2, fRating2, fGalaxy2, fJournal, fSaveManager, GI_MessageBox, aConst, EC_Str, aPlanet, aGalaxyStruct, aGalaxyEvent, aSaveLoad, aEFilm, aShip;
 
-{ @routine $8138D8 TfPanelMain_Create }
+{ @routine $74A674 TfPanelMain_Create }
 constructor TfPanelMain.Create;
 begin
   inherited Create;
   NavigationLocked := False;
   AuxiliaryItems := TList.Create;
 end;
-{ @end $8138D8 }
+{ @end $74A674 }
 
-{ @routine $813934 TfPanelMain_Destroy }
+{ @routine $74A6BC TfPanelMain_Destroy }
 destructor TfPanelMain.Destroy;
 begin
   AuxiliaryItems.Free;
   inherited Destroy;
 end;
-{ @end $813934 }
+{ @end $74A6BC }
 
-{ @routine $813970 TfPanelMain_InitializeLayout }
+{ @routine $74A6EC TfPanelMain_InitializeLayout }
 procedure TfPanelMain.InitializeLayout(Screen: TMessageLoopGI);
 begin
   Self.Screen := Screen;
@@ -209,31 +207,31 @@ begin
   CurrentDateColor := GetStyleColorGI('PanelMain.TextColor', 200, 240, 255);
   AdvancingDateColor := GetStyleColorGI('PanelMain.DateTransitionColor', 6, 166, 198);
 end;
-{ @end $813970 }
+{ @end $74A6EC }
 
-{ @routine $814340 TfPanelMain_OnOpen }
+{ @routine $74AF80 TfPanelMain_OnOpen }
 procedure TfPanelMain.OnOpen;
 begin
   NavigationLocked := False;
-  if MessageSlideTimer <> nil then
+  if MessageSlideTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MessageSlideTimer);
-    MessageSlideTimer := nil;
+    MessageSlideTimer := 0;
   end;
-  if MessagePulseTimer <> nil then
+  if MessagePulseTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MessagePulseTimer);
-    MessagePulseTimer := nil;
+    MessagePulseTimer := 0;
   end;
-  if StatusTimer <> nil then
+  if StatusTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(StatusTimer);
-    StatusTimer := nil;
+    StatusTimer := 0;
   end;
-  if DateTimer <> nil then
+  if DateTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(DateTimer);
-    DateTimer := nil;
+    DateTimer := 0;
   end;
   StatusTimer := Screen.ScheduleCallbackTimer(200, 200, RefreshStatusTimer);
   MessagePanel.SetPosition(Classes.Point(MessagePanel.LocalPosition.X, MessagePanelRestTop));
@@ -249,68 +247,68 @@ begin
   MoneyWarningActive := False;
   RefreshMoneyAndCargo;
 end;
-{ @end $814340 }
+{ @end $74AF80 }
 
-{ @routine $8144B8 TfPanelMain_OnClose }
+{ @routine $74B090 TfPanelMain_OnClose }
 procedure TfPanelMain.OnClose;
 begin
   NavigationLocked := False;
-  if StatusTimer <> nil then
+  if StatusTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(StatusTimer);
-    StatusTimer := nil;
+    StatusTimer := 0;
   end;
-  if MessagePulseTimer <> nil then
+  if MessagePulseTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MessagePulseTimer);
-    MessagePulseTimer := nil;
+    MessagePulseTimer := 0;
   end;
-  if MessageSlideTimer <> nil then
+  if MessageSlideTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MessageSlideTimer);
-    MessageSlideTimer := nil;
+    MessageSlideTimer := 0;
   end;
-  if DateTimer <> nil then
+  if DateTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(DateTimer);
-    DateTimer := nil;
+    DateTimer := 0;
   end;
-  if CargoWarningTimer <> nil then
+  if CargoWarningTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(CargoWarningTimer);
-    CargoWarningTimer := nil;
+    CargoWarningTimer := 0;
   end;
-  if MoneyWarningTimer <> nil then
+  if MoneyWarningTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MoneyWarningTimer);
-    MoneyWarningTimer := nil;
+    MoneyWarningTimer := 0;
   end;
   AuxiliaryItems.Clear;
 end;
-{ @end $8144B8 }
+{ @end $74B090 }
 
-{ @routine $8145AC TfPanelMain_Show }
+{ @routine $74B12C TfPanelMain_Show }
 procedure TfPanelMain.Show;
 begin
   Screen.GetByName('PanelMain').SetActive(True);
   Screen.GetByName('PM_Help').SetActive(False);
   EnableNavigationButtons;
 end;
-{ @end $8145AC }
+{ @end $74B12C }
 
-{ @routine $814618 TfPanelMain_Hide }
+{ @routine $74B18C TfPanelMain_Hide }
 procedure TfPanelMain.Hide;
 begin
   Screen.GetByName('PanelMain').SetActive(False);
 end;
-{ @end $814618 }
+{ @end $74B18C }
 
-{ @routine $814654 TfPanelMain_RefreshMoneyAndCargo }
+{ @routine $74B1C0 TfPanelMain_RefreshMoneyAndCargo }
 procedure TfPanelMain.RefreshMoneyAndCargo;
 var
   FreeSpace: Integer;
 begin
-  if (CurrentScreenId <> screenStarMap) or (StarMapScreen.Mode = smmOrders) then
+  if (CurrentScreenId <> screen_star_map) or (StarMapScreen.Mode = map_mode_orders) then
   begin
     TargetTurn := Galaxy.CurrentTurn;
     if (DisplayedTurn < TargetTurn) and (DateSlideProgress >= 1) then
@@ -329,7 +327,7 @@ begin
       Screen.GetByName('PM_WarningMoney').SetActive(False);
       (Screen.GetByName('PM_Money') as TLabelGI).SetTextColor(CurrentDateColor);
     end;
-    (Screen.GetByName('PM_Money') as TLabelGI).SetText(WideString(IntToStr(GetPlayer.Money)));
+    (Screen.GetByName('PM_Money') as TLabelGI).Text := IntToStr(GetPlayer.Money);
     FreeSpace := GetPlayer.GetCargoFreeSpace;
     if (CargoWarningActive and ((CargoWarningTicks and 1) = 0)) or ((FreeSpace < 0) and not CargoWarningActive) then
     begin
@@ -341,17 +339,17 @@ begin
       Screen.GetByName('PM_WarningSpace').SetActive(False);
       (Screen.GetByName('PM_FreeSpace') as TLabelGI).SetTextColor(CurrentDateColor);
     end;
-    (Screen.GetByName('PM_FreeSpace') as TLabelGI).SetText(WideString(IntToStr(FreeSpace)));
+    (Screen.GetByName('PM_FreeSpace') as TLabelGI).Text := IntToStr(FreeSpace);
   end
   else
   begin
-    (Screen.GetByName('PM_Money') as TLabelGI).SetText('');
-    (Screen.GetByName('PM_FreeSpace') as TLabelGI).SetText('');
+    (Screen.GetByName('PM_Money') as TLabelGI).Text := '';
+    (Screen.GetByName('PM_FreeSpace') as TLabelGI).Text := '';
   end;
 end;
-{ @end $814654 }
+{ @end $74B1C0 }
 
-{ @routine $8149B0 TfPanelMain_RefreshDate }
+{ @routine $74B4D8 TfPanelMain_RefreshDate }
 procedure TfPanelMain.RefreshDate;
 var X: Integer;
 begin
@@ -374,9 +372,9 @@ begin
     NextDateLabel.SetTextColor(AdvancingDateColor);
   end;
 end;
-{ @end $8149B0 }
+{ @end $74B4D8 }
 
-{ @routine $814B88 TfPanelMain_SetDateRange }
+{ @routine $74B65C TfPanelMain_SetDateRange }
 procedure TfPanelMain.SetDateRange(FirstTurn, LastTurn: Integer);
 begin
   DisplayedTurn := FirstTurn;
@@ -386,26 +384,26 @@ begin
   else DateSlideProgress := 1;
   RefreshDate;
 end;
-{ @end $814B88 }
+{ @end $74B65C }
 
-{ @routine $814BF4 TfPanelMain_StartDateAnimation }
+{ @routine $74B688 TfPanelMain_StartDateAnimation }
 procedure TfPanelMain.StartDateAnimation(IntervalMs: Integer);
 begin
   if (DisplayedTurn < TargetTurn) and ((DisplayedTurn < TargetTurn - 1) or (DateSlideProgress < 1)) then
   begin
-    if DateTimer <> nil then
+    if DateTimer <> 0 then
     begin
       Screen.CancelCallbackTimer(DateTimer);
-      DateTimer := nil;
+      DateTimer := 0;
     end;
     DateTimerIntervalMs := IntervalMs;
     DateTimer := Screen.ScheduleCallbackTimer(IntervalMs, IntervalMs, AdvanceDateAnimation);
   end;
 end;
-{ @end $814BF4 }
+{ @end $74B688 }
 
-{ @routine $814C84 TfPanelMain_AdvanceDateAnimation }
-procedure TfPanelMain.AdvanceDateAnimation(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $74B6E8 TfPanelMain_AdvanceDateAnimation }
+procedure TfPanelMain.AdvanceDateAnimation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   DateSlideProgress := (TargetTurn - DisplayedTurn) * 0.01 * (TargetTurn - DisplayedTurn) + DateSlideProgress;
   if DateSlideProgress >= 1 then
@@ -415,10 +413,10 @@ begin
     if DisplayedTurn >= TargetTurn then
     begin
       DateSlideProgress := 1;
-      if DateTimer <> nil then
+      if DateTimer <> 0 then
       begin
         Screen.CancelCallbackTimer(DateTimer);
-        DateTimer := nil;
+        DateTimer := 0;
         StartScriptRequestThread;
       end;
     end
@@ -426,9 +424,9 @@ begin
   end;
   RefreshDate;
 end;
-{ @end $814C84 }
+{ @end $74B6E8 }
 
-{ @routine $814D70 TfPanelMain_EndTurnClicked }
+{ @routine $74B790 TfPanelMain_EndTurnClicked }
 procedure TfPanelMain.EndTurnClicked(Sender: TObjectGI);
 var
   Event: TGalaxyEvent;
@@ -437,16 +435,16 @@ begin
   if NavigationLocked then Exit;
   if HasPendingScriptRequests then Exit;
   if GetPlayer = nil then Exit;
-  if (GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet.OwnerId = oiDominator) then Exit;
+  if (GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet.OwnerId = owner_dominator) then Exit;
   if GetPlayer.QueuedTravelTarget <> nil then Exit;
   if GetPlayer.RuinsMode <> 0 then Exit;
   if Screen.ParentLoop <> nil then Exit;
   if (GetPlayer <> nil) and (GetPlayer.CurrentPlanet <> nil) and
-    (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile) then
+    (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) then
   begin
     if Screen <> GovernmentScreen then
     begin
-      RequestedScreenId := screenGovernment;
+      RequestedScreenId := screen_government;
       Screen.RequestClose(1);
     end;
     Exit;
@@ -467,32 +465,31 @@ begin
       CalculateGalaxyTurnAndWait;
     end;
   end;
-  if (GetPlayer = nil) or ((GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet.OwnerId = oiDominator)) then
+  if (GetPlayer = nil) or ((GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet.OwnerId = owner_dominator)) then
   begin
     Event := AddGalaxyEvent('PlayerDeath');
     Event.AddTextData('PlanetCaptured');
-    GameEndReason := gerPlayerDeath;
-    RequestedScreenId := screenGameEnd;
+    GameEndReason := game_end_player_death;
+    RequestedScreenId := screen_game_end;
     Screen.RequestClose(1);
-  end
-  else
+    Exit;
+  end;
+  PostMouseMoveMessage;
+  if (GetPlayer.PendingDockDialogue > 0) and (GetPlayer.DockedTo <> nil) then
   begin
-    PostMouseMoveMessage;
-    if (GetPlayer.PendingDockDialogue > 0) and (GetPlayer.DockedTo <> nil) then
-    begin
-      RequestedScreenId := screenRuinsTalk;
-      TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
-    end
-    else if (GetPlayer.PendingDockDialogue > 0) and (GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet.OwnerId <> oiUninhabited) then
-    begin
-      RequestedScreenId := screenGovernment;
-      TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
-    end;
+    RequestedScreenId := screen_ruins_talk;
+    TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
+    Exit;
+  end;
+  if (GetPlayer.PendingDockDialogue > 0) and (GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet.OwnerId <> owner_uninhabited) then
+  begin
+    RequestedScreenId := screen_government;
+    TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
   end;
 end;
-{ @end $814D70 }
+{ @end $74B790 }
 
-{ @routine $815034 TfPanelMain_ShipClicked }
+{ @routine $74BA2C TfPanelMain_ShipClicked }
 procedure TfPanelMain.ShipClicked(Sender: TObjectGI);
 var
   Changed: Boolean;
@@ -503,10 +500,10 @@ begin
   if (Screen.ParentLoop <> nil) and (Sender = nil) then Exit;
   if Screen.ExitCode <> 0 then Exit;
   Screen.GetByName('PM_WinMsg').SetActive(False);
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   Screen.Present;
   CaptureScreenBackground(True, 0);
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
   Changed := False;
   ShipScreen.PlayTransitionSounds := True;
   Galaxy.CheckIntegrityChecksum(109);
@@ -520,25 +517,25 @@ begin
     RefreshMoneyAndCargo;
     RebuildMessageButtons(False);
     if not ShipScreen.ReopenRequested then Break;
-    Screen.SetCursorActive(False);
+    Screen.ShowCursor := False;
     FullFrameRedrawRequested := True;
     Screen.InvalidateViewport;
     Screen.DrawQueuedUpdateRects;
     CaptureScreenBackground(True, 0);
-    Screen.SetCursorActive(True);
+    Screen.ShowCursor := True;
   end;
   Galaxy.PrimeIntegrityChecksum(110);
   ShipScreen.ShipStateChanged := Changed;
   if GetPlayer.IsOnPlanet and (Screen <> GovernmentScreen) then
-    if GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile then
+    if GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile then
     begin
-      RequestedScreenId := screenGovernment;
+      RequestedScreenId := screen_government;
       Screen.RequestClose(1);
     end;
 end;
-{ @end $815034 }
+{ @end $74BA2C }
 
-{ @routine $815234 TfPanelMain_QuestClicked }
+{ @routine $74BBDC TfPanelMain_QuestClicked }
 procedure TfPanelMain.QuestClicked(Sender: TObjectGI);
 begin
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
@@ -547,10 +544,10 @@ begin
   if Screen.ExitCode <> 0 then Exit;
   if (Screen.ParentLoop <> nil) and (Sender = nil) then Exit;
   Screen.GetByName('PM_WinMsg').SetActive(False);
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   Screen.Present;
   CaptureScreenBackground(True, 0);
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
   Galaxy.CheckIntegrityChecksum(107);
   ClearMessageButtons;
   ShowRangerRating(Screen);
@@ -558,9 +555,9 @@ begin
   PostMouseMove;
   Galaxy.PrimeIntegrityChecksum(108);
 end;
-{ @end $815234 }
+{ @end $74BBDC }
 
-{ @routine $815348 TfPanelMain_GalaxyClicked }
+{ @routine $74BCC8 TfPanelMain_GalaxyClicked }
 procedure TfPanelMain.GalaxyClicked(Sender: TObjectGI);
 begin
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
@@ -569,10 +566,10 @@ begin
   if (Screen.ParentLoop <> nil) and (Sender = nil) then Exit;
   if Screen.ExitCode <> 0 then Exit;
   Screen.GetByName('PM_WinMsg').SetActive(False);
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   Screen.Present;
   CaptureScreenBackground(True, 0);
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
   GalaxyScreen.ViewMode := 1;
   Galaxy.CheckIntegrityChecksum(140);
   ClearMessageButtons;
@@ -581,9 +578,9 @@ begin
   PostMouseMove;
   Galaxy.PrimeIntegrityChecksum(141);
 end;
-{ @end $815348 }
+{ @end $74BCC8 }
 
-{ @routine $815468 TfPanelMain_JournalClicked }
+{ @routine $74BDC4 TfPanelMain_JournalClicked }
 procedure TfPanelMain.JournalClicked(Sender: TObjectGI);
 begin
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
@@ -592,10 +589,10 @@ begin
   if Screen.ExitCode <> 0 then Exit;
   if (Screen.ParentLoop <> nil) and (Sender = nil) then Exit;
   Screen.GetByName('PM_WinMsg').SetActive(False);
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   Screen.Present;
   CaptureScreenBackground(True, 0);
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
   Galaxy.CheckIntegrityChecksum(102);
   ClearMessageButtons;
   RunJournal(Screen);
@@ -603,30 +600,30 @@ begin
   PostMouseMove;
   Galaxy.PrimeIntegrityChecksum(103);
 end;
-{ @end $815468 }
+{ @end $74BDC4 }
 
-{ @routine $81557C TfPanelMain_MenuClicked }
+{ @routine $74BEB0 TfPanelMain_MenuClicked }
 procedure TfPanelMain.MenuClicked(Sender: TObjectGI);
 begin
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
   if NavigationLocked then Exit;
   if HasPendingScriptRequests then Exit;
   if Screen.ParentLoop <> nil then Exit;
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   Screen.Present;
   CaptureScreenBackground(True, 0);
   CaptureSavePreview;
   Galaxy.CheckIntegrityChecksum(98);
   CaptureGalaxyPreview(Screen);
   Galaxy.PrimeIntegrityChecksum(99);
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
   GameMenuReturnScreenId := FormToId(Screen);
-  RequestedScreenId := screenGameMenu;
+  RequestedScreenId := screen_game_menu;
   Screen.RequestClose(1);
 end;
-{ @end $81557C }
+{ @end $74BEB0 }
 
-{ @routine $815660 TfPanelMain_TryAutoTurnSave }
+{ @routine $74BF68 TfPanelMain_TryAutoTurnSave }
 procedure TfPanelMain.TryAutoTurnSave;
 begin
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
@@ -636,18 +633,18 @@ begin
   if TurnSaveStep = 0 then Exit;
   if (Galaxy.CurrentTurn mod TurnSaveStep) <> 0 then Exit;
   if Galaxy.SpecialSimulationMode <> 0 then Exit;
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   Screen.Present;
   CaptureSavePreview;
   CaptureGalaxyPreview(Screen);
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   SaveManagerReturnScreenId := FormToId(Screen);
   SaveGameToFile(SaveManagerScreen.GetTurnSavePath, 'TurnSave');
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
 end;
-{ @end $815660 }
+{ @end $74BF68 }
 
-{ @routine $8157B0 TfPanelMain_QuickSave }
+{ @routine $74C098 TfPanelMain_QuickSave }
 procedure TfPanelMain.QuickSave;
 begin
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
@@ -656,25 +653,25 @@ begin
   if GetInnermostScreenLoop.ParentLoop <> nil then Exit;
   if Galaxy.IronWill then
   begin
-    ShowMessageBoxGI(Screen, LocalizedColorText('FormGameSet2.IronWillText'), mbgCancel or mbgUnused04);
+    ShowMessageBoxGI(Screen, LocalizedColorText('FormGameSet2.IronWillText'), messagebox_cancel or messagebox_info);
     FullFrameRedrawRequested := True;
     Exit;
   end;
   if Galaxy.SpecialSimulationMode <> 0 then Exit;
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   Screen.Present;
   CaptureSavePreview;
   Galaxy.CheckIntegrityChecksum(132);
   CaptureGalaxyPreview(Screen);
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   SaveManagerReturnScreenId := FormToId(Screen);
   SaveGameToFile(SaveManagerScreen.GetQuickSavePath(1), 'QuickSave');
   Galaxy.PrimeIntegrityChecksum(133);
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
 end;
-{ @end $8157B0 }
+{ @end $74C098 }
 
-{ @routine $815978 TfPanelMain_QuickLoad }
+{ @routine $74C248 TfPanelMain_QuickLoad }
 procedure TfPanelMain.QuickLoad(SlotIndex: Integer);
 var
   Text: WideString;
@@ -683,17 +680,17 @@ begin
   if NavigationLocked then Exit;
   if HasPendingScriptRequests then Exit;
   if GetInnermostScreenLoop.ParentLoop <> nil then Exit;
-  Screen.SetCursorActive(False);
+  Screen.ShowCursor := False;
   if SaveManagerScreen.QuickSaveExists(SlotIndex) then
   begin
     if (QuickSaveExtraSlots > 0) or (SlotIndex > 1) then
-      Text := ReplaceColoredToken(LookupLocalizedTextByKey('FormSaveManager.QueryQuickN'), '<Num>', WideString(IntToStr(SlotIndex)), TextHighlightColorTag)
+      Text := ReplaceColoredToken(LookupLocalizedTextByKey('FormSaveManager.QueryQuickN'), '<Num>', IntToStr(SlotIndex), TextHighlightColorTag)
     else
       Text := LookupLocalizedTextByKey('FormSaveManager.QueryQuick');
-    if ShowMessageBoxGI(Screen, Text, mbgOK or mbgCancel or mbgQuestion) = mbgResultOK then
+    if ShowMessageBoxGI(Screen, Text, messagebox_ok or messagebox_cancel or messagebox_question) = messagebox_result_ok then
     begin
       PendingLoadFileName := AnsiString(SaveManagerScreen.GetQuickSavePath(SlotIndex));
-      RequestedScreenId := screenGameLoad;
+      RequestedScreenId := screen_save_loading;
       Screen.RequestClose(1);
       Exit;
     end;
@@ -701,26 +698,26 @@ begin
   else if QuickSaveExtraSlots + 1 >= SlotIndex then
   begin
     if QuickSaveExtraSlots > 0 then
-      Text := ReplaceColoredToken(LookupLocalizedTextByKey('FormSaveManager.QuickNotExistN'), '<Num>', WideString(IntToStr(SlotIndex)), TextHighlightColorTag)
+      Text := ReplaceColoredToken(LookupLocalizedTextByKey('FormSaveManager.QuickNotExistN'), '<Num>', IntToStr(SlotIndex), TextHighlightColorTag)
     else
       Text := LookupLocalizedTextByKey('FormSaveManager.QuickNotExist');
-    ShowMessageBoxGI(Screen, Text, mbgOK or mbgUnused04);
+    ShowMessageBoxGI(Screen, Text, messagebox_ok or messagebox_info);
     FullFrameRedrawRequested := True;
   end;
-  Screen.SetCursorActive(True);
+  Screen.ShowCursor := True;
   Screen.Present;
 end;
-{ @end $815978 }
+{ @end $74C248 }
 
-{ @routine $815CE4 TfPanelMain_RefreshStatusTimer }
-procedure TfPanelMain.RefreshStatusTimer(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $74C598 TfPanelMain_RefreshStatusTimer }
+procedure TfPanelMain.RefreshStatusTimer(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   RefreshEndTurnButton;
 end;
-{ @end $815CE4 }
+{ @end $74C598 }
 
-{ @routine $815D00 TfPanelMain_PulseUnreadMessages }
-procedure TfPanelMain.PulseUnreadMessages(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $74C5A0 TfPanelMain_PulseUnreadMessages }
+procedure TfPanelMain.PulseUnreadMessages(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Control: TObjectGI;
   Finished: Boolean;
@@ -744,13 +741,13 @@ begin
       begin
         Stage := 2;
         MessageEntry := TMessagePlayer(Control.UserValue);
-        if IsPersistentPlayerMessageQueued(MessageEntry, True) and (MessageEntry.Button = Control) then
+        if IsPersistentPlayerMessageQueued(MessageEntry, True) and (MessageEntry.Button = TGraphButtonGI(Control)) then
         begin
           Stage := 3;
           if Control is TGraphButtonGI then
           begin
             Stage := 4;
-            if (MessageEntry.Kind in [pmGalaxyNews, pmTip]) and not MessageEntry.WasRead then
+            if (MessageEntry.Kind in [message_galaxy_news, message_tip]) and not MessageEntry.WasRead then
             begin
               Stage := 5;
               with Control as TGraphButtonGI do
@@ -781,18 +778,19 @@ begin
       end;
     end;
     Stage := 12;
-    if Finished and (MessagePulseTimer <> nil) then
-    begin
-      Screen.CancelCallbackTimer(MessagePulseTimer);
-      MessagePulseTimer := nil;
-    end;
+    if Finished then
+      if MessagePulseTimer <> 0 then
+      begin
+        Screen.CancelCallbackTimer(MessagePulseTimer);
+        MessagePulseTimer := 0;
+      end;
   finally
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $815D00 }
+{ @end $74C5A0 }
 
-{ @routine $8160B0 TfPanelMain_RefreshEndTurnButton }
+{ @routine $74C8D4 TfPanelMain_RefreshEndTurnButton }
 procedure TfPanelMain.RefreshEndTurnButton;
 var Button: TGraphButtonGI;
 begin
@@ -801,9 +799,9 @@ begin
   else Button.SetDisabled(False);
   RefreshMoneyAndCargo;
 end;
-{ @end $8160B0 }
+{ @end $74C8D4 }
 
-{ @routine $8160F0 TfPanelMain_DisableNavigationButtons }
+{ @routine $74C904 TfPanelMain_DisableNavigationButtons }
 procedure TfPanelMain.DisableNavigationButtons;
 var Control: TObjectGI;
 begin
@@ -816,9 +814,9 @@ begin
   Control.SetActive(True);
   MenuButton.SetDisabled(True);
 end;
-{ @end $8160F0 }
+{ @end $74C904 }
 
-{ @routine $816208 TfPanelMain_EnableNavigationButtons }
+{ @routine $74C9F8 TfPanelMain_EnableNavigationButtons }
 procedure TfPanelMain.EnableNavigationButtons;
 var Control: TObjectGI;
 begin
@@ -832,9 +830,9 @@ begin
   MenuButton.SetDisabled(False);
   PostMouseMoveMessage;
 end;
-{ @end $816208 }
+{ @end $74C9F8 }
 
-{ @routine $816320 TfPanelMain_RebuildMessageButtons }
+{ @routine $74CAF0 TfPanelMain_RebuildMessageButtons }
 procedure TfPanelMain.RebuildMessageButtons(SkipLock: Boolean);
 var
   Panel: TPanelGI;
@@ -874,25 +872,25 @@ begin
       Button.EnterSound := 'Sound.ButtonInfoEnter';
       Button.LeaveSound := 'Sound.ButtonInfoLeave';
       Button.ClickSound := 'Sound.ButtonInfoClick';
-      if (MessageEntry.Kind = pmRadio) and (GetPlayer <> nil) and
-        ((Integer(MessageEntry.Targets[0].ShipId) = GetPlayer.Id) or
-         (Integer(MessageEntry.Targets[1].ShipId) = GetPlayer.Id) or
-         (Integer(MessageEntry.Targets[2].ShipId) = GetPlayer.Id)) then MessageEntry.Kind := pmRadioPlayer;
-      if (MessageEntry.Kind in [pmGalaxyNews, pmTip]) and not MessageEntry.WasRead then
+      if (MessageEntry.Kind = message_radio) and (GetPlayer <> nil) and
+        ((MessageEntry.Targets[0].ShipId = GetPlayer.Id) or
+        (MessageEntry.Targets[1].ShipId = GetPlayer.Id) or
+        (MessageEntry.Targets[2].ShipId = GetPlayer.Id)) then MessageEntry.Kind := message_radio_with_player;
+      if (MessageEntry.Kind in [message_galaxy_news, message_tip]) and not MessageEntry.WasRead then
       begin
         Button.SetImageNormalPath('GraphBuf');
         Button.ImageNormal.GraphBufControl.SourceHasPerPixelAlpha := True;
         LoadGiByPathIntoGraphBuf('Bm.MsgPlayer.' + GiResourceSuffix + MessageEntry.GetNormalImageName,
           Button.ImageNormal.GraphBufControl.GraphBuf);
         Button.ImageNormal.SetSize(Button.ImageNormal.GetContentSize);
-        if MessagePulseTimer = nil then
+        if MessagePulseTimer = 0 then
           MessagePulseTimer := Screen.ScheduleCallbackTimer(40, 40, PulseUnreadMessages);
       end
       else
         Button.SetImageNormalPath('GI,Bm.MsgPlayer.' + GiResourceSuffix + MessageEntry.GetNormalImageName);
       Button.SetImageNormalActivePath('GI,Bm.MsgPlayer.' + GiResourceSuffix + MessageEntry.GetActiveImageName);
       Button.SetImageDownPath('GI,Bm.MsgPlayer.' + GiResourceSuffix + MessageEntry.GetPressedImageName);
-      Button.HitKind := gbhRect;
+      Button.HitKind := button_hit_bounds;
       Button.SetSize(Button.GetMaxStateImageSize);
       Button.SetPosition(Classes.Point(X, Panel.ClientSize.Y div 2 - Button.ClientSize.Y div 2));
       X := X + Button.ClientSize.X + 2;
@@ -907,18 +905,18 @@ begin
   SlideMessagesIn;
   PostMouseMove;
 end;
-{ @end $816320 }
+{ @end $74CAF0 }
 
-{ @routine $8168F0 TfPanelMain_ClearMessageButtons }
+{ @routine $74D04C TfPanelMain_ClearMessageButtons }
 procedure TfPanelMain.ClearMessageButtons;
 var
   Panel: TPanelGI;
   MessageEntry: TMessagePlayer;
 begin
-  if MessagePulseTimer <> nil then
+  if MessagePulseTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MessagePulseTimer);
-    MessagePulseTimer := nil;
+    MessagePulseTimer := 0;
   end;
   Panel := Screen.GetByName('PM_PanelMsg') as TPanelGI;
   Panel.SetActive(False);
@@ -931,22 +929,22 @@ begin
     MessageEntry := MessageEntry.Prev;
   end;
 end;
-{ @end $8168F0 }
+{ @end $74D04C }
 
-{ @routine $8169C4 TfPanelMain_RemoveDismissibleMessages }
+{ @routine $74D0F4 TfPanelMain_RemoveDismissibleMessages }
 function TfPanelMain.RemoveDismissibleMessages(Key: WideString): Boolean;
 begin
   Result := False;
-  if RemovePlayerMessagesExceptKinds(Key, [pmQuestActive, pmStorage], False) then
+  if RemovePlayerMessagesExceptKinds(Key, [message_quest_active, message_storage], False) then
   begin
     RebuildMessageButtons(False);
     SoundManager.PlaySound('Sound.DelMsg');
     Result := True;
   end;
 end;
-{ @end $8169C4 }
+{ @end $74D0F4 }
 
-{ @routine $816A68 TfPanelMain_MessageMouseEnter }
+{ @routine $74D190 TfPanelMain_MessageMouseEnter }
 procedure TfPanelMain.MessageMouseEnter(Sender: TObjectGI);
 var
   MessageEntry: TMessagePlayer;
@@ -961,9 +959,9 @@ begin
     Panel := Screen.GetByName('PM_PanelMsg') as TPanelGI;
     Window := Screen.GetByName('PM_WinMsg') as TWindowGI;
     LabelControl := Screen.GetByName('PM_LabelMsg') as TLabelGI;
-    LabelControl.SetTextAlignY(tayAuto);
+    LabelControl.SetTextAlignY(text_y_fit_height);
     LabelControl.SetText(MessageEntry.Text);
-    LabelControl.SetTextAlignY(tayCenterEx);
+    LabelControl.SetTextAlignY(text_y_font_center);
     Window.SetSize(Classes.Point(LabelControl.ClientSize.X + Window.WorkSubRect.Left + Window.WorkSubRect.Right,
       LabelControl.ClientSize.Y + Window.WorkSubRect.Top + Window.WorkSubRect.Bottom));
     Window.UpdateAutoGeometry;
@@ -974,7 +972,7 @@ begin
     if not MessageEntry.WasRead then
     begin
       MessageEntry.WasRead := True;
-      if MessageEntry.Kind = pmTip then MessageEntry.Turn := Galaxy.CurrentTurn;
+      if MessageEntry.Kind = message_tip then MessageEntry.Turn := Galaxy.CurrentTurn;
     end;
     LabelControl.SetPosition(Window.WorkSubRect.TopLeft);
     Window.SetPosition(Classes.Point(Sender.HitTestBounds.Left + Sender.ClientSize.X div 2,
@@ -983,16 +981,16 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $816A68 }
+{ @end $74D190 }
 
-{ @routine $816CDC TfPanelMain_MessageMouseLeave }
+{ @routine $74D3C0 TfPanelMain_MessageMouseLeave }
 procedure TfPanelMain.MessageMouseLeave(Sender: TObjectGI);
 begin
   Screen.GetByName('PM_WinMsg').SetActive(False);
 end;
-{ @end $816CDC }
+{ @end $74D3C0 }
 
-{ @routine $816D1C TfPanelMain_DeleteMessage }
+{ @routine $74D3F4 TfPanelMain_DeleteMessage }
 procedure TfPanelMain.DeleteMessage(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint; SkipLock: Boolean);
 var
   MessageEntry: TMessagePlayer;
@@ -1003,7 +1001,7 @@ begin
   try
     MessageEntry := TMessagePlayer(Sender.UserValue);
     if not IsPersistentPlayerMessageQueued(MessageEntry, True) then Exit;
-    if MessageEntry.Kind in [pmQuestActive, pmStorage] then Exit;
+    if MessageEntry.Kind in [message_quest_active, message_storage] then Exit;
     Control := MessagePanel.FirstChild;
     while Control <> nil do
     begin
@@ -1042,17 +1040,17 @@ begin
     if not SkipLock then PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $816D1C }
+{ @end $74D3F4 }
 
-{ @routine $816FD4 TfPanelMain_MessageRightButtonDown }
+{ @routine $74D654 TfPanelMain_MessageRightButtonDown }
 procedure TfPanelMain.MessageRightButtonDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   DeleteMessage(Sender, KeyState, Point, False);
   BreakUiMessage;
 end;
-{ @end $816FD4 }
+{ @end $74D654 }
 
-{ @routine $817010 TfPanelMain_AdvanceMessageDeletion }
+{ @routine $74D680 TfPanelMain_AdvanceMessageDeletion }
 procedure TfPanelMain.AdvanceMessageDeletion(Sender: TObjectGI);
 var
   Progress: Double;
@@ -1089,9 +1087,9 @@ begin
   end;
   PostMouseMove;
 end;
-{ @end $817010 }
+{ @end $74D680 }
 
-{ @routine $8171DC TfPanelMain_FinishMessageDeletion }
+{ @routine $74D800 TfPanelMain_FinishMessageDeletion }
 procedure TfPanelMain.FinishMessageDeletion(Sender: TObjectGI);
 var
   MessageEntry: TMessagePlayer;
@@ -1106,7 +1104,7 @@ begin
     RebuildMessageButtons(True);
     if AuxiliaryItems.Count > 0 then
     begin
-      MessageEntry := TMessagePlayer(AuxiliaryItems[0]);
+      MessageEntry := AuxiliaryItems[0];
       Control := MessagePanel.FirstChild;
       while Control <> nil do
       begin
@@ -1127,67 +1125,69 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $8171DC }
+{ @end $74D800 }
 
-{ @routine $817328 TfPanelMain_SlideMessagesIn }
+{ @routine $74D914 TfPanelMain_SlideMessagesIn }
 procedure TfPanelMain.SlideMessagesIn;
 begin
   MessageSlideDirection := -1;
-  if MessageSlideTimer <> nil then
+  if MessageSlideTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MessageSlideTimer);
-    MessageSlideTimer := nil;
+    MessageSlideTimer := 0;
   end;
   if MessagePanel.LocalPosition.Y > MessagePanelRestTop then
     MessageSlideTimer := Screen.ScheduleCallbackTimer(10, 10, AdvanceMessageSlide);
 end;
-{ @end $817328 }
+{ @end $74D914 }
 
-{ @routine $817398 TfPanelMain_SlideMessagesOut }
+{ @routine $74D960 TfPanelMain_SlideMessagesOut }
 procedure TfPanelMain.SlideMessagesOut;
 begin
   MessageSlideDirection := 1;
-  if MessageSlideTimer <> nil then
+  if MessageSlideTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MessageSlideTimer);
-    MessageSlideTimer := nil;
+    MessageSlideTimer := 0;
   end;
-  if MessagePanel.LocalPosition.Y < GameScreenHeight - 5 then
+  if MessagePanel.LocalPosition.Y < Integer(GameScreenHeight) - 5 then
     MessageSlideTimer := Screen.ScheduleCallbackTimer(10, 10, AdvanceMessageSlide);
 end;
-{ @end $817398 }
+{ @end $74D960 }
 
-{ @routine $81740C TfPanelMain_AdvanceMessageSlide }
-procedure TfPanelMain.AdvanceMessageSlide(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $74D9B4 TfPanelMain_AdvanceMessageSlide }
+procedure TfPanelMain.AdvanceMessageSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if MessageSlideDirection < 0 then
   begin
     if MessagePanel.LocalPosition.Y <= MessagePanelRestTop then
     begin
-      if MessageSlideTimer <> nil then
+      if MessageSlideTimer <> 0 then
       begin
         Screen.CancelCallbackTimer(MessageSlideTimer);
-        MessageSlideTimer := nil;
+        MessageSlideTimer := 0;
       end;
-    end
-    else MessagePanel.SetPosition(Classes.Point(MessagePanel.LocalPosition.X, MessagePanel.LocalPosition.Y + MessageSlideDirection));
+      Exit;
+    end;
+    MessagePanel.SetPosition(Classes.Point(MessagePanel.LocalPosition.X, MessagePanel.LocalPosition.Y + MessageSlideDirection));
   end
   else
   begin
-    if MessagePanel.LocalPosition.Y >= GameScreenHeight - 5 then
+    if MessagePanel.LocalPosition.Y >= Integer(GameScreenHeight) - 5 then
     begin
-      if MessageSlideTimer <> nil then
+      if MessageSlideTimer <> 0 then
       begin
         Screen.CancelCallbackTimer(MessageSlideTimer);
-        MessageSlideTimer := nil;
+        MessageSlideTimer := 0;
       end;
-    end
-    else MessagePanel.SetPosition(Classes.Point(MessagePanel.LocalPosition.X, MessagePanel.LocalPosition.Y + MessageSlideDirection));
+      Exit;
+    end;
+    MessagePanel.SetPosition(Classes.Point(MessagePanel.LocalPosition.X, MessagePanel.LocalPosition.Y + MessageSlideDirection));
   end;
 end;
-{ @end $81740C }
+{ @end $74D9B4 }
 
-{ @routine $817500 TfPanelMain_MessageClicked }
+{ @routine $74DA50 TfPanelMain_MessageClicked }
 procedure TfPanelMain.MessageClicked(Sender: TObjectGI);
 var
   MessageEntry: TMessagePlayer;
@@ -1197,8 +1197,8 @@ var
   Attempts: Integer;
   FilmObject: TEFilmObj;
 begin
-  if (CurrentScreenId <> screenStarMap) or
-    ((StarMapScreen.Mode <> smmOrders) and (StarMapScreen.Mode <> smmTurnFilm)) then Exit;
+  if (CurrentScreenId <> screen_star_map) or
+    ((StarMapScreen.Mode <> map_mode_orders) and (StarMapScreen.Mode <> map_mode_playback)) then Exit;
   PersistentPlayerMessageLock.Enter;
   try
     MessageEntry := TMessagePlayer(Sender.UserValue);
@@ -1233,9 +1233,9 @@ begin
       DisplayedPlanetId := PlanetId;
       if DisplayedShipId <> 0 then
       begin
-        if StarMapScreen.Mode = smmOrders then
+        if StarMapScreen.Mode = map_mode_orders then
         begin
-          Ship := TObject(Galaxy.IdToShip(DisplayedShipId, False)) as TShip;
+          Ship := Galaxy.IdToShip(DisplayedShipId, False) as TShip;
           if (Ship <> nil) and Ship.InNormalSpace and (Ship.CurrentStar = GetPlayer.CurrentStar) then
           begin
             StarMapScreen.SetMapCenterManually(TruncatePointF(Ship.Position));
@@ -1257,9 +1257,9 @@ begin
       end
       else if DisplayedPlanetId <> 0 then
       begin
-        if StarMapScreen.Mode = smmOrders then
+        if StarMapScreen.Mode = map_mode_orders then
         begin
-          Planet := TObject(Galaxy.IdToPlanet(DisplayedPlanetId, False)) as TPlanet;
+          Planet := Galaxy.IdToPlanet(DisplayedPlanetId, False) as TPlanet;
           if (Planet <> nil) and (Planet.CurrentStar = GetPlayer.CurrentStar) then
           begin
             StarMapScreen.SetMapCenterManually(TruncatePointF(Planet.GetPosition));
@@ -1285,9 +1285,9 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $817500 }
+{ @end $74DA50 }
 
-{ @routine $817AB8 TfPanelMain_PlayUnreadMessageSounds }
+{ @routine $74DFA4 TfPanelMain_PlayUnreadMessageSounds }
 procedure TfPanelMain.PlayUnreadMessageSounds;
 var
   MessageEntry: TMessagePlayer;
@@ -1303,13 +1303,14 @@ begin
     while MessageEntry <> nil do
     begin
       if not MessageEntry.NotificationSoundPlayed then
-        if MessageEntry.Kind in [pmGalaxyNews..pmTip, pmShipNegative] then
-          if not PlayedQuestOk and (MessageEntry.Kind = pmQuestSucceeded) then
+        if MessageEntry.Kind in [message_galaxy_news..message_tip, message_ship_negative] then
+        begin
+          if not PlayedQuestOk and (MessageEntry.Kind = message_quest_succeeded) then
           begin
             PlayedQuestOk := True;
             SoundManager.PlaySound('Sound.QuestOk');
           end
-          else if not PlayedQuestCancel and (MessageEntry.Kind = pmQuestCancelled) then
+          else if not PlayedQuestCancel and (MessageEntry.Kind = message_quest_cancelled) then
           begin
             PlayedQuestCancel := True;
             SoundManager.PlaySound('Sound.QuestCancel');
@@ -1324,6 +1325,7 @@ begin
             PlayedLiberation := True;
             SoundManager.PlaySound('Sound.LiberationSystem');
           end;
+        end;
       MessageEntry := MessageEntry.Next;
     end;
     MessageEntry := FirstPersistentPlayerMessage;
@@ -1336,73 +1338,73 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $817AB8 }
+{ @end $74DFA4 }
 
-{ @routine $817CB0 TfPanelMain_FlashMoneyWarning }
+{ @routine $74E168 TfPanelMain_FlashMoneyWarning }
 procedure TfPanelMain.FlashMoneyWarning;
 begin
-  if MoneyWarningTimer <> nil then
+  if MoneyWarningTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(MoneyWarningTimer);
-    MoneyWarningTimer := nil;
+    MoneyWarningTimer := 0;
   end;
   MoneyWarningTimer := Screen.ScheduleCallbackTimer(100, 100, AdvanceMoneyWarning);
   MoneyWarningActive := True;
   MoneyWarningTicks := 6;
   RefreshMoneyAndCargo;
 end;
-{ @end $817CB0 }
+{ @end $74E168 }
 
-{ @routine $817D1C TfPanelMain_AdvanceMoneyWarning }
-procedure TfPanelMain.AdvanceMoneyWarning(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $74E1B4 TfPanelMain_AdvanceMoneyWarning }
+procedure TfPanelMain.AdvanceMoneyWarning(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Dec(MoneyWarningTicks);
   if MoneyWarningTicks <= 0 then
   begin
-    if MoneyWarningTimer <> nil then
+    if MoneyWarningTimer <> 0 then
     begin
       Screen.CancelCallbackTimer(MoneyWarningTimer);
-      MoneyWarningTimer := nil;
+      MoneyWarningTimer := 0;
     end;
     MoneyWarningActive := False;
   end;
   RefreshMoneyAndCargo;
 end;
-{ @end $817D1C }
+{ @end $74E1B4 }
 
-{ @routine $817D70 TfPanelMain_FlashCargoWarning }
+{ @routine $74E1E4 TfPanelMain_FlashCargoWarning }
 procedure TfPanelMain.FlashCargoWarning;
 begin
-  if CargoWarningTimer <> nil then
+  if CargoWarningTimer <> 0 then
   begin
     Screen.CancelCallbackTimer(CargoWarningTimer);
-    CargoWarningTimer := nil;
+    CargoWarningTimer := 0;
   end;
   CargoWarningTimer := Screen.ScheduleCallbackTimer(100, 100, AdvanceCargoWarning);
   CargoWarningActive := True;
   CargoWarningTicks := 6;
   RefreshMoneyAndCargo;
 end;
-{ @end $817D70 }
+{ @end $74E1E4 }
 
-{ @routine $817DEC TfPanelMain_AdvanceCargoWarning }
-procedure TfPanelMain.AdvanceCargoWarning(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $74E23C TfPanelMain_AdvanceCargoWarning }
+procedure TfPanelMain.AdvanceCargoWarning(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   Dec(CargoWarningTicks);
   if CargoWarningTicks <= 0 then
   begin
-    if CargoWarningTimer <> nil then
+    if CargoWarningTimer <> 0 then
     begin
       Screen.CancelCallbackTimer(CargoWarningTimer);
-      CargoWarningTimer := nil;
+      CargoWarningTimer := 0;
     end;
     CargoWarningActive := False;
   end;
   RefreshMoneyAndCargo;
 end;
-{ @end $817DEC }
+{ @end $74E23C }
 
-{ @routine $817E50 TfPanelMain_ShowControlHelp }
+{ @routine $74E278 TfPanelMain_ShowControlHelp }
 procedure TfPanelMain.ShowControlHelp(Sender: TObjectGI; Visible: Boolean);
 var LabelControl: TLabelGI;
 begin
@@ -1413,9 +1415,9 @@ begin
   if Sender = nil then LabelControl.SetText('')
   else LabelControl.SetText(Sender.HelpText);
 end;
-{ @end $817E50 }
+{ @end $74E278 }
 
-{ @routine $817EC8 TfPanelMain_ShowHelpText }
+{ @routine $74E2D4 TfPanelMain_ShowHelpText }
 procedure TfPanelMain.ShowHelpText(Text: WideString; Visible: Boolean);
 var LabelControl: TLabelGI;
 begin
@@ -1424,9 +1426,9 @@ begin
   LabelControl.SetActive(Visible);
   LabelControl.SetText(Text);
 end;
-{ @end $817EC8 }
+{ @end $74E2D4 }
 
-{ @routine $817F48 TfPanelMain_ProcessKeyDown }
+{ @routine $74E348 TfPanelMain_ProcessKeyDown }
 procedure TfPanelMain.ProcessKeyDown(Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
@@ -1435,28 +1437,28 @@ begin
   if HasPendingScriptRequests then Exit;
   if IsTurnCalculationRunningUI then Exit;
   if Key = VK_F2 then
-      begin
-        if Galaxy.IronWill then
-          ShowMessageBoxGI(Screen, LocalizedColorText('FormGameSet2.IronWillText'), mbgCancel or mbgUnused04)
-        else if Galaxy.SpecialSimulationMode = 0 then
-        begin
-          CaptureSavePreview;
-          Galaxy.CheckIntegrityChecksum(100);
-          CaptureGalaxyPreview(Screen);
-          Galaxy.PrimeIntegrityChecksum(101);
-          SaveManagerReturnScreenId := FormToId(Screen);
-          SaveManagerMode := smmSave;
-          RequestedScreenId := screenSaveManager;
-          Screen.RequestClose(1);
-        end;
-      end
+  begin
+    if Galaxy.IronWill then
+      ShowMessageBoxGI(Screen, LocalizedColorText('FormGameSet2.IronWillText'), messagebox_cancel or messagebox_info)
+    else if Galaxy.SpecialSimulationMode = 0 then
+    begin
+      CaptureSavePreview;
+      Galaxy.CheckIntegrityChecksum(100);
+      CaptureGalaxyPreview(Screen);
+      Galaxy.PrimeIntegrityChecksum(101);
+      SaveManagerReturnScreenId := FormToId(Screen);
+      SaveManagerMode := save_dialog_save;
+      RequestedScreenId := screen_save_manager;
+      Screen.RequestClose(1);
+    end;
+  end
   else if Key = VK_F3 then
-      begin
-        SaveManagerReturnScreenId := FormToId(Screen);
-        SaveManagerMode := smmLoad;
-        RequestedScreenId := screenSaveManager;
-        Screen.RequestClose(1);
-      end
+  begin
+    SaveManagerReturnScreenId := FormToId(Screen);
+    SaveManagerMode := save_dialog_load;
+    RequestedScreenId := screen_save_manager;
+    Screen.RequestClose(1);
+  end
   else if Key = VK_SPACE then EndTurnClicked(nil)
   else if Key = Ord('M') then GalaxyClicked(nil)
   else if Key = Ord('S') then ShipClicked(nil)
@@ -1470,9 +1472,9 @@ begin
   else if Key = VK_F11 then
     if not RemoveDismissibleMessages('GOODS') then RemoveDismissibleMessages('');
 end;
-{ @end $817F48 }
+{ @end $74E348 }
 
-{ @routine $818238 TfPanelMain_PostMouseMove }
+{ @routine $74E604 TfPanelMain_PostMouseMove }
 procedure TfPanelMain.PostMouseMove;
 var
   Point: TPoint;
@@ -1481,17 +1483,17 @@ begin
   ScreenToClient(MainWindowHandle, Point);
   PostMessage(MainWindowHandle, WM_MOUSEMOVE, 0, SmallInt(Point.X) or (SmallInt(Point.Y) shl 16));
 end;
-{ @end $818238 }
+{ @end $74E604 }
 
-{ @routine $818284 TMessageLoopGIWithMainPanel_Create }
+{ @routine $74E644 TMessageLoopGIWithMainPanel_Create }
 constructor TMessageLoopGIWithMainPanel.Create;
 begin
   inherited Create;
   MainPanel := TfPanelMain.Create;
 end;
-{ @end $818284 }
+{ @end $74E644 }
 
-{ @routine $8182DC TMessageLoopGIWithMainPanel_Destroy }
+{ @routine $74E68C TMessageLoopGIWithMainPanel_Destroy }
 destructor TMessageLoopGIWithMainPanel.Destroy;
 begin
   if MainPanel <> nil then
@@ -1501,6 +1503,6 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $8182DC }
+{ @end $74E68C }
 
 end.

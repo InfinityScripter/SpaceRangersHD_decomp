@@ -1,94 +1,77 @@
 unit aItem;
-// Unit bracket (inferred): .text 0x007ED600..0x0080CF4C; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses Classes, EC_BlockPar, EC_Buf, EC_Struct, SE_Space, Windows, aEFilm, aGalaxy, aGalaxyStruct;
+uses aConst, Classes, EC_BlockPar, EC_Buf, EC_Struct, SE_Space, SE_Container, Windows, aEFilm, aGalaxy, aGalaxyStruct;
 
 const
-  // AssignedSlotData is also copied into TabWeapon.SlotData. The arcade group
-  // toggle XORs bit 7 at $540EB4; primary/secondary fire tests it at $502C0D/$502EE4.
+  // AssignedSlotData is also copied into TabWeapon.SlotData; bit 7 selects the weapon group.
   EquipmentSlotIndexMask = $7F;
-  EquipmentSecondaryFireFlag = $80;
+  equipment_secondary_fire = $80;
 
 type
-  TItemTypeNameTable = array[TItemType] of WideString;
-  PItemTypeNameTable = ^TItemTypeNameTable;
-
-  TItemLootPool = (
-    ilpArcadeBattle = 0,
-    ilpTreasure = 1,
-    ilpReward = 2,
-    ilpAnyAvailable = 3
-  ); // @size 0x1
-  TArtefactLootPool = array of TItemType;
-  TArtefactLootPools = array[0..3] of TArtefactLootPool;
-  PArtefactLootPools = ^TArtefactLootPools;
-  TNamedItemLootPool = array of WideString;
-  TNamedItemLootPools = array[0..3] of TNamedItemLootPool;
-  PNamedItemLootPools = ^TNamedItemLootPools;
-
+  TArtefact = class;
+  TArtefactCustom = class;
+  TArtefactTranclucator = class;
+  TArtefactTransmitter = class;
+  TCargoHook = class;
+  TCistern = class;
+  TCountableItem = class;
+  TCustomWeapon = class;
+  TDefGenerator = class;
+  TEngine = class;
+  TEquipment = class;
+  TEquipmentWithActCode = class;
+  TFuelTanks = class;
+  TGoods = class;
+  THull = class;
+  // Ship-valued parameters and fields are Pointer because aShip uses this unit.
+  TItem = class;
+  TMicroModule = class;
+  TProtoplasm = class;
+  TRadar = class;
+  TRepairRobot = class;
+  TSatellite = class;
+  TScaner = class;
+  TTreasureMap = class;
+  TUselessItem = class;
+  TWeapon = class;
+  PExtraSpecial = ^TExtraSpecial;
+  TTechLevel = 1..8; // @size $01 Native optimized promotion; equipment tables have eight levels.
   TInterceptorTargetingStrategy = (
-    itsManual = 0,
-    itsMostHullPoints = 1,
-    itsFewestHullPoints = 2,
-    itsGreatestStrength = 3,
-    itsStrongestDefense = 4,
-    itsNearest = 5,
-    itsFarthest = 6
+    interceptor_manual = 0,
+    interceptor_most_health = 1,
+    interceptor_least_health = 2,
+    interceptor_strongest = 3,
+    interceptor_best_defense = 4,
+    interceptor_nearest = 5,
+    interceptor_farthest = 6
   ); // @size 0x1
 
-  TImprovementKind = (
-    ikMinor = 0,
-    ikMedium = 1,
-    ikMajor = 2,
-    ikAny = 3
+  TUpgradeKind = (
+    upgrade_minor = 0,
+    upgrade_medium = 1,
+    upgrade_major = 2,
+    upgrade_random = 3
   ); // @size 0x1
 
   TWeaponTargetKind = (
-    wtkNone = 0,
-    wtkShip = 1,
-    wtkItem = 2,
-    wtkAsteroid = 3,
-    wtkMissile = 4
+    weapon_target_none = 0,
+    weapon_target_ship = 1,
+    weapon_target_item = 2,
+    weapon_target_asteroid = 3,
+    weapon_target_missile = 4
   ); // @size 0x1
 
   TExtraSpecial = packed record // @size 0x8
     ModuleIndexPlusOne: Integer; // @offset 0x00
     Count: Integer; // @offset 0x04
   end;
-  PExtraSpecial = ^TExtraSpecial;
-
-  TItem = class;
-  TEquipment = class;
-  THull = class;
-  TFuelTanks = class;
-  TEngine = class;
-  TRadar = class;
-  TScaner = class;
-  TRepairRobot = class;
-  TCargoHook = class;
-  TDefGenerator = class;
-  TWeapon = class;
-  TCustomWeapon = class;
-  TGoods = class;
-  TCountableItem = class;
-  TProtoplasm = class;
-  TEquipmentWithActCode = class;
-  TUselessItem = class;
-  TCistern = class;
-  TSatellite = class;
-  TTreasureMap = class;
-  TMicroModule = class;
-  TArtefact = class;
-  TArtefactTransmitter = class;
-  TArtefactTranclucator = class;
-  TArtefactCustom = class;
 
   TItem = class(TObjectEx) // @size 0x38
   public
-    GraphObject: TObjectSE; // @offset 0x04  Retained scene reference; released on destruction.
-    Id: Integer; // @offset 0x08
+    GraphObject: TContainerSE; // @offset 0x04  Retained container scene reference; released on destruction.
+    Id: Cardinal; // @offset 0x08
     ItemType: TItemType; // @offset 0x0C
     Position: TPointF; // @offset 0x10
     Weight: Integer; // @offset 0x18  Hull capacity for hull items.
@@ -100,30 +83,29 @@ type
     DestroyFlag: Integer; // @offset 0x30  Script.ItemDestroy.
     NoDropFlag: Byte; // @offset 0x34  Script.NoDropItem; not restricted to Boolean values.
 
-    // Native TItem VMT slots $18, $24 and $28 point to the RTL abstract-method handler.
+
+    procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr 0x006E5FE4 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); virtual; // @addr 0x006E6074 @slot 0x04 @note "Object-reference fields in descendants hold saved IDs until ResolveLoadedReferences; updates Galaxy.NextItemId."
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); virtual; // @addr 0x006E6690 @slot 0x08
+    procedure ClearReferences; virtual; // @addr 0x006E6694 @slot 0x0C
+    procedure SaveToBlock(Block: TBlockParEC); virtual; // @addr 0x006E614C @slot 0x10
+    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x006E63B8 @slot 0x14
     function GetDisplayName: WideString; virtual; abstract; // @slot $18
+    function GetShortName: WideString; virtual; // @addr 0x006E6870 @slot 0x1C
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; virtual; // @addr 0x006E687C @slot 0x20 @ida "void __userpurge $name(TItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
     function GetDescriptionText: WideString; virtual; abstract; // @slot $24
     function GetBitmapResourceName: WideString; virtual; abstract; // @slot $28
-    function GetShortName: WideString; virtual; // @addr 0x7EF144 @slot 0x1C
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; virtual; // @addr 0x7EF15C @slot 0x20 @ida "void __userpurge $name(TItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
-    procedure SaveToBuffer(Buffer: TBufEC); virtual; // @addr 0x7EE7B4 @slot 0x00 @calls "0x7F0B04"
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); virtual; // @addr 0x7EE878 @slot 0x04 @calls "0x7F0B2F" @note "Object-reference fields in descendants hold saved IDs until ResolveLoadedReferences; updates Galaxy.NextItemId."
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); virtual; // @addr 0x7EEF04 @slot 0x08 @calls "0x7F0B3F"
-    procedure ClearReferences; virtual; // @addr 0x7EEF14 @slot 0x0C
-    procedure SaveToBlock(Block: TBlockParEC); virtual; // @addr 0x7EE984 @slot 0x10
-    procedure LoadFromBlock(Block: TBlockParEC); virtual; // @addr 0x7EEC08 @slot 0x14
+    constructor Create; // @addr 0x006E5EF0
+    destructor Destroy; override; // @addr 0x006E5F50
+    function GetSmallInfoText: WideString; // @addr 0x006E6698 @note "Generic Items.SmallInfo label used outside radar range."
+    function CalculateResaleValue(TradingSkill: Byte): Integer; // @addr 0x006E66D0 @note "Applies the trading-skill percentage to Cost minus repair cost; equipment has a minimum value of 1. Goods use Cost directly."
+    function GetConditionAdjustedCost: Integer; // @addr 0x006E67B4 @note "Equipment deducts repair cost, with a minimum result of 1; goods return Cost unchanged."
 
-    constructor Create; // @addr 0x7EE68C
-    destructor Destroy; override; // @addr 0x7EE6FC
-    function GetGraphObject: TObjectSE; // @addr 0x7EF260 @note "Lazily creates and initializes the retained scene container; returns a borrowed reference. Appearance depends on item kind, size, faction, and drop flags."
-    procedure ReleaseGraphObject; // @addr 0x7F0060
-    function GetSmallInfoText: WideString; // @addr 0x7EEF20 @note "Generic Items.SmallInfo label used outside radar range."
-    function CalculateResaleValue(TradingSkill: Byte): Integer; // @addr 0x7EEF64 @note "Applies the trading-skill percentage to Cost minus repair cost; equipment has a minimum value of 1. Goods use Cost directly."
-    function GetConditionAdjustedCost: Integer; // @addr 0x7EF050 @note "Equipment deducts repair cost, with a minimum result of 1; goods return Cost unchanged."
-
-    function GetCategoryConfigName: WideString; // @addr 0x7EF0B8 @note "Groups weapon types under Weapon and built-in artefacts under Artefact; otherwise returns the item-type configuration name."
-    function GetOwnerConfigName: WideString; // @addr 0x7F0160 @note "Manufacturer/faction resource key, including custom factions and Dominator series."
+    function GetCategoryConfigName: WideString; // @addr 0x006E67F4 @note "Groups weapon types under Weapon and built-in artefacts under Artefact; otherwise returns the item-type configuration name."
+    function GetGraphObject: TContainerSE; // @addr 0x006E6964 @note "Lazily creates and initializes the retained scene container; returns a borrowed reference. Appearance depends on item kind, size, faction, and drop flags."
+    procedure ReleaseGraphObject; // @addr 0x006E772C
+    function GetOwnerConfigName: WideString; // @addr 0x006E77F0 @note "Manufacturer/faction resource key, including custom factions and Dominator series."
   end;
 
   TEquipment = class(TItem) // @size 0x60
@@ -141,46 +123,41 @@ type
     ExtraSpecials: TList; // @offset 0x58  Owns PExtraSpecial entries and the list; nil when absent.
     DominatorSeries: TDominatorSeries; // @offset 0x5C  Script.ItemSubrace.
     DetailImprovement: Byte; // @offset 0x5D  Transient selector: 0 chooses automatically; 1/2 emphasize different stats; weapons also accept 3 for range. Consumed by engine, gripper and weapon upgrades.
-
-    function GetDisplayName: WideString; override; // @addr 0x7F28A4 @slot 0x18
-    function GetShortName: WideString; override; // @addr 0x7F2B74
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7F0368
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7F062C
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7F0B6C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7F1064
-
-    constructor Create; // @addr 0x7F028C
-    destructor Destroy; override; // @addr 0x7F02DC
-    procedure Equip; // @addr 0x7F12E8
-    procedure Unequip; virtual; // @addr 0x7F1360 @slot 0x2C
-    procedure Repair; virtual; // @addr 0x7F13D8 @slot 0x30
-    function NeedsRepair: Boolean; // @addr 0x7F13F8 @note "Tests hull damage or supported equipment below 90 percent condition."
-    function Clone: TItem; virtual; // @addr 0x7F0AC8 @slot 0x48 @note "Allocates a new item ID and resolves references in the current galaxy; changes LoadedSaveVersion."
-
-    function GetLevel: Integer; // @addr 0x7F256C @note "Returns 0 for unsupported item types."
-    function CalculateRepairCost: Integer; // @addr 0x7F147C @note "Undiscounted cost; hulls use HullPoints, other supported equipment uses ConditionPercent and BrokenFlag."
-    function HasMicroModule: Boolean; // @addr 0x7F2CFC
-    function GetStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x7F3354
-    function GetFragilityFactor(DamageFlags: TDamageFlagSet): Single; virtual; // @addr 0x7F3194 @slot 0x40 @ida "float __usercall $name@<st0>(TEquipment *Self@<eax>, unsigned int DamageFlags@<edx>);"
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); virtual; // @addr 0x7F330C @slot 0x44
-    function GetMicroModuleQuotedName: WideString; // @addr 0x7F2D18
-    function GetSpecialModuleName: WideString; // @addr 0x7F2DBC
-
-    function GetDescriptionText: WideString; override; // @addr 0x7F2728 @slot 0x24
-    function GetBitmapResourceName: WideString; override; // @addr 0x7F2F00 @slot 0x28
-    procedure Improve(Kind: TImprovementKind); virtual; // @addr 0x7F2E00 @slot 0x34 @calls "0x633922 0x633938" @note "Base is a no-op. Overrides change statistics and Cost without checking CanImprove or charging money; ikAny selects one of the three strengths."
-    function CalculateImprovementCost(Kind: TImprovementKind): Integer; virtual; // @addr 0x7F2E10 @slot 0x38 @calls "0x7F55A5 0x7F79F1 0x7F8AEB 0x7F9EC2 0x7FACB8 0x7FBB44 0x7FCF41 0x7FE418 0x8004AA" @note "Only ikMinor, ikMedium and ikMajor are valid: Cost times 0.3, 0.6 or 1.2, rounded then truncated to a multiple of 10, before service discounts."
-    function HasStandardStats: Boolean; virtual; // @addr 0x7F2EEC @slot 0x3C @calls "0x633899" @note "Tests expected generated statistics after accounting for installed bonuses; this is not a stored upgraded flag. The base implementation returns True."
-    procedure ImproveAtScientificBase; // @addr 0x7F2C98 @note "Selects strength and stat emphasis from Id, then calls Improve. Charging and eligibility checks belong to the caller."
-    function CanImprove: Boolean; // @addr 0x7F41B8 @note "Requires HasStandardStats and no special module that blocks the special slot; does not check technology access."
-    function GetDescriptionStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x7F34FC @note "Aggregate used by the bonus description, with SeparatedNumbers effects handled separately."
-    function GetBonusDescription(ColorTag: WideString): WideString; // @addr 0x7F3AAC
-    function GetConditionText(PrefixNewLine: Boolean): WideString; // @addr 0x7F170C @note "Includes player technology restrictions as well as wear and breakage."
-    function GetBrokenInBattleText: WideString; // @addr 0x7F1E24
-    function GetBrokenInUseText: WideString; // @addr 0x7F208C
-    function GetBrokenByForceText: WideString; // @addr 0x7F22EC
-    function GetLevelLetter: WideString; // @addr 0x7F26E4 @note "A through H for levels 1 through 8; empty for unsupported levels."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006E799C
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006E7BC8
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006E802C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006E84E4
+    function GetDisplayName: WideString; override; // @addr 0x006E9B94 @slot 0x18
+    function GetShortName: WideString; override; // @addr 0x006E9E2C
+    function GetDescriptionText: WideString; override; // @addr 0x006E9A24 @slot 0x24
+    function GetBitmapResourceName: WideString; override; // @addr 0x006EA10C @slot 0x28
+    procedure Unequip; virtual; // @addr 0x006E87B0 @slot 0x2C
+    procedure Repair; virtual; // @addr 0x006E8814 @slot 0x30
+    procedure Improve(Kind: TUpgradeKind); virtual; // @addr 0x006EA054 @slot 0x34 @note "Base is a no-op. Overrides change statistics and Cost without checking CanImprove or charging money; upgrade_random selects one of the three strengths."
+    function CalculateImprovementCost(Kind: TUpgradeKind): Integer; virtual; // @addr 0x006EA058 @slot 0x38 @note "Only upgrade_minor, upgrade_medium and upgrade_major are valid: Cost times 0.3, 0.6 or 1.2, rounded then truncated to a multiple of 10, before service discounts."
+    function HasStandardStats: Boolean; virtual; // @addr 0x006EA108 @slot 0x3C @note "Tests expected generated statistics after accounting for installed bonuses; this is not a stored upgraded flag. The base implementation returns True."
+    function GetFragilityFactor(DamageFlags: TDamageFlagSet = []): Single; virtual; // @addr 0x006EA374 @slot 0x40 @ida "float __usercall $name@<st0>(TEquipment *Self@<eax>, unsigned int DamageFlags@<edx>);"
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); virtual; // @addr 0x006EA4C4 @slot 0x44
+    function Clone: TItem; virtual; // @addr 0x006E7F9C @slot 0x48 @note "Allocates a new item ID and resolves references in the current galaxy; changes LoadedSaveVersion."
+    constructor Create; // @addr 0x006E78FC
+    destructor Destroy; override; // @addr 0x006E793C
+    procedure Equip; // @addr 0x006E874C
+    function NeedsRepair: Boolean; // @addr 0x006E8828 @note "Tests hull damage or supported equipment below 90 percent condition."
+    function CalculateRepairCost: Integer; // @addr 0x006E8898 @note "Undiscounted cost; hulls use HullPoints, other supported equipment uses ConditionPercent and BrokenFlag."
+    function GetConditionText(PrefixNewLine: Boolean): WideString; // @addr 0x006E8B0C @note "Includes player technology restrictions as well as wear and breakage."
+    function GetBrokenInBattleText: WideString; // @addr 0x006E91E0
+    function GetBrokenInUseText: WideString; // @addr 0x006E9428
+    function GetBrokenByForceText: WideString; // @addr 0x006E9668
+    function GetLevel: Integer; // @addr 0x006E98C0 @note "Returns 0 for unsupported item types."
+    function GetLevelLetter: WideString; // @addr 0x006E99F4 @note "A through H for levels 1 through 8; empty for unsupported levels."
+    procedure ImproveAtScientificBase; // @addr 0x006E9F38 @note "Selects strength and stat emphasis from Id, then calls Improve. Charging and eligibility checks belong to the caller."
+    function HasMicroModule: Boolean; // @addr 0x006E9F88
+    function GetMicroModuleQuotedName: WideString; // @addr 0x006E9F90
+    function GetSpecialModuleName: WideString; // @addr 0x006EA020
+    function GetStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x006EA4F0
+    function GetDescriptionStatBonus(BonusKind: TEquipmentBonusKind): Integer; // @addr 0x006EA654 @note "Aggregate used by the bonus description, with SeparatedNumbers effects handled separately."
+    function GetBonusDescription(ColorTag: WideString): WideString; // @addr 0x006EAB54
+    function CanImprove: Boolean; // @addr 0x006EB1CC @note "Requires HasStandardStats and no special module that blocks the special slot; does not check technology access."
   end;
 
   THull = class(TEquipment) // @size 0x84
@@ -188,46 +165,42 @@ type
     HullPoints: Integer; // @offset 0x60
     TechLevel: Byte; // @offset 0x64
     Armor: ShortInt; // @offset 0x65
-    HullType: THullType; // @offset 0x66 ht* categories in aGalaxyStruct.
+    HullType: THullType; // @offset 0x66 hull_* categories in aGalaxyStruct.
     HullSeries: Integer; // @offset 0x68  -1 means no series.
-    OwnerShip: Pointer; // @offset 0x6C  Borrowed; not serialized by the hull.
+    OwnerShip: TObject; // @offset 0x6C  Borrowed; not serialized by the hull.
     CapitalShip: Byte; // @offset 0x70  Script.CapitalShipStats.
     PirateBuilt: Boolean; // @offset 0x71
     ImpulseShieldsEnabled: Boolean; // @offset 0x72
     InterceptorsEnabled: Boolean; // @offset 0x73
     Energy: Integer; // @offset 0x74
     EnergyMax: Integer; // @offset 0x78
-    InterceptorTarget: Pointer; // @offset 0x7C  Saved as an ID until ResolveLoadedReferences.
+    InterceptorTarget: TObject; // @offset 0x7C  Saved as an ID until ResolveLoadedReferences.
     InterceptorTargetingStrategy: TInterceptorTargetingStrategy; // @offset 0x80  Automatic target selection for the player.
     InterceptorPassCountOverride: Byte; // @offset 0x81  Zero selects five passes.
-
-    function GetDisplayName: WideString; override; // @addr 0x7F5640
-    function GetShortName: WideString; override; // @addr 0x7F5C20
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7F5C8C @ida "void __userpurge $name(THull *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7F43C8
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7F45AC
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x7F485C
-    procedure ClearReferences; override; // @addr 0x7F4898
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7F48B4
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7F4BF8
-
-    procedure Init(Capacity: Integer; Level: Byte; Owner: TOwnerId; HullType: THullType; Series: Integer; PirateBuilt: Boolean); // @addr 0x7F4200
-    procedure Repair; override; // @addr 0x7F5398
-    function GetSlotCount(Kind: TShipSlotKind): Integer; // @addr 0x7F6B4C
-    function GetFragilityFactor(DamageFlags: TDamageFlagSet): Single; override; // @addr 0x7F7038 @ida "float __usercall $name@<st0>(THull *Self@<eax>, unsigned int DamageFlags@<edx>);" @note "Zero flags return the average of energy, splinter and missile factors."
-    function CalculateMass: Integer; // @addr 0x7F6FB4 @note "Round(capacity * (0.6 + 0.2 * (clamped level - 1) / 7)); excludes carried cargo and ship mass modifiers."
-    function CalculateGeneratedArmor: ShortInt; // @addr 0x7F4F10
-
-    function GetBitmapResourceName: WideString; override; // @addr 0x7F6654
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7F53B8
-    function HasStandardStats: Boolean; override; // @addr 0x7F55C8
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7F5F7C
-    procedure ApplySeriesSizeAndCost; // @addr 0x7F42C8 @note "Applies the current hull series, resets HullPoints to capacity, and bounds Cost."
-    function CalculateGeneratedCost: Integer; // @addr 0x7F52FC @note "If cost generation overflows negative, repeatedly halves capacity and resets HullPoints before retrying."
-    function GetSeriesName: WideString; // @addr 0x7F5ACC
-    function GetSpecialKindGraph: WideString; // @addr 0x7F6AE4 @note "Returns the special module KindGraph, or the literal 1 as fallback."
-    function EstimateCapacityWithoutBonuses: Integer; // @addr 0x7F72B8 @note "Reverses module and series size percentages with rounding; extra-special multiplicities are not used."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006EB328
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006EB49C
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x006EB698
+    procedure ClearReferences; override; // @addr 0x006EB6C4
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006EB6D8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006EBA00
+    function GetDisplayName: WideString; override; // @addr 0x006EC344
+    function GetShortName: WideString; override; // @addr 0x006EC8F4
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006EC954 @ida "void __userpurge $name(THull *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetBitmapResourceName: WideString; override; // @addr 0x006ED280
+    procedure Repair; override; // @addr 0x006EC138
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006EC14C
+    function HasStandardStats: Boolean; override; // @addr 0x006EC2EC
+    function GetFragilityFactor(DamageFlags: TDamageFlagSet): Single; override; // @addr 0x006EDAD0 @ida "float __usercall $name@<st0>(THull *Self@<eax>, unsigned int DamageFlags@<edx>);" @note "Zero flags return the average of energy, splinter and missile factors."
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006ECC20
+    procedure Init(Capacity: Integer; Level: Byte; Owner: TOwnerId; HullType: THullType; Series: Integer; PirateBuilt: Boolean); // @addr 0x006EB204
+    procedure ApplySeriesSizeAndCost; // @addr 0x006EB280 @note "Applies the current hull series, resets HullPoints to capacity, and bounds Cost."
+    function CalculateGeneratedArmor: ShortInt; // @addr 0x006EBD00
+    function CalculateGeneratedCost: Integer; // @addr 0x006EC0D0 @note "If cost generation overflows negative, repeatedly halves capacity and resets HullPoints before retrying."
+    function GetSeriesName: WideString; // @addr 0x006EC7B0
+    function GetSpecialKindGraph: WideString; // @addr 0x006ED6B4 @note "Returns the special module KindGraph, or the literal 1 as fallback."
+    function GetSlotCount(Kind: TShipSlotKind): Integer; // @addr 0x006ED708
+    function CalculateMass: Integer; // @addr 0x006EDA64 @note "Round(capacity * (0.6 + 0.2 * (clamped level - 1) / 7)); excludes carried cargo and ship mass modifiers."
+    function EstimateCapacityWithoutBonuses: Integer; // @addr 0x006EDD14 @note "Reverses module and series size percentages with rounding; extra-special multiplicities are not used."
   end;
 
   TFuelTanks = class(TEquipment) // @size 0x6C
@@ -235,21 +208,17 @@ type
     TechLevel: Byte; // @offset 0x60
     Fuel: Integer; // @offset 0x64
     Capacity: Byte; // @offset 0x68
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7F7B40 @ida "void __userpurge $name(TFuelTanks *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7F7400
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7F7448
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7F7498
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7F762C
-
-    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7F7390
-    function CalculateGeneratedCapacity: Byte; // @addr 0x7F77B8
-    function CalculateGeneratedCost: Integer; // @addr 0x7F78A0
-
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7F78CC
-    function HasStandardStats: Boolean; override; // @addr 0x7F7A08
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7F7DB0
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006EDE08
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006EDE3C
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006EDE70
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006EDFF8
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006EE430 @ida "void __userpurge $name(TFuelTanks *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006EE244
+    function HasStandardStats: Boolean; override; // @addr 0x006EE344
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006EE678
+    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006EDDC0
+    function CalculateGeneratedCapacity: Byte; // @addr 0x006EE178
+    function CalculateGeneratedCost: Integer; // @addr 0x006EE230
   end;
 
   TEngine = class(TEquipment) // @size 0x6C
@@ -258,85 +227,69 @@ type
     Speed: Integer; // @offset 0x64
     JumpRange: ShortInt; // @offset 0x68
     OutputPercent: Byte; // @offset 0x69
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7F8BEC @ida "void __userpurge $name(TEngine *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7F8200
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7F8254
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7F82D4
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7F8460
-
-    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7F8188
-    function CalculateGeneratedSpeed: Integer; // @addr 0x7F85E4
-    function CalculateGeneratedJumpRange: ShortInt; // @addr 0x7F860C
-    function CalculateGeneratedCost: Integer; // @addr 0x7F86C4
-
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7F86F0
-    function HasStandardStats: Boolean; override; // @addr 0x7F8B0C
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7F8DF0
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006EEA50
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006EEA90
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006EEAEC
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006EEC6C
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006EF2E8 @ida "void __userpurge $name(TEngine *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006EEEA8
+    function HasStandardStats: Boolean; override; // @addr 0x006EF23C
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006EF4C8
+    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006EEA04
+    function CalculateGeneratedSpeed: Integer; // @addr 0x006EEDE4
+    function CalculateGeneratedJumpRange: ShortInt; // @addr 0x006EEDF4
+    function CalculateGeneratedCost: Integer; // @addr 0x006EEE94
   end;
 
   TRadar = class(TEquipment) // @size 0x68
   public
     TechLevel: Byte; // @offset 0x60
     Range: Integer; // @offset 0x64
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7F9F4C @ida "void __userpurge $name(TRadar *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7F9990
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7F99C8
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7F9A08
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7F9B30
-
-    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7F992C
-    function CalculateGeneratedRange: Integer; // @addr 0x7F9C54
-    function CalculateGeneratedCost: Integer; // @addr 0x7F9D10
-
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7F9D3C
-    function HasStandardStats: Boolean; override; // @addr 0x7F9ED8
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7FA14C
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006EFE84
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006EFEAC
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006EFED8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006EFFF8
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F0388 @ida "void __userpurge $name(TRadar *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006F01C4
+    function HasStandardStats: Boolean; override; // @addr 0x006F0334
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006F0564
+    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006EFE48
+    function CalculateGeneratedRange: Integer; // @addr 0x006F0110
+    function CalculateGeneratedCost: Integer; // @addr 0x006F01B0
   end;
 
   TScaner = class(TEquipment) // @size 0x64
   public
     TechLevel: Byte; // @offset 0x60
     ScanPower: ShortInt; // @offset 0x61
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7FAD48 @ida "void __userpurge $name(TScaner *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7FA76C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7FA7A4
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7FA810
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7FA934
-
-    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7FA708
-    function CalculateGeneratedScanPower: Integer; // @addr 0x7FAA50
-    function CalculateGeneratedCost: Integer; // @addr 0x7FAB14
-
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7FAB40
-    function HasStandardStats: Boolean; override; // @addr 0x7FACD0
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7FAF4C
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F0AA8
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F0AD0
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F0B1C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F0C38
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F0FBC @ida "void __userpurge $name(TScaner *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006F0E10
+    function HasStandardStats: Boolean; override; // @addr 0x006F0F64
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006F119C
+    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006F0A6C
+    function CalculateGeneratedScanPower: Integer; // @addr 0x006F0D4C
+    function CalculateGeneratedCost: Integer; // @addr 0x006F0DFC
   end;
 
   TRepairRobot = class(TEquipment) // @size 0x64
   public
     TechLevel: Byte; // @offset 0x60
     RepairPoints: Byte; // @offset 0x61
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7FBBD4 @ida "void __userpurge $name(TRepairRobot *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7FB56C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7FB5A4
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7FB6A0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7FB7C8
-
-    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7FB508
-    function CalculateGeneratedRepairPoints: Byte; // @addr 0x7FB8E8
-    function CalculateGeneratedCost: Integer; // @addr 0x7FB9A0
-
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7FB9CC
-    function HasStandardStats: Boolean; override; // @addr 0x7FBB5C
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7FBDF8
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F16AC
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F16D4
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F1790
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F18B0
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F1C28 @ida "void __userpurge $name(TRepairRobot *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006F1A7C
+    function HasStandardStats: Boolean; override; // @addr 0x006F1BD0
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006F1E28
+    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006F1670
+    function CalculateGeneratedRepairPoints: Byte; // @addr 0x006F19C8
+    function CalculateGeneratedCost: Integer; // @addr 0x006F1A68
   end;
 
   TCargoHook = class(TEquipment) // @size 0x74
@@ -346,47 +299,38 @@ type
     Range: Integer; // @offset 0x68
     MinPullSpeed: Single; // @offset 0x6C
     MaxPullSpeed: Single; // @offset 0x70
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7FD040 @ida "void __userpurge $name(TCargoHook *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7FC4A8
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7FC50C
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7FC57C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7FC800
-
-    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7FC418
-    function CalculateGeneratedPickupPower: Integer; // @addr 0x7FCA30
-    function CalculateGeneratedRange: Integer; // @addr 0x7FCA58
-    function CalculateGeneratedMinPullSpeed: Single; // @addr 0x7FCA80
-    function CalculateGeneratedMaxPullSpeed: Single; // @addr 0x7FCAA8
-    function CalculateGeneratedCost: Integer; // @addr 0x7FCB64
-
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7FCB90
-    function HasStandardStats: Boolean; override; // @addr 0x7FCF64
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7FD258
-    constructor Create; // @addr 0x7FC3D4
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F23E0
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F2428
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F2474
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F26E4
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F2DF0 @ida "void __userpurge $name(TCargoHook *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006F2A04
+    function HasStandardStats: Boolean; override; // @addr 0x006F2D48
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006F2FE4
+    constructor Create; // @addr 0x006F234C
+    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006F2384
+    function CalculateGeneratedPickupPower: Integer; // @addr 0x006F2900
+    function CalculateGeneratedRange: Integer; // @addr 0x006F2914
+    function CalculateGeneratedMinPullSpeed: Single; // @addr 0x006F2928
+    function CalculateGeneratedMaxPullSpeed: Single; // @addr 0x006F2944
+    function CalculateGeneratedCost: Integer; // @addr 0x006F29F0
   end;
 
   TDefGenerator = class(TEquipment) // @size 0x68
   public
     TechLevel: Byte; // @offset 0x60
     DamageFactor: Single; // @offset 0x64
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x7FE4C4 @ida "void __userpurge $name(TDefGenerator *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7FDF44
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7FDF7C
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7FDFBC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7FE0F0
-
-    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7FDED8
-    function CalculateGeneratedDamageFactor: Single; // @addr 0x7FE1F8
-
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7FE338
-    function HasStandardStats: Boolean; override; // @addr 0x7FE42C
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x7FE6EC
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F3B34
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F3B5C
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F3B84
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F3CB0
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F4000 @ida "void __userpurge $name(TDefGenerator *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006F3EC8
+    function HasStandardStats: Boolean; override; // @addr 0x006F3F8C
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006F4204
+    procedure Init(Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006F3AE8
+    function CalculateGeneratedDamageFactor: Single; // @addr 0x006F3DAC
   end;
-
   TWeapon = class(TEquipment) // @size 0x80
   public
     TechLevel: Byte; // @offset 0x60
@@ -398,108 +342,95 @@ type
     Ammo: Integer; // @offset 0x78
     AmmoCapacity: Integer; // @offset 0x7C
 
-    function GetDisplayName: WideString; override; // @addr 0x80050C
-    function GetShortName: WideString; override; // @addr 0x80061C
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x8006D8 @ida "void __userpurge $name(TWeapon *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDisplayName: WideString; override; // @addr 0x006F5C4C
+    function GetShortName: WideString; override; // @addr 0x006F5D40
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F5DEC @ida "void __userpurge $name(TWeapon *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
 
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7FEEC0
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7FF090
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x7FF9CC
-    procedure ClearReferences; override; // @addr 0x7FFA94
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7FF2C0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7FF640
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F48B8
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F4A30
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x006F52AC
+    procedure ClearReferences; override; // @addr 0x006F5340
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F4BE8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F4F44
 
-    procedure Init(ItemType: TItemType; Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7FED1C
-    procedure Unequip; override; // @addr 0x7FFAB8
-    function GetConfigName: WideString; virtual; // @addr 0x8022F0 @slot 0x4C
-    function GetWeaponInfo: PWeaponInfo; virtual; // @addr 0x8022A4 @slot 0x50 @calls "0x7599A7 0x801F73 0x7FFBC1 0x7FFD93"
-    function CalculateGeneratedAmmoCapacity: Integer; // @addr 0x7FFAD4
-    function CalculateGeneratedMinDamage: Integer; // @addr 0x7FFAF4
-    function CalculateGeneratedMaxDamage: Integer; // @addr 0x7FFB34
-    function CalculateGeneratedRange: Integer; // @addr 0x7FFB74
-    function GetAttackCount: Integer; // @addr 0x8021D4
-    function GetShotCount: Integer; // @addr 0x8020E4
-    function GetShotDelayFactor: Double; // @addr 0x801BB8
-    function NeedsAmmo: Boolean; // @addr 0x801F28
-    function CalculateAmmoRefillCost: Integer; // @addr 0x801F60
-    function GetShotPalette: Integer; // @addr 0x801FD4
-    function GetDamageFlags: TDamageFlagSet; // @addr 0x80202C @ida "unsigned int __usercall $name@<eax>(TWeapon *Self@<eax>);" @note "Combines the weapon template and installed ordinary, special and extra-special module flags."
+    procedure Init(ItemType: TItemType; Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006F4774
+    procedure Unequip; override; // @addr 0x006F5358
+    function GetConfigName: WideString; virtual; // @addr 0x006F7674 @slot 0x4C
+    function GetWeaponInfo: PWeaponInfo; virtual; // @addr 0x006F7650 @slot 0x50
+    function CalculateGeneratedAmmoCapacity: Integer; // @addr 0x006F536C
+    function CalculateGeneratedMinDamage: Integer; // @addr 0x006F5378
+    function CalculateGeneratedMaxDamage: Integer; // @addr 0x006F53AC
+    function CalculateGeneratedRange: Integer; // @addr 0x006F53E0
+    function GetAttackCount: Integer; // @addr 0x006F75C4
+    function GetShotCount: Integer; // @addr 0x006F751C
+    function GetShotDelayFactor: Double; // @addr 0x006F70C8
+    function NeedsAmmo: Boolean; // @addr 0x006F73CC
+    function CalculateAmmoRefillCost: Integer; // @addr 0x006F73F4
+    function GetShotPalette: Integer; // @addr 0x006F7458
+    function GetDamageFlags: TDamageFlagSet; // @addr 0x006F7494 @ida "unsigned int __usercall $name@<eax>(TWeapon *Self@<eax>);" @note "Combines the weapon template and installed ordinary, special and extra-special module flags."
 
-    function GetDescriptionText: WideString; override; // @addr 0x801B0C
-    function GetBitmapResourceName: WideString; override; // @addr 0x801CC8
-    procedure Improve(Kind: TImprovementKind); override; // @addr 0x7FFD5C
-    function HasStandardStats: Boolean; override; // @addr 0x8004D0
-    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x800988
-    destructor Destroy; override; // @addr 0x7FECE8
-    function CalculateStandardMaxDamage: Integer; // @addr 0x7FFBA8 @note "Generated maximum plus ordinary and special module damage bonuses; used by HasStandardStats."
-    function CalculateStandardRange: Integer; // @addr 0x7FFC38 @note "Generated range plus ordinary and special module range bonuses; used by HasStandardStats."
+    function GetDescriptionText: WideString; override; // @addr 0x006F7024
+    function GetBitmapResourceName: WideString; override; // @addr 0x006F7190
+    procedure Improve(Kind: TUpgradeKind); override; // @addr 0x006F5568
+    function HasStandardStats: Boolean; override; // @addr 0x006F5C28
+    procedure ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer); override; // @addr 0x006F6070
+    destructor Destroy; override; // @addr 0x006F474C
+    function CalculateStandardMaxDamage: Integer; // @addr 0x006F5404 @note "Generated maximum plus ordinary and special module damage bonuses; used by HasStandardStats."
+    function CalculateStandardRange: Integer; // @addr 0x006F5474 @note "Generated range plus ordinary and special module range bonuses; used by HasStandardStats."
   end;
 
-  // Native class-name spelling.
   TCustomWeapon = class(TWeapon) // @size 0x84
   public
     CustomInfo: PWeaponInfo; // @offset 0x80
 
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x7FF060
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x7FF24C
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x7FF5A4
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x7FF918
-
-    procedure InitCustom(Info: PWeaponInfo; Equipped: Boolean; Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x7FEDE0
-    function GetWeaponInfo: PWeaponInfo; override; // @addr 0x8022D4
-    function GetConfigName: WideString; override; // @addr 0x802350
-
-    function GetBitmapResourceName: WideString; override; // @addr 0x801DF0
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F4A0C
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F4B84
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F4EB4
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F5204
+    function GetBitmapResourceName: WideString; override; // @addr 0x006F72A4
+    function GetConfigName: WideString; override; // @addr 0x006F76CC
+    function GetWeaponInfo: PWeaponInfo; override; // @addr 0x006F766C
+    procedure InitCustom(Info: PWeaponInfo; Equipped: Boolean; Weight: Integer; Level: Byte; Owner: TOwnerId); // @addr 0x006F4808
   end;
 
   TGoods = class(TItem) // @size 0x40
   public
     Quantity: Integer; // @offset 0x38
     NaturalFlag: Boolean; // @offset 0x3C
-
-    function GetDisplayName: WideString; override; // @addr 0x802444 @slot 0x18
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x802494 @ida "void __userpurge $name(TGoods *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x8023CC
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x802404
-
-    procedure Init(ItemType: TItemType; Quantity: Integer); // @addr 0x802374
-
-    function GetDescriptionText: WideString; override; // @addr 0x80258C @slot 0x24
-    function GetBitmapResourceName: WideString; override; // @addr 0x802634 @slot 0x28
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F7710
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F7738
+    function GetDisplayName: WideString; override; // @addr 0x006F7760 @slot 0x18
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F779C @ida "void __userpurge $name(TGoods *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006F7884 @slot 0x24
+    function GetBitmapResourceName: WideString; override; // @addr 0x006F7928 @slot 0x28
+    procedure Init(ItemType: TItemType; Quantity: Integer); // @addr 0x006F76E8
   end;
 
   TCountableItem = class(TEquipment) // @size 0x68
   public
     StackCount: Integer; // @offset 0x60
     DropFlag: Byte; // @offset 0x64
-
-    function GetDisplayName: WideString; override; // @addr 0x8027E0
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x8028AC @ida "void __userpurge $name(TCountableItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x8026BC
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x8026F4
-
-    procedure Init(ConfigName: WideString; Count: Integer; DropFlag: Byte); // @addr 0x802734
-    function GetUnitSize: Integer; // @addr 0x802C40 @note "Defaults to 1 when UnitSize is not configured."
-    function CanMerge(Other: TObject): Boolean; // @addr 0x802FFC
-    function Merge(Other: TObject): Boolean; // @addr 0x803078 @note "Leaves Other unchanged."
-
-    function GetDescriptionText: WideString; override; // @addr 0x8029F0
-    function GetBitmapResourceName: WideString; override; // @addr 0x802AAC
-    function Split(Count: Integer): TCountableItem; // @addr 0x802D38 @note "Allocates a new stack and removes up to Count units from Self; preserves the nodes subtype and may create a script wrapper. Self must be nonempty and Count positive."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F79A4
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F79CC
+    function GetDisplayName: WideString; override; // @addr 0x006F7A78
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F7B34 @ida "void __userpurge $name(TCountableItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006F7C5C
+    function GetBitmapResourceName: WideString; override; // @addr 0x006F7D10
+    procedure Init(ConfigName: WideString; Count: Integer; DropFlag: Byte); // @addr 0x006F79F4
+    function GetUnitSize: Integer; // @addr 0x006F7E80 @note "Defaults to 1 when UnitSize is not configured."
+    function Split(Count: Integer): TCountableItem; // @addr 0x006F7F64 @note "Allocates a new stack and removes up to Count units from Self; preserves the nodes subtype and may create a script wrapper. Self must be nonempty and Count positive."
+    function CanMerge(Other: TObject): Boolean; // @addr 0x006F8154
+    function Merge(Other: TObject): Boolean; // @addr 0x006F81AC @note "Leaves Other unchanged."
   end;
 
   TProtoplasm = class(TCountableItem) // @size 0x68
   public
 
-    function GetDisplayName: WideString; override; // @addr 0x803138
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x803244 @ida "void __userpurge $name(TProtoplasm *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure Init(Count: Integer; DropFlag: Byte); // @addr 0x8030D4
-
-    function GetDescriptionText: WideString; override; // @addr 0x803310
-    function GetBitmapResourceName: WideString; override; // @addr 0x803360
+    function GetDisplayName: WideString; override; // @addr 0x006F8210
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F8314 @ida "void __userpurge $name(TProtoplasm *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006F83D4
+    function GetBitmapResourceName: WideString; override; // @addr 0x006F8418
+    procedure Init(Count: Integer; DropFlag: Byte); // @addr 0x006F81E4
   end;
 
   TEquipmentWithActCode = class(TEquipment) // @size 0x68
@@ -508,174 +439,144 @@ type
     ActCodeInitialized: Boolean; // @offset 0x64
     DisplayAsArtefact: Boolean; // @offset 0x65
 
-    constructor Create; // @addr 0x8034E8
-    destructor Destroy; override; // @addr 0x803538
+    constructor Create; // @addr 0x006F858C
+    destructor Destroy; override; // @addr 0x006F85CC
   end;
 
   TUselessItem = class(TEquipmentWithActCode) // @size 0x78
   public
     CustomText: WideString; // @offset 0x68  Script.UselessItemText.
     Data: array[0..2] of Integer; // @offset 0x6C  Script.UselessItemData uses indexes 1..3.
-
-    function GetDisplayName: WideString; override; // @addr 0x803D28
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x803E2C @ida "void __userpurge $name(TUselessItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x803AA4
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x803AF8
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x803BF0
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x803C80
-
-    constructor Create; // @addr 0x803574
-    destructor Destroy; override; // @addr 0x8035BC
-    procedure Init(ConfigName: WideString; Series: TDominatorSeries; Seed: Cardinal; ForceArtefactDisplay: Boolean); // @addr 0x803624
-    procedure CheckIfWeDisplayAsArtefact; // @addr 0x804464
-    function GetActionCode: Pointer; // @addr 0x80455C
-
-    function GetDescriptionText: WideString; override; // @addr 0x804030
-    function GetBitmapResourceName: WideString; override; // @addr 0x804124
-    function IsDominatorRemains: Boolean; // @addr 0x804414 @note "Owner is Dominator and ConfigBlockName starts with Remains_."
-    function GetOnUseCodeText: WideString; // @addr 0x8044C4
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F8AC4
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F8B00
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F8BC8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F8C4C
+    function GetDisplayName: WideString; override; // @addr 0x006F8CE8
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F8DD8 @ida "void __userpurge $name(TUselessItem *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006F8FBC
+    function GetBitmapResourceName: WideString; override; // @addr 0x006F90A4
+    constructor Create; // @addr 0x006F85F8
+    destructor Destroy; override; // @addr 0x006F8634
+    procedure Init(ConfigName: WideString; Series: TDominatorSeries; Seed: Cardinal; ForceArtefactDisplay: Boolean); // @addr 0x006F8690
+    function IsDominatorRemains: Boolean; // @addr 0x006F9374 @note "Owner is Dominator and ConfigBlockName starts with Remains_."
+    procedure CheckIfWeDisplayAsArtefact; // @addr 0x006F93B0
+    function GetOnUseCodeText: WideString; // @addr 0x006F93F4
+    function GetActionCode: Pointer; // @addr 0x006F9478
   end;
 
   TCistern = class(TEquipment) // @size 0x68
   public
     Fuel: Integer; // @offset 0x60
     Capacity: Byte; // @offset 0x64
-
-    function GetDisplayName: WideString; override; // @addr 0x804914
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x80497C @ida "void __userpurge $name(TCistern *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x804674
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x8046AC
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x8046EC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x804804
-
-    procedure Init(Fuel: Integer; Capacity: Byte; Owner: TOwnerId); // @addr 0x8045F4
-
-    function GetDescriptionText: WideString; override; // @addr 0x804AB8
-    function GetBitmapResourceName: WideString; override; // @addr 0x804B10
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F952C
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F9554
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006F957C
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006F968C
+    function GetDisplayName: WideString; override; // @addr 0x006F9794
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006F97F0 @ida "void __userpurge $name(TCistern *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006F991C
+    function GetBitmapResourceName: WideString; override; // @addr 0x006F9968
+    procedure Init(Fuel: Integer; Capacity: Byte; Owner: TOwnerId); // @addr 0x006F94E8
   end;
 
   TSatellite = class(TEquipment) // @size 0x74
   public
     SatelliteTypeId: Byte; // @offset 0x60
-    TargetPlanet: Pointer; // @offset 0x64
+    TargetPlanet: TObject; // @offset 0x64
     TrajectoryIndex: Integer; // @offset 0x68
     WearPerTurn: Single; // @offset 0x6C
     WaterExplorationRate: Byte; // @offset 0x70
     LandExplorationRate: Byte; // @offset 0x71
     HillExplorationRate: Byte; // @offset 0x72
-
-    function GetDisplayName: WideString; override; // @addr 0x805738 @calls "0x805BA8 0x805D12"
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x8058C4 @ida "void __userpurge $name(TSatellite *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x80515C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x8051FC
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x8056E0
-    procedure ClearReferences; override; // @addr 0x80571C
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x805280
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x8054CC
-
-    procedure InitGenerated(TypeId: Byte; Owner: TOwnerId; Seed: Cardinal); // @addr 0x804BE0 @note "Clears deployment state."
-
-    function GetDescriptionText: WideString; override; // @addr 0x805E30
-    function GetBitmapResourceName: WideString; override; // @addr 0x805EF0
-    function GetBrokenInUseText: WideString; // @addr 0x805B1C
-    function GetIdleInfoText: WideString; // @addr 0x805C84
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006F9F3C
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006F9FBC
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x006FA450
+    procedure ClearReferences; override; // @addr 0x006FA47C
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006FA018
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006FA250
+    function GetDisplayName: WideString; override; // @addr 0x006FA490
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006FA60C @ida "void __userpurge $name(TSatellite *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006FAB3C
+    function GetBitmapResourceName: WideString; override; // @addr 0x006FABF8
+    procedure InitGenerated(TypeId: Byte; Owner: TOwnerId; Seed: Cardinal); // @addr 0x006F9A2C @note "Clears deployment state."
+    function GetBrokenInUseText: WideString; // @addr 0x006FA844
+    function GetIdleInfoText: WideString; // @addr 0x006FA9A0
   end;
 
   TTreasureMap = class(TEquipment) // @size 0x70
   public
-    TargetPlanet: Pointer; // @offset 0x60  Saved as an ID until ResolveLoadedReferences.
+    TargetPlanet: TObject; // @offset 0x60  Saved as an ID until ResolveLoadedReferences.
     SourceShipName: WideString; // @offset 0x64
     PreviewTablePage1: WideString; // @offset 0x68
     PreviewTablePage2: WideString; // @offset 0x6C
-
-    function GetDisplayName: WideString; override; // @addr 0x8062C4
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x806334 @ida "void __userpurge $name(TTreasureMap *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x80613C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x8061B4
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x80626C
-    procedure ClearReferences; override; // @addr 0x8062A8
-
-    procedure Init(Planet: Pointer; Victim: Pointer); // @addr 0x805FF0
-    function GetTargetPlanetName: WideString; // @addr 0x806624
-    function BuildPreviewTable(PageIndex: Integer; Planet: Pointer): WideString; // @addr 0x8067B0 @ida "void __userpurge $name(TTreasureMap *Self@<eax>, int PageIndex@<edx>, TPlanet *Planet@<ecx>, unsigned __int16 **Result@<^0>);" @note "PageIndex is 1 or 2; Planet must be assigned."
-
-    function GetDescriptionText: WideString; override; // @addr 0x8064C8
-    function GetBitmapResourceName: WideString; override; // @addr 0x806528
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006FAE10
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006FAE6C
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x006FAF04
+    procedure ClearReferences; override; // @addr 0x006FAF30
+    function GetDisplayName: WideString; override; // @addr 0x006FAF44
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006FAFA8 @ida "void __userpurge $name(TTreasureMap *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006FB11C
+    function GetBitmapResourceName: WideString; override; // @addr 0x006FB170
+    procedure Init(Planet: TObject; Victim: Pointer); // @addr 0x006FACEC
+    function GetTargetPlanetName: WideString; // @addr 0x006FB25C
+    function BuildPreviewTable(PageIndex: Integer; Planet: TObject): WideString; // @addr 0x006FB3CC @ida "void __userpurge $name(TTreasureMap *Self@<eax>, int PageIndex@<edx>, TPlanet *Planet@<ecx>, unsigned __int16 **Result@<^0>);" @note "PageIndex is 1 or 2; Planet must be assigned."
   end;
 
   TMicroModule = class(TEquipment) // @size 0x60
   public
-
-    function GetDisplayName: WideString; override; // @addr 0x8074A0
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x807758 @ida "void __userpurge $name(TMicroModule *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x80743C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x807458
-
-    procedure Init(ModuleIndex: Integer); // @addr 0x8072F8 @note "ModuleIndex is zero-based and must identify an existing template."
-    function GetPlainName: WideString; // @addr 0x807608
-
-    function GetDescriptionText: WideString; override; // @addr 0x807BC0
-    function GetBitmapResourceName: WideString; override; // @addr 0x807BD8
-    function GetHighlightedName: WideString; // @addr 0x809260 @note "Template name wrapped in the standard yellow highlight color."
-    function CalculateNodeExchangeValue(LowPriorityOfferCost, MediumPriorityOfferCost: Integer): Integer; // @addr 0x808EF0 @note "Node refund at the current ranger center, using priority and docked station ID. Priorities 31..69 are capped by half LowPriorityOfferCost; 70..100 by half MediumPriorityOfferCost. Minimum 5 nodes."
-    function CanInstallOn(Item: TEquipment): Boolean; // @addr 0x8092C0 @note "Uses this micromodule item's template and checks slot blockers and equipment compatibility."
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006FBFD8
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006FBFE0
+    function GetDisplayName: WideString; override; // @addr 0x006FC010
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006FC294 @ida "void __userpurge $name(TMicroModule *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006FC69C
+    function GetBitmapResourceName: WideString; override; // @addr 0x006FC6A8
+    procedure Init(ModuleIndex: Integer); // @addr 0x006FBEA4 @note "ModuleIndex is zero-based and must identify an existing template."
+    function GetPlainName: WideString; // @addr 0x006FC160
+    function CalculateNodeExchangeValue(LowPriorityOfferCost: Integer; MediumPriorityOfferCost: Integer): Integer; // @addr 0x006FD834 @note "Node refund at the current ranger center, using priority and docked station ID. Priorities 31..69 are capped by half LowPriorityOfferCost; 70..100 by half MediumPriorityOfferCost. Minimum 5 nodes."
+    function GetHighlightedName: WideString; // @addr 0x006FDBC8 @note "Template name wrapped in the standard yellow highlight color."
+    function CanInstallOn(Item: TEquipment): Boolean; // @addr 0x006FDC1C @note "Uses this micromodule item's template and checks slot blockers and equipment compatibility."
   end;
 
   TArtefact = class(TEquipmentWithActCode) // @size 0x68
   public
-
-    function GetDisplayName: WideString; override; // @addr 0x80A868
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x80A928 @ida "void __userpurge $name(TArtefact *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x809CF0
-
-    constructor Create; // @addr 0x809C38
-    destructor Destroy; override; // @addr 0x809C88
-    procedure Init(Owner: TOwnerId; ItemType: TItemType); virtual; // @addr 0x809D38 @slot 0x4C
-    function GetEffectiveType: TItemType; // @addr 0x80ADAC @note "Custom artefacts with SharedEffect use CountsAsItemType; otherwise returns ItemType."
-    function GetOnUseCodeText: WideString; // @addr 0x80AB90 @note "Returns empty when the OnUseCode block is absent."
-    function GetActionCode: Pointer; // @addr 0x80AC84 @note "Borrowed cached result, possibly nil. Marks initialization before resolving the configuration."
-    function GetBoostStatusText: WideString; // @addr 0x80C3C0 @note "Uses the active equipment screen's ship; empty for broken artefacts or without a supported screen context."
-
-    function GetDescriptionText: WideString; override; // @addr 0x80AAE0
-    function GetBitmapResourceName: WideString; override; // @addr 0x80A760
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006FE4D0
+    function GetDisplayName: WideString; override; // @addr 0x006FEFE8
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006FF098 @ida "void __userpurge $name(TArtefact *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x006FF230
+    function GetBitmapResourceName: WideString; override; // @addr 0x006FEEF0
+    procedure Init(Owner: TOwnerId; ItemType: TItemType); virtual; // @addr 0x006FE500 @slot 0x4C
+    constructor Create; // @addr 0x006FE434
+    destructor Destroy; override; // @addr 0x006FE474
+    function GetOnUseCodeText: WideString; // @addr 0x006FF2D8 @note "Returns empty when the OnUseCode block is absent."
+    function GetActionCode: Pointer; // @addr 0x006FF3B4 @note "Borrowed cached result, possibly nil. Marks initialization before resolving the configuration."
+    function GetEffectiveType: TItemType; // @addr 0x006FF4AC @note "Custom artefacts with SharedEffect use CountsAsItemType; otherwise returns ItemType."
+    function GetBoostStatusText: WideString; // @addr 0x00700890 @note "Uses the active equipment screen's ship; empty for broken artefacts or without a supported screen context."
   end;
 
   TArtefactTransmitter = class(TArtefact) // @size 0x6C
   public
     Power: Integer; // @offset 0x68
-
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x80AFE8 @ida "void __userpurge $name(TArtefactTransmitter *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x80AE40
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x80AE6C
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x80AE9C
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x80AF44
-
-    procedure InitTransmitter(Owner: TOwnerId); // @addr 0x80ADE8
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006FF50C
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006FF528
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006FF544
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006FF5E8
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x006FF688 @ida "void __userpurge $name(TArtefactTransmitter *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    procedure InitTransmitter(Owner: TOwnerId); // @addr 0x006FF4C8
   end;
 
   TArtefactTranclucator = class(TArtefact) // @size 0x6C
   public
-    Ship: Pointer; // @offset 0x68  Owned while stored in the artefact; deployment transfers ownership.
-
-    function GetDisplayName: WideString; override; // @addr 0x80B5A8
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x80B31C
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x80B350
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x80B54C
-    procedure ClearReferences; override; // @addr 0x80B580
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x80B3BC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x80B484
-
-    destructor Destroy; override; // @addr 0x80B138
-    procedure InitTranclucator(Owner: TOwnerId; OwnerShip: Pointer; ExistingShip: Pointer); // @addr 0x80B188 @note "Takes ownership of ExistingShip, or creates a ship when nil."
-    function Clone: TItem; override; // @addr 0x80B3A4 @note "Always returns nil."
+    Ship: TObject; // @offset 0x68  Owned while stored in the artefact; deployment transfers ownership.
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006FF934
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x006FF95C
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr 0x006FFB24
+    procedure ClearReferences; override; // @addr 0x006FFB4C
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x006FF9A4
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x006FFA64
+    function GetDisplayName: WideString; override; // @addr 0x006FFB6C
+    function Clone: TItem; override; // @addr 0x006FF9A0 @note "Always returns nil."
+    destructor Destroy; override; // @addr 0x006FF7BC
+    procedure InitTranclucator(Owner: TOwnerId; OwnerShip: TObject; ExistingShip: TObject); // @addr 0x006FF7F4 @note "Takes ownership of ExistingShip, or creates a ship when nil."
   end;
 
   TArtefactCustom = class(TArtefact) // @size 0x84
@@ -687,80 +588,79 @@ type
     TextData1: WideString; // @offset $78
     TextData2: WideString; // @offset $7C
     TextData3: WideString; // @offset $80
-
-    function GetDisplayName: WideString; override; // @addr 0x80C228
-    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x80BF88 @ida "void __userpurge $name(TArtefactCustom *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
-
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x80B9E4
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr 0x80BAC8
-    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x80BBD8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x80BDC8
-
-    procedure LoadConfig(ApplyConfiguredWeight: Boolean); // @addr 0x80B748 @note "Uses ConfigBlockName. Reloads NoWear, CountsAs, SharedUse and SharedEffect; preserves Data and TextData."
-
-    function GetDescriptionText: WideString; override; // @addr 0x80C2FC
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr 0x006FFF60
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject); override; // @addr 0x00700018
+    procedure SaveToBlock(Block: TBlockParEC); override; // @addr 0x007000FC
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x007002E0
+    function GetDisplayName: WideString; override; // @addr 0x00700710
+    function GetInfoText(ColorTag: WideString; Ship: Pointer): WideString; override; // @addr 0x00700494 @ida "void __userpurge $name(TArtefactCustom *Self@<eax>, unsigned __int16 *ColorTag@<edx>, TShip *Ship@<ecx>, unsigned __int16 **Result@<^0>);"
+    function GetDescriptionText: WideString; override; // @addr 0x007007D4
+    procedure LoadConfig(ApplyConfiguredWeight: Boolean); // @addr 0x006FFCF4 @note "Uses ConfigBlockName. Reloads NoWear, CountsAs, SharedUse and SharedEffect; preserves Data and TextData."
   end;
+function CanCargoHookHandleItem(Item: TItem; Ship: Pointer): Boolean; // @addr 0x006E773C
+function ReadSavedMicroModuleIndex(Buffer: TBufEC): Integer; // @addr 0x006E7B10 @note "Returns a one-based template index, or 0 if the saved template cannot be resolved."
+function CalculateGeneratedHullCost(Capacity: Cardinal; Level: Cardinal; Owner: TOwnerId; HullType: THullType): Integer; // @addr 0x006EBD14
+function GetBaseHullSlotCount(Kind: TShipSlotKind; HullType: THullType; Owner: TOwnerId; Ship: Pointer): Integer; // @addr 0x006ED86C
+function CalculateGeneratedFuelCapacity(Weight: Cardinal; Level: Integer): Integer; // @addr 0x006EE18C
+function CalculateGeneratedFuelTanksCost(Weight: Cardinal; Level: Integer; Owner: TOwnerId): Integer; // @addr 0x006EE1D4
+function CalculateGeneratedEngineCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer; // @addr 0x006EEE04
+function CalculateGeneratedRadarCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer; // @addr 0x006F0120
+function CalculateGeneratedScanerCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer; // @addr 0x006F0D6C
+function CalculateGeneratedRepairRobotCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer; // @addr 0x006F19D8
+function CalculateGeneratedCargoHookCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer; // @addr 0x006F2960
+function GetGeneratedDefenseDamageFactor(Level: TTechLevel): Double; // @addr 0x006F3DC4
+function DefenseDamageFactorToPercent(Factor: Double): TPercent; // @addr 0x006F3DE0
+function DefensePercentToDamageFactor(Percent: Integer): Double; // @addr 0x006F3E04
+function CalculateGeneratedDefGeneratorCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer; // @addr 0x006F3E38
+function CalculateGeneratedWeaponCost(Info: PWeaponInfo; Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x006F54B4
+function GetMicroModuleInfoText(ModuleIndex: Integer; ColorTag: WideString): WideString; // @addr 0x006FC2E8 @note "ModuleIndex is zero-based. Expands all bonus tokens in the configured description."
 
-function CreateRandomLootItem(Pool: TItemLootPool; Owner: TOwnerId; Seed: Cardinal): TEquipmentWithActCode; // @addr 0x809AB0 @note "Selects across built-in artefacts, custom artefacts and configured useless items. Pool must be nonempty; AnyAvailable is the union of the three eligibility flags."
-
-function ReadSavedMicroModuleIndex(Buffer: TBufEC): Integer; // @addr 0x7F0534 @note "Returns a one-based template index, or 0 if the saved template cannot be resolved."
-function MigrateSavedItemType(ItemType: Byte): TItemType; // @addr 0x80CED4 @note "Applies the ordered item-type insertions for save versions before 164, 78, 131, 78 and 127; arithmetic wraps in a byte."
-
-function GetBaseHullSlotCount(Kind: TShipSlotKind; HullType: THullType; Owner: TOwnerId; Ship: Pointer): Integer; // @addr 0x7F6D68
-function CalculateGeneratedHullCost(Capacity, Level: Cardinal; Owner: TOwnerId; HullType: THullType): Integer; // @addr 0x7F4F38
-function CalculateGeneratedFuelCapacity(Weight: Cardinal; Level: Integer): Integer; // @addr 0x7F77E0
-function CalculateGeneratedFuelTanksCost(Weight: Cardinal; Level: Integer; Owner: TOwnerId): Integer; // @addr 0x7F7834
-function CalculateGeneratedEngineCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x7F8630
-function CalculateGeneratedRadarCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x7F9C7C
-function CalculateGeneratedScanerCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x7FAA80
-function CalculateGeneratedRepairRobotCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x7FB90C
-function CalculateGeneratedCargoHookCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x7FCAD0
-function CalculateGeneratedDefGeneratorCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x7FE2A4
-function GetGeneratedDefenseDamageFactor(Level: Byte): Double; // @addr 0x7FE21C
-function DefenseDamageFactorToPercent(Factor: Double): TPercent; // @addr 0x7FE240
-function DefensePercentToDamageFactor(Percent: Integer): Double; // @addr 0x7FE26C
-
-function GetMicroModuleInfoText(ModuleIndex: Integer; ColorTag: WideString): WideString; // @addr 0x8077B4 @note "ModuleIndex is zero-based. Expands all bonus tokens in the configured description."
-
-function GetMicroModulePriorityColorTier(ModuleIndex: Integer): Byte; // @addr 0x807C74
-function GetMicroModuleNameColorTag(ModuleIndex: Integer): WideString; // @addr 0x807CBC
-function GetMicroModuleTextColorTag(ModuleIndex: Integer): WideString; // @addr 0x807DE4
-function GetMicroModuleBitmapResourceName(ModuleIndex: Integer): WideString; // @addr 0x807E8C
-
-function CreateConfiguredArtefactByItemType(ItemType: TItemType; Owner: TOwnerId): TArtefact; // @addr 0x809A44 @note "Returns nil outside item types 10..41."
-
-function CalculateGeneratedWeaponCost(Info: PWeaponInfo; Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer; // @addr 0x7FFC98
-
-function CreateItemByType(ItemType: TItemType): TItem; // @addr 0x80C5EC @note "Constructs the instance without calling its Init routine."
-function CreateDefaultItemByType(ItemType: TItemType): TItem; // @addr 0x80C8A4
-function CreateGeneratedEquipment(ItemType: TItemType; Weight, Level: Integer; Owner: TOwnerId): TEquipment; // @addr 0x80CAAC @note "Clamps Level to 1..8; custom weapons require CreateGeneratedWeapon."
-function CreateGeneratedWeapon(Info: PWeaponInfo; Weight, Level: Integer; Owner: TOwnerId): TWeapon; // @addr 0x80CCA8
-
+function GetMicroModulePriorityColorTier(ModuleIndex: Integer): Byte; // @addr 0x006FC734
+function GetMicroModuleNameColorTag(ModuleIndex: Integer): WideString; // @addr 0x006FC764
+function GetMicroModuleTextColorTag(ModuleIndex: Integer): WideString; // @addr 0x006FC880
+function GetMicroModuleBitmapResourceName(ModuleIndex: Integer): WideString; // @addr 0x006FC920
+function ApplyMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x006FCA44 @note "Does not check compatibility or remove an existing module; -1 or nil returns False."
+procedure RemoveMicroModule(Item: TEquipment); // @addr 0x006FCF4C
+procedure ApplySpecialMicroModule(ModuleIndex: Integer; Item: TEquipment); // @addr 0x006FD398
+procedure RemoveSpecialMicroModule(Item: TEquipment); // @addr 0x006FD604
 // Module indices are zero-based; compatibility checks also accept special bonuses.
-function CanInstallMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x8093B0
-function IsBonusCompatibleWithEquipment(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x8094A0
-function IsBonusCompatibleWithHull(ModuleIndex: Integer; Hull: THull): Boolean; // @addr 0x809600
-function IsBonusCompatibleWithWeapon(ModuleIndex: Integer; Weapon: TWeapon): Boolean; // @addr 0x809770
-function ApplyMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x807FBC @note "Does not check compatibility or remove an existing module; -1 or nil returns False."
-procedure ApplySpecialMicroModule(ModuleIndex: Integer; Item: TEquipment); // @addr 0x8089D8
-procedure RemoveMicroModule(Item: TEquipment); // @addr 0x808524
-procedure RemoveSpecialMicroModule(Item: TEquipment); // @addr 0x808C84
+function CanInstallMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x006FDCD0
+function IsBonusCompatibleWithEquipment(ModuleIndex: Integer; Item: TEquipment): Boolean; // @addr 0x006FDD8C
+function IsBonusCompatibleWithHull(ModuleIndex: Integer; Hull: THull): Boolean; // @addr 0x006FDEC0
+function IsBonusCompatibleWithWeapon(ModuleIndex: Integer; Weapon: TWeapon): Boolean; // @addr 0x006FE00C
+function CreateConfiguredArtefactByItemType(ItemType: TItemType; Owner: TOwnerId): TArtefact; // @addr 0x006FE294 @note "Returns nil outside item types 10..41."
+function CreateRandomLootItem(Pool: TItemLootPool; Owner: TOwnerId; Seed: Cardinal): TEquipmentWithActCode; // @addr 0x006FE2F0 @note "Selects across built-in artefacts, custom artefacts and configured useless items. Pool must be nonempty; AnyAvailable is the union of the three eligibility flags."
+function CreateItemByType(ItemType: TItemType): TItem; // @addr 0x00700A98 @note "Constructs the instance without calling its Init routine."
+function CreateDefaultItemByType(ItemType: TItemType): TItem; // @addr 0x00700D28
+function CreateGeneratedEquipment(ItemType: TItemType; Weight: Integer; Level: Integer; Owner: TOwnerId): TEquipment; // @addr 0x00700F08 @note "Clamps Level to 1..8; custom weapons require CreateGeneratedWeapon."
+function CreateGeneratedWeapon(Info: PWeaponInfo; Weight: Integer; Level: Integer; Owner: TOwnerId): TWeapon; // @addr 0x007010E4
+function GetItemTypeBitmapPath(ItemType: TItemType): WideString; // @addr $701140 @ida "void __usercall $name(unsigned __int8 ItemType@<al>, unsigned __int16 **Result@<edx>);"
 
-function CanCargoHookHandleItem(Item: TItem; Ship: Pointer): Boolean; // @addr 0x7F0080
+function GetStackableItemTypeName(ItemType: TItemType): WideString; // @addr $7011BC @ida "void __usercall $name(unsigned __int8 ItemType@<al>, unsigned __int16 **Result@<edx>);" @note "Goods use their market display name; nodes use the generic node name; other types return empty."
+function GetStackableItemName(Item: TItem): WideString; // @addr $701224 @note "Custom countables use their configured name; all other types use GetStackableItemTypeName. Ignores per-instance name overrides."
+function MigrateSavedItemType(ItemType: Byte): TItemType; // @addr 0x007012EC @note "Applies the ordered item-type insertions for save versions before 164, 78, 131, 78 and 127; arithmetic wraps in a byte."
 
-function GetItemTypeBitmapPath(ItemType: TItemType): WideString; // @addr $80CD0C @ida "void __usercall $name(unsigned __int8 ItemType@<al>, unsigned __int16 **Result@<edx>);"
+{$IFDEF DECOMP_METADATA}
+type
+  TItemTypeNameTable = array[TItemType] of WideString;
+  PItemTypeNameTable = ^TItemTypeNameTable;
 
-function GetStackableItemTypeName(ItemType: TItemType): WideString; // @addr $80CD90 @ida "void __usercall $name(unsigned __int8 ItemType@<al>, unsigned __int16 **Result@<edx>);" @note "Goods use their market display name; nodes use the generic node name; other types return empty."
-function GetStackableItemName(Item: TItem): WideString; // @addr $80CE04 @note "Custom countables use their configured name; all other types use GetStackableItemTypeName. Ignores per-instance name overrides."
+  TArtefactLootPool = array of TItemType;
+  TArtefactLootPools = array[TItemLootPool] of TArtefactLootPool;
+  PArtefactLootPools = ^TArtefactLootPools;
+  TNamedItemLootPool = array of WideString;
+  TNamedItemLootPools = array[TItemLootPool] of TNamedItemLootPool;
+  PNamedItemLootPools = ^TNamedItemLootPools;
+{$ENDIF}
 
 implementation
 
-// @unit-initialization $8779AC
-// @unit-finalization $80CF50
+// @unit-initialization $807984
+// @unit-finalization $701344
 
-uses aPlanet, aTranclucator, aPirate, SysUtils, SE_Process, GR_Main, aConst, aPlayer, aScript, aMyFunction, Math, aShip, aKling, EC_Str, aAsteroid, aMissile, Globals, fShip2;
+uses GlobalsV, aPlanet, aTranclucator, aPirate, SysUtils, SE_Process, GR_Main, aPlayer, aScript, aMyFunction, Math, aShip, aKling, EC_Str, aAsteroid, aMissile, Globals, fShip2;
 
-{ @routine $7EE68C TItem_Create }
+{ @routine $6E5EF0 TItem_Create }
 constructor TItem.Create;
 begin
   inherited Create;
@@ -771,13 +671,13 @@ begin
   end;
   NameOverride := '';
 end;
-{ @end $7EE68C }
+{ @end $6E5EF0 }
 
-{ @routine $7EE6FC TItem_Destroy }
+{ @routine $6E5F50 TItem_Destroy }
 destructor TItem.Destroy;
 begin
   if (Galaxy <> nil) and not Galaxy.Destroying and (GetPlayer <> nil) and (ScriptItem <> nil) then
-    TScriptItem(ScriptItem).RunActionCode(satOnItemDestroy, nil, nil, nil, 0);
+    TScriptItem(ScriptItem).RunActionCode(event_item_destroy, nil, nil, nil, 0);
   Id := 0;
   if ScriptItem <> nil then
   begin
@@ -787,9 +687,9 @@ begin
   if GraphObject <> nil then ReleaseSpaceObject(GraphObject);
   inherited Destroy;
 end;
-{ @end $7EE6FC }
+{ @end $6E5F50 }
 
-{ @routine $7EE7B4 TItem_SaveToBuffer }
+{ @routine $6E5FE4 TItem_SaveToBuffer }
 procedure TItem.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddDWord(Id);
@@ -804,13 +704,13 @@ begin
   else begin Buffer.AddBoolean(True); Buffer.AddWideStringZ(NameOverride); end;
   Buffer.AddAnsiChar(AnsiChar(NoDropFlag));
 end;
-{ @end $7EE7B4 }
+{ @end $6E5FE4 }
 
-{ @routine $7EE878 TItem_LoadFromBuffer }
-procedure TItem.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6E6074 TItem_LoadFromBuffer }
+procedure TItem.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   Id := Buffer.GetUInt32;
-  if Galaxy.NextItemId <= Cardinal(Id) then Galaxy.NextItemId := Id + 1;
+  if TGalaxy(Galaxy).NextItemId <= Id then TGalaxy(Galaxy).NextItemId := Id + 1;
   ItemType := MigrateSavedItemType(Buffer.GetByte);
   Position.X := Buffer.GetSingle;
   Position.Y := Buffer.GetSingle;
@@ -821,9 +721,9 @@ begin
   if Buffer.GetBoolean then NameOverride := Buffer.ReadWideString;
   NoDropFlag := Buffer.GetByte;
 end;
-{ @end $7EE878 }
+{ @end $6E6074 }
 
-{ @routine $7EE984 TItem_SaveToBlock }
+{ @routine $6E614C TItem_SaveToBlock }
 procedure TItem.SaveToBlock(Block: TBlockParEC);
 begin
   Block.AddParam(DecodeTextW('IQNaaWmee'), GetDisplayName); // 'IName'
@@ -835,9 +735,9 @@ begin
   if ScriptItem <> nil then
     Block.AddParam(DecodeTextW('IsSacaraiOpit'), TScriptItem(ScriptItem).Script.ScriptFileName); // 'IScript'
 end;
-{ @end $7EE984 }
+{ @end $6E614C }
 
-{ @routine $7EEC08 TItem_LoadFromBlock }
+{ @routine $6E63B8 TItem_LoadFromBlock }
 procedure TItem.LoadFromBlock(Block: TBlockParEC);
 var
   I: Integer;
@@ -854,77 +754,77 @@ begin
   else NoDropFlag := StrToInt(Text);
   if Self is TGoods then (Self as TGoods).Quantity := Weight;
   if Self is TCountableItem then (Self as TCountableItem).StackCount := Weight div (Self as TCountableItem).GetUnitSize;
-  if (ItemType = t_ArtefactTranclucator) and ((Self as TArtefactTranclucator).Ship <> nil) then
+  if (ItemType = artefact_tranclucator) and ((Self as TArtefactTranclucator).Ship <> nil) then
     TTranclucator((Self as TArtefactTranclucator).Ship).ArtefactSize := Weight;
 end;
-{ @end $7EEC08 }
+{ @end $6E63B8 }
 
-{ @routine $7EEF04 TItem_ResolveLoadedReferences }
+{ @routine $6E6690 TItem_ResolveLoadedReferences }
 procedure TItem.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
 
 end;
-{ @end $7EEF04 }
+{ @end $6E6690 }
 
-{ @routine $7EEF14 TItem_ClearReferences }
+{ @routine $6E6694 TItem_ClearReferences }
 procedure TItem.ClearReferences;
 begin
 
 end;
-{ @end $7EEF14 }
+{ @end $6E6694 }
 
-{ @routine $7EEF20 TItem_GetSmallInfoText }
+{ @routine $6E6698 TItem_GetSmallInfoText }
 function TItem.GetSmallInfoText: WideString;
 begin
   Result := LookupLocalizedTextByKey('Items.SmallInfo');
 end;
-{ @end $7EEF20 }
+{ @end $6E6698 }
 
-{ @routine $7EEF64 TItem_CalculateResaleValue }
+{ @routine $6E66D0 TItem_CalculateResaleValue }
 function TItem.CalculateResaleValue(TradingSkill: Byte): Integer;
 begin
   if Self is TEquipment then
-    Result := Max(1, Round((Cost - (Self as TEquipment).CalculateRepairCost) * 0.01 * PilotSkillEffects[TradingSkill, psTrading]))
-  else Result := Round(Cost * 0.01 * PilotSkillEffects[TradingSkill, psTrading]);
+    Result := Max(1, Round((Cost - (Self as TEquipment).CalculateRepairCost) * 0.01 * PilotSkillEffects[TradingSkill, skill_trading]))
+  else Result := Round(Cost * 0.01 * PilotSkillEffects[TradingSkill, skill_trading]);
 end;
-{ @end $7EEF64 }
+{ @end $6E66D0 }
 
-{ @routine $7EF050 TItem_GetConditionAdjustedCost }
+{ @routine $6E67B4 TItem_GetConditionAdjustedCost }
 function TItem.GetConditionAdjustedCost: Integer;
 begin
   if Self is TEquipment then Result := Max(1, Cost - (Self as TEquipment).CalculateRepairCost)
   else Result := Cost;
 end;
-{ @end $7EF050 }
+{ @end $6E67B4 }
 
-{ @routine $7EF0B8 TItem_GetCategoryConfigName }
+{ @routine $6E67F4 TItem_GetCategoryConfigName }
 function TItem.GetCategoryConfigName: WideString;
 begin
-  if ItemType in [t_IndustrialLaser..t_CustomWeapon] then Result := 'Weapon'
-  else if ItemType in [t_ArtefactHull..t_ArtFastRacks] then Result := 'Artefact'
+  if ItemType in WeaponItemTypes then Result := 'Weapon'
+  else if ItemType in [artefact_hull..artefact_extra_missiles] then Result := 'Artefact'
   else Result := ItemTypeNames[ItemType];
 end;
-{ @end $7EF0B8 }
+{ @end $6E67F4 }
 
-{ @routine $7EF144 TItem_GetShortName }
+{ @routine $6E6870 TItem_GetShortName }
 function TItem.GetShortName: WideString;
 begin
   Result := '';
 end;
-{ @end $7EF144 }
+{ @end $6E6870 }
 
-{ @routine $7EF15C TItem_GetInfoText }
+{ @routine $6E687C TItem_GetInfoText }
 function TItem.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := '';
 end;
-{ @end $7EF15C }
+{ @end $6E687C }
 
-{ @routine $7EF260 TItem_GetGraphObject }
-function TItem.GetGraphObject: TObjectSE;
+{ @routine $6E6964 TItem_GetGraphObject }
+function TItem.GetGraphObject: TContainerSE;
 
-  // @nested $7EF1AC CreateContainer
-  procedure CreateContainer(GraphKey: WideString); // @addr 0x7EF1AC @note "Captures the item at ParentFrame-4; caller removes ParentFrame."
+  // @nested $6E68B0 CreateContainer
+  procedure CreateContainer(GraphKey: WideString); // @addr 0x006E68B0 @note "Captures the item at ParentFrame-4; caller removes ParentFrame."
   begin
     RetainSpaceObject(GraphObject, CreateSpaceObjectByName('Container', 'Item.' + GraphKey, Classes.Point(0, 0)));
   end;
@@ -939,7 +839,7 @@ begin
         CreateContainer('mm_' + MicroModuleTemplates[(Self as TMicroModule).MicroModuleIndex - 1].KindGraph)
       else CreateContainer('mm_' + IntToStr(GetMicroModulePriorityColorTier((Self as TMicroModule).MicroModuleIndex - 1)));
     end
-    else if ItemType = t_ArtefactBomb then CreateContainer('Bomb')
+    else if ItemType = artefact_bomb then CreateContainer('Bomb')
     else if (Self is TUselessItem) and (GameDataConfig.GetBlockByPath('SE.Item').CountBlocks(TUselessItem(Self).ConfigBlockName) > 0) then
       CreateContainer(TUselessItem(Self).ConfigBlockName)
     else if Self is TCistern then CreateContainer('Cistern')
@@ -951,17 +851,17 @@ begin
     end
     else if (Self is TProtoplasm) and ((Self as TProtoplasm).DropFlag <> 0) then
     begin
-      if Weight <= 29 then CreateContainer('n0_' + IntToStr(Cardinal(Id) mod 5))
-      else if Weight <= 59 then CreateContainer('n1_' + IntToStr(Cardinal(Id) mod 5))
-      else if Weight <= 99 then CreateContainer('n2_' + IntToStr(Cardinal(Id) mod 5))
-      else CreateContainer('n3_' + IntToStr(Cardinal(Id) mod 5));
+      if Weight <= 29 then CreateContainer('n0_' + IntToStr(Id mod 5))
+      else if Weight <= 59 then CreateContainer('n1_' + IntToStr(Id mod 5))
+      else if Weight <= 99 then CreateContainer('n2_' + IntToStr(Id mod 5))
+      else CreateContainer('n3_' + IntToStr(Id mod 5));
     end
     else if (Self is TCountableItem) and ((Self as TCountableItem).DropFlag <> 0) then
     begin
-      if Weight <= 29 then CreateContainer((Self as TCountableItem).ConfigBlockName + '0_' + WideString(IntToStr(Cardinal(Id) mod 5)))
-      else if Weight <= 59 then CreateContainer((Self as TCountableItem).ConfigBlockName + '1_' + WideString(IntToStr(Cardinal(Id) mod 5)))
-      else if Weight <= 99 then CreateContainer((Self as TCountableItem).ConfigBlockName + '2_' + WideString(IntToStr(Cardinal(Id) mod 5)))
-      else CreateContainer((Self as TCountableItem).ConfigBlockName + '3_' + WideString(IntToStr(Cardinal(Id) mod 5)));
+      if Weight <= 29 then CreateContainer((Self as TCountableItem).ConfigBlockName + '0_' + WideString(IntToStr(Id mod 5)))
+      else if Weight <= 59 then CreateContainer((Self as TCountableItem).ConfigBlockName + '1_' + WideString(IntToStr(Id mod 5)))
+      else if Weight <= 99 then CreateContainer((Self as TCountableItem).ConfigBlockName + '2_' + WideString(IntToStr(Id mod 5)))
+      else CreateContainer((Self as TCountableItem).ConfigBlockName + '3_' + WideString(IntToStr(Id mod 5)));
     end
     else if (Self is TEquipment) and ((Self as TEquipment).CustomFaction <> '') then
     begin
@@ -970,23 +870,23 @@ begin
       else if Weight <= 99 then CreateContainer((Self as TEquipment).CustomFaction + '2')
       else CreateContainer((Self as TEquipment).CustomFaction + '3');
     end
-    else if (Self is TEquipment) and (OwnerId = oiDominator) then
+    else if (Self is TEquipment) and (OwnerId = owner_dominator) then
     begin
-      if (Self as TEquipment).DominatorSeries = dsBlazer then
+      if (Self as TEquipment).DominatorSeries = series_blazer then
       begin
         if Weight <= 29 then CreateContainer('db0')
         else if Weight <= 59 then CreateContainer('db1')
         else if Weight <= 99 then CreateContainer('db2')
         else CreateContainer('db3');
       end
-      else if (Self as TEquipment).DominatorSeries = dsKeller then
+      else if (Self as TEquipment).DominatorSeries = series_keller then
       begin
         if Weight <= 29 then CreateContainer('dk0')
         else if Weight <= 59 then CreateContainer('dk1')
         else if Weight <= 99 then CreateContainer('dk2')
         else CreateContainer('dk3');
       end
-      else if (Self as TEquipment).DominatorSeries = dsTerron then
+      else if (Self as TEquipment).DominatorSeries = series_terron then
       begin
         if Weight <= 29 then CreateContainer('dt0')
         else if Weight <= 59 then CreateContainer('dt1')
@@ -1006,16 +906,16 @@ begin
   end;
   Result := GraphObject;
 end;
-{ @end $7EF260 }
+{ @end $6E6964 }
 
-{ @routine $7F0060 TItem_ReleaseGraphObject }
+{ @routine $6E772C TItem_ReleaseGraphObject }
 procedure TItem.ReleaseGraphObject;
 begin
   if GraphObject <> nil then ReleaseSpaceObject(GraphObject);
 end;
-{ @end $7F0060 }
+{ @end $6E772C }
 
-{ @routine $7F0080 CanCargoHookHandleItem }
+{ @routine $6E773C CanCargoHookHandleItem }
 function CanCargoHookHandleItem(Item: TItem; Ship: Pointer): Boolean;
 var Owner: TShip;
 begin
@@ -1024,36 +924,34 @@ begin
   if not Owner.IsEquipmentUsable(Owner.GetCargoHook) then Exit;
   if Owner.CalculateCargoHookPower(Owner.GetCargoHook) < Item.Weight then Exit;
   if (Item is TUselessItem) and (TUselessItem(Item).ConfigBlockName = 'ExampleAsteroid') then Exit;
-  if GetPlayer <> Owner then
-  begin
-    if (Item.ScriptItem <> nil) and (TScriptItem(Item.ScriptItem).Name <> '') then Exit;
-    if (Item is TSatellite) or (Item.DestroyFlag > 0) then Exit;
-  end;
+  if (GetPlayer <> Owner) and
+    (((Item.ScriptItem <> nil) and (TScriptItem(Item.ScriptItem).Name <> '')) or
+     (Item is TSatellite) or (Item.DestroyFlag > 0)) then Exit;
   Result := True;
 end;
-{ @end $7F0080 }
+{ @end $6E773C }
 
-{ @routine $7F0160 TItem_GetOwnerConfigName }
+{ @routine $6E77F0 TItem_GetOwnerConfigName }
 function TItem.GetOwnerConfigName: WideString;
 begin
-  if Self is TGoods then Result := OwnerInfo[oiUninhabited].InternalName
+  if Self is TGoods then Result := OwnerInfo[owner_uninhabited].InternalName
   else if TEquipment(Self).CustomFaction <> '' then Result := TEquipment(Self).CustomFaction
-  else if (OwnerId = oiDominator) and (Self is TEquipment) then Result := DominatorSeriesNames[TEquipment(Self).DominatorSeries]
-  else if (Self is THull) and (Self as THull).PirateBuilt then Result := OwnerInfo[oiPirate].InternalName + OwnerToSys(OwnerId)
+  else if (OwnerId = owner_dominator) and (Self is TEquipment) then Result := DominatorSeriesNames[TEquipment(Self).DominatorSeries]
+  else if (Self is THull) and (Self as THull).PirateBuilt then Result := OwnerInfo[owner_pirate].InternalName + OwnerToSys(OwnerId)
   else Result := OwnerInfo[OwnerId].InternalName;
 end;
-{ @end $7F0160 }
+{ @end $6E77F0 }
 
-{ @routine $7F028C TEquipment_Create }
+{ @routine $6E78FC TEquipment_Create }
 constructor TEquipment.Create;
 begin
   inherited Create;
   ExtraSpecials := nil;
   EquippedFlag := 0;
 end;
-{ @end $7F028C }
+{ @end $6E78FC }
 
-{ @routine $7F02DC TEquipment_Destroy }
+{ @routine $6E793C TEquipment_Destroy }
 destructor TEquipment.Destroy;
 var I: Integer; Entry: PExtraSpecial;
 begin
@@ -1069,9 +967,9 @@ begin
   ExtraSpecials := nil;
   inherited Destroy;
 end;
-{ @end $7F02DC }
+{ @end $6E793C }
 
-{ @routine $7F0368 TEquipment_SaveToBuffer }
+{ @routine $6E799C TEquipment_SaveToBuffer }
 procedure TEquipment.SaveToBuffer(Buffer: TBufEC);
 var Index, ModuleIndex: Integer; Entry: PExtraSpecial;
 begin
@@ -1103,9 +1001,9 @@ begin
   end;
   Buffer.AddAnsiChar(AnsiChar(DominatorSeries));
 end;
-{ @end $7F0368 }
+{ @end $6E799C }
 
-{ @routine $7F0534 ReadSavedMicroModuleIndex }
+{ @routine $6E7B10 ReadSavedMicroModuleIndex }
 function ReadSavedMicroModuleIndex(Buffer: TBufEC): Integer;
 var
   I: Integer;
@@ -1128,21 +1026,21 @@ begin
     end;
   end;
 end;
-{ @end $7F0534 }
+{ @end $6E7B10 }
 
-{ @routine $7F062C TEquipment_LoadFromBuffer }
-procedure TEquipment.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6E7BC8 TEquipment_LoadFromBuffer }
+procedure TEquipment.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 var ConfigNumber, Count, Index, ExistingIndex, ModuleIndex: Integer; Entry: PExtraSpecial;
 
-  // @nested $7F05D0 FindLegacyMicroModuleIndex
-  function FindLegacyMicroModuleIndex(ConfigNumber: Integer): Integer; // @addr 0x7F05D0 @note "Returns a one-based template index, or 0 if absent."
+  // @nested $6E7B88 FindLegacyMicroModuleIndex
+  function FindLegacyMicroModuleIndex(ConfigNumber: Integer): Integer; // @addr 0x006E7B88 @note "Returns a one-based template index, or 0 if absent."
   var
     I: Integer;
   begin
     Result := 0;
     for I := 0 to High(MicroModuleTemplates) do
-      if MicroModuleTemplates[I].ConfigNumber = ConfigNumber then
       begin
+        if MicroModuleTemplates[I].ConfigNumber <> ConfigNumber then Continue;
         Result := I + 1;
         Break;
       end;
@@ -1172,14 +1070,14 @@ begin
       if MicroModuleIndex > 0 then
       begin
         ConfigNumber := Buffer.GetInt32;
-        if (High(MicroModuleTemplates) + 1 < MicroModuleIndex) or
+        if (MicroModuleIndex > High(MicroModuleTemplates) + 1) or
           (MicroModuleTemplates[MicroModuleIndex - 1].ConfigNumber <> ConfigNumber) then
           MicroModuleIndex := FindLegacyMicroModuleIndex(ConfigNumber);
       end;
       if SpecialModuleIndex > 0 then
       begin
         ConfigNumber := Buffer.GetInt32;
-        if (High(MicroModuleTemplates) + 1 < SpecialModuleIndex) or
+        if (SpecialModuleIndex > High(MicroModuleTemplates) + 1) or
           (MicroModuleTemplates[SpecialModuleIndex - 1].ConfigNumber <> ConfigNumber) then
           SpecialModuleIndex := FindLegacyMicroModuleIndex(ConfigNumber);
       end;
@@ -1218,7 +1116,7 @@ begin
         begin
           ModuleIndex := Buffer.GetInt32;
           ConfigNumber := Buffer.GetInt32;
-          if (High(MicroModuleTemplates) + 1 < ModuleIndex) or
+          if (ModuleIndex > High(MicroModuleTemplates) + 1) or
             (MicroModuleTemplates[ModuleIndex - 1].ConfigNumber <> ConfigNumber) then
             ModuleIndex := FindLegacyMicroModuleIndex(ConfigNumber);
         end;
@@ -1253,9 +1151,9 @@ begin
   end;
   DominatorSeries := TDominatorSeries(Buffer.GetByte);
 end;
-{ @end $7F062C }
+{ @end $6E7BC8 }
 
-{ @routine $7F0AC8 TEquipment_Clone }
+{ @routine $6E7F9C TEquipment_Clone }
 function TEquipment.Clone: TItem;
 var Buffer: TBufEC; NewId: Cardinal;
 begin
@@ -1271,9 +1169,9 @@ begin
   Galaxy.NextItemId := NewId + 1;
   Buffer.Free;
 end;
-{ @end $7F0AC8 }
+{ @end $6E7F9C }
 
-{ @routine $7F0B6C TEquipment_SaveToBlock }
+{ @routine $6E802C TEquipment_SaveToBlock }
 procedure TEquipment.SaveToBlock(Block: TBlockParEC);
 var
   I: Integer;
@@ -1311,9 +1209,9 @@ begin
   end;
   Block.AddParam(DecodeTextW('D9o5meScewr3iwegs4'), DominatorSeriesNames[DominatorSeries]); // 'DomSeries'
 end;
-{ @end $7F0B6C }
+{ @end $6E802C }
 
-{ @routine $7F1064 TEquipment_LoadFromBlock }
+{ @routine $6E84E4 TEquipment_LoadFromBlock }
 procedure TEquipment.LoadFromBlock(Block: TBlockParEC);
 var
   SeriesIndex: Integer;
@@ -1328,49 +1226,49 @@ begin
   for SeriesIndex := Ord(Low(TDominatorSeries)) to Ord(High(TDominatorSeries)) do
     if Text = DominatorSeriesNames[TDominatorSeries(SeriesIndex)] then DominatorSeries := TDominatorSeries(SeriesIndex);
 end;
-{ @end $7F1064 }
+{ @end $6E84E4 }
 
-{ @routine $7F12E8 TEquipment_Equip }
+{ @routine $6E874C TEquipment_Equip }
 procedure TEquipment.Equip;
 begin
   EquippedFlag := 1;
   if (Galaxy = nil) or Galaxy.Destroying or (GetPlayer = nil) then Exit;
-  if ScriptItem <> nil then TScriptItem(ScriptItem).RunActionCode(satOnItemEquip, nil, nil, nil, 0);
-  if Self is TEquipmentWithActCode then RunItemConfigActionCode(Self, satOnItemEquip, nil, nil, nil, 0);
+  if ScriptItem <> nil then TScriptItem(ScriptItem).RunActionCode(event_item_equip, nil, nil, nil, 0);
+  if Self is TEquipmentWithActCode then RunItemConfigActionCode(Self, event_item_equip, nil, nil, nil, 0);
 end;
-{ @end $7F12E8 }
+{ @end $6E874C }
 
-{ @routine $7F1360 TEquipment_Unequip }
+{ @routine $6E87B0 TEquipment_Unequip }
 procedure TEquipment.Unequip;
 begin
   EquippedFlag := 0;
   if (Galaxy = nil) or Galaxy.Destroying or (GetPlayer = nil) then Exit;
-  if ScriptItem <> nil then TScriptItem(ScriptItem).RunActionCode(satOnItemDeEquip, nil, nil, nil, 0);
-  if Self is TEquipmentWithActCode then RunItemConfigActionCode(Self, satOnItemDeEquip, nil, nil, nil, 0);
+  if ScriptItem <> nil then TScriptItem(ScriptItem).RunActionCode(event_item_unequip, nil, nil, nil, 0);
+  if Self is TEquipmentWithActCode then RunItemConfigActionCode(Self, event_item_unequip, nil, nil, nil, 0);
 end;
-{ @end $7F1360 }
+{ @end $6E87B0 }
 
-{ @routine $7F13D8 TEquipment_Repair }
+{ @routine $6E8814 TEquipment_Repair }
 procedure TEquipment.Repair;
 begin
   ConditionPercent := 100;
   BrokenFlag := 0;
 end;
-{ @end $7F13D8 }
+{ @end $6E8814 }
 
-{ @routine $7F13F8 TEquipment_NeedsRepair }
+{ @routine $6E8828 TEquipment_NeedsRepair }
 function TEquipment.NeedsRepair: Boolean;
 const
-  RepairableTypes = [0..79] - [0..7, 9, 23..25, 35..38, 42, 69..72, 74..79];
+  RepairableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
 begin
-  if ItemType = t_Hull then
+  if ItemType = item_hull then
     Result := (Self as THull).HullPoints < (Self as THull).Weight
   else
-    Result := (Byte(ItemType) in RepairableTypes) and (ConditionPercent < 90);
+    Result := (ItemType in RepairableTypes) and (ConditionPercent < 90);
 end;
-{ @end $7F13F8 }
+{ @end $6E8828 }
 
-{ @routine $7F147C TEquipment_CalculateRepairCost }
+{ @routine $6E8898 TEquipment_CalculateRepairCost }
 function TEquipment.CalculateRepairCost: Integer;
 var DamagePercent: Double;
 begin
@@ -1379,7 +1277,7 @@ begin
     Result := 0;
     Exit;
   end;
-  if ItemType = t_Hull then
+  if ItemType = item_hull then
   begin
     Result := 0;
     if (Self as THull).Weight - (Self as THull).HullPoints <> 0 then
@@ -1388,13 +1286,13 @@ begin
       Result := RoundAndTruncateToTens((Cost div 40) / 100 * DamagePercent + 10);
     end;
   end
-  else if ItemType in [t_FuelTanks..t_CustomWeapon, t_Satellite] then
+  else if ItemType in [item_fuel_tanks..item_custom_weapon, item_satellite] then
   begin
     if ConditionPercent = 100 then Result := 0
     else Result := RoundAndTruncateToTens((100 - Round(ConditionPercent)) * ((Cost div 7) / 100) + Cost div 20 + 10);
     if BrokenFlag <> 0 then Result := Round(Result * 1.3);
   end
-  else if ItemType in [t_Artefact, t_ArtefactHull..t_ArtefactAntigrav, t_ArtDefToEnergy..t_ArtGiperJump, t_ArtBio..t_ArtFastRacks] then
+  else if ItemType in [item_custom_artefact, artefact_hull..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump, artefact_health_protection..artefact_extra_missiles] then
   begin
     if ConditionPercent = 100 then Result := 0
     else Result := RoundAndTruncateToTens((100 - Round(ConditionPercent)) * ((Cost div 5) / 100) + Cost div 10 + 10);
@@ -1403,14 +1301,14 @@ begin
   end
   else Result := 0;
 end;
-{ @end $7F147C }
+{ @end $6E8898 }
 
-{ @routine $7F170C TEquipment_GetConditionText }
+{ @routine $6E8B0C TEquipment_GetConditionText }
 function TEquipment.GetConditionText(PrefixNewLine: Boolean): WideString;
-const SupportedTypes = [0..79] - [0..7, 9, 23..25, 35..38, 42, 69..72, 74..79];
+const SupportedTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
 var Prefix: WideString;
 begin
-  if not (Byte(ItemType) in SupportedTypes) then
+  if not (ItemType in SupportedTypes) then
   begin
     Result := '';
     Exit;
@@ -1422,29 +1320,29 @@ begin
     Exit;
   end;
   if (GetPlayer <> nil) and not GetPlayer.CanRepairEquipmentTech(Self) and (BrokenFlag <> 0) and
-    not (ItemType in [t_FuelTanks..t_Engine]) then
+    not (ItemType in [item_fuel_tanks..item_engine]) then
   begin
     Result := WrapTextInColor(Prefix + LocalizedText('Items.Equpments.CanNotBeUsed'), RedColorTag);
     Exit;
   end;
   if BrokenFlag <> 0 then
   begin
-    if ItemType in [t_FuelTanks..t_DefGenerator] then
+    if ItemType in UtilityEquipmentTypes then
       Result := WrapTextInColor(Prefix + LocalizedText('Items.' + ItemTypeNames[ItemType] + '.Broken'), RedColorTag)
-    else if ItemType in [t_IndustrialLaser..t_CustomWeapon] then
+    else if ItemType in WeaponItemTypes then
       Result := WrapTextInColor(Prefix + LocalizedText('Items.Weapon.Broken'), RedColorTag)
-    else if ItemType in [t_Artefact..t_Artefact2] then
+    else if ItemType in [item_custom_artefact..item_custom_artefact_no_wear] then
       Result := WrapTextInColor(Prefix + LocalizedText('Artefacts.CustomArtefacts.' + ConfigBlockName + '.Broken'), RedColorTag)
-    else if ItemType in [t_Artefact, t_ArtefactHull..t_ArtefactAntigrav, t_ArtDefToEnergy..t_ArtGiperJump, t_ArtBio..t_ArtFastRacks] then
+    else if ItemType in [item_custom_artefact, artefact_hull..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump, artefact_health_protection..artefact_extra_missiles] then
       Result := WrapTextInColor(Prefix + LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.Broken'), RedColorTag)
-    else if ItemType = t_Satellite then
+    else if ItemType = item_satellite then
       Result := WrapTextInColor(Prefix + LocalizedText('Items.Satellite.Broken'), RedColorTag)
     else Result := '';
   end
   else if Self is TArtefact then
   begin
     // Native retains this transmitter branch despite the initial supported-type set.
-    if (ItemType = t_ArtefactTransmitter) and ((Self as TArtefactTransmitter).Power < MinTransmitterPower) then
+    if (ItemType = artefact_transmitter) and ((Self as TArtefactTransmitter).Power < MinTransmitterPower) then
       Result := WrapTextInColor(Prefix + LocalizedText('Artefacts.ArtTransmitter.Broken'), GoldColorTag)
     else Result := '';
   end
@@ -1459,81 +1357,81 @@ begin
     Result := WrapTextInColor(Prefix + LocalizedText('Items.Equpments.CanNotBeRepaired'), GrayColorTag) + Result;
   end;
 end;
-{ @end $7F170C }
+{ @end $6E8B0C }
 
-{ @routine $7F1E24 TEquipment_GetBrokenInBattleText }
+{ @routine $6E91E0 TEquipment_GetBrokenInBattleText }
 function TEquipment.GetBrokenInBattleText: WideString;
 begin
-  if ItemType in [t_FuelTanks..t_DefGenerator] then
+  if ItemType in UtilityEquipmentTypes then
     Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.BrokenInBattle')
-  else if ItemType in [t_IndustrialLaser..t_CustomWeapon] then
+  else if ItemType in WeaponItemTypes then
     Result := FormatText1(LocalizedText('Items.Weapon.BrokenInBattle'), TextHighlightColorTag, '<Name>', GetDisplayName)
-  else if ItemType in [t_Artefact..t_Artefact2] then
+  else if ItemType in [item_custom_artefact..item_custom_artefact_no_wear] then
     Result := LocalizedText('Artefacts.CustomArtefacts.' + ConfigBlockName + '.BrokenInBattle')
-  else if ItemType in [t_Artefact, t_ArtefactHull..t_ArtefactAntigrav, t_ArtDefToEnergy..t_ArtGiperJump, t_ArtBio..t_ArtFastRacks] then
+  else if ItemType in [item_custom_artefact, artefact_hull..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump, artefact_health_protection..artefact_extra_missiles] then
     Result := LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.BrokenInBattle')
   else Result := '';
 end;
-{ @end $7F1E24 }
+{ @end $6E91E0 }
 
-{ @routine $7F208C TEquipment_GetBrokenInUseText }
+{ @routine $6E9428 TEquipment_GetBrokenInUseText }
 function TEquipment.GetBrokenInUseText: WideString;
 begin
-  if ItemType in [t_FuelTanks..t_DefGenerator] then
+  if ItemType in UtilityEquipmentTypes then
     Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.BrokenInUse')
-  else if ItemType in [t_IndustrialLaser..t_CustomWeapon] then
+  else if ItemType in WeaponItemTypes then
     Result := FormatText1(LocalizedText('Items.Weapon.BrokenInUse'), TextHighlightColorTag, '<Name>', GetDisplayName)
-  else if ItemType in [t_Artefact..t_Artefact2] then
+  else if ItemType in [item_custom_artefact..item_custom_artefact_no_wear] then
     Result := LocalizedText('Artefacts.CustomArtefacts.' + ConfigBlockName + '.BrokenInUse')
-  else if ItemType in [t_Artefact, t_ArtefactHull..t_ArtefactAntigrav, t_ArtDefToEnergy..t_ArtGiperJump, t_ArtBio..t_ArtFastRacks] then
+  else if ItemType in [item_custom_artefact, artefact_hull..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump, artefact_health_protection..artefact_extra_missiles] then
     Result := LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.BrokenInUse')
   else Result := '';
 end;
-{ @end $7F208C }
+{ @end $6E9428 }
 
-{ @routine $7F22EC TEquipment_GetBrokenByForceText }
+{ @routine $6E9668 TEquipment_GetBrokenByForceText }
 function TEquipment.GetBrokenByForceText: WideString;
 begin
   Result := '';
-  if ItemType in [t_FuelTanks..t_DefGenerator] then
+  if ItemType in UtilityEquipmentTypes then
     Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.BrokenByForce')
-  else if ItemType in [t_IndustrialLaser..t_CustomWeapon] then
+  else if ItemType in WeaponItemTypes then
     Result := FormatText1(LocalizedText('Items.Weapon.BrokenByForce'), TextHighlightColorTag, '<Name>', GetDisplayName)
-  else if ItemType in [t_Artefact..t_Artefact2] then
+  else if ItemType in [item_custom_artefact..item_custom_artefact_no_wear] then
     Result := LocalizedText('Artefacts.CustomArtefacts.' + ConfigBlockName + '.BrokenByForce')
-  else if ItemType in [t_Artefact, t_ArtefactHull..t_ArtefactAntigrav, t_ArtDefToEnergy..t_ArtGiperJump, t_ArtBio..t_ArtFastRacks] then
+  else if ItemType in [item_custom_artefact, artefact_hull..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump, artefact_health_protection..artefact_extra_missiles] then
     Result := LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.BrokenByForce')
   else Exit;
   if Result = '' then Result := GetBrokenInUseText;
 end;
-{ @end $7F22EC }
+{ @end $6E9668 }
 
-{ @routine $7F256C TEquipment_GetLevel }
+{ @routine $6E98C0 TEquipment_GetLevel }
 function TEquipment.GetLevel: Integer;
 begin
   case ItemType of
-    t_Hull: Result := (Self as THull).TechLevel;
-    t_FuelTanks: Result := (Self as TFuelTanks).TechLevel;
-    t_Engine: Result := (Self as TEngine).TechLevel;
-    t_Radar: Result := (Self as TRadar).TechLevel;
-    t_Scaner: Result := (Self as TScaner).TechLevel;
-    t_RepairRobot: Result := (Self as TRepairRobot).TechLevel;
-    t_CargoHook: Result := (Self as TCargoHook).TechLevel;
-    t_DefGenerator: Result := (Self as TDefGenerator).TechLevel;
+    item_hull: Result := (Self as THull).TechLevel;
+    item_fuel_tanks: Result := (Self as TFuelTanks).TechLevel;
+    item_engine: Result := (Self as TEngine).TechLevel;
+    item_radar: Result := (Self as TRadar).TechLevel;
+    item_scanner: Result := (Self as TScaner).TechLevel;
+    item_repair_robot: Result := (Self as TRepairRobot).TechLevel;
+    item_cargo_hook: Result := (Self as TCargoHook).TechLevel;
+    item_defense_generator: Result := (Self as TDefGenerator).TechLevel;
   else
-    if ItemType in [t_IndustrialLaser..t_CustomWeapon] then Result := (Self as TWeapon).TechLevel
+    if ItemType in WeaponItemTypes then Result := (Self as TWeapon).TechLevel
     else Result := 0;
   end;
 end;
-{ @end $7F256C }
+{ @end $6E98C0 }
 
 var
-  EquipmentLevelLetters: array[1..8] of WideString = ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'); // @addr $87CD2C Native managed-string defaults.
+  EquipmentLevelLetters: array[1..8] of WideString = ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'); // @addr $80FF28 Native managed-string defaults.
 var
-  TreasureMapColumnPositions: array[1..2, 0..3] of Integer = ((20, 40, 280, 380), (20, 40, 380, 490)); // @addr $87CD4C
-  TreasureMapRuleLengths: array[1..2] of Integer = (76, 98); // @addr $87CD6C
+  TreasureMapColumnPositions: array[1..2, 0..3] of Integer = ((20, 40, 280, 380), (20, 40, 380, 490)); // @addr $80FF48
+  TreasureMapRuleLengths: array[1..2] of Integer = (76, 98); // @addr $80FF68
 
-{ @routine $7F26E4 TEquipment_GetLevelLetter }
+{ @routine $6E99F4 TEquipment_GetLevelLetter }
 function TEquipment.GetLevelLetter: WideString;
 var Level: Integer;
 begin
@@ -1541,18 +1439,18 @@ begin
   Result := '';
   if (Level >= 1) and (Level <= 8) then Result := EquipmentLevelLetters[Level];
 end;
-{ @end $7F26E4 }
+{ @end $6E99F4 }
 
-{ @routine $7F2728 TEquipment_GetDescriptionText }
+{ @routine $6E9A24 TEquipment_GetDescriptionText }
 function TEquipment.GetDescriptionText: WideString;
 begin
-  if (ItemType in [t_FuelTanks..t_DefGenerator]) and (OwnerId = oiDominator) then
+  if (ItemType in UtilityEquipmentTypes) and (OwnerId = owner_dominator) then
     Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.KlingDescription.' + IntToStr(GetLevel))
   else Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.Description.' + IntToStr(GetLevel));
 end;
-{ @end $7F2728 }
+{ @end $6E9A24 }
 
-{ @routine $7F28A4 TEquipment_GetDisplayName }
+{ @routine $6E9B94 TEquipment_GetDisplayName }
 function TEquipment.GetDisplayName: WideString;
 var TypeName: WideString;
 begin
@@ -1564,7 +1462,7 @@ begin
     Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.' + CustomFaction + 'Name');
   if Result = '' then
   begin
-    if OwnerId <> oiDominator then
+    if OwnerId <> owner_dominator then
     begin
       TypeName := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.Type.' + IntToStr(GetLevel));
       Result := ReplaceColoredToken(LocalizedText('Items.' + ItemTypeNames[ItemType] + '.Name'), '<Type>', TypeName, '');
@@ -1574,38 +1472,38 @@ begin
   if HasMicroModule then
     Result := Result + ' ' + WrapTextInColor(GetMicroModuleQuotedName, GetMicroModuleNameColorTag(MicroModuleIndex - 1));
 end;
-{ @end $7F28A4 }
+{ @end $6E9B94 }
 
-{ @routine $7F2B74 TEquipment_GetShortName }
+{ @routine $6E9E2C TEquipment_GetShortName }
 function TEquipment.GetShortName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
-  else if OwnerId <> oiDominator then
+  else if OwnerId <> owner_dominator then
     Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.ShortName')
   else Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.KlingName');
 end;
-{ @end $7F2B74 }
+{ @end $6E9E2C }
 
-{ @routine $7F2C98 TEquipment_ImproveAtScientificBase }
+{ @routine $6E9F38 TEquipment_ImproveAtScientificBase }
 procedure TEquipment.ImproveAtScientificBase;
 begin
-  DetailImprovement := (Cardinal(Id) mod 2) + 1;
-  case (Cardinal(Id) div 3) mod 6 of
-    0: Improve(ikMajor);
-    1..2: Improve(ikMedium);
-  else Improve(ikMinor);
+  DetailImprovement := (Id mod 2) + 1;
+  case (Id div 3) mod 6 of
+    0: Improve(upgrade_major);
+    1..2: Improve(upgrade_medium);
+  else Improve(upgrade_minor);
   end;
 end;
-{ @end $7F2C98 }
+{ @end $6E9F38 }
 
-{ @routine $7F2CFC TEquipment_HasMicroModule }
+{ @routine $6E9F88 TEquipment_HasMicroModule }
 function TEquipment.HasMicroModule: Boolean;
 begin
   Result := MicroModuleIndex <> 0;
 end;
-{ @end $7F2CFC }
+{ @end $6E9F88 }
 
-{ @routine $7F2D18 TEquipment_GetMicroModuleQuotedName }
+{ @routine $6E9F90 TEquipment_GetMicroModuleQuotedName }
 function TEquipment.GetMicroModuleQuotedName: WideString;
 begin
   if HasMicroModule then
@@ -1616,44 +1514,44 @@ begin
   end
   else Result := '';
 end;
-{ @end $7F2D18 }
+{ @end $6E9F90 }
 
-{ @routine $7F2DBC TEquipment_GetSpecialModuleName }
+{ @routine $6EA020 TEquipment_GetSpecialModuleName }
 function TEquipment.GetSpecialModuleName: WideString;
 begin
   if SpecialModuleIndex <> 0 then Result := MicroModuleTemplates[SpecialModuleIndex - 1].Name
   else Result := '';
 end;
-{ @end $7F2DBC }
+{ @end $6EA020 }
 
-{ @routine $7F2E00 TEquipment_Improve }
-procedure TEquipment.Improve(Kind: TImprovementKind);
+{ @routine $6EA054 TEquipment_Improve }
+procedure TEquipment.Improve(Kind: TUpgradeKind);
 begin
 end;
-{ @end $7F2E00 }
+{ @end $6EA054 }
 
-{ @routine $7F2E10 TEquipment_CalculateImprovementCost }
-function TEquipment.CalculateImprovementCost(Kind: TImprovementKind): Integer;
+{ @routine $6EA058 TEquipment_CalculateImprovementCost }
+function TEquipment.CalculateImprovementCost(Kind: TUpgradeKind): Integer;
 begin
   case Kind of
-    ikMinor: Result := RoundAndTruncateToTens(Cost * 0.3);
-    ikMedium: Result := RoundAndTruncateToTens(Cost * 0.6);
-    ikMajor: Result := RoundAndTruncateToTens(Cost * 1.2);
+    upgrade_minor: Result := RoundAndTruncateToTens(Cost * 0.3);
+    upgrade_medium: Result := RoundAndTruncateToTens(Cost * 0.6);
+    upgrade_major: Result := RoundAndTruncateToTens(Cost * 1.2);
   else
     RaiseWideMessage('Косяк в улучшении');
     Result := 0;
   end;
 end;
-{ @end $7F2E10 }
+{ @end $6EA058 }
 
-{ @routine $7F2EEC TEquipment_HasStandardStats }
+{ @routine $6EA108 TEquipment_HasStandardStats }
 function TEquipment.HasStandardStats: Boolean;
 begin
   Result := True;
 end;
-{ @end $7F2EEC }
+{ @end $6EA108 }
 
-{ @routine $7F2F00 TEquipment_GetBitmapResourceName }
+{ @routine $6EA10C TEquipment_GetBitmapResourceName }
 function TEquipment.GetBitmapResourceName: WideString;
 var Path: WideString;
 begin
@@ -1669,12 +1567,12 @@ begin
       CacheDataRoot.FileExistsByPath(Path + 's') then Result := Path;
   end;
   if Result = '' then
-    if OwnerId = oiDominator then Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType] + 'Kling0'
+    if OwnerId = owner_dominator then Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType] + 'Kling0'
     else Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType] + IntToStr(GetLevel - 1);
 end;
-{ @end $7F2F00 }
+{ @end $6EA10C }
 
-{ @routine $7F3194 TEquipment_GetFragilityFactor }
+{ @routine $6EA374 TEquipment_GetFragilityFactor }
 function TEquipment.GetFragilityFactor(DamageFlags: TDamageFlagSet): Single;
 var I: Integer; Entry: PExtraSpecial; Factor: Single;
 begin
@@ -1693,23 +1591,23 @@ begin
       end;
     end;
 end;
-{ @end $7F3194 }
+{ @end $6EA374 }
 
-{ @routine $7F330C TEquipment_ReplaceInfoTokens }
+{ @routine $6EA4C4 TEquipment_ReplaceInfoTokens }
 procedure TEquipment.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 begin
 end;
-{ @end $7F330C }
+{ @end $6EA4C4 }
 
-{ @routine $7F3354 TEquipment_GetStatBonus }
+{ @routine $6EA4F0 TEquipment_GetStatBonus }
 function TEquipment.GetStatBonus(BonusKind: TEquipmentBonusKind): Integer;
 var I, SpecialBonus: Integer; Entry: PExtraSpecial;
 begin
-  if (BonusKind in [bonSkill1..bonSkill6, bonStimCapacity]) and (MicroModuleIndex <> 0) then
+  if (BonusKind in [bonus_accuracy..bonus_leadership, bonus_stimulant_capacity]) and (MicroModuleIndex <> 0) then
     Result := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[BonusKind]
   else Result := 0;
-  if (ItemType in [t_IndustrialLaser..t_CustomWeapon]) and
-     (BonusKind in [bonWEnergy..bonWRadius, bonMissileSpeed]) then Exit;
+  if (ItemType in WeaponItemTypes) and
+     (BonusKind in [bonus_energy_damage..bonus_weapon_range, bonus_missile_speed]) then Exit;
   if SpecialModuleIndex <> 0 then
     SpecialBonus := MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[BonusKind]
   else SpecialBonus := 0;
@@ -1720,28 +1618,28 @@ begin
       Inc(SpecialBonus, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[BonusKind] * Entry.Count);
     end;
   if (SpecialBonus <> 0) and (MicroModuleIndex <> 0) and
-     not (BonusKind in [bonExtraAkrinEff, bonExtraAkrinPenalty]) then
+     not (BonusKind in [bonus_acryn_effect, bonus_acryn_penalty]) then
   begin
-    if (BonusKind in [bonMass]) = (SpecialBonus > 0) then
-      Inc(SpecialBonus, Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinPenalty] * SpecialBonus * 0.0001))
+    if (BonusKind in [bonus_mass]) = (SpecialBonus > 0) then
+      Inc(SpecialBonus, Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_penalty] * SpecialBonus * 0.0001))
     else
-      Inc(SpecialBonus, Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinEff] * SpecialBonus * 0.0001));
+      Inc(SpecialBonus, Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_effect] * SpecialBonus * 0.0001));
   end;
   Inc(Result, SpecialBonus);
 end;
-{ @end $7F3354 }
+{ @end $6EA4F0 }
 
-{ @routine $7F34FC TEquipment_GetDescriptionStatBonus }
+{ @routine $6EA654 TEquipment_GetDescriptionStatBonus }
 function TEquipment.GetDescriptionStatBonus(BonusKind: TEquipmentBonusKind): Integer;
 var
   Index, CombinedBonus, SeparatedBonus, ExtraSeparatedBonus, EffectPercent, PenaltyPercent: Integer;
   Entry: PExtraSpecial;
 begin
-  if (BonusKind in [bonSkill1..bonSkill6, bonStimCapacity]) and (MicroModuleIndex <> 0) and
+  if (BonusKind in [bonus_accuracy..bonus_leadership, bonus_stimulant_capacity]) and (MicroModuleIndex <> 0) and
     not MicroModuleTemplates[MicroModuleIndex - 1].SeparatedNumbers then
     Result := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[BonusKind]
   else Result := 0;
-  if (ItemType in [t_IndustrialLaser..t_CustomWeapon]) and (BonusKind in [bonWEnergy..bonWRadius, bonMissileSpeed]) then Exit;
+  if (ItemType in WeaponItemTypes) and (BonusKind in [bonus_energy_damage..bonus_weapon_range, bonus_missile_speed]) then Exit;
   CombinedBonus := 0;
   SeparatedBonus := 0;
   ExtraSeparatedBonus := 0;
@@ -1759,8 +1657,8 @@ begin
     end;
   if MicroModuleIndex <> 0 then
   begin
-    EffectPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinEff];
-    PenaltyPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinPenalty];
+    EffectPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_effect];
+    PenaltyPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_penalty];
   end
   else
   begin
@@ -1769,25 +1667,25 @@ begin
   end;
   if ((EffectPercent <> 0) or (PenaltyPercent <> 0)) and
     ((CombinedBonus <> 0) or (SeparatedBonus <> 0) or (ExtraSeparatedBonus <> 0)) and
-    not (BonusKind in [bonExtraAkrinEff..bonExtraAkrinPenalty]) then
+    not (BonusKind in [bonus_acryn_effect..bonus_acryn_penalty]) then
   begin
     CombinedBonus := CombinedBonus + SeparatedBonus + ExtraSeparatedBonus;
-    if (BonusKind in [bonMass]) = (CombinedBonus > 0) then
+    if (BonusKind in [bonus_mass]) = (CombinedBonus > 0) then
       CombinedBonus := CombinedBonus + Round(CombinedBonus * PenaltyPercent * 0.0001)
     else CombinedBonus := CombinedBonus + Round(CombinedBonus * EffectPercent * 0.0001);
-    if (BonusKind in [bonMass]) = (SeparatedBonus > 0) then
+    if (BonusKind in [bonus_mass]) = (SeparatedBonus > 0) then
       SeparatedBonus := SeparatedBonus + Round(SeparatedBonus * PenaltyPercent * 0.0001)
     else SeparatedBonus := SeparatedBonus + Round(SeparatedBonus * EffectPercent * 0.0001);
-    if (BonusKind in [bonMass]) = (ExtraSeparatedBonus > 0) then
+    if (BonusKind in [bonus_mass]) = (ExtraSeparatedBonus > 0) then
       ExtraSeparatedBonus := ExtraSeparatedBonus + Round(ExtraSeparatedBonus * PenaltyPercent * 0.0001)
     else ExtraSeparatedBonus := ExtraSeparatedBonus + Round(ExtraSeparatedBonus * EffectPercent * 0.0001);
     CombinedBonus := CombinedBonus - SeparatedBonus - ExtraSeparatedBonus;
   end;
   Result := Result + CombinedBonus;
 end;
-{ @end $7F34FC }
+{ @end $6EA654 }
 
-{ @routine $7F3AAC TEquipment_GetBonusDescription }
+{ @routine $6EAB54 TEquipment_GetBonusDescription }
 function TEquipment.GetBonusDescription(ColorTag: WideString): WideString;
 var
   Description: WideString;
@@ -1795,8 +1693,8 @@ var
   BonusKind: TEquipmentBonusKind;
   Index, ModuleIndexPlusOne: Integer;
 
-  // @nested $7F3830 ExpandModuleTokens
-  function ExpandModuleTokens(Text: WideString; ModuleIndexPlusOne, Count: Integer): WideString; // @addr 0x7F3830 @calls "0x7F3B99 0x7F3D35 0x7F3E85" @note "Uses the parent description, bonus multipliers and color. RET 4 removes Result; the caller removes ParentFrame. Count 0 suppresses numeric bonuses."
+  // @nested $6EA924 ExpandModuleTokens
+  function ExpandModuleTokens(Text: WideString; ModuleIndexPlusOne, Count: Integer): WideString; // @addr 0x006EA924 @calls "0x006EAC2E,0x006EADB3,0x006EAEDA" @note "Uses the parent description, bonus multipliers and color. RET 4 removes Result; the caller removes ParentFrame. Count 0 suppresses numeric bonuses."
   var BonusIndex: TEquipmentBonusKind; Value: Integer;
   begin
     // The native helper reads the captured description; Text remains an unused managed parameter.
@@ -1805,8 +1703,8 @@ var
     begin
       Value := MicroModuleTemplates[ModuleIndexPlusOne - 1].StatBonuses[BonusIndex];
       Value := Value * Count;
-      if (Count <> 0) and (EffectPercent <> 0) and not (BonusIndex in [bonExtraAkrinEff..bonExtraAkrinPenalty]) then
-        if (BonusIndex in [bonMass]) = (Value > 0) then Value := Value + Round(Value * PenaltyPercent * 0.0001)
+      if (Count <> 0) and (EffectPercent <> 0) and not (BonusIndex in [bonus_acryn_effect..bonus_acryn_penalty]) then
+        if (BonusIndex in [bonus_mass]) = (Value > 0) then Value := Value + Round(Value * PenaltyPercent * 0.0001)
         else Value := Value + Round(Value * EffectPercent * 0.0001);
       if Value > 0 then
         ReplaceTextToken(Result, '<' + EquipmentBonusNames[BonusIndex] + '>', '+' + IntToStr(Value), ColorTag)
@@ -1820,8 +1718,8 @@ begin
   Result := '';
   if MicroModuleIndex <> 0 then
   begin
-    EffectPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinEff];
-    PenaltyPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinPenalty];
+    EffectPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_effect];
+    PenaltyPercent := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_penalty];
   end
   else
   begin
@@ -1859,40 +1757,38 @@ begin
       if (ModuleIndexPlusOne <> MicroModuleIndex) or MicroModuleTemplates[ModuleIndexPlusOne - 1].SeparatedNumbers then
       begin
         Description := LocalizedColorText('MicroModuls.' + MicroModuleTemplates[ModuleIndexPlusOne - 1].ConfigName + '.ExText');
-        if Description <> '' then
-        begin
-          ReplaceTextToken(Description, '<ExCount>', IntToStr(PExtraSpecial(ExtraSpecials[Index]).Count), ColorTag);
-          if MicroModuleTemplates[ModuleIndexPlusOne - 1].SeparatedNumbers then
-            Description := ExpandModuleTokens(Description, ModuleIndexPlusOne, PExtraSpecial(ExtraSpecials[Index]).Count);
-          Result := Result + #13#10 + WrapTextInColor(Description, GetMicroModuleTextColorTag(ModuleIndexPlusOne - 1));
-        end;
+        if Description = '' then Continue;
+        ReplaceTextToken(Description, '<ExCount>', IntToStr(PExtraSpecial(ExtraSpecials[Index]).Count), ColorTag);
+        if MicroModuleTemplates[ModuleIndexPlusOne - 1].SeparatedNumbers then
+          Description := ExpandModuleTokens(Description, ModuleIndexPlusOne, PExtraSpecial(ExtraSpecials[Index]).Count);
+        Result := Result + #13#10 + WrapTextInColor(Description, GetMicroModuleTextColorTag(ModuleIndexPlusOne - 1));
       end;
     end;
-  if Result <> '' then
-    for BonusKind := bonHull to bonNull do
-    begin
-      StatBonus := GetDescriptionStatBonus(BonusKind);
-      if StatBonus > 0 then
-        ReplaceTextToken(Result, '<' + EquipmentBonusNames[BonusKind] + '>', '+' + IntToStr(StatBonus), ColorTag)
-      else if StatBonus < 0 then
-        ReplaceTextToken(Result, '<' + EquipmentBonusNames[BonusKind] + '>', IntToStr(StatBonus), ColorTag)
-      else ReplaceTextToken(Result, '<' + EquipmentBonusNames[BonusKind] + '>', '--', ColorTag);
-    end;
+  if Result = '' then Exit;
+  for BonusKind := bonus_armor to bonus_none do
+  begin
+    StatBonus := GetDescriptionStatBonus(BonusKind);
+    if StatBonus > 0 then
+      ReplaceTextToken(Result, '<' + EquipmentBonusNames[BonusKind] + '>', '+' + IntToStr(StatBonus), ColorTag)
+    else if StatBonus < 0 then
+      ReplaceTextToken(Result, '<' + EquipmentBonusNames[BonusKind] + '>', IntToStr(StatBonus), ColorTag)
+    else ReplaceTextToken(Result, '<' + EquipmentBonusNames[BonusKind] + '>', '--', ColorTag);
+  end;
 end;
-{ @end $7F3AAC }
+{ @end $6EAB54 }
 
-{ @routine $7F41B8 TEquipment_CanImprove }
+{ @routine $6EB1CC TEquipment_CanImprove }
 function TEquipment.CanImprove: Boolean;
 begin
   Result := HasStandardStats and ((SpecialModuleIndex = 0) or
     not MicroModuleTemplates[SpecialModuleIndex - 1].BlocksSpecialSlot);
 end;
-{ @end $7F41B8 }
+{ @end $6EB1CC }
 
-{ @routine $7F4200 THull_Init }
+{ @routine $6EB204 THull_Init }
 procedure THull.Init(Capacity: Integer; Level: Byte; Owner: TOwnerId; HullType: THullType; Series: Integer; PirateBuilt: Boolean);
 begin
-  ItemType := t_Hull;
+  ItemType := item_hull;
   OwnerShip := nil;
   Weight := Capacity;
   HullPoints := Weight;
@@ -1913,9 +1809,9 @@ begin
   EnergyMax := 0;
   InterceptorTarget := nil;
 end;
-{ @end $7F4200 }
+{ @end $6EB204 }
 
-{ @routine $7F42C8 THull_ApplySeriesSizeAndCost }
+{ @routine $6EB280 THull_ApplySeriesSizeAndCost }
 procedure THull.ApplySeriesSizeAndCost;
 var NewWeight: Integer;
 begin
@@ -1929,9 +1825,9 @@ begin
     if (Cost < 0) or (Cost > MaxMonetaryValue) then Cost := MaxMonetaryValue;
   end;
 end;
-{ @end $7F42C8 }
+{ @end $6EB280 }
 
-{ @routine $7F43C8 THull_SaveToBuffer }
+{ @routine $6EB328 THull_SaveToBuffer }
 procedure THull.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -1949,20 +1845,20 @@ begin
   Buffer.AddIntegerValue(EnergyMax);
   if InterceptorsEnabled then
   begin
-    if InterceptorTarget <> nil then Buffer.AddDWord((TObject(InterceptorTarget) as TShip).Id)
+    if InterceptorTarget <> nil then Buffer.AddDWord((InterceptorTarget as TShip).Id)
     else Buffer.AddDWord(0);
     Buffer.AddAnsiChar(AnsiChar(InterceptorTargetingStrategy));
     Buffer.AddAnsiChar(AnsiChar(InterceptorPassCountOverride));
   end;
 end;
-{ @end $7F43C8 }
+{ @end $6EB328 }
 
-{ @routine $7F45AC THull_LoadFromBuffer }
-procedure THull.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6EB49C THull_LoadFromBuffer }
+procedure THull.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 var SavedHullType: Integer;
 
-  // @nested $7F4504 ReadSavedHullSeriesIndex
-  function ReadSavedHullSeriesIndex(Buffer: TBufEC): Integer; // @addr 0x7F4504 @note "Returns a zero-based series index, or -1 if absent or unresolved."
+  // @nested $6EB420 ReadSavedHullSeriesIndex
+  function ReadSavedHullSeriesIndex(Buffer: TBufEC): Integer; // @addr 0x006EB420 @note "Returns a zero-based series index, or -1 if absent or unresolved."
   var
     I: Integer;
     CRC: Cardinal;
@@ -1997,19 +1893,19 @@ begin
     if SavedHullType >= 24 then Dec(SavedHullType, 17);
     HullType := THullType(SavedHullType);
   end
-  else if SavedHullType > 26 then HullType := htSpecial
+  else if SavedHullType > 26 then HullType := hull_special
   else
   begin
     if (SavedHullType > 6) and (SavedHullType < 24) then SavedHullType := 6;
     if SavedHullType >= 24 then Dec(SavedHullType, 17);
     HullType := THullType(SavedHullType);
   end;
-  if (HullType = htSpecial) and (SpecialModuleIndex = 0) then HullType := htRanger;
+  if (HullType = hull_special) and (SpecialModuleIndex = 0) then HullType := hull_ranger;
   if LoadedSaveVersion >= 163 then HullSeries := ReadSavedHullSeriesIndex(Buffer)
   else
   begin
     HullSeries := Buffer.GetByte;
-    if (HullSeries = 255) or (High(HullSeriesDefinitions) < HullSeries) then HullSeries := -1;
+    if (HullSeries = 255) or (HullSeries > High(HullSeriesDefinitions)) then HullSeries := -1;
   end;
   if LoadedSaveVersion >= 50 then PirateBuilt := Buffer.GetBoolean else PirateBuilt := False;
   if LoadedSaveVersion >= 51 then
@@ -2031,47 +1927,47 @@ begin
   if LoadedSaveVersion >= 52 then
     if InterceptorsEnabled then
     begin
-      InterceptorTarget := Pointer(Buffer.GetUInt32);
+      InterceptorTarget := TObject(Buffer.GetUInt32);
       InterceptorTargetingStrategy := TInterceptorTargetingStrategy(Buffer.GetByte);
       InterceptorPassCountOverride := Buffer.GetByte;
     end
     else
     begin
       InterceptorTarget := nil;
-      InterceptorTargetingStrategy := itsManual;
+      InterceptorTargetingStrategy := interceptor_manual;
       InterceptorPassCountOverride := 0;
     end
   else if LoadedSaveVersion = 51 then
   begin
-    InterceptorTarget := Pointer(Buffer.GetUInt32);
-    InterceptorTargetingStrategy := itsManual;
+    InterceptorTarget := TObject(Buffer.GetUInt32);
+    InterceptorTargetingStrategy := interceptor_manual;
     InterceptorPassCountOverride := 0;
   end
   else
   begin
     InterceptorTarget := nil;
-    InterceptorTargetingStrategy := itsManual;
+    InterceptorTargetingStrategy := interceptor_manual;
     InterceptorPassCountOverride := 0;
   end;
 end;
-{ @end $7F45AC }
+{ @end $6EB49C }
 
-{ @routine $7F485C THull_ResolveLoadedReferences }
+{ @routine $6EB698 THull_ResolveLoadedReferences }
 procedure THull.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
-  if InterceptorTarget <> nil then InterceptorTarget := TObject(Galaxy.IdToShip(Integer(InterceptorTarget), False)) as TShip;
+  if InterceptorTarget <> nil then InterceptorTarget := Galaxy.IdToShip(Integer(InterceptorTarget), False) as TShip;
 end;
-{ @end $7F485C }
+{ @end $6EB698 }
 
-{ @routine $7F4898 THull_ClearReferences }
+{ @routine $6EB6C4 THull_ClearReferences }
 procedure THull.ClearReferences;
 begin
   inherited ClearReferences;
   InterceptorTarget := nil;
 end;
-{ @end $7F4898 }
+{ @end $6EB6C4 }
 
-{ @routine $7F48B4 THull_SaveToBlock }
+{ @routine $6EB6D8 THull_SaveToBlock }
 procedure THull.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -2084,9 +1980,9 @@ begin
     Block.AddParam(DecodeTextW('IfSoenrOilets2Noarmye'), GetSeriesName); // 'ISeriesName'
   Block.AddParam(DecodeTextW('BlueivlitoBuyAPIinroaLtte'), BoolToWideString(PirateBuilt)); // 'BuiltByPirate'
 end;
-{ @end $7F48B4 }
+{ @end $6EB6D8 }
 
-{ @routine $7F4BF8 THull_LoadFromBlock }
+{ @routine $6EBA00 THull_LoadFromBlock }
 procedure THull.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -2097,43 +1993,43 @@ begin
   HullSeries := StrToInt(Block.GetParam(DecodeTextW('Stearoidess'))); // 'Series'
   PirateBuilt := LowerCase(Block.GetParam(DecodeTextW('BlueivlitoBuyAPIinroaLtte'))) = 'true'; // 'BuiltByPirate'
 end;
-{ @end $7F4BF8 }
+{ @end $6EBA00 }
 
-{ @routine $7F4F10 THull_CalculateGeneratedArmor }
+{ @routine $6EBD00 THull_CalculateGeneratedArmor }
 function THull.CalculateGeneratedArmor: ShortInt;
 begin
   Result := HullLevelStats[TechLevel].Armor;
 end;
-{ @end $7F4F10 }
+{ @end $6EBD00 }
 
-{ @routine $7F4F38 CalculateGeneratedHullCost }
+{ @routine $6EBD14 CalculateGeneratedHullCost }
 function CalculateGeneratedHullCost(Capacity, Level: Cardinal; Owner: TOwnerId; HullType: THullType): Integer;
 var Kind: TShipSlotKind; Factor: Double;
 begin
   Factor := 1;
-  if HullType in [htRanger..htDiplomat] then
+  if HullType in [hull_ranger..hull_diplomat] then
   begin
-    for Kind := sskRadar to sskAfterburner do
+    for Kind := slot_radar to slot_afterburner do
       case Kind of
-        sskRadar: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.7 * Factor;
-        sskScanner: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.9 * Factor;
-        sskRepairRobot: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.7 * Factor;
-        sskCargoHook: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.6 * Factor;
-        sskDefGenerator: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.7 * Factor;
-        sskWeapon: Factor := RemapClamped(GetBaseHullSlotCount(Kind, HullType, Owner, nil), 2, 5, 0.5, 1) * Factor;
-        sskArtefact: Factor := RemapClamped(GetBaseHullSlotCount(Kind, HullType, Owner, nil), 0, 4, 0.7, 1) * Factor;
-        sskAfterburner: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.85 * Factor;
+        slot_radar: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.7 * Factor;
+        slot_scanner: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.9 * Factor;
+        slot_repair_robot: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.7 * Factor;
+        slot_cargo_hook: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.6 * Factor;
+        slot_defense_generator: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.7 * Factor;
+        slot_weapon: Factor := RemapClamped(GetBaseHullSlotCount(Kind, HullType, Owner, nil), 2, 5, 0.5, 1) * Factor;
+        slot_artefact: Factor := RemapClamped(GetBaseHullSlotCount(Kind, HullType, Owner, nil), 0, 4, 0.7, 1) * Factor;
+        slot_afterburner: if GetBaseHullSlotCount(Kind, HullType, Owner, nil) = 0 then Factor := 0.85 * Factor;
       end;
     if Factor < 0.2 then Factor := 0.2;
   end
-  else if HullType = htFlagship then Factor := 0.05;
+  else if HullType = hull_flagship then Factor := 0.05;
   Result := RoundAndTruncateToTens(RemapClamped(Level, 1, 8, 1, 8) * 2000 * Factor *
     (Max(Capacity, 250) * 0.01 - 0.006) * (Max(Capacity, 1000) * 0.002 - 0.001) *
     (Max(Capacity, 2000) * 0.0005));
 end;
-{ @end $7F4F38 }
+{ @end $6EBD14 }
 
-{ @routine $7F52FC THull_CalculateGeneratedCost }
+{ @routine $6EC0D0 THull_CalculateGeneratedCost }
 function THull.CalculateGeneratedCost: Integer;
 var Value: Integer;
 begin
@@ -2146,53 +2042,55 @@ begin
   end;
   Result := Value;
 end;
-{ @end $7F52FC }
+{ @end $6EC0D0 }
 
-{ @routine $7F5398 THull_Repair }
+{ @routine $6EC138 THull_Repair }
 procedure THull.Repair;
 begin
   inherited Repair;
   HullPoints := Weight;
 end;
-{ @end $7F5398 }
+{ @end $6EC138 }
 
-{ @routine $7F53B8 THull_Improve }
-procedure THull.Improve(Kind: TImprovementKind);
+{ @routine $6EC14C THull_Improve }
+procedure THull.Improve(Kind: TUpgradeKind);
 var ExtraCapacity: Integer;
 
 
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   case Kind of
-    ikMinor: Inc(Armor, SeededRandomIntRange(1, 2, Id * 254571));
-    ikMedium: Inc(Armor, SeededRandomIntRange(2, 3, Id * 254571));
-    ikMajor: Inc(Armor, SeededRandomIntRange(3, 4, Id * 254571));
+    upgrade_minor: Inc(Armor, SeededRandomIntRange(1, 2, Id * 254571));
+    upgrade_medium: Inc(Armor, SeededRandomIntRange(2, 3, Id * 254571));
+    upgrade_major: Inc(Armor, SeededRandomIntRange(3, 4, Id * 254571));
   end;
-  if HullType = htTranclucator then
+  if HullType = hull_tranclucator then
   begin
     ExtraCapacity := 0;
     case Kind of
-      ikMinor: ExtraCapacity := Round(SeededRandomIntRange(3, 7, Id * 214571) * Max(Weight, 500) * 0.01);
-      ikMedium: ExtraCapacity := Round(SeededRandomIntRange(8, 12, Id * 214571) * Max(Weight, 500) * 0.01);
-      ikMajor: ExtraCapacity := Round(SeededRandomIntRange(13, 17, Id * 214571) * Max(Weight, 500) * 0.01);
+      upgrade_minor: ExtraCapacity := Round(SeededRandomIntRange(3, 7, Id * 214571) * Max(Weight, 500) * 0.01);
+      upgrade_medium: ExtraCapacity := Round(SeededRandomIntRange(8, 12, Id * 214571) * Max(Weight, 500) * 0.01);
+      upgrade_major: ExtraCapacity := Round(SeededRandomIntRange(13, 17, Id * 214571) * Max(Weight, 500) * 0.01);
     end;
     Inc(Weight, ExtraCapacity);
     Inc(HullPoints, ExtraCapacity);
   end;
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
 end;
-{ @end $7F53B8 }
+{ @end $6EC14C }
 
-{ @routine $7F55C8 THull_HasStandardStats }
+{ @routine $6EC2EC THull_HasStandardStats }
 function THull.HasStandardStats: Boolean;
+var ModuleIndex: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHull] = 0) then
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_armor] = 0) then
     Result := CalculateGeneratedArmor = Armor
-  else Result := CalculateGeneratedArmor = Armor - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHull];
+  else Result := CalculateGeneratedArmor = Armor - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_armor];
 end;
-{ @end $7F55C8 }
+{ @end $6EC2EC }
 
-{ @routine $7F5640 THull_GetDisplayName }
+{ @routine $6EC344 THull_GetDisplayName }
 function THull.GetDisplayName: WideString;
 var TypeName, ShipTypeName: WideString;
 begin
@@ -2206,22 +2104,22 @@ begin
   begin
     TypeName := LocalizedText('Items.Hull.Type.' + IntToStr(TechLevel));
     case HullType of
-      htRanger: ShipTypeName := LocalizedText('Items.Hull.ShipType.Ranger');
-      htTransport: ShipTypeName := LocalizedText('Items.Hull.ShipType.Transport');
-      htLiner: ShipTypeName := LocalizedText('Items.Hull.ShipType.Liner');
-      htDiplomat: ShipTypeName := LocalizedText('Items.Hull.ShipType.Diplomat');
-      htPirate: ShipTypeName := LocalizedText('Items.Hull.ShipType.Pirate');
-      htWarrior: ShipTypeName := LocalizedText('Items.Hull.ShipType.Warrior');
-      htKling: ShipTypeName := LocalizedText('Items.Hull.ShipType.Kling');
+      hull_ranger: ShipTypeName := LocalizedText('Items.Hull.ShipType.Ranger');
+      hull_transport: ShipTypeName := LocalizedText('Items.Hull.ShipType.Transport');
+      hull_liner: ShipTypeName := LocalizedText('Items.Hull.ShipType.Liner');
+      hull_diplomat: ShipTypeName := LocalizedText('Items.Hull.ShipType.Diplomat');
+      hull_pirate: ShipTypeName := LocalizedText('Items.Hull.ShipType.Pirate');
+      hull_warrior: ShipTypeName := LocalizedText('Items.Hull.ShipType.Warrior');
+      hull_dominator: ShipTypeName := LocalizedText('Items.Hull.ShipType.Kling');
     else ShipTypeName := '';
     end;
     Result := FormatText2(LocalizedText('Items.Hull.Name'), '', '<Type>', TypeName, '<ShipType>', ShipTypeName);
   end;
   if HasMicroModule then Result := Result + ' ' + WrapTextInColor(GetMicroModuleQuotedName, GetMicroModuleNameColorTag(MicroModuleIndex - 1));
 end;
-{ @end $7F5640 }
+{ @end $6EC344 }
 
-{ @routine $7F5ACC THull_GetSeriesName }
+{ @routine $6EC7B0 THull_GetSeriesName }
 function THull.GetSeriesName: WideString;
 begin
   if (OwnerShip <> nil) and TShip(OwnerShip).UsesVeteranHumanRangerAppearance then
@@ -2229,17 +2127,17 @@ begin
   else if HullSeries = -1 then Result := ''
   else Result := FormatText1(LocalizedText('HullType.SeriesName'), '', '<Name>', HullSeriesDefinitions[HullSeries].Name);
 end;
-{ @end $7F5ACC }
+{ @end $6EC7B0 }
 
-{ @routine $7F5C20 THull_GetShortName }
+{ @routine $6EC8F4 THull_GetShortName }
 function THull.GetShortName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Items.Hull.ShortName');
 end;
-{ @end $7F5C20 }
+{ @end $6EC8F4 }
 
-{ @routine $7F5C8C THull_GetInfoText }
+{ @routine $6EC954 THull_GetInfoText }
 function THull.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text, SizeColor: WideString;
 begin
@@ -2257,79 +2155,79 @@ begin
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text;
 end;
-{ @end $7F5C8C }
+{ @end $6EC954 }
 
-{ @routine $7F5F7C THull_ReplaceInfoTokens }
+{ @routine $6ECC20 THull_ReplaceInfoTokens }
 procedure THull.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var BonusText: WideString; BaseArmor, StatBonus: Integer;
 begin
-  ReplaceTextToken(Text, '<FragilityE>', IntToStr(Round(GetFragilityFactor([dkEnergy]) * 100)), ColorTag);
-  ReplaceTextToken(Text, '<FragilityS>', IntToStr(Round(GetFragilityFactor([dkSplinter]) * 100)), ColorTag);
-  ReplaceTextToken(Text, '<FragilityM>', IntToStr(Round(GetFragilityFactor([dkMissile]) * 100)), ColorTag);
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHull] = 0) then BonusText := ''
+  ReplaceTextToken(Text, '<FragilityE>', IntToStr(Round(GetFragilityFactor([damage_flag_energy]) * 100)), ColorTag);
+  ReplaceTextToken(Text, '<FragilityS>', IntToStr(Round(GetFragilityFactor([damage_flag_splinter]) * 100)), ColorTag);
+  ReplaceTextToken(Text, '<FragilityM>', IntToStr(Round(GetFragilityFactor([damage_flag_missile]) * 100)), ColorTag);
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_armor] = 0) then BonusText := ''
   else
   begin
-    if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHull] > 0 then
-      BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHull]), GreenColorTag)
-    else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHull]), RedColorTag);
+    if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_armor] > 0 then
+      BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_armor]), GreenColorTag)
+    else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_armor]), RedColorTag);
   end;
-  StatBonus := GetStatBonus(bonHull);
+  StatBonus := GetStatBonus(bonus_armor);
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
-  if OwnerShip <> nil then StatBonus := TShip(OwnerShip).GetTotalStatBonus(bonHull) - StatBonus
+  if OwnerShip <> nil then StatBonus := TShip(OwnerShip).GetTotalStatBonus(bonus_armor) - StatBonus
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor('(' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag);
   if MicroModuleIndex = 0 then BaseArmor := Armor
-  else BaseArmor := Armor - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHull];
+  else BaseArmor := Armor - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_armor];
   if CalculateGeneratedArmor = BaseArmor then ReplaceTextToken(Text, '<HitProtect>', WideString(IntToStr(BaseArmor)) + BonusText, ColorTag)
   else if CalculateGeneratedArmor < BaseArmor then
     ReplaceTextToken(Text, '<HitProtect>', WrapTextInColor(IntToStr(BaseArmor), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<HitProtect>', WrapTextInColor(IntToStr(BaseArmor), RedColorTag) + BonusText, ColorTag);
 end;
-{ @end $7F5F7C }
+{ @end $6ECC20 }
 
-{ @routine $7F6654 THull_GetBitmapResourceName }
+{ @routine $6ED280 THull_GetBitmapResourceName }
 function THull.GetBitmapResourceName: WideString;
 var Ship: TShip;
 begin
   if ConfigBlockName <> '' then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName
-  else if HullType = htRanger then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_R_'
-  else if HullType = htWarrior then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_W_'
-  else if HullType = htPirate then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_P_'
-  else if HullType = htTransport then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_T_'
-  else if HullType = htLiner then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_L_'
-  else if HullType = htDiplomat then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_D_'
-  else if (HullType = htSpecial) and (SpecialModuleIndex <> 0) then
+  else if HullType = hull_ranger then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_R_'
+  else if HullType = hull_warrior then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_W_'
+  else if HullType = hull_pirate then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_P_'
+  else if HullType = hull_transport then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_T_'
+  else if HullType = hull_liner then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_L_'
+  else if HullType = hull_diplomat then Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_D_'
+  else if (HullType = hull_special) and (SpecialModuleIndex <> 0) then
     Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + GetSpecialKindGraph + '_'
   else RaiseWideMessage('THull.Image');
-  Ship := OwnerShip;
+  Ship := TShip(OwnerShip);
   if Ship <> nil then
   begin
-    if (HullType = htSpecial) and (SpecialModuleIndex <> 0) and (GetSpecialKindGraph = 'J') and
-      Ship.IsFemaleHumanPilot and (Ship.TypeId = stRanger) then
+    if (HullType = hull_special) and (SpecialModuleIndex <> 0) and (GetSpecialKindGraph = 'J') and
+      Ship.IsFemaleHumanPilot and (Ship.TypeId = ship_ranger) then
       Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_J_alt_'
-    else if (HullType = htRanger) and (SpecialModuleIndex = 0) and Ship.UsesVeteranHumanRangerAppearance then
+    else if (HullType = hull_ranger) and (SpecialModuleIndex = 0) and Ship.UsesVeteranHumanRangerAppearance then
       Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_People_ROld_'
-    else if (Ship.TypeId = stPirate) and (Ship.OwnerId = oiPirate) and ((Ship as TPirate).PirateType <> 0) then
+    else if (Ship.TypeId = ship_pirate) and (Ship.OwnerId = owner_pirate) and ((Ship as TPirate).PirateType <> 0) then
       Result := 'Bm.Items.' + GiResourceSuffix + 'Hull_' + OwnerInfo[OwnerId].InternalName + '_PC_';
   end;
 end;
-{ @end $7F6654 }
+{ @end $6ED280 }
 
-{ @routine $7F6AE4 THull_GetSpecialKindGraph }
+{ @routine $6ED6B4 THull_GetSpecialKindGraph }
 function THull.GetSpecialKindGraph: WideString;
 begin
   Result := '1';
-  if SpecialModuleIndex = 0 then Exit;
-  if MicroModuleTemplates[SpecialModuleIndex - 1].KindGraph <> '' then
-    Result := MicroModuleTemplates[SpecialModuleIndex - 1].KindGraph;
+  if (SpecialModuleIndex = 0) or
+     (MicroModuleTemplates[SpecialModuleIndex - 1].KindGraph = '') then Exit;
+  Result := MicroModuleTemplates[SpecialModuleIndex - 1].KindGraph;
 end;
-{ @end $7F6AE4 }
+{ @end $6ED6B4 }
 
-{ @routine $7F6B4C THull_GetSlotCount }
+{ @routine $6ED708 THull_GetSlotCount }
 function THull.GetSlotCount(Kind: TShipSlotKind): Integer;
 var BonusKind: TEquipmentBonusKind; I, Maximum, Minimum: Integer; Entry: PExtraSpecial;
 begin
@@ -2353,56 +2251,56 @@ begin
   if MicroModuleIndex <> 0 then
     Result := Min(Maximum, Max(Minimum, Result + MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[BonusKind]));
 end;
-{ @end $7F6B4C }
+{ @end $6ED708 }
 
-{ @routine $7F6D68 GetBaseHullSlotCount }
+{ @routine $6ED86C GetBaseHullSlotCount }
 function GetBaseHullSlotCount(Kind: TShipSlotKind; HullType: THullType; Owner: TOwnerId; Ship: Pointer): Integer;
 begin
   Result := 0;
   case HullType of
-    htRanger: Result := RangerHullSlots[Owner, Kind];
-    htWarrior: Result := WarriorHullSlots[Owner, Kind];
-    htPirate: Result := PirateHullSlots[Owner, Kind];
-    htTransport: Result := TransportHullSlots[Owner, Kind];
-    htLiner: Result := LinerHullSlots[Owner, Kind];
-    htDiplomat: Result := DiplomatHullSlots[Owner, Kind];
-    htTranclucator: Result := TranclucatorHullSlots[Kind];
-    htKling: if (Ship = nil) or not (TObject(Ship) is TKling) then
-         Result := DominatorHullSlots[ktBoss, Kind]
+    hull_ranger: Result := RangerHullSlots[Owner, Kind];
+    hull_warrior: Result := WarriorHullSlots[Owner, Kind];
+    hull_pirate: Result := PirateHullSlots[Owner, Kind];
+    hull_transport: Result := TransportHullSlots[Owner, Kind];
+    hull_liner: Result := LinerHullSlots[Owner, Kind];
+    hull_diplomat: Result := DiplomatHullSlots[Owner, Kind];
+    hull_tranclucator: Result := TranclucatorHullSlots[Kind];
+    hull_dominator: if (Ship = nil) or not (TObject(Ship) is TKling) then
+         Result := DominatorHullSlots[dominator_boss, Kind]
        else Result := DominatorHullSlots[(TObject(Ship) as TKling).KlingType, Kind];
-    htStation: if Ship = nil then Result := StationHullSlots[rstRangerCenter, Kind]
-       else if not (TShip(Ship).TypeId in [rstRangerCenter..rstCustomStation]) then
-         Result := StationHullSlots[rstRangerCenter, Kind]
+    hull_station: if Ship = nil then Result := StationHullSlots[station_ranger_center, Kind]
+       else if not (TShip(Ship).TypeId in [station_ranger_center..station_custom]) then
+         Result := StationHullSlots[station_ranger_center, Kind]
        else Result := StationHullSlots[TShip(Ship).TypeId, Kind];
-    htSpecial: Result := SpecialHullSlots[Kind];
-    htFlagship: Result := FlagshipHullSlots[Kind];
+    hull_special: Result := SpecialHullSlots[Kind];
+    hull_flagship: Result := FlagshipHullSlots[Kind];
   else RaiseWideMessage('SlotCount error');
   end;
 end;
-{ @end $7F6D68 }
+{ @end $6ED86C }
 
-{ @routine $7F6FB4 THull_CalculateMass }
+{ @routine $6EDA64 THull_CalculateMass }
 function THull.CalculateMass: Integer;
 begin
   Result := Round(RemapClamped(TechLevel, 1, 8, Weight * 0.6, Weight * 0.8));
 end;
-{ @end $7F6FB4 }
+{ @end $6EDA64 }
 
-{ @routine $7F7038 THull_GetFragilityFactor }
+{ @routine $6EDAD0 THull_GetFragilityFactor }
 function THull.GetFragilityFactor(DamageFlags: TDamageFlagSet): Single;
 var DamageClass: TWeaponDamageClass; Entry: PExtraSpecial; I: Integer; Factor: Single;
 begin
   if DamageFlags = [] then
   begin
     Result := 0;
-    for DamageClass := wdcEnergy to wdcMissile do
-      Result := GetFragilityFactor([TDamageKind(WeaponDamageClasses[DamageClass].Kind)]) + Result;
+    for DamageClass := damage_class_energy to damage_class_missile do
+      Result := GetFragilityFactor([TDamageFlag(WeaponDamageClasses[DamageClass].Kind)]) + Result;
     Result := Result / 3;
     Exit;
   end;
   DamageClass := ClassifyWeaponDamageFlags(DamageFlags);
   Result := HullFragilityByType[HullType] * HullLevelStats[TechLevel].Fragility[DamageClass] * HullFragilityByOwner[DamageClass, OwnerId];
-  if PirateBuilt then Result := Result * HullFragilityByOwner[DamageClass, oiPirate];
+  if PirateBuilt then Result := Result * HullFragilityByOwner[DamageClass, owner_pirate];
   if MicroModuleIndex <> 0 then Result := Result * MicroModuleTemplates[MicroModuleIndex - 1].FragilityFactorByDamageClass[DamageClass];
   if SpecialModuleIndex <> 0 then Result := Result * MicroModuleTemplates[SpecialModuleIndex - 1].FragilityFactorByDamageClass[DamageClass];
   if ExtraSpecials <> nil then
@@ -2418,14 +2316,14 @@ begin
     end;
   if HullSeries <> -1 then Result := Result * HullSeriesDefinitions[HullSeries].FragilityByDamageClass[DamageClass];
 end;
-{ @end $7F7038 }
+{ @end $6EDAD0 }
 
-{ @routine $7F72B8 THull_EstimateCapacityWithoutBonuses }
+{ @routine $6EDD14 THull_EstimateCapacityWithoutBonuses }
 function THull.EstimateCapacityWithoutBonuses: Integer;
 var I: Integer;
 
-  // @nested $7F7274 UndoSizePercent
-  procedure UndoSizePercent(Percent: Integer); // @addr 0x7F7274 @note "Updates the parent's capacity accumulator; caller removes ParentFrame. Nonpositive Percent leaves it unchanged."
+  // @nested $6EDCD4 UndoSizePercent
+  procedure UndoSizePercent(Percent: Integer); // @addr 0x006EDCD4 @note "Updates the parent's capacity accumulator; caller removes ParentFrame. Nonpositive Percent leaves it unchanged."
   var Factor: Single;
   begin
     if Percent <= 0 then Factor := 1 else Factor := 100 / Percent;
@@ -2442,12 +2340,12 @@ begin
   if SpecialModuleIndex <> 0 then UndoSizePercent(MicroModuleTemplates[SpecialModuleIndex - 1].SizePercent);
   if HullSeries <> -1 then UndoSizePercent(HullSeriesDefinitions[HullSeries].SizePercent);
 end;
-{ @end $7F72B8 }
+{ @end $6EDD14 }
 
-{ @routine $7F7390 TFuelTanks_Init }
+{ @routine $6EDDC0 TFuelTanks_Init }
 procedure TFuelTanks.Init(Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_FuelTanks;
+  ItemType := item_fuel_tanks;
   Self.Weight := Weight;
   TechLevel := Level;
   Capacity := CalculateGeneratedCapacity;
@@ -2457,9 +2355,9 @@ begin
   Cost := CalculateGeneratedCost;
   MicroModuleIndex := 0;
 end;
-{ @end $7F7390 }
+{ @end $6EDDC0 }
 
-{ @routine $7F7400 TFuelTanks_SaveToBuffer }
+{ @routine $6EDE08 TFuelTanks_SaveToBuffer }
 procedure TFuelTanks.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -2467,19 +2365,19 @@ begin
   Buffer.AddWideChar(WideChar(Fuel));
   Buffer.AddAnsiChar(AnsiChar(Capacity));
 end;
-{ @end $7F7400 }
+{ @end $6EDE08 }
 
-{ @routine $7F7448 TFuelTanks_LoadFromBuffer }
-procedure TFuelTanks.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6EDE3C TFuelTanks_LoadFromBuffer }
+procedure TFuelTanks.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
   Fuel := Buffer.GetWord;
   Capacity := Buffer.GetByte;
 end;
-{ @end $7F7448 }
+{ @end $6EDE3C }
 
-{ @routine $7F7498 TFuelTanks_SaveToBlock }
+{ @routine $6EDE70 TFuelTanks_SaveToBlock }
 procedure TFuelTanks.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -2487,9 +2385,9 @@ begin
   Block.AddParam(DecodeTextW('FiuNeol'), IntToStr(Fuel)); // 'Fuel'
   Block.AddParam(DecodeTextW('CraspiaNcliotay'), IntToStr(Capacity)); // 'Capacity'
 end;
-{ @end $7F7498 }
+{ @end $6EDE70 }
 
-{ @routine $7F762C TFuelTanks_LoadFromBlock }
+{ @routine $6EDFF8 TFuelTanks_LoadFromBlock }
 procedure TFuelTanks.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -2497,56 +2395,56 @@ begin
   Fuel := Word(StrToInt(Block.GetParam(DecodeTextW('FiuNeol')))); // 'Fuel'
   Capacity := StrToInt(Block.GetParam(DecodeTextW('CraspiaNcliotay'))); // 'Capacity'
 end;
-{ @end $7F762C }
+{ @end $6EDFF8 }
 
-{ @routine $7F77B8 TFuelTanks_CalculateGeneratedCapacity }
+{ @routine $6EE178 TFuelTanks_CalculateGeneratedCapacity }
 function TFuelTanks.CalculateGeneratedCapacity: Byte;
 begin
   Result := CalculateGeneratedFuelCapacity(Weight, TechLevel);
 end;
-{ @end $7F77B8 }
+{ @end $6EE178 }
 
-{ @routine $7F77E0 CalculateGeneratedFuelCapacity }
+{ @routine $6EE18C CalculateGeneratedFuelCapacity }
 function CalculateGeneratedFuelCapacity(Weight: Cardinal; Level: Integer): Integer;
 begin
   Result := Round(Weight / FuelTanksBaseSize * 20 + FuelCapacityByLevel[Level]);
 end;
-{ @end $7F77E0 }
+{ @end $6EE18C }
 
-{ @routine $7F7834 CalculateGeneratedFuelTanksCost }
+{ @routine $6EE1D4 CalculateGeneratedFuelTanksCost }
 function CalculateGeneratedFuelTanksCost(Weight: Cardinal; Level: Integer; Owner: TOwnerId): Integer;
 begin
   Result := RoundAndTruncateToTens(Weight / FuelTanksBaseSize * Cardinal(Level * Level) * 500 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7F7834 }
+{ @end $6EE1D4 }
 
-{ @routine $7F78A0 TFuelTanks_CalculateGeneratedCost }
+{ @routine $6EE230 TFuelTanks_CalculateGeneratedCost }
 function TFuelTanks.CalculateGeneratedCost: Integer;
 begin
   Result := CalculateGeneratedFuelTanksCost(Weight, TechLevel, OwnerId);
 end;
-{ @end $7F78A0 }
+{ @end $6EE230 }
 
-{ @routine $7F78CC TFuelTanks_Improve }
-procedure TFuelTanks.Improve(Kind: TImprovementKind);
+{ @routine $6EE244 TFuelTanks_Improve }
+procedure TFuelTanks.Improve(Kind: TUpgradeKind);
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   case Kind of
-    ikMinor: Capacity := Round(Capacity * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + Capacity + 1;
-    ikMedium: Capacity := Round(Capacity * SeededRandomFloatRange(Id * 254571, 0.1, 0.15)) + Capacity + 3;
-    ikMajor: Capacity := Round(Capacity * SeededRandomFloatRange(Id * 254571, 0.15, 0.2)) + Capacity + 5;
+    upgrade_minor: Capacity := Round(Capacity * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + Capacity + 1;
+    upgrade_medium: Capacity := Round(Capacity * SeededRandomFloatRange(Id * 254571, 0.1, 0.15)) + Capacity + 3;
+    upgrade_major: Capacity := Round(Capacity * SeededRandomFloatRange(Id * 254571, 0.15, 0.2)) + Capacity + 5;
   end;
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
 end;
-{ @end $7F78CC }
+{ @end $6EE244 }
 
-{ @routine $7F7A08 TFuelTanks_HasStandardStats }
+{ @routine $6EE344 TFuelTanks_HasStandardStats }
 function TFuelTanks.HasStandardStats: Boolean;
 var BaseCapacity, ExpectedWeight, SizePercent: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonFuel] = 0) then
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity] = 0) then
     BaseCapacity := Capacity
-  else BaseCapacity := Capacity - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonFuel];
+  else BaseCapacity := Capacity - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity];
   ExpectedWeight := Round((BaseCapacity - FuelCapacityByLevel[TechLevel]) * FuelTanksBaseSize / 20);
   if MicroModuleIndex <> 0 then SizePercent := MicroModuleTemplates[MicroModuleIndex - 1].SizePercent else SizePercent := 0;
   if SizePercent > 0 then ExpectedWeight := Round(ExpectedWeight * SizePercent / 100);
@@ -2554,9 +2452,9 @@ begin
   if SizePercent > 0 then ExpectedWeight := Round(ExpectedWeight * SizePercent / 100);
   Result := Abs(ExpectedWeight - Weight) <= 1;
 end;
-{ @end $7F7A08 }
+{ @end $6EE344 }
 
-{ @routine $7F7B40 TFuelTanks_GetInfoText }
+{ @routine $6EE430 TFuelTanks_GetInfoText }
 function TFuelTanks.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
@@ -2565,7 +2463,7 @@ begin
   if (Text = '') and (CustomFaction <> '') then
     Text := LocalizedText('Items.FuelTanks.' + CustomFaction + 'Text');
   if Text = '' then
-    if OwnerId <> oiDominator then Text := LocalizedText('Items.FuelTanks.Text')
+    if OwnerId <> owner_dominator then Text := LocalizedText('Items.FuelTanks.Text')
     else Text := LocalizedText('Items.FuelTanks.KlingText');
   ReplaceTextToken(Text, '<Fuel>', IntToStr(Fuel), ColorTag);
   ReplaceInfoTokens(Text, ColorTag, Ship);
@@ -2573,18 +2471,18 @@ begin
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $7F7B40 }
+{ @end $6EE430 }
 
-{ @routine $7F7DB0 TFuelTanks_ReplaceInfoTokens }
+{ @routine $6EE678 TFuelTanks_ReplaceInfoTokens }
 procedure TFuelTanks.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var BonusText: WideString; BaseValue, SizePercent, ExpectedWeight: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonFuel] = 0) then BonusText := ''
-  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonFuel] > 0 then
-    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonFuel]), GreenColorTag)
-  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonFuel]), RedColorTag);
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity] = 0) then BonusText := ''
+  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity] > 0 then
+    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity]), GreenColorTag)
+  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity]), RedColorTag);
   if MicroModuleIndex = 0 then BaseValue := Capacity
-  else BaseValue := Capacity - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonFuel];
+  else BaseValue := Capacity - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity];
   ExpectedWeight := Round((BaseValue - FuelCapacityByLevel[TechLevel]) * FuelTanksBaseSize / 20);
   if MicroModuleIndex <> 0 then SizePercent := MicroModuleTemplates[MicroModuleIndex - 1].SizePercent else SizePercent := 0;
   if SizePercent > 0 then ExpectedWeight := Round(ExpectedWeight * SizePercent / 100);
@@ -2595,12 +2493,12 @@ begin
     ReplaceTextToken(Text, '<Capacity>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<Capacity>', WrapTextInColor(IntToStr(BaseValue), RedColorTag) + BonusText, ColorTag);
 end;
-{ @end $7F7DB0 }
+{ @end $6EE678 }
 
-{ @routine $7F8188 TEngine_Init }
+{ @routine $6EEA04 TEngine_Init }
 procedure TEngine.Init(Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_Engine;
+  ItemType := item_engine;
   MicroModuleIndex := 0;
   Self.Weight := Weight;
   TechLevel := Level;
@@ -2611,9 +2509,9 @@ begin
   Repair;
   Cost := CalculateGeneratedCost;
 end;
-{ @end $7F8188 }
+{ @end $6EEA04 }
 
-{ @routine $7F8200 TEngine_SaveToBuffer }
+{ @routine $6EEA50 TEngine_SaveToBuffer }
 procedure TEngine.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -2622,21 +2520,21 @@ begin
   Buffer.AddAnsiChar(AnsiChar(JumpRange));
   Buffer.AddAnsiChar(AnsiChar(OutputPercent));
 end;
-{ @end $7F8200 }
+{ @end $6EEA50 }
 
-{ @routine $7F8254 TEngine_LoadFromBuffer }
-procedure TEngine.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6EEA90 TEngine_LoadFromBuffer }
+procedure TEngine.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
   if LoadedSaveVersion >= 161 then Speed := Buffer.GetInt32 else Speed := Buffer.GetWord;
   JumpRange := ShortInt(Buffer.GetByte);
   OutputPercent := Buffer.GetByte;
-  ItemType := t_Engine;
+  ItemType := item_engine;
 end;
-{ @end $7F8254 }
+{ @end $6EEA90 }
 
-{ @routine $7F82D4 TEngine_SaveToBlock }
+{ @routine $6EEAEC TEngine_SaveToBlock }
 procedure TEngine.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -2644,9 +2542,9 @@ begin
   Block.AddParam(DecodeTextW('Sapreneld'), IntToStr(Speed)); // 'Speed'
   Block.AddParam(DecodeTextW('JiuOmipa'), IntToStr(JumpRange)); // 'Jump'
 end;
-{ @end $7F82D4 }
+{ @end $6EEAEC }
 
-{ @routine $7F8460 TEngine_LoadFromBlock }
+{ @routine $6EEC6C TEngine_LoadFromBlock }
 procedure TEngine.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -2654,56 +2552,56 @@ begin
   Speed := Word(StrToInt(Block.GetParam(DecodeTextW('Sapreneld')))); // 'Speed'
   JumpRange := StrToInt(Block.GetParam(DecodeTextW('JiuOmipa'))); // 'Jump'
 end;
-{ @end $7F8460 }
+{ @end $6EEC6C }
 
-{ @routine $7F85E4 TEngine_CalculateGeneratedSpeed }
+{ @routine $6EEDE4 TEngine_CalculateGeneratedSpeed }
 function TEngine.CalculateGeneratedSpeed: Integer;
 begin
   Result := EngineLevelStats[TechLevel].Speed;
 end;
-{ @end $7F85E4 }
+{ @end $6EEDE4 }
 
-{ @routine $7F860C TEngine_CalculateGeneratedJumpRange }
+{ @routine $6EEDF4 TEngine_CalculateGeneratedJumpRange }
 function TEngine.CalculateGeneratedJumpRange: ShortInt;
 begin
   Result := EngineLevelStats[TechLevel].JumpRange;
 end;
-{ @end $7F860C }
+{ @end $6EEDF4 }
 
-{ @routine $7F8630 CalculateGeneratedEngineCost }
-function CalculateGeneratedEngineCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer;
+{ @routine $6EEE04 CalculateGeneratedEngineCost }
+function CalculateGeneratedEngineCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer;
 begin
   Result := RoundAndTruncateToTens(RemapClamped(EngineBaseSize / Weight, 0.5, 2, 1, 2) * (Level * Level) * 500 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7F8630 }
+{ @end $6EEE04 }
 
-{ @routine $7F86C4 TEngine_CalculateGeneratedCost }
+{ @routine $6EEE94 TEngine_CalculateGeneratedCost }
 function TEngine.CalculateGeneratedCost: Integer;
 begin
   Result := CalculateGeneratedEngineCost(Weight, TechLevel, OwnerId);
 end;
-{ @end $7F86C4 }
+{ @end $6EEE94 }
 
-{ @routine $7F86F0 TEngine_Improve }
-procedure TEngine.Improve(Kind: TImprovementKind);
+{ @routine $6EEEA8 TEngine_Improve }
+procedure TEngine.Improve(Kind: TUpgradeKind);
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   if DetailImprovement = 0 then
     if SeededRandomUnitFloat(Galaxy.CurrentTurn * (Ord(Kind) + 1) * Id) < 0.5 then DetailImprovement := 1
     else DetailImprovement := 2;
   if DetailImprovement = 1 then
     case Kind of
-      ikMinor:
+      upgrade_minor:
         begin
           Inc(Speed, RoundAndTruncateToTens(Speed * SeededRandomFloatRange(Id * 374571, 0.01, 0.05) + SeededRandomIntRange(10, 30, Id * 254571)));
           Inc(JumpRange, SeededRandomIntRange(1, 2, Id * 354571));
         end;
-      ikMedium:
+      upgrade_medium:
         begin
           Inc(Speed, RoundAndTruncateToTens(Speed * SeededRandomFloatRange(Id * 374571, 0.02, 0.06) + SeededRandomIntRange(30, 60, Id * 254571)));
           Inc(JumpRange, SeededRandomIntRange(2, 4, Id * 354571));
         end;
-      ikMajor:
+      upgrade_major:
         begin
           Inc(Speed, RoundAndTruncateToTens(Speed * SeededRandomFloatRange(Id * 374571, 0.03, 0.07) + SeededRandomIntRange(50, 80, Id * 254571)));
           Inc(JumpRange, SeededRandomIntRange(3, 7, Id * 354571));
@@ -2711,17 +2609,17 @@ begin
     end
   else if DetailImprovement = 2 then
     case Kind of
-      ikMinor:
+      upgrade_minor:
         begin
           Inc(JumpRange, SeededRandomIntRange(2, 5, Id * 354571));
           Inc(Speed, RoundAndTruncateToTens(Speed * SeededRandomFloatRange(Id * 374571, 0.01, 0.03) + SeededRandomIntRange(10, 20, Id * 254571)));
         end;
-      ikMedium:
+      upgrade_medium:
         begin
           Inc(JumpRange, SeededRandomIntRange(5, 7, Id * 354571));
           Inc(Speed, RoundAndTruncateToTens(Speed * SeededRandomFloatRange(Id * 374571, 0.01, 0.04) + SeededRandomIntRange(20, 40, Id * 254571)));
         end;
-      ikMajor:
+      upgrade_major:
         begin
           Inc(JumpRange, SeededRandomIntRange(7, 12, Id * 354571));
           Inc(Speed, RoundAndTruncateToTens(Speed * SeededRandomFloatRange(Id * 374571, 0.01, 0.05) + SeededRandomIntRange(30, 50, Id * 254571)));
@@ -2730,23 +2628,25 @@ begin
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
   DetailImprovement := 0;
 end;
-{ @end $7F86F0 }
+{ @end $6EEEA8 }
 
-{ @routine $7F8B0C TEngine_HasStandardStats }
+{ @routine $6EF23C TEngine_HasStandardStats }
 function TEngine.HasStandardStats: Boolean;
-var StandardSpeed, StandardJump: Boolean;
+var ModuleIndex: Integer; StandardSpeed, StandardJump: Boolean;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonSpeed] = 0) then
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_speed] = 0) then
     StandardSpeed := CalculateGeneratedSpeed = Speed
-  else StandardSpeed := CalculateGeneratedSpeed = Speed - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonSpeed];
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonJump] = 0) then
+  else StandardSpeed := CalculateGeneratedSpeed = Speed - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_speed];
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_jump_range] = 0) then
     StandardJump := CalculateGeneratedJumpRange = JumpRange
-  else StandardJump := CalculateGeneratedJumpRange = JumpRange - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonJump];
+  else StandardJump := CalculateGeneratedJumpRange = JumpRange - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_jump_range];
   Result := StandardSpeed and StandardJump;
 end;
-{ @end $7F8B0C }
+{ @end $6EF23C }
 
-{ @routine $7F8BEC TEngine_GetInfoText }
+{ @routine $6EF2E8 TEngine_GetInfoText }
 function TEngine.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
@@ -2755,32 +2655,32 @@ begin
   if (Text = '') and (CustomFaction <> '') then
     Text := LocalizedText('Items.Engine.' + CustomFaction + 'Text');
   if Text = '' then
-    if OwnerId <> oiDominator then Text := LocalizedText('Items.Engine.Text')
+    if OwnerId <> owner_dominator then Text := LocalizedText('Items.Engine.Text')
     else Text := LocalizedText('Items.Engine.KlingText');
   ReplaceInfoTokens(Text, ColorTag, Ship);
   Text := Text + GetBonusDescription(ColorTag);
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $7F8BEC }
+{ @end $6EF2E8 }
 
-{ @routine $7F8DF0 TEngine_ReplaceInfoTokens }
+{ @routine $6EF4C8 TEngine_ReplaceInfoTokens }
 procedure TEngine.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var BonusText: WideString; BaseValue, StatBonus: Integer;
 begin
   if MicroModuleIndex = 0 then StatBonus := 0
-  else StatBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonSpeed];
+  else StatBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_speed];
   BaseValue := Max(0, Speed - StatBonus);
   StatBonus := Max(0, Speed) - BaseValue;
   if StatBonus = 0 then BonusText := ''
   else if StatBonus > 0 then BonusText := WrapTextInColor('+' + IntToStr(StatBonus), GreenColorTag)
   else BonusText := WrapTextInColor(IntToStr(StatBonus), RedColorTag);
-  StatBonus := Max(-Max(0, Speed), GetStatBonus(bonSpeed));
+  StatBonus := Max(-Max(0, Speed), GetStatBonus(bonus_speed));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonSpeed) - StatBonus, -(Speed + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_speed) - StatBonus, -(Speed + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
@@ -2790,18 +2690,18 @@ begin
     ReplaceTextToken(Text, '<Speed>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<Speed>', WrapTextInColor(IntToStr(BaseValue), RedColorTag) + BonusText, ColorTag);
   if MicroModuleIndex = 0 then StatBonus := 0
-  else StatBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonJump];
+  else StatBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_jump_range];
   BaseValue := Max(0, JumpRange - StatBonus);
   StatBonus := Max(0, JumpRange) - BaseValue;
   if StatBonus = 0 then BonusText := ''
   else if StatBonus > 0 then BonusText := WrapTextInColor('+' + IntToStr(StatBonus), GreenColorTag)
   else BonusText := WrapTextInColor(IntToStr(StatBonus), RedColorTag);
-  StatBonus := Max(-Max(0, JumpRange), GetStatBonus(bonJump));
+  StatBonus := Max(-Max(0, JumpRange), GetStatBonus(bonus_jump_range));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonJump) - StatBonus, -(JumpRange + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_jump_range) - StatBonus, -(JumpRange + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
@@ -2811,12 +2711,12 @@ begin
     ReplaceTextToken(Text, '<Parsec>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<Parsec>', WrapTextInColor(IntToStr(BaseValue), RedColorTag) + BonusText, ColorTag);
 end;
-{ @end $7F8DF0 }
+{ @end $6EF4C8 }
 
-{ @routine $7F992C TRadar_Init }
+{ @routine $6EFE48 TRadar_Init }
 procedure TRadar.Init(Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_Radar;
+  ItemType := item_radar;
   Self.Weight := Weight;
   TechLevel := Level;
   Range := CalculateGeneratedRange;
@@ -2825,88 +2725,90 @@ begin
   Cost := CalculateGeneratedCost;
   MicroModuleIndex := 0;
 end;
-{ @end $7F992C }
+{ @end $6EFE48 }
 
-{ @routine $7F9990 TRadar_SaveToBuffer }
+{ @routine $6EFE84 TRadar_SaveToBuffer }
 procedure TRadar.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddAnsiChar(AnsiChar(TechLevel));
   Buffer.AddWideChar(WideChar(Range));
 end;
-{ @end $7F9990 }
+{ @end $6EFE84 }
 
-{ @routine $7F99C8 TRadar_LoadFromBuffer }
-procedure TRadar.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6EFEAC TRadar_LoadFromBuffer }
+procedure TRadar.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
   Range := Buffer.GetWord;
 end;
-{ @end $7F99C8 }
+{ @end $6EFEAC }
 
-{ @routine $7F9A08 TRadar_SaveToBlock }
+{ @routine $6EFED8 TRadar_SaveToBlock }
 procedure TRadar.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
   Block.AddParam(DecodeTextW('Tre4cwh0L6eHv3ealf'), IntToStr(TechLevel)); // 'TechLevel'
   Block.AddParam(DecodeTextW('Rialdoinurs'), IntToStr(Range)); // 'Radius'
 end;
-{ @end $7F9A08 }
+{ @end $6EFED8 }
 
-{ @routine $7F9B30 TRadar_LoadFromBlock }
+{ @routine $6EFFF8 TRadar_LoadFromBlock }
 procedure TRadar.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   TechLevel := StrToInt(Block.GetParam(DecodeTextW('Tre4cwh0L6eHv3ealf'))); // 'TechLevel'
   Range := Word(StrToInt(Block.GetParam(DecodeTextW('Rialdoinurs')))); // 'Radius'
 end;
-{ @end $7F9B30 }
+{ @end $6EFFF8 }
 
-{ @routine $7F9C54 TRadar_CalculateGeneratedRange }
+{ @routine $6F0110 TRadar_CalculateGeneratedRange }
 function TRadar.CalculateGeneratedRange: Integer;
 begin
   Result := RadarLevelRanges[TechLevel];
 end;
-{ @end $7F9C54 }
+{ @end $6F0110 }
 
-{ @routine $7F9C7C CalculateGeneratedRadarCost }
-function CalculateGeneratedRadarCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer;
+{ @routine $6F0120 CalculateGeneratedRadarCost }
+function CalculateGeneratedRadarCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer;
 begin
   Result := RoundAndTruncateToTens(RemapClamped(RadarBaseSize / Weight, 0.5, 2, 1, 2) * (Level * Level) * 500 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7F9C7C }
+{ @end $6F0120 }
 
-{ @routine $7F9D10 TRadar_CalculateGeneratedCost }
+{ @routine $6F01B0 TRadar_CalculateGeneratedCost }
 function TRadar.CalculateGeneratedCost: Integer;
 begin
   Result := CalculateGeneratedRadarCost(Weight, TechLevel, OwnerId);
 end;
-{ @end $7F9D10 }
+{ @end $6F01B0 }
 
-{ @routine $7F9D3C TRadar_Improve }
-procedure TRadar.Improve(Kind: TImprovementKind);
+{ @routine $6F01C4 TRadar_Improve }
+procedure TRadar.Improve(Kind: TUpgradeKind);
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   case Kind of
-    ikMinor: Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.05, 0.1) + SeededRandomIntRange(100, 200, Id * 254571)));
-    ikMedium: Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.05, 0.1) + SeededRandomIntRange(300, 400, Id * 254571)));
-    ikMajor: Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.05, 0.1) + SeededRandomIntRange(400, 500, Id * 254571)));
+    upgrade_minor: Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.05, 0.1) + SeededRandomIntRange(100, 200, Id * 254571)));
+    upgrade_medium: Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.05, 0.1) + SeededRandomIntRange(300, 400, Id * 254571)));
+    upgrade_major: Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.05, 0.1) + SeededRandomIntRange(400, 500, Id * 254571)));
   end;
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
 end;
-{ @end $7F9D3C }
+{ @end $6F01C4 }
 
-{ @routine $7F9ED8 TRadar_HasStandardStats }
+{ @routine $6F0334 TRadar_HasStandardStats }
 function TRadar.HasStandardStats: Boolean;
+var ModuleIndex: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonRadar] = 0) then
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_radar_range] = 0) then
     Result := CalculateGeneratedRange = Range
-  else Result := CalculateGeneratedRange = Range - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonRadar];
+  else Result := CalculateGeneratedRange = Range - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_radar_range];
 end;
-{ @end $7F9ED8 }
+{ @end $6F0334 }
 
-{ @routine $7F9F4C TRadar_GetInfoText }
+{ @routine $6F0388 TRadar_GetInfoText }
 function TRadar.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
@@ -2915,46 +2817,46 @@ begin
   if (Text = '') and (CustomFaction <> '') then
     Text := LocalizedText('Items.Radar.' + CustomFaction + 'Text');
   if Text = '' then
-    if OwnerId <> oiDominator then Text := LocalizedText('Items.Radar.Text')
+    if OwnerId <> owner_dominator then Text := LocalizedText('Items.Radar.Text')
     else Text := LocalizedText('Items.Radar.KlingText');
   ReplaceInfoTokens(Text, ColorTag, Ship);
   Text := Text + GetBonusDescription(ColorTag);
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $7F9F4C }
+{ @end $6F0388 }
 
-{ @routine $7FA14C TRadar_ReplaceInfoTokens }
+{ @routine $6F0564 TRadar_ReplaceInfoTokens }
 procedure TRadar.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var BonusText: WideString; BaseValue, StatBonus: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonRadar] = 0) then BonusText := ''
-  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonRadar] > 0 then
-    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonRadar]), GreenColorTag)
-  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonRadar]), RedColorTag);
-  StatBonus := Max(-Max(0, Range), GetStatBonus(bonRadar));
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_radar_range] = 0) then BonusText := ''
+  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_radar_range] > 0 then
+    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_radar_range]), GreenColorTag)
+  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_radar_range]), RedColorTag);
+  StatBonus := Max(-Max(0, Range), GetStatBonus(bonus_radar_range));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonRadar) - StatBonus, -(Range + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_radar_range) - StatBonus, -(Range + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor('(' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag);
   if MicroModuleIndex = 0 then BaseValue := Range
-  else BaseValue := Range - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonRadar];
+  else BaseValue := Range - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_radar_range];
   if HasStandardStats then ReplaceTextToken(Text, '<Radius>', WideString(IntToStr(BaseValue)) + BonusText, ColorTag)
   else if CalculateGeneratedRange < BaseValue then
     ReplaceTextToken(Text, '<Radius>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<Radius>', WrapTextInColor(IntToStr(BaseValue), RedColorTag) + BonusText, ColorTag);
 end;
-{ @end $7FA14C }
+{ @end $6F0564 }
 
-{ @routine $7FA708 TScaner_Init }
+{ @routine $6F0A6C TScaner_Init }
 procedure TScaner.Init(Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_Scaner;
+  ItemType := item_scanner;
   Self.Weight := Weight;
   TechLevel := Level;
   ScanPower := CalculateGeneratedScanPower;
@@ -2963,19 +2865,19 @@ begin
   Cost := CalculateGeneratedCost;
   MicroModuleIndex := 0;
 end;
-{ @end $7FA708 }
+{ @end $6F0A6C }
 
-{ @routine $7FA76C TScaner_SaveToBuffer }
+{ @routine $6F0AA8 TScaner_SaveToBuffer }
 procedure TScaner.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddAnsiChar(AnsiChar(TechLevel));
   Buffer.AddAnsiChar(AnsiChar(ScanPower));
 end;
-{ @end $7FA76C }
+{ @end $6F0AA8 }
 
-{ @routine $7FA7A4 TScaner_LoadFromBuffer }
-procedure TScaner.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F0AD0 TScaner_LoadFromBuffer }
+procedure TScaner.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
@@ -2983,71 +2885,73 @@ begin
   if (LoadedSaveVersion < 118) and (MicroModuleIndex <> 0) and
     (MicroModuleTemplates[MicroModuleIndex - 1].ConfigNumber = 122) then Inc(ScanPower);
 end;
-{ @end $7FA7A4 }
+{ @end $6F0AD0 }
 
-{ @routine $7FA810 TScaner_SaveToBlock }
+{ @routine $6F0B1C TScaner_SaveToBlock }
 procedure TScaner.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
   Block.AddParam(DecodeTextW('Tre4cwh0L6eHv3ealf'), IntToStr(TechLevel)); // 'TechLevel'
   Block.AddParam(DecodeTextW('Prouwseor'), IntToStr(ScanPower)); // 'Power'
 end;
-{ @end $7FA810 }
+{ @end $6F0B1C }
 
-{ @routine $7FA934 TScaner_LoadFromBlock }
+{ @routine $6F0C38 TScaner_LoadFromBlock }
 procedure TScaner.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   TechLevel := StrToInt(Block.GetParam(DecodeTextW('Tre4cwh0L6eHv3ealf'))); // 'TechLevel'
   ScanPower := StrToInt(Block.GetParam(DecodeTextW('Prouwseor'))); // 'Power'
 end;
-{ @end $7FA934 }
+{ @end $6F0C38 }
 
-{ @routine $7FAA50 TScaner_CalculateGeneratedScanPower }
+{ @routine $6F0D4C TScaner_CalculateGeneratedScanPower }
 function TScaner.CalculateGeneratedScanPower: Integer;
 begin
   Result := DefenseDamageFactorToPercent(GetGeneratedDefenseDamageFactor(TechLevel)) + 1;
 end;
-{ @end $7FAA50 }
+{ @end $6F0D4C }
 
-{ @routine $7FAA80 CalculateGeneratedScanerCost }
-function CalculateGeneratedScanerCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer;
+{ @routine $6F0D6C CalculateGeneratedScanerCost }
+function CalculateGeneratedScanerCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer;
 begin
   Result := RoundAndTruncateToTens(RemapClamped(ScannerBaseSize / Weight, 0.5, 2, 1, 2) *
     (Level * Level) * 500 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7FAA80 }
+{ @end $6F0D6C }
 
-{ @routine $7FAB14 TScaner_CalculateGeneratedCost }
+{ @routine $6F0DFC TScaner_CalculateGeneratedCost }
 function TScaner.CalculateGeneratedCost: Integer;
 begin
   Result := CalculateGeneratedScanerCost(Weight, TechLevel, OwnerId);
 end;
-{ @end $7FAB14 }
+{ @end $6F0DFC }
 
-{ @routine $7FAB40 TScaner_Improve }
-procedure TScaner.Improve(Kind: TImprovementKind);
+{ @routine $6F0E10 TScaner_Improve }
+procedure TScaner.Improve(Kind: TUpgradeKind);
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   case Kind of
-    ikMinor: ScanPower := ScanPower + Round(ScanPower * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + SeededRandomIntRange(1, 3, Id * 354571);
-    ikMedium: ScanPower := ScanPower + Round(ScanPower * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + SeededRandomIntRange(3, 5, Id * 354571);
-    ikMajor: ScanPower := ScanPower + Round(ScanPower * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + SeededRandomIntRange(5, 7, Id * 354571);
+    upgrade_minor: ScanPower := ScanPower + Round(ScanPower * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + SeededRandomIntRange(1, 3, Id * 354571);
+    upgrade_medium: ScanPower := ScanPower + Round(ScanPower * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + SeededRandomIntRange(3, 5, Id * 354571);
+    upgrade_major: ScanPower := ScanPower + Round(ScanPower * SeededRandomFloatRange(Id * 254571, 0.05, 0.1)) + SeededRandomIntRange(5, 7, Id * 354571);
   end;
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
 end;
-{ @end $7FAB40 }
+{ @end $6F0E10 }
 
-{ @routine $7FACD0 TScaner_HasStandardStats }
+{ @routine $6F0F64 TScaner_HasStandardStats }
 function TScaner.HasStandardStats: Boolean;
+var ModuleIndex: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonScan] = 0) then
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_scanner_power] = 0) then
     Result := CalculateGeneratedScanPower = ScanPower
-  else Result := CalculateGeneratedScanPower = ScanPower - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonScan];
+  else Result := CalculateGeneratedScanPower = ScanPower - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_scanner_power];
 end;
-{ @end $7FACD0 }
+{ @end $6F0F64 }
 
-{ @routine $7FAD48 TScaner_GetInfoText }
+{ @routine $6F0FBC TScaner_GetInfoText }
 function TScaner.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
@@ -3056,32 +2960,32 @@ begin
   if (Text = '') and (CustomFaction <> '') then
     Text := LocalizedText('Items.Scaner.' + CustomFaction + 'Text');
   if Text = '' then
-    if OwnerId <> oiDominator then Text := LocalizedText('Items.Scaner.Text')
+    if OwnerId <> owner_dominator then Text := LocalizedText('Items.Scaner.Text')
     else Text := LocalizedText('Items.Scaner.KlingText');
   ReplaceInfoTokens(Text, ColorTag, Ship);
   Text := Text + GetBonusDescription(ColorTag);
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $7FAD48 }
+{ @end $6F0FBC }
 
-{ @routine $7FAF4C TScaner_ReplaceInfoTokens }
+{ @routine $6F119C TScaner_ReplaceInfoTokens }
 procedure TScaner.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var BonusText: WideString; BaseValue, StatBonus: Integer;
 begin
   if MicroModuleIndex = 0 then StatBonus := 0
-  else StatBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonScan];
+  else StatBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_scanner_power];
   BaseValue := Max(0, ScanPower - StatBonus);
   StatBonus := Max(0, ScanPower) - BaseValue;
   if StatBonus = 0 then BonusText := ''
   else if StatBonus > 0 then BonusText := WrapTextInColor('+' + IntToStr(StatBonus), GreenColorTag)
   else BonusText := WrapTextInColor(IntToStr(StatBonus), RedColorTag);
-  StatBonus := Max(-Max(0, ScanPower), GetStatBonus(bonScan));
+  StatBonus := Max(-Max(0, ScanPower), GetStatBonus(bonus_scanner_power));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonScan) - StatBonus, -(ScanPower + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_scanner_power) - StatBonus, -(ScanPower + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
@@ -3091,12 +2995,12 @@ begin
     ReplaceTextToken(Text, '<Percent>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<Percent>', WrapTextInColor(IntToStr(BaseValue), RedColorTag) + BonusText, ColorTag);
 end;
-{ @end $7FAF4C }
+{ @end $6F119C }
 
-{ @routine $7FB508 TRepairRobot_Init }
+{ @routine $6F1670 TRepairRobot_Init }
 procedure TRepairRobot.Init(Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_RepairRobot;
+  ItemType := item_repair_robot;
   Self.Weight := Weight;
   TechLevel := Level;
   RepairPoints := CalculateGeneratedRepairPoints;
@@ -3105,19 +3009,19 @@ begin
   Cost := CalculateGeneratedCost;
   MicroModuleIndex := 0;
 end;
-{ @end $7FB508 }
+{ @end $6F1670 }
 
-{ @routine $7FB56C TRepairRobot_SaveToBuffer }
+{ @routine $6F16AC TRepairRobot_SaveToBuffer }
 procedure TRepairRobot.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddAnsiChar(AnsiChar(TechLevel));
   Buffer.AddAnsiChar(AnsiChar(RepairPoints));
 end;
-{ @end $7FB56C }
+{ @end $6F16AC }
 
-{ @routine $7FB5A4 TRepairRobot_LoadFromBuffer }
-procedure TRepairRobot.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F16D4 TRepairRobot_LoadFromBuffer }
+procedure TRepairRobot.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
@@ -3126,7 +3030,7 @@ begin
   begin
     if TechLevel < 5 then Inc(RepairPoints, 5);
     if (MicroModuleIndex <> 0) and
-      (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid] <> 0) then
+      (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_repair_points] <> 0) then
       case MicroModuleTemplates[MicroModuleIndex - 1].ConfigNumber of
         122: Inc(RepairPoints, 7);
         21: Inc(RepairPoints, 4);
@@ -3138,71 +3042,73 @@ begin
       end;
   end;
 end;
-{ @end $7FB5A4 }
+{ @end $6F16D4 }
 
-{ @routine $7FB6A0 TRepairRobot_SaveToBlock }
+{ @routine $6F1790 TRepairRobot_SaveToBlock }
 procedure TRepairRobot.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
   Block.AddParam(DecodeTextW('Tre4cwh0L6eHv3ealf'), IntToStr(TechLevel)); // 'TechLevel'
   Block.AddParam(DecodeTextW('Raenplavikr'), IntToStr(RepairPoints)); // 'Repair'
 end;
-{ @end $7FB6A0 }
+{ @end $6F1790 }
 
-{ @routine $7FB7C8 TRepairRobot_LoadFromBlock }
+{ @routine $6F18B0 TRepairRobot_LoadFromBlock }
 procedure TRepairRobot.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   TechLevel := StrToInt(Block.GetParam(DecodeTextW('Tre4cwh0L6eHv3ealf'))); // 'TechLevel'
   RepairPoints := StrToInt(Block.GetParam(DecodeTextW('Raenplavikr'))); // 'Repair'
 end;
-{ @end $7FB7C8 }
+{ @end $6F18B0 }
 
-{ @routine $7FB8E8 TRepairRobot_CalculateGeneratedRepairPoints }
+{ @routine $6F19C8 TRepairRobot_CalculateGeneratedRepairPoints }
 function TRepairRobot.CalculateGeneratedRepairPoints: Byte;
 begin
   Result := RepairRobotLevelPoints[TechLevel];
 end;
-{ @end $7FB8E8 }
+{ @end $6F19C8 }
 
-{ @routine $7FB90C CalculateGeneratedRepairRobotCost }
-function CalculateGeneratedRepairRobotCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer;
+{ @routine $6F19D8 CalculateGeneratedRepairRobotCost }
+function CalculateGeneratedRepairRobotCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer;
 begin
   Result := RoundAndTruncateToTens(RemapClamped(RepairRobotBaseSize / Weight, 0.5, 2, 1, 2) *
     (Level * Level) * 500 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7FB90C }
+{ @end $6F19D8 }
 
-{ @routine $7FB9A0 TRepairRobot_CalculateGeneratedCost }
+{ @routine $6F1A68 TRepairRobot_CalculateGeneratedCost }
 function TRepairRobot.CalculateGeneratedCost: Integer;
 begin
   Result := CalculateGeneratedRepairRobotCost(Weight, TechLevel, OwnerId);
 end;
-{ @end $7FB9A0 }
+{ @end $6F1A68 }
 
-{ @routine $7FB9CC TRepairRobot_Improve }
-procedure TRepairRobot.Improve(Kind: TImprovementKind);
+{ @routine $6F1A7C TRepairRobot_Improve }
+procedure TRepairRobot.Improve(Kind: TUpgradeKind);
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   case Kind of
-    ikMinor: RepairPoints := RepairPoints + Round(RepairPoints * SeededRandomFloatRange(Id * 254571, 0.07, 0.12)) + SeededRandomIntRange(1, 4, Id * 354571);
-    ikMedium: RepairPoints := RepairPoints + Round(RepairPoints * SeededRandomFloatRange(Id * 254571, 0.07, 0.12)) + SeededRandomIntRange(4, 7, Id * 354571);
-    ikMajor: RepairPoints := RepairPoints + Round(RepairPoints * SeededRandomFloatRange(Id * 254571, 0.07, 0.12)) + SeededRandomIntRange(7, 10, Id * 354571);
+    upgrade_minor: RepairPoints := RepairPoints + Round(RepairPoints * SeededRandomFloatRange(Id * 254571, 0.07, 0.12)) + SeededRandomIntRange(1, 4, Id * 354571);
+    upgrade_medium: RepairPoints := RepairPoints + Round(RepairPoints * SeededRandomFloatRange(Id * 254571, 0.07, 0.12)) + SeededRandomIntRange(4, 7, Id * 354571);
+    upgrade_major: RepairPoints := RepairPoints + Round(RepairPoints * SeededRandomFloatRange(Id * 254571, 0.07, 0.12)) + SeededRandomIntRange(7, 10, Id * 354571);
   end;
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
 end;
-{ @end $7FB9CC }
+{ @end $6F1A7C }
 
-{ @routine $7FBB5C TRepairRobot_HasStandardStats }
+{ @routine $6F1BD0 TRepairRobot_HasStandardStats }
 function TRepairRobot.HasStandardStats: Boolean;
+var ModuleIndex: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid] = 0) then
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_repair_points] = 0) then
     Result := CalculateGeneratedRepairPoints = RepairPoints
-  else Result := CalculateGeneratedRepairPoints = RepairPoints - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid];
+  else Result := CalculateGeneratedRepairPoints = RepairPoints - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_repair_points];
 end;
-{ @end $7FBB5C }
+{ @end $6F1BD0 }
 
-{ @routine $7FBBD4 TRepairRobot_GetInfoText }
+{ @routine $6F1C28 TRepairRobot_GetInfoText }
 function TRepairRobot.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
@@ -3211,53 +3117,53 @@ begin
   if (Text = '') and (CustomFaction <> '') then
     Text := LocalizedText('Items.RepairRobot.' + CustomFaction + 'Text');
   if Text = '' then
-    if OwnerId <> oiDominator then Text := LocalizedText('Items.RepairRobot.Text')
+    if OwnerId <> owner_dominator then Text := LocalizedText('Items.RepairRobot.Text')
     else Text := LocalizedText('Items.RepairRobot.KlingText');
   ReplaceInfoTokens(Text, ColorTag, Ship);
   Text := Text + GetBonusDescription(ColorTag);
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $7FBBD4 }
+{ @end $6F1C28 }
 
-{ @routine $7FBDF8 TRepairRobot_ReplaceInfoTokens }
+{ @routine $6F1E28 TRepairRobot_ReplaceInfoTokens }
 procedure TRepairRobot.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var BonusText: WideString; BaseValue, StatBonus: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid] = 0) then BonusText := ''
-  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid] > 0 then
-    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid]), GreenColorTag)
-  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid]), RedColorTag);
-  StatBonus := Max(-Max(0, RepairPoints), GetStatBonus(bonDroid));
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_repair_points] = 0) then BonusText := ''
+  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_repair_points] > 0 then
+    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_repair_points]), GreenColorTag)
+  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_repair_points]), RedColorTag);
+  StatBonus := Max(-Max(0, RepairPoints), GetStatBonus(bonus_repair_points));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonDroid) - StatBonus, -(RepairPoints + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_repair_points) - StatBonus, -(RepairPoints + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor('(' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag);
   if MicroModuleIndex = 0 then BaseValue := RepairPoints
-  else BaseValue := RepairPoints - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDroid];
+  else BaseValue := RepairPoints - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_repair_points];
   if HasStandardStats then ReplaceTextToken(Text, '<RecoverHitPoints>', WideString(IntToStr(BaseValue)) + BonusText, ColorTag)
   else if CalculateGeneratedRepairPoints < BaseValue then
     ReplaceTextToken(Text, '<RecoverHitPoints>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<RecoverHitPoints>', WrapTextInColor(IntToStr(BaseValue), RedColorTag) + BonusText, ColorTag);
 end;
-{ @end $7FBDF8 }
+{ @end $6F1E28 }
 
-{ @routine $7FC3D4 TCargoHook_Create }
+{ @routine $6F234C TCargoHook_Create }
 constructor TCargoHook.Create;
 begin
   inherited Create;
 end;
-{ @end $7FC3D4 }
+{ @end $6F234C }
 
-{ @routine $7FC418 TCargoHook_Init }
+{ @routine $6F2384 TCargoHook_Init }
 procedure TCargoHook.Init(Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_CargoHook;
+  ItemType := item_cargo_hook;
   Self.Weight := Weight;
   TechLevel := Level;
   PickupPower := CalculateGeneratedPickupPower;
@@ -3269,9 +3175,9 @@ begin
   Cost := CalculateGeneratedCost;
   MicroModuleIndex := 0;
 end;
-{ @end $7FC418 }
+{ @end $6F2384 }
 
-{ @routine $7FC4A8 TCargoHook_SaveToBuffer }
+{ @routine $6F23E0 TCargoHook_SaveToBuffer }
 procedure TCargoHook.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -3281,10 +3187,10 @@ begin
   Buffer.AddSingle(MinPullSpeed);
   Buffer.AddSingle(MaxPullSpeed);
 end;
-{ @end $7FC4A8 }
+{ @end $6F23E0 }
 
-{ @routine $7FC50C TCargoHook_LoadFromBuffer }
-procedure TCargoHook.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F2428 TCargoHook_LoadFromBuffer }
+procedure TCargoHook.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
@@ -3293,9 +3199,9 @@ begin
   MinPullSpeed := Buffer.GetSingle;
   MaxPullSpeed := Buffer.GetSingle;
 end;
-{ @end $7FC50C }
+{ @end $6F2428 }
 
-{ @routine $7FC57C TCargoHook_SaveToBlock }
+{ @routine $6F2474 TCargoHook_SaveToBlock }
 procedure TCargoHook.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -3305,9 +3211,9 @@ begin
   Block.AddParam(DecodeTextW('SapperenduMaidno'), FloatToStr(MinPullSpeed)); // 'SpeedMin'
   Block.AddParam(DecodeTextW('Suplexe2d3Moarxi'), FloatToStr(MaxPullSpeed)); // 'SpeedMax'
 end;
-{ @end $7FC57C }
+{ @end $6F2474 }
 
-{ @routine $7FC800 TCargoHook_LoadFromBlock }
+{ @routine $6F26E4 TCargoHook_LoadFromBlock }
 procedure TCargoHook.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -3317,71 +3223,71 @@ begin
   MinPullSpeed := ExtractDecimalToSingleW(Block.GetParam(DecodeTextW('SapperenduMaidno'))); // 'SpeedMin'
   MaxPullSpeed := ExtractDecimalToSingleW(Block.GetParam(DecodeTextW('Suplexe2d3Moarxi'))); // 'SpeedMax'
 end;
-{ @end $7FC800 }
+{ @end $6F26E4 }
 
-{ @routine $7FCA30 TCargoHook_CalculateGeneratedPickupPower }
+{ @routine $6F2900 TCargoHook_CalculateGeneratedPickupPower }
 function TCargoHook.CalculateGeneratedPickupPower: Integer;
 begin
   Result := CargoHookLevelStats[TechLevel].PickupPower;
 end;
-{ @end $7FCA30 }
+{ @end $6F2900 }
 
-{ @routine $7FCA58 TCargoHook_CalculateGeneratedRange }
+{ @routine $6F2914 TCargoHook_CalculateGeneratedRange }
 function TCargoHook.CalculateGeneratedRange: Integer;
 begin
   Result := CargoHookLevelStats[TechLevel].Range;
 end;
-{ @end $7FCA58 }
+{ @end $6F2914 }
 
-{ @routine $7FCA80 TCargoHook_CalculateGeneratedMinPullSpeed }
+{ @routine $6F2928 TCargoHook_CalculateGeneratedMinPullSpeed }
 function TCargoHook.CalculateGeneratedMinPullSpeed: Single;
 begin
   Result := CargoHookLevelStats[TechLevel].MinPullSpeed;
 end;
-{ @end $7FCA80 }
+{ @end $6F2928 }
 
-{ @routine $7FCAA8 TCargoHook_CalculateGeneratedMaxPullSpeed }
+{ @routine $6F2944 TCargoHook_CalculateGeneratedMaxPullSpeed }
 function TCargoHook.CalculateGeneratedMaxPullSpeed: Single;
 begin
   Result := CargoHookLevelStats[TechLevel].MaxPullSpeed;
 end;
-{ @end $7FCAA8 }
+{ @end $6F2944 }
 
-{ @routine $7FCAD0 CalculateGeneratedCargoHookCost }
-function CalculateGeneratedCargoHookCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer;
+{ @routine $6F2960 CalculateGeneratedCargoHookCost }
+function CalculateGeneratedCargoHookCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer;
 begin
   Result := RoundAndTruncateToTens(RemapClamped(CargoHookBaseSize / Weight, 0.5, 2, 1, 2) *
     (Level * Level) * 500 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7FCAD0 }
+{ @end $6F2960 }
 
-{ @routine $7FCB64 TCargoHook_CalculateGeneratedCost }
+{ @routine $6F29F0 TCargoHook_CalculateGeneratedCost }
 function TCargoHook.CalculateGeneratedCost: Integer;
 begin
   Result := CalculateGeneratedCargoHookCost(Weight, TechLevel, OwnerId);
 end;
-{ @end $7FCB64 }
+{ @end $6F29F0 }
 
-{ @routine $7FCB90 TCargoHook_Improve }
-procedure TCargoHook.Improve(Kind: TImprovementKind);
+{ @routine $6F2A04 TCargoHook_Improve }
+procedure TCargoHook.Improve(Kind: TUpgradeKind);
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   if DetailImprovement = 0 then
     if SeededRandomUnitFloat(Galaxy.CurrentTurn * (Ord(Kind) + 1) * Id) < 0.5 then DetailImprovement := 1
     else DetailImprovement := 2;
   if DetailImprovement = 1 then
     case Kind of
-      ikMinor:
+      upgrade_minor:
         begin
           PickupPower := PickupPower + Round(PickupPower * SeededRandomFloatRange(Id * 374571, 0.07, 0.12)) + SeededRandomIntRange(5, 10, Id * 254571);
           Inc(Range, SeededRandomIntRange(2, 4, Id * 354571));
         end;
-      ikMedium:
+      upgrade_medium:
         begin
           PickupPower := PickupPower + Round(PickupPower * SeededRandomFloatRange(Id * 374571, 0.07, 0.12)) + SeededRandomIntRange(10, 15, Id * 254571);
           Inc(Range, SeededRandomIntRange(5, 7, Id * 354571));
         end;
-      ikMajor:
+      upgrade_major:
         begin
           PickupPower := PickupPower + Round(PickupPower * SeededRandomFloatRange(Id * 374571, 0.07, 0.12)) + SeededRandomIntRange(15, 20, Id * 254571);
           Inc(Range, SeededRandomIntRange(8, 10, Id * 354571));
@@ -3389,17 +3295,17 @@ begin
     end
   else if DetailImprovement = 2 then
     case Kind of
-      ikMinor:
+      upgrade_minor:
         begin
           Inc(Range, SeededRandomIntRange(10, 15, Id * 354571));
           PickupPower := PickupPower + Round(PickupPower * SeededRandomFloatRange(Id * 374571, 0.01, 0.05)) + SeededRandomIntRange(2, 3, Id * 254571);
         end;
-      ikMedium:
+      upgrade_medium:
         begin
           Inc(Range, SeededRandomIntRange(15, 20, Id * 354571));
           PickupPower := PickupPower + Round(PickupPower * SeededRandomFloatRange(Id * 374571, 0.01, 0.05)) + SeededRandomIntRange(3, 4, Id * 254571);
         end;
-      ikMajor:
+      upgrade_major:
         begin
           Inc(Range, SeededRandomIntRange(20, 25, Id * 354571));
           PickupPower := PickupPower + Round(PickupPower * SeededRandomFloatRange(Id * 374571, 0.01, 0.05)) + SeededRandomIntRange(4, 5, Id * 254571);
@@ -3408,23 +3314,25 @@ begin
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
   DetailImprovement := 0;
 end;
-{ @end $7FCB90 }
+{ @end $6F2A04 }
 
-{ @routine $7FCF64 TCargoHook_HasStandardStats }
+{ @routine $6F2D48 TCargoHook_HasStandardStats }
 function TCargoHook.HasStandardStats: Boolean;
-var StandardPower, StandardRange: Boolean;
+var ModuleIndex: Integer; StandardPower, StandardRange: Boolean;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHook] = 0) then
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_hook_power] = 0) then
     StandardPower := CalculateGeneratedPickupPower = PickupPower
-  else StandardPower := CalculateGeneratedPickupPower = PickupPower - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHook];
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHookRadius] = 0) then
+  else StandardPower := CalculateGeneratedPickupPower = PickupPower - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_hook_power];
+  ModuleIndex := MicroModuleIndex;
+  if (ModuleIndex = 0) or (MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_hook_range] = 0) then
     StandardRange := CalculateGeneratedRange = Range
-  else StandardRange := CalculateGeneratedRange = Range - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHookRadius];
+  else StandardRange := CalculateGeneratedRange = Range - MicroModuleTemplates[ModuleIndex - 1].StatBonuses[bonus_hook_range];
   Result := StandardPower and StandardRange;
 end;
-{ @end $7FCF64 }
+{ @end $6F2D48 }
 
-{ @routine $7FD040 TCargoHook_GetInfoText }
+{ @routine $6F2DF0 TCargoHook_GetInfoText }
 function TCargoHook.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
@@ -3433,55 +3341,55 @@ begin
   if (Text = '') and (CustomFaction <> '') then
     Text := LocalizedText('Items.CargoHook.' + CustomFaction + 'Text');
   if Text = '' then
-    if OwnerId <> oiDominator then Text := LocalizedText('Items.CargoHook.Text')
+    if OwnerId <> owner_dominator then Text := LocalizedText('Items.CargoHook.Text')
     else Text := LocalizedText('Items.CargoHook.KlingText');
   ReplaceInfoTokens(Text, ColorTag, Ship);
   Text := Text + GetBonusDescription(ColorTag);
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $7FD040 }
+{ @end $6F2DF0 }
 
-{ @routine $7FD258 TCargoHook_ReplaceInfoTokens }
+{ @routine $6F2FE4 TCargoHook_ReplaceInfoTokens }
 procedure TCargoHook.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var BonusText: WideString; BaseValue, StatBonus: Integer;
 begin
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHook] = 0) then BonusText := ''
-  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHook] > 0 then
-    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHook]), GreenColorTag)
-  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHook]), RedColorTag);
-  StatBonus := Max(-Max(0, PickupPower), GetStatBonus(bonHook));
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_power] = 0) then BonusText := ''
+  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_power] > 0 then
+    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_power]), GreenColorTag)
+  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_power]), RedColorTag);
+  StatBonus := Max(-Max(0, PickupPower), GetStatBonus(bonus_hook_power));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonHook) - StatBonus, -(PickupPower + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_hook_power) - StatBonus, -(PickupPower + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor('(' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag);
   if MicroModuleIndex = 0 then BaseValue := PickupPower
-  else BaseValue := PickupPower - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHook];
+  else BaseValue := PickupPower - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_power];
   if CalculateGeneratedPickupPower = BaseValue then ReplaceTextToken(Text, '<PickUpSize>', WideString(IntToStr(BaseValue)) + BonusText, ColorTag)
   else if CalculateGeneratedPickupPower < BaseValue then
     ReplaceTextToken(Text, '<PickUpSize>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<PickUpSize>', WrapTextInColor(IntToStr(BaseValue), RedColorTag) + BonusText, ColorTag);
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHookRadius] = 0) then BonusText := ''
-  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHookRadius] > 0 then
-    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHookRadius]), GreenColorTag)
-  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHookRadius]), RedColorTag);
-  StatBonus := Max(-Max(0, Range), GetStatBonus(bonHookRadius));
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_range] = 0) then BonusText := ''
+  else if MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_range] > 0 then
+    BonusText := WrapTextInColor('+' + IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_range]), GreenColorTag)
+  else BonusText := WrapTextInColor(IntToStr(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_range]), RedColorTag);
+  StatBonus := Max(-Max(0, Range), GetStatBonus(bonus_hook_range));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonHookRadius) - StatBonus, -(Range + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_hook_range) - StatBonus, -(Range + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor('(' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag);
   if MicroModuleIndex = 0 then BaseValue := Range
-  else BaseValue := Range - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonHookRadius];
+  else BaseValue := Range - MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_hook_range];
   if CalculateGeneratedRange = BaseValue then ReplaceTextToken(Text, '<Radius>', WideString(IntToStr(BaseValue)) + BonusText, TextHighlightColorTag)
   else if CalculateGeneratedRange < BaseValue then
     ReplaceTextToken(Text, '<Radius>', WrapTextInColor(IntToStr(BaseValue), GreenColorTag) + BonusText, ColorTag)
@@ -3489,12 +3397,12 @@ begin
   ReplaceTextToken(Text, '<SpeedMin>', IntToStr(Round(CargoHookLevelStats[TechLevel].MinPullSpeed)), TextHighlightColorTag);
   ReplaceTextToken(Text, '<SpeedMax>', IntToStr(Round(CargoHookLevelStats[TechLevel].MaxPullSpeed)), TextHighlightColorTag);
 end;
-{ @end $7FD258 }
+{ @end $6F2FE4 }
 
-{ @routine $7FDED8 TDefGenerator_Init }
+{ @routine $6F3AE8 TDefGenerator_Init }
 procedure TDefGenerator.Init(Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_DefGenerator;
+  ItemType := item_defense_generator;
   Self.Weight := Weight;
   TechLevel := Level;
   DamageFactor := CalculateGeneratedDamageFactor;
@@ -3503,110 +3411,110 @@ begin
   Cost := CalculateGeneratedDefGeneratorCost(Weight, Level, Owner);
   MicroModuleIndex := 0;
 end;
-{ @end $7FDED8 }
+{ @end $6F3AE8 }
 
-{ @routine $7FDF44 TDefGenerator_SaveToBuffer }
+{ @routine $6F3B34 TDefGenerator_SaveToBuffer }
 procedure TDefGenerator.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddAnsiChar(AnsiChar(TechLevel));
   Buffer.AddSingle(DamageFactor);
 end;
-{ @end $7FDF44 }
+{ @end $6F3B34 }
 
-{ @routine $7FDF7C TDefGenerator_LoadFromBuffer }
-procedure TDefGenerator.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F3B5C TDefGenerator_LoadFromBuffer }
+procedure TDefGenerator.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
   DamageFactor := Buffer.GetSingle;
 end;
-{ @end $7FDF7C }
+{ @end $6F3B5C }
 
-{ @routine $7FDFBC TDefGenerator_SaveToBlock }
+{ @routine $6F3B84 TDefGenerator_SaveToBlock }
 procedure TDefGenerator.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
   Block.AddParam(DecodeTextW('Tre4cwh0L6eHv3ealf'), IntToStr(TechLevel)); // 'TechLevel'
   Block.AddParam(DecodeTextW('Prouwseor'), FloatToStr(1 - DamageFactor)); // 'Power'
 end;
-{ @end $7FDFBC }
+{ @end $6F3B84 }
 
-{ @routine $7FE0F0 TDefGenerator_LoadFromBlock }
+{ @routine $6F3CB0 TDefGenerator_LoadFromBlock }
 procedure TDefGenerator.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   TechLevel := StrToInt(Block.GetParam(DecodeTextW('Tre4cwh0L6eHv3ealf'))); // 'TechLevel'
   DamageFactor := 1 - ExtractDecimalToSingleW(Block.GetParam(DecodeTextW('Prouwseor'))); // 'Power'
 end;
-{ @end $7FE0F0 }
+{ @end $6F3CB0 }
 
-{ @routine $7FE1F8 TDefGenerator_CalculateGeneratedDamageFactor }
+{ @routine $6F3DAC TDefGenerator_CalculateGeneratedDamageFactor }
 function TDefGenerator.CalculateGeneratedDamageFactor: Single;
 begin
   Result := DefGeneratorLevelFactors[TechLevel];
 end;
-{ @end $7FE1F8 }
+{ @end $6F3DAC }
 
-{ @routine $7FE21C GetGeneratedDefenseDamageFactor }
-function GetGeneratedDefenseDamageFactor(Level: Byte): Double;
+{ @routine $6F3DC4 GetGeneratedDefenseDamageFactor }
+function GetGeneratedDefenseDamageFactor(Level: TTechLevel): Double;
 begin
   Result := DefGeneratorLevelFactors[Level];
 end;
-{ @end $7FE21C }
+{ @end $6F3DC4 }
 
-{ @routine $7FE240 DefenseDamageFactorToPercent }
+{ @routine $6F3DE0 DefenseDamageFactorToPercent }
 function DefenseDamageFactorToPercent(Factor: Double): TPercent;
 begin
   Result := Round((1 - Factor) * 100);
 end;
-{ @end $7FE240 }
+{ @end $6F3DE0 }
 
-{ @routine $7FE26C DefensePercentToDamageFactor }
+{ @routine $6F3E04 DefensePercentToDamageFactor }
 function DefensePercentToDamageFactor(Percent: Integer): Double;
 begin
   Result := 1 - Percent * 0.01;
 end;
-{ @end $7FE26C }
+{ @end $6F3E04 }
 
-{ @routine $7FE2A4 CalculateGeneratedDefGeneratorCost }
-function CalculateGeneratedDefGeneratorCost(Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer;
+{ @routine $6F3E38 CalculateGeneratedDefGeneratorCost }
+function CalculateGeneratedDefGeneratorCost(Weight: Cardinal; Level: TTechLevel; Owner: TOwnerId): Integer;
 begin
   Result := RoundAndTruncateToTens(RemapClamped(DefGeneratorBaseSize / Weight, 0.5, 2, 1, 2) *
     (Level * Level) * 500 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7FE2A4 }
+{ @end $6F3E38 }
 
-{ @routine $7FE338 TDefGenerator_Improve }
-procedure TDefGenerator.Improve(Kind: TImprovementKind);
+{ @routine $6F3EC8 TDefGenerator_Improve }
+procedure TDefGenerator.Improve(Kind: TUpgradeKind);
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   case Kind of
-    ikMinor: DamageFactor := DamageFactor - SeededRandomFloatRange(Id * 254573, 0.01, 0.03);
-    ikMedium: DamageFactor := DamageFactor - SeededRandomFloatRange(Id * 254572, 0.02, 0.04);
-    ikMajor: DamageFactor := DamageFactor - SeededRandomFloatRange(Id * 254571, 0.03, 0.05);
+    upgrade_minor: DamageFactor := DamageFactor - SeededRandomFloatRange(Id * 254573, 0.01, 0.03);
+    upgrade_medium: DamageFactor := DamageFactor - SeededRandomFloatRange(Id * 254572, 0.02, 0.04);
+    upgrade_major: DamageFactor := DamageFactor - SeededRandomFloatRange(Id * 254571, 0.03, 0.05);
   end;
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
 end;
-{ @end $7FE338 }
+{ @end $6F3EC8 }
 
-{ @routine $7FE42C TDefGenerator_HasStandardStats }
+{ @routine $6F3F8C TDefGenerator_HasStandardStats }
 function TDefGenerator.HasStandardStats: Boolean;
 var ActualPercent, BonusPercent, GeneratedPercent: Integer;
 begin
   ActualPercent := Round(DamageFactor * 100);
   GeneratedPercent := Round(CalculateGeneratedDamageFactor * 100);
-  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDef] = 0) then
+  if (MicroModuleIndex = 0) or (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_defense] = 0) then
     Result := ActualPercent = GeneratedPercent
   else
   begin
-    BonusPercent := Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDef]);
+    BonusPercent := Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_defense]);
     Result := ActualPercent + BonusPercent = GeneratedPercent;
   end;
 end;
-{ @end $7FE42C }
+{ @end $6F3F8C }
 
-{ @routine $7FE4C4 TDefGenerator_GetInfoText }
+{ @routine $6F4000 TDefGenerator_GetInfoText }
 function TDefGenerator.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
@@ -3615,16 +3523,16 @@ begin
   if (Text = '') and (CustomFaction <> '') then
     Text := LocalizedText('Items.DefGenerator.' + CustomFaction + 'Text');
   if Text = '' then
-    if OwnerId <> oiDominator then Text := LocalizedText('Items.DefGenerator.Text')
+    if OwnerId <> owner_dominator then Text := LocalizedText('Items.DefGenerator.Text')
     else Text := LocalizedText('Items.DefGenerator.KlingText');
   ReplaceInfoTokens(Text, ColorTag, Ship);
   Text := Text + GetBonusDescription(ColorTag);
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $7FE4C4 }
+{ @end $6F4000 }
 
-{ @routine $7FE6EC TDefGenerator_ReplaceInfoTokens }
+{ @routine $6F4204 TDefGenerator_ReplaceInfoTokens }
 procedure TDefGenerator.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var
   BonusText: WideString;
@@ -3632,17 +3540,17 @@ var
   DisplayPercent: Byte;
 begin
   ModuleBonus := 0;
-  if MicroModuleIndex <> 0 then ModuleBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDef];
+  if MicroModuleIndex <> 0 then ModuleBonus := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_defense];
   DisplayPercent := DefenseDamageFactorToPercent(DamageFactor);
   if ModuleBonus = 0 then BonusText := ''
   else if ModuleBonus > 0 then BonusText := WrapTextInColor('+' + IntToStr(ModuleBonus), GreenColorTag)
   else BonusText := WrapTextInColor(IntToStr(ModuleBonus), RedColorTag);
-  StatBonus := Max(-Max(0, DisplayPercent), GetStatBonus(bonDef));
+  StatBonus := Max(-Max(0, DisplayPercent), GetStatBonus(bonus_defense));
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(StatBonus), EquipmentBonusColorTag)
     else BonusText := BonusText + WrapTextInColor(IntToStr(StatBonus), EquipmentBonusColorTag);
   if (Ship <> nil) and (EquippedFlag <> 0) then
-    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonDef) - StatBonus, -(DisplayPercent + StatBonus))
+    StatBonus := Max(TShip(Ship).GetTotalStatBonus(bonus_defense) - StatBonus, -(DisplayPercent + StatBonus))
   else StatBonus := 0;
   if StatBonus <> 0 then
     if StatBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(StatBonus) + ')', EquipmentBonusColorTag)
@@ -3650,23 +3558,23 @@ begin
 
   ActualFactorPercent := Round(DamageFactor * 100);
   GeneratedFactorPercent := Round(CalculateGeneratedDamageFactor * 100);
-  if (MicroModuleIndex <> 0) and (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDef] <> 0) then
-    Inc(ActualFactorPercent, Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonDef]));
+  if (MicroModuleIndex <> 0) and (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_defense] <> 0) then
+    Inc(ActualFactorPercent, Round(MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_defense]));
   if HasStandardStats then ReplaceTextToken(Text, '<Percent>', WideString(IntToStr(DisplayPercent - ModuleBonus)) + BonusText, ColorTag)
   else if ActualFactorPercent < GeneratedFactorPercent then
     ReplaceTextToken(Text, '<Percent>', WrapTextInColor(IntToStr(DisplayPercent - ModuleBonus), GreenColorTag) + BonusText, ColorTag)
   else ReplaceTextToken(Text, '<Percent>', WrapTextInColor(IntToStr(DisplayPercent - ModuleBonus), RedColorTag) + BonusText, ColorTag);
 end;
-{ @end $7FE6EC }
+{ @end $6F4204 }
 
-{ @routine $7FECE8 TWeapon_Destroy }
+{ @routine $6F474C TWeapon_Destroy }
 destructor TWeapon.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $7FECE8 }
+{ @end $6F474C }
 
-{ @routine $7FED1C TWeapon_Init }
+{ @routine $6F4774 TWeapon_Init }
 procedure TWeapon.Init(ItemType: TItemType; Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
   Target := nil;
@@ -3679,20 +3587,20 @@ begin
   OwnerId := Owner;
   Repair;
   Cost := CalculateGeneratedWeaponCost(GetWeaponInfo, Weight, Level, Owner);
-  if GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
+  if GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
   begin
     AmmoCapacity := CalculateGeneratedAmmoCapacity;
     Ammo := AmmoCapacity;
   end;
   MicroModuleIndex := 0;
 end;
-{ @end $7FED1C }
+{ @end $6F4774 }
 
-{ @routine $7FEDE0 TCustomWeapon_InitCustom }
+{ @routine $6F4808 TCustomWeapon_InitCustom }
 procedure TCustomWeapon.InitCustom(Info: PWeaponInfo; Equipped: Boolean; Weight: Integer; Level: Byte; Owner: TOwnerId);
 begin
   Target := nil;
-  ItemType := t_CustomWeapon;
+  ItemType := item_custom_weapon;
   CustomInfo := Info;
   if Equipped then Equip else Unequip;
   Self.Weight := Weight;
@@ -3703,16 +3611,16 @@ begin
   OwnerId := Owner;
   Repair;
   Cost := CalculateGeneratedWeaponCost(Info, Weight, Level, Owner);
-  if GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
+  if GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
   begin
     AmmoCapacity := CalculateGeneratedAmmoCapacity;
     Ammo := AmmoCapacity;
   end;
   MicroModuleIndex := 0;
 end;
-{ @end $7FEDE0 }
+{ @end $6F4808 }
 
-{ @routine $7FEEC0 TWeapon_SaveToBuffer }
+{ @routine $6F48B8 TWeapon_SaveToBuffer }
 procedure TWeapon.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -3742,24 +3650,24 @@ begin
     Buffer.AddDWord((Target as TMissile).Id);
   end
   else Buffer.AddAnsiChar(#0);
-  if GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
+  if GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
   begin
     Buffer.AddDWord(Ammo);
     Buffer.AddDWord(AmmoCapacity);
   end;
 end;
-{ @end $7FEEC0 }
+{ @end $6F48B8 }
 
-{ @routine $7FF060 TCustomWeapon_SaveToBuffer }
+{ @routine $6F4A0C TCustomWeapon_SaveToBuffer }
 procedure TCustomWeapon.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(CustomInfo.ConfigName);
   inherited SaveToBuffer(Buffer);
 end;
-{ @end $7FF060 }
+{ @end $6F4A0C }
 
-{ @routine $7FF090 TWeapon_LoadFromBuffer }
-procedure TWeapon.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F4A30 TWeapon_LoadFromBuffer }
+procedure TWeapon.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   TechLevel := Buffer.GetByte;
@@ -3775,13 +3683,13 @@ begin
     MaxDamage := Buffer.GetByte;
   end;
   LoadedTargetKind := TWeaponTargetKind(Buffer.GetByte);
-  if LoadedTargetKind = wtkNone then Target := nil else Target := TObject(Buffer.GetUInt32);
-  if GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
+  if LoadedTargetKind = weapon_target_none then Target := nil else Target := TObject(Buffer.GetUInt32);
+  if GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
   begin
     Ammo := Buffer.GetUInt32;
     AmmoCapacity := Buffer.GetUInt32;
     if (LoadedSaveVersion < 118) and (MicroModuleIndex <> 0) and
-      (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonWMissile] <> 0) then
+      (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_missile_damage] <> 0) then
       case MicroModuleTemplates[MicroModuleIndex - 1].ConfigNumber of
         204: Inc(MaxDamage, 10);
         210: Inc(MaxDamage, 15);
@@ -3790,21 +3698,21 @@ begin
         18: Inc(MaxDamage, 4);
         119: Dec(MaxDamage, 2);
       else
-        Inc(MaxDamage, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonWMissile] div 2);
+        Inc(MaxDamage, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_missile_damage] div 2);
       end;
   end;
 end;
-{ @end $7FF090 }
+{ @end $6F4A30 }
 
-{ @routine $7FF24C TCustomWeapon_LoadFromBuffer }
-procedure TCustomWeapon.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F4B84 TCustomWeapon_LoadFromBuffer }
+procedure TCustomWeapon.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
-  CustomInfo := Galaxy.RequireCustomWeaponInfo(Buffer.ReadWideString);
+  CustomInfo := TGalaxy(Galaxy).RequireCustomWeaponInfo(Buffer.ReadWideString);
   inherited LoadFromBuffer(Buffer, Galaxy);
 end;
-{ @end $7FF24C }
+{ @end $6F4B84 }
 
-{ @routine $7FF2C0 TWeapon_SaveToBlock }
+{ @routine $6F4BE8 TWeapon_SaveToBlock }
 procedure TWeapon.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -3815,17 +3723,17 @@ begin
   Block.AddParam(DecodeTextW('Almamuo'), IntToStr(Ammo)); // 'Ammo'
   Block.AddParam(DecodeTextW('MraixoAsmImGod'), IntToStr(AmmoCapacity)); // 'MaxAmmo'
 end;
-{ @end $7FF2C0 }
+{ @end $6F4BE8 }
 
-{ @routine $7FF5A4 TCustomWeapon_SaveToBlock }
+{ @routine $6F4EB4 TCustomWeapon_SaveToBlock }
 procedure TCustomWeapon.SaveToBlock(Block: TBlockParEC);
 begin
   Block.AddParam(DecodeTextW('CrulsitroimaTryspie'), CustomInfo.ConfigName); // 'CustomType'
   inherited SaveToBlock(Block);
 end;
-{ @end $7FF5A4 }
+{ @end $6F4EB4 }
 
-{ @routine $7FF640 TWeapon_LoadFromBlock }
+{ @routine $6F4F44 TWeapon_LoadFromBlock }
 procedure TWeapon.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -3836,73 +3744,73 @@ begin
   Ammo := StrToInt(Block.GetParam(DecodeTextW('Almamuo'))); // 'Ammo'
   AmmoCapacity := StrToInt(Block.GetParam(DecodeTextW('MraixoAsmImGod'))); // 'MaxAmmo'
 end;
-{ @end $7FF640 }
+{ @end $6F4F44 }
 
-{ @routine $7FF918 TCustomWeapon_LoadFromBlock }
+{ @routine $6F5204 TCustomWeapon_LoadFromBlock }
 procedure TCustomWeapon.LoadFromBlock(Block: TBlockParEC);
 begin
   CustomInfo := Galaxy.RequireCustomWeaponInfo(Block.GetParam(DecodeTextW('CrulsitroimaTryspie'))); // 'CustomType'
   inherited LoadFromBlock(Block);
 end;
-{ @end $7FF918 }
+{ @end $6F5204 }
 
-{ @routine $7FF9CC TWeapon_ResolveLoadedReferences }
+{ @routine $6F52AC TWeapon_ResolveLoadedReferences }
 procedure TWeapon.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   inherited ResolveLoadedReferences(Galaxy);
-  if LoadedTargetKind = wtkShip then Target := TObject(Galaxy.IdToShip(Integer(Target), True)) as TShip
-  else if LoadedTargetKind = wtkItem then Target := TObject(Galaxy.IdToItem(Integer(Target), True)) as TItem
-  else if LoadedTargetKind = wtkAsteroid then Target := TObject(Galaxy.IdToAsteroid(Integer(Target))) as TAsteroid
-  else if LoadedTargetKind = wtkMissile then Target := TObject(Galaxy.IdToMissile(Integer(Target))) as TMissile;
+  if LoadedTargetKind = weapon_target_ship then Target := Galaxy.IdToShip(Cardinal(Target), True) as TShip
+  else if LoadedTargetKind = weapon_target_item then Target := TObject(Galaxy.IdToItem(Cardinal(Target), True)) as TItem
+  else if LoadedTargetKind = weapon_target_asteroid then Target := TObject(Galaxy.IdToAsteroid(Cardinal(Target))) as TAsteroid
+  else if LoadedTargetKind = weapon_target_missile then Target := TObject(Galaxy.IdToMissile(Cardinal(Target))) as TMissile;
 end;
-{ @end $7FF9CC }
+{ @end $6F52AC }
 
-{ @routine $7FFA94 TWeapon_ClearReferences }
+{ @routine $6F5340 TWeapon_ClearReferences }
 procedure TWeapon.ClearReferences;
 begin
   inherited ClearReferences;
-  LoadedTargetKind := wtkNone;
+  LoadedTargetKind := weapon_target_none;
   Target := nil;
 end;
-{ @end $7FFA94 }
+{ @end $6F5340 }
 
-{ @routine $7FFAB8 TWeapon_Unequip }
+{ @routine $6F5358 TWeapon_Unequip }
 procedure TWeapon.Unequip;
 begin
   inherited Unequip;
   Target := nil;
 end;
-{ @end $7FFAB8 }
+{ @end $6F5358 }
 
-{ @routine $7FFAD4 TWeapon_CalculateGeneratedAmmoCapacity }
+{ @routine $6F536C TWeapon_CalculateGeneratedAmmoCapacity }
 function TWeapon.CalculateGeneratedAmmoCapacity: Integer;
 begin
   Result := TechLevel * 5 + 25;
 end;
-{ @end $7FFAD4 }
+{ @end $6F536C }
 
-{ @routine $7FFAF4 TWeapon_CalculateGeneratedMinDamage }
+{ @routine $6F5378 TWeapon_CalculateGeneratedMinDamage }
 function TWeapon.CalculateGeneratedMinDamage: Integer;
 begin
   Result := Round(GetWeaponInfo.MinDamage * GetWeaponInfo.DamageScaleByLevel[TechLevel]);
 end;
-{ @end $7FFAF4 }
+{ @end $6F5378 }
 
-{ @routine $7FFB34 TWeapon_CalculateGeneratedMaxDamage }
+{ @routine $6F53AC TWeapon_CalculateGeneratedMaxDamage }
 function TWeapon.CalculateGeneratedMaxDamage: Integer;
 begin
   Result := Round(GetWeaponInfo.MaxDamage * GetWeaponInfo.DamageScaleByLevel[TechLevel]);
 end;
-{ @end $7FFB34 }
+{ @end $6F53AC }
 
-{ @routine $7FFB74 TWeapon_CalculateGeneratedRange }
+{ @routine $6F53E0 TWeapon_CalculateGeneratedRange }
 function TWeapon.CalculateGeneratedRange: Integer;
 begin
   Result := Round(GetWeaponInfo.AverageRange * WeaponRangeLevelFactors[TechLevel]);
 end;
-{ @end $7FFB74 }
+{ @end $6F53E0 }
 
-{ @routine $7FFBA8 TWeapon_CalculateStandardMaxDamage }
+{ @routine $6F5404 TWeapon_CalculateStandardMaxDamage }
 function TWeapon.CalculateStandardMaxDamage: Integer;
 var BonusKind: TEquipmentBonusKind;
 begin
@@ -3911,18 +3819,18 @@ begin
   if MicroModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[BonusKind]);
   if SpecialModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[BonusKind]);
 end;
-{ @end $7FFBA8 }
+{ @end $6F5404 }
 
-{ @routine $7FFC38 TWeapon_CalculateStandardRange }
+{ @routine $6F5474 TWeapon_CalculateStandardRange }
 function TWeapon.CalculateStandardRange: Integer;
 begin
   Result := CalculateGeneratedRange;
-  if MicroModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonWRadius]);
-  if SpecialModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonWRadius]);
+  if MicroModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_weapon_range]);
+  if SpecialModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonus_weapon_range]);
 end;
-{ @end $7FFC38 }
+{ @end $6F5474 }
 
-{ @routine $7FFC98 CalculateGeneratedWeaponCost }
+{ @routine $6F54B4 CalculateGeneratedWeaponCost }
 function CalculateGeneratedWeaponCost(Info: PWeaponInfo; Weight: Cardinal; Level: Byte; Owner: TOwnerId): Integer;
 var LevelCost: Single;
 begin
@@ -3930,38 +3838,38 @@ begin
   Result := RoundAndTruncateToTens(RemapClamped(Info.AverageSize / Weight, 0.5, 2, 1, 2) *
     LevelCost * 250 * OwnerInfo[Owner].FuelPriceFactor);
 end;
-{ @end $7FFC98 }
+{ @end $6F54B4 }
 
-{ @routine $7FFD5C TWeapon_Improve }
-procedure TWeapon.Improve(Kind: TImprovementKind);
+{ @routine $6F5568 TWeapon_Improve }
+procedure TWeapon.Improve(Kind: TUpgradeKind);
 var CurrentDamage, BaseDamage, ModuleDamage: Integer; Info: PWeaponInfo;
 begin
-  if Kind = ikAny then Kind := TImprovementKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
+  if Kind = upgrade_random then Kind := TUpgradeKind(SeededRandomIntRange(0, 2, Galaxy.CurrentTurn * Id));
   Info := GetWeaponInfo;
   if DetailImprovement = 0 then
-    if Info.ShotType in [wstTorpedo..wstRocket] then DetailImprovement := 1
+    if Info.ShotType in [shot_torpedo..shot_rocket] then DetailImprovement := 1
     else if SeededRandomUnitFloat(Galaxy.CurrentTurn * (Ord(Kind) + 1) * Id) < 0.5 then DetailImprovement := 1
     else DetailImprovement := 2;
   CurrentDamage := MaxDamage;
   BaseDamage := Info.MaxDamage;
-  if (Info.ShotType in [wstMissile..wstRocket]) and (MicroModuleIndex > 0) and not Galaxy.AreOldMissileBonusesEnabled then
+  if (Info.ShotType in [shot_missile..shot_rocket]) and (MicroModuleIndex > 0) and not Galaxy.AreOldMissileBonusesEnabled then
   begin
     ModuleDamage := MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[WeaponDamageClasses[ClassifyWeaponDamageFlags(Info.DamageFlags)].BonusKind];
     CurrentDamage := Ceil(CurrentDamage - (1 - 1 / GetShotCount) * ModuleDamage);
   end;
   if DetailImprovement = 1 then
     case Kind of
-      ikMinor:
+      upgrade_minor:
         begin
           MaxDamage := MaxDamage + Round(CurrentDamage * SeededRandomFloatRange(Id * 276247, 0.07, 0.12) + BaseDamage * SeededRandomFloatRange(Id * 976247, 0.1, 0.2)) + 1;
           Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.02, 0.05) + Info.AverageRange * SeededRandomFloatRange(Id * 976247, 0.02, 0.04)));
         end;
-      ikMedium:
+      upgrade_medium:
         begin
           MaxDamage := MaxDamage + Round(CurrentDamage * SeededRandomFloatRange(Id * 276247, 0.07, 0.12) + BaseDamage * SeededRandomFloatRange(Id * 976247, 0.2, 0.3)) + 2;
           Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.02, 0.05) + Info.AverageRange * SeededRandomFloatRange(Id * 976247, 0.03, 0.04)));
         end;
-      ikMajor:
+      upgrade_major:
         begin
           MaxDamage := MaxDamage + Round(CurrentDamage * SeededRandomFloatRange(Id * 276247, 0.07, 0.12) + BaseDamage * SeededRandomFloatRange(Id * 976247, 0.3, 0.4)) + 3;
           Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.02, 0.05) + Info.AverageRange * SeededRandomFloatRange(Id * 976247, 0.04, 0.06)));
@@ -3969,17 +3877,17 @@ begin
     end
   else if DetailImprovement = 2 then
     case Kind of
-      ikMinor:
+      upgrade_minor:
         begin
           Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.04, 0.07) + Info.AverageRange * SeededRandomFloatRange(Id * 976247, 0.03, 0.06)));
           MaxDamage := MaxDamage + Round(CurrentDamage * SeededRandomFloatRange(Id * 276247, 0.03, 0.06) + BaseDamage * SeededRandomFloatRange(Id * 976247, 0.05, 0.1)) + 1;
         end;
-      ikMedium:
+      upgrade_medium:
         begin
           Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.04, 0.07) + Info.AverageRange * SeededRandomFloatRange(Id * 976247, 0.06, 0.08)));
           MaxDamage := MaxDamage + Round(CurrentDamage * SeededRandomFloatRange(Id * 276247, 0.03, 0.06) + BaseDamage * SeededRandomFloatRange(Id * 976247, 0.1, 0.15)) + 2;
         end;
-      ikMajor:
+      upgrade_major:
         begin
           Inc(Range, RoundAndTruncateToTens(Range * SeededRandomFloatRange(Id * 354571, 0.04, 0.07) + Info.AverageRange * SeededRandomFloatRange(Id * 976247, 0.08, 0.11)));
           MaxDamage := MaxDamage + Round(CurrentDamage * SeededRandomFloatRange(Id * 276247, 0.03, 0.06) + BaseDamage * SeededRandomFloatRange(Id * 976247, 0.15, 0.2)) + 3;
@@ -3990,16 +3898,16 @@ begin
   Inc(Cost, CalculateImprovementCost(Kind) div 2);
   DetailImprovement := 0;
 end;
-{ @end $7FFD5C }
+{ @end $6F5568 }
 
-{ @routine $8004D0 TWeapon_HasStandardStats }
+{ @routine $6F5C28 TWeapon_HasStandardStats }
 function TWeapon.HasStandardStats: Boolean;
 begin
   Result := (CalculateStandardMaxDamage = MaxDamage) and (CalculateStandardRange = Range);
 end;
-{ @end $8004D0 }
+{ @end $6F5C28 }
 
-{ @routine $80050C TWeapon_GetDisplayName }
+{ @routine $6F5C4C TWeapon_GetDisplayName }
 function TWeapon.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
@@ -4009,17 +3917,17 @@ begin
   else Result := GetShortName;
   if HasMicroModule then Result := Result + ' ' + WrapTextInColor(GetMicroModuleQuotedName, GetMicroModuleNameColorTag(MicroModuleIndex - 1));
 end;
-{ @end $80050C }
+{ @end $6F5C4C }
 
-{ @routine $80061C TWeapon_GetShortName }
+{ @routine $6F5D40 TWeapon_GetShortName }
 function TWeapon.GetShortName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Items.Weapon.Name.' + GetConfigName);
 end;
-{ @end $80061C }
+{ @end $6F5D40 }
 
-{ @routine $8006D8 TWeapon_GetInfoText }
+{ @routine $6F5DEC TWeapon_GetInfoText }
 function TWeapon.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text, LevelText: WideString; DamageClass: TWeaponDamageClass;
 begin
@@ -4035,9 +3943,9 @@ begin
   if ScriptItem <> nil then Text := TScriptItem(ScriptItem).FormatDataText(Text, ColorTag);
   Result := Text + GetConditionText(True);
 end;
-{ @end $8006D8 }
+{ @end $6F5DEC }
 
-{ @routine $800988 TWeapon_ReplaceInfoTokens }
+{ @routine $6F6070 TWeapon_ReplaceInfoTokens }
 procedure TWeapon.ReplaceInfoTokens(var Text: WideString; ColorTag: WideString; Ship: Pointer);
 var
   BonusText: WideString;
@@ -4048,7 +3956,7 @@ var
   Entry: PExtraSpecial;
   ShipBonus: Integer;
 begin
-  if Cardinal(GetDamageFlags) and DamageNoDeltaMask <> 0 then // Native flag displays the maximum as the minimum too.
+  if Cardinal(GetDamageFlags) and damage_no_spread_mask <> 0 then // Native flag displays the maximum as the minimum too.
     ReplaceTextToken(Text, '<MinDamage>', IntToStr(Max(MaxDamage, MinDamage)), ColorTag)
   else ReplaceTextToken(Text, '<MinDamage>', IntToStr(MinDamage), ColorTag);
   ModuleBonus := 0;
@@ -4074,18 +3982,18 @@ begin
   else if BaseDamage > ExpectedDamage then ReplaceTextToken(Text, '<MaxDamage>', WrapTextInColor(IntToStr(BaseDamage), GreenColorTag), ColorTag)
   else ReplaceTextToken(Text, '<MaxDamage>', WrapTextInColor(IntToStr(BaseDamage), RedColorTag), ColorTag);
   ReplaceTextToken(Text, '<Bonus>', BonusText, ColorTag);
-  if GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
+  if GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
   begin
     ModuleBonus := 0;
     if ExtraSpecials <> nil then
       for I := 0 to ExtraSpecials.Count - 1 do
       begin
         Entry := ExtraSpecials[I];
-        Inc(ModuleBonus, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonWRadius] * Entry.Count);
+        Inc(ModuleBonus, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonus_weapon_range] * Entry.Count);
       end;
     ExpectedRange := CalculateGeneratedRange + ModuleBonus;
     CurrentRange := Range + ModuleBonus;
-    if MicroModuleIndex <> 0 then Inc(ModuleBonus, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonWRadius])
+    if MicroModuleIndex <> 0 then Inc(ModuleBonus, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_weapon_range])
     else ModuleBonus := 0;
     BaseRange := CurrentRange - ModuleBonus;
     EffectiveBonus := Max(CurrentRange, GetWeaponInfo.MissileRange) - Max(BaseRange, GetWeaponInfo.MissileRange);
@@ -4094,7 +4002,7 @@ begin
       if EffectiveBonus < 0 then BonusText := WrapTextInColor(IntToStr(EffectiveBonus), RedColorTag)
       else BonusText := WrapTextInColor('-0', RedColorTag)
     else BonusText := '';
-    if (Ship <> nil) and (EquippedFlag <> 0) then ShipBonus := TShip(Ship).GetTotalStatBonus(bonWRadius)
+    if (Ship <> nil) and (EquippedFlag <> 0) then ShipBonus := TShip(Ship).GetTotalStatBonus(bonus_weapon_range)
     else ShipBonus := 0;
     EffectiveBonus := Max(CurrentRange + ShipBonus, GetWeaponInfo.MissileRange) - Max(CurrentRange, GetWeaponInfo.MissileRange);
     if ShipBonus > 0 then BonusText := BonusText + WrapTextInColor('(+' + IntToStr(EffectiveBonus) + ')', EquipmentBonusColorTag)
@@ -4115,17 +4023,17 @@ begin
       for I := 0 to ExtraSpecials.Count - 1 do
       begin
         Entry := ExtraSpecials[I];
-        Inc(ModuleBonus, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonWRadius] * Entry.Count);
+        Inc(ModuleBonus, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonus_weapon_range] * Entry.Count);
       end;
     ExpectedRange := CalculateGeneratedRange + ModuleBonus;
     CurrentRange := Range + ModuleBonus;
-    if MicroModuleIndex <> 0 then Inc(ModuleBonus, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonWRadius])
+    if MicroModuleIndex <> 0 then Inc(ModuleBonus, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_weapon_range])
     else ModuleBonus := 0;
     BaseRange := CurrentRange - ModuleBonus;
     if ModuleBonus > 0 then BonusText := WrapTextInColor('+' + IntToStr(ModuleBonus), GreenColorTag)
     else if ModuleBonus < 0 then BonusText := WrapTextInColor(IntToStr(ModuleBonus), RedColorTag)
     else BonusText := '';
-    if (Ship <> nil) and (EquippedFlag <> 0) then ShipBonus := TShip(Ship).GetTotalStatBonus(bonWRadius)
+    if (Ship <> nil) and (EquippedFlag <> 0) then ShipBonus := TShip(Ship).GetTotalStatBonus(bonus_weapon_range)
     else ShipBonus := 0;
     if ShipBonus <> 0 then
       if ShipBonus > 0 then BonusText := BonusText + WrapTextInColor('+' + IntToStr(ShipBonus), EquipmentBonusColorTag)
@@ -4136,34 +4044,34 @@ begin
   end;
   ReplaceTextToken(Text, '<CntAttacks>', IntToStr(GetAttackCount), ColorTag);
 end;
-{ @end $800988 }
+{ @end $6F6070 }
 
-{ @routine $801B0C TWeapon_GetDescriptionText }
+{ @routine $6F7024 TWeapon_GetDescriptionText }
 function TWeapon.GetDescriptionText: WideString;
 begin
   Result := LocalizedText('Items.TWeapon.Description.' + GetConfigName);
 end;
-{ @end $801B0C }
+{ @end $6F7024 }
 
-{ @routine $801BB8 TWeapon_GetShotDelayFactor }
+{ @routine $6F70C8 TWeapon_GetShotDelayFactor }
 function TWeapon.GetShotDelayFactor: Double;
 var SpeedPercent, I: Integer; Entry: PExtraSpecial;
 begin
   SpeedPercent := GetWeaponInfo.ShotSpeedPercent;
-  if MicroModuleIndex <> 0 then Inc(SpeedPercent, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonShotSpeed]);
-  if SpecialModuleIndex <> 0 then Inc(SpeedPercent, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonShotSpeed]);
+  if MicroModuleIndex <> 0 then Inc(SpeedPercent, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_shot_delay_reduction]);
+  if SpecialModuleIndex <> 0 then Inc(SpeedPercent, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonus_shot_delay_reduction]);
   if ExtraSpecials <> nil then
     for I := 0 to ExtraSpecials.Count - 1 do
     begin
       Entry := ExtraSpecials[I];
-      Inc(SpeedPercent, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonShotSpeed] * Entry.Count);
+      Inc(SpeedPercent, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonus_shot_delay_reduction] * Entry.Count);
     end;
   SpeedPercent := Max(0, Min(100, SpeedPercent));
   Result := 1 - SpeedPercent * 0.01;
 end;
-{ @end $801BB8 }
+{ @end $6F70C8 }
 
-{ @routine $801CC8 TWeapon_GetBitmapResourceName }
+{ @routine $6F7190 TWeapon_GetBitmapResourceName }
 function TWeapon.GetBitmapResourceName: WideString;
 begin
   if ConfigBlockName <> '' then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName
@@ -4171,9 +4079,9 @@ begin
     Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType] + MicroModuleTemplates[SpecialModuleIndex - 1].KindGraph
   else Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType];
 end;
-{ @end $801CC8 }
+{ @end $6F7190 }
 
-{ @routine $801DF0 TCustomWeapon_GetBitmapResourceName }
+{ @routine $6F72A4 TCustomWeapon_GetBitmapResourceName }
 function TCustomWeapon.GetBitmapResourceName: WideString;
 begin
   if ConfigBlockName <> '' then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName
@@ -4181,23 +4089,23 @@ begin
     Result := 'Bm.Items.' + GiResourceSuffix + 'W' + GetConfigName + MicroModuleTemplates[SpecialModuleIndex - 1].KindGraph
   else Result := 'Bm.Items.' + GiResourceSuffix + 'W' + GetConfigName;
 end;
-{ @end $801DF0 }
+{ @end $6F72A4 }
 
-{ @routine $801F28 TWeapon_NeedsAmmo }
+{ @routine $6F73CC TWeapon_NeedsAmmo }
 function TWeapon.NeedsAmmo: Boolean;
 begin
   Result := False;
-  if GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
+  if GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
     if Ammo < AmmoCapacity then Result := True;
 end;
-{ @end $801F28 }
+{ @end $6F73CC }
 
-{ @routine $801F60 TWeapon_CalculateAmmoRefillCost }
+{ @routine $6F73F4 TWeapon_CalculateAmmoRefillCost }
 function TWeapon.CalculateAmmoRefillCost: Integer;
 var MissingAmmo: Integer; UnitCost: Single;
 begin
   Result := 0;
-  if not (GetWeaponInfo.ShotType in [wstTorpedo..wstRocket]) then Exit;
+  if not (GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket]) then Exit;
   if Ammo < AmmoCapacity then
   begin
     MissingAmmo := AmmoCapacity - Ammo;
@@ -4205,18 +4113,18 @@ begin
     Result := Round(MissingAmmo * UnitCost);
   end;
 end;
-{ @end $801F60 }
+{ @end $6F73F4 }
 
-{ @routine $801FD4 TWeapon_GetShotPalette }
+{ @routine $6F7458 TWeapon_GetShotPalette }
 function TWeapon.GetShotPalette: Integer;
 begin
   if (SpecialModuleIndex = 0) or (MicroModuleTemplates[SpecialModuleIndex - 1].ShotVisual = -1) then
     Result := GetWeaponInfo.DefaultPalette
   else Result := MicroModuleTemplates[SpecialModuleIndex - 1].ShotVisual;
 end;
-{ @end $801FD4 }
+{ @end $6F7458 }
 
-{ @routine $80202C TWeapon_GetDamageFlags }
+{ @routine $6F7494 TWeapon_GetDamageFlags }
 function TWeapon.GetDamageFlags: TDamageFlagSet;
 var I: Integer; Entry: PExtraSpecial;
 begin
@@ -4232,72 +4140,72 @@ begin
       Result := Result + MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].WeaponDamageFlags;
     end;
 end;
-{ @end $80202C }
+{ @end $6F7494 }
 
-{ @routine $8020E4 TWeapon_GetShotCount }
+{ @routine $6F751C TWeapon_GetShotCount }
 function TWeapon.GetShotCount: Integer;
 var I: Integer; Entry: PExtraSpecial;
 begin
   Result := GetWeaponInfo.ShotCount;
-  if not (GetWeaponInfo.ShotType in [wstChain, wstMissile, wstRocket]) then Exit;
-  if SpecialModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonShots]);
-  if MicroModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonShots]);
+  if not (GetWeaponInfo.ShotType in [shot_chain, shot_missile, shot_rocket]) then Exit;
+  if SpecialModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonus_shot_count]);
+  if MicroModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_shot_count]);
   if ExtraSpecials <> nil then
     for I := 0 to ExtraSpecials.Count - 1 do
     begin
       Entry := ExtraSpecials[I];
-      Inc(Result, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonShots] * Entry.Count);
+      Inc(Result, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonus_shot_count] * Entry.Count);
     end;
   Result := Max(Result, 1);
 end;
-{ @end $8020E4 }
+{ @end $6F751C }
 
-{ @routine $8021D4 TWeapon_GetAttackCount }
+{ @routine $6F75C4 TWeapon_GetAttackCount }
 function TWeapon.GetAttackCount: Integer;
 var I: Integer; Entry: PExtraSpecial;
 begin
   Result := GetWeaponInfo.AttackCount;
-  if SpecialModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonAttacks]);
-  if MicroModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonAttacks]);
+  if SpecialModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[SpecialModuleIndex - 1].StatBonuses[bonus_attack_count]);
+  if MicroModuleIndex <> 0 then Inc(Result, MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_attack_count]);
   if ExtraSpecials <> nil then
     for I := 0 to ExtraSpecials.Count - 1 do
     begin
       Entry := ExtraSpecials[I];
-      Inc(Result, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonAttacks] * Entry.Count);
+      Inc(Result, MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonus_attack_count] * Entry.Count);
     end;
   Result := Max(Result, 1);
 end;
-{ @end $8021D4 }
+{ @end $6F75C4 }
 
-{ @routine $8022A4 TWeapon_GetWeaponInfo }
+{ @routine $6F7650 TWeapon_GetWeaponInfo }
 function TWeapon.GetWeaponInfo: PWeaponInfo;
 begin
   Result := @WeaponInfos[ItemType];
 end;
-{ @end $8022A4 }
+{ @end $6F7650 }
 
-{ @routine $8022D4 TCustomWeapon_GetWeaponInfo }
+{ @routine $6F766C TCustomWeapon_GetWeaponInfo }
 function TCustomWeapon.GetWeaponInfo: PWeaponInfo;
 begin
   Result := CustomInfo;
 end;
-{ @end $8022D4 }
+{ @end $6F766C }
 
-{ @routine $8022F0 TWeapon_GetConfigName }
+{ @routine $6F7674 TWeapon_GetConfigName }
 function TWeapon.GetConfigName: WideString;
 begin
-  Result := IntToStr(Ord(ItemType) - Ord(t_IndustrialLaser) + 1);
+  Result := IntToStr(Ord(ItemType) - Ord(item_industrial_laser) + 1);
 end;
-{ @end $8022F0 }
+{ @end $6F7674 }
 
-{ @routine $802350 TCustomWeapon_GetConfigName }
+{ @routine $6F76CC TCustomWeapon_GetConfigName }
 function TCustomWeapon.GetConfigName: WideString;
 begin
   Result := CustomInfo.ConfigName;
 end;
-{ @end $802350 }
+{ @end $6F76CC }
 
-{ @routine $802374 TGoods_Init }
+{ @routine $6F76E8 TGoods_Init }
 procedure TGoods.Init(ItemType: TItemType; Quantity: Integer);
 begin
   Self.ItemType := ItemType;
@@ -4306,116 +4214,116 @@ begin
   Cost := GoodsMarket[Ord(Self.ItemType)].AveragePrice * Self.Quantity;
   NaturalFlag := False;
 end;
-{ @end $802374 }
+{ @end $6F76E8 }
 
-{ @routine $8023CC TGoods_SaveToBuffer }
+{ @routine $6F7710 TGoods_SaveToBuffer }
 procedure TGoods.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddIntegerValue(Quantity);
   Buffer.AddBoolean(NaturalFlag);
 end;
-{ @end $8023CC }
+{ @end $6F7710 }
 
-{ @routine $802404 TGoods_LoadFromBuffer }
-procedure TGoods.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F7738 TGoods_LoadFromBuffer }
+procedure TGoods.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   Quantity := Buffer.GetInt32;
   NaturalFlag := Buffer.GetBoolean;
 end;
-{ @end $802404 }
+{ @end $6F7738 }
 
-{ @routine $802444 TGoods_GetDisplayName }
+{ @routine $6F7760 TGoods_GetDisplayName }
 function TGoods.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := GoodsMarket[Ord(ItemType)].DisplayName;
 end;
-{ @end $802444 }
+{ @end $6F7760 }
 
-{ @routine $802494 TGoods_GetInfoText }
+{ @routine $6F779C TGoods_GetInfoText }
 function TGoods.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var Text: WideString;
 begin
   Text := LocalizedText('Items.Goods.Text' + IntToStr(Ord(ItemType) + 1));
   Result := WrapTextInColor(GetDisplayName, ColorTag) + Text;
 end;
-{ @end $802494 }
+{ @end $6F779C }
 
-{ @routine $80258C TGoods_GetDescriptionText }
+{ @routine $6F7884 TGoods_GetDescriptionText }
 function TGoods.GetDescriptionText: WideString;
 begin
   Result := LocalizedText('Items.Goods.Description.' + IntToStr(Ord(ItemType) + 1));
 end;
-{ @end $80258C }
+{ @end $6F7884 }
 
-{ @routine $802634 TGoods_GetBitmapResourceName }
+{ @routine $6F7928 TGoods_GetBitmapResourceName }
 function TGoods.GetBitmapResourceName: WideString;
 begin
   Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType];
 end;
-{ @end $802634 }
+{ @end $6F7928 }
 
-{ @routine $8026BC TCountableItem_SaveToBuffer }
+{ @routine $6F79A4 TCountableItem_SaveToBuffer }
 procedure TCountableItem.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddIntegerValue(StackCount);
   Buffer.AddBoolean(Boolean(DropFlag));
 end;
-{ @end $8026BC }
+{ @end $6F79A4 }
 
-{ @routine $8026F4 TCountableItem_LoadFromBuffer }
-procedure TCountableItem.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F79CC TCountableItem_LoadFromBuffer }
+procedure TCountableItem.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   StackCount := Buffer.GetInt32;
   DropFlag := Byte(Buffer.GetBoolean);
 end;
-{ @end $8026F4 }
+{ @end $6F79CC }
 
-{ @routine $802734 TCountableItem_Init }
+{ @routine $6F79F4 TCountableItem_Init }
 procedure TCountableItem.Init(ConfigName: WideString; Count: Integer; DropFlag: Byte);
 begin
-  ItemType := t_UselessCountableItem;
+  ItemType := item_stackable_misc;
   ConfigBlockName := ConfigName;
   Self.DropFlag := DropFlag;
   StackCount := Count;
   Weight := GetUnitSize * Count;
   Cost := Count;
-  OwnerId := oiUninhabited;
+  OwnerId := owner_uninhabited;
   EquippedFlag := 0;
   ConditionPercent := 0;
   BrokenFlag := 1;
 end;
-{ @end $802734 }
+{ @end $6F79F4 }
 
-{ @routine $8027E0 TCountableItem_GetDisplayName }
+{ @routine $6F7A78 TCountableItem_GetDisplayName }
 function TCountableItem.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Items.CustomCountables.' + ConfigBlockName + '.Name');
 end;
-{ @end $8027E0 }
+{ @end $6F7A78 }
 
-{ @routine $8028AC TCountableItem_GetInfoText }
+{ @routine $6F7B34 TCountableItem_GetInfoText }
 function TCountableItem.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := LocalizedText('Items.CustomCountables.' + ConfigBlockName + '.Text');
   ReplaceTextToken(Result, '<N>', IntToStr(StackCount), ColorTag);
   if ScriptItem <> nil then Result := TScriptItem(ScriptItem).FormatDataText(Result, ColorTag);
 end;
-{ @end $8028AC }
+{ @end $6F7B34 }
 
-{ @routine $8029F0 TCountableItem_GetDescriptionText }
+{ @routine $6F7C5C TCountableItem_GetDescriptionText }
 function TCountableItem.GetDescriptionText: WideString;
 begin
   Result := LocalizedText('Items.CustomCountables.' + ConfigBlockName + '.Description');
 end;
-{ @end $8029F0 }
+{ @end $6F7C5C }
 
-{ @routine $802AAC TCountableItem_GetBitmapResourceName }
+{ @routine $6F7D10 TCountableItem_GetBitmapResourceName }
 function TCountableItem.GetBitmapResourceName: WideString;
 begin
   if StackCount <= 19 then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName + '0_'
@@ -4424,29 +4332,29 @@ begin
   else if StackCount <= 79 then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName + '3_'
   else Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName + '4_';
 end;
-{ @end $802AAC }
+{ @end $6F7D10 }
 
-{ @routine $802C40 TCountableItem_GetUnitSize }
+{ @routine $6F7E80 TCountableItem_GetUnitSize }
 function TCountableItem.GetUnitSize: Integer;
 var Block: TBlockParEC;
 begin
   Result := 1;
-  if ItemType <> t_Protoplasm then
+  if ItemType <> item_nodes then
   begin
     Block := LanguageDataConfig.GetBlockByPath('Items.CustomCountables.' + ConfigBlockName);
     if Block.CountParams('UnitSize') > 0 then Result := ExtractDigitsToIntW(Block.GetParam('UnitSize'));
   end;
 end;
-{ @end $802C40 }
+{ @end $6F7E80 }
 
-{ @routine $802D38 TCountableItem_Split }
+{ @routine $6F7F64 TCountableItem_Split }
 function TCountableItem.Split(Count: Integer): TCountableItem;
 var
   SplitCount, I: Integer;
   NewScriptItem, OriginalScriptItem: TScriptItem;
 begin
   SplitCount := Min(StackCount, Count);
-  if ItemType = t_Protoplasm then
+  if ItemType = item_nodes then
   begin
     Result := TProtoplasm.Create;
     (Result as TProtoplasm).Init(SplitCount, 0);
@@ -4495,24 +4403,24 @@ begin
     NewScriptItem.TextData3 := OriginalScriptItem.TextData3;
   end;
 end;
-{ @end $802D38 }
+{ @end $6F7F64 }
 
-{ @routine $802FFC TCountableItem_CanMerge }
+{ @routine $6F8154 TCountableItem_CanMerge }
 function TCountableItem.CanMerge(Other: TObject): Boolean;
 var OtherStack: TCountableItem;
 begin
   Result := False;
   if not (Other is TCountableItem) then Exit;
-  if Self = Other then Exit;
+  if Self = Other then Exit else
   if TItem(Other).ItemType <> ItemType then Exit;
   OtherStack := TCountableItem(Other);
   if Self is TProtoplasm then
     if OtherStack.DominatorSeries <> DominatorSeries then Exit;
   if ConfigBlockName = OtherStack.ConfigBlockName then Result := True;
 end;
-{ @end $802FFC }
+{ @end $6F8154 }
 
-{ @routine $803078 TCountableItem_Merge }
+{ @routine $6F81AC TCountableItem_Merge }
 function TCountableItem.Merge(Other: TObject): Boolean;
 var OtherStack: TCountableItem;
 begin
@@ -4526,47 +4434,47 @@ begin
     Result := True;
   end;
 end;
-{ @end $803078 }
+{ @end $6F81AC }
 
-{ @routine $8030D4 TProtoplasm_Init }
+{ @routine $6F81E4 TProtoplasm_Init }
 procedure TProtoplasm.Init(Count: Integer; DropFlag: Byte);
 begin
-  ItemType := t_Protoplasm;
+  ItemType := item_nodes;
   StackCount := Count;
   Weight := Count;
   Cost := Count * 10;
-  OwnerId := oiDominator;
+  OwnerId := owner_dominator;
   Self.DropFlag := DropFlag;
   EquippedFlag := 0;
   ConditionPercent := 0;
   BrokenFlag := 1;
 end;
-{ @end $8030D4 }
+{ @end $6F81E4 }
 
-{ @routine $803138 TProtoplasm_GetDisplayName }
+{ @routine $6F8210 TProtoplasm_GetDisplayName }
 function TProtoplasm.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Items.Nod.Name') + ' ' + LocalizedText('Items.Nod.S' + IntToStr(Ord(DominatorSeries)));
 end;
-{ @end $803138 }
+{ @end $6F8210 }
 
-{ @routine $803244 TProtoplasm_GetInfoText }
+{ @routine $6F8314 TProtoplasm_GetInfoText }
 function TProtoplasm.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := LocalizedText('Items.Nod.Text');
   ReplaceTextToken(Result, '<N>', IntToStr(StackCount), ColorTag);
 end;
-{ @end $803244 }
+{ @end $6F8314 }
 
-{ @routine $803310 TProtoplasm_GetDescriptionText }
+{ @routine $6F83D4 TProtoplasm_GetDescriptionText }
 function TProtoplasm.GetDescriptionText: WideString;
 begin
   Result := LocalizedText('Items.Nod.Description');
 end;
-{ @end $803310 }
+{ @end $6F83D4 }
 
-{ @routine $803360 TProtoplasm_GetBitmapResourceName }
+{ @routine $6F8418 TProtoplasm_GetBitmapResourceName }
 function TProtoplasm.GetBitmapResourceName: WideString;
 begin
   if StackCount <= 19 then Result := 'Bm.Items.' + GiResourceSuffix + 'Nod0_'
@@ -4575,46 +4483,47 @@ begin
   else if StackCount <= 79 then Result := 'Bm.Items.' + GiResourceSuffix + 'Nod3_'
   else Result := 'Bm.Items.' + GiResourceSuffix + 'Nod4_';
 end;
-{ @end $803360 }
+{ @end $6F8418 }
 
-{ @routine $8034E8 TEquipmentWithActCode_Create }
+{ @routine $6F858C TEquipmentWithActCode_Create }
 constructor TEquipmentWithActCode.Create;
 begin
   inherited Create;
   ActionCode := nil;
   ActCodeInitialized := False;
 end;
-{ @end $8034E8 }
+{ @end $6F858C }
 
-{ @routine $803538 TEquipmentWithActCode_Destroy }
+{ @routine $6F85CC TEquipmentWithActCode_Destroy }
 destructor TEquipmentWithActCode.Destroy;
 begin
   ActionCode := nil;
   inherited Destroy;
 end;
-{ @end $803538 }
+{ @end $6F85CC }
 
-{ @routine $803574 TUselessItem_Create }
+{ @routine $6F85F8 TUselessItem_Create }
 constructor TUselessItem.Create;
 begin
   inherited Create;
   DisplayAsArtefact := False;
 end;
-{ @end $803574 }
+{ @end $6F85F8 }
 
-{ @routine $8035BC TUselessItem_Destroy }
+{ @routine $6F8634 TUselessItem_Destroy }
 destructor TUselessItem.Destroy;
 begin
   if (Galaxy <> nil) and not Galaxy.Destroying and (GetPlayer <> nil) then
-    RunItemConfigActionCode(Self, satOnItemDestroy, nil, nil, nil, 0);
+    RunItemConfigActionCode(Self, event_item_destroy, nil, nil, nil, 0);
   inherited Destroy;
 end;
-{ @end $8035BC }
+{ @end $6F8634 }
 
-{ @routine $803624 TUselessItem_Init }
+{ @routine $6F8690 TUselessItem_Init }
 procedure TUselessItem.Init(ConfigName: WideString; Series: TDominatorSeries; Seed: Cardinal; ForceArtefactDisplay: Boolean);
+var SizeValue, CostValue: Integer;
 begin
-  ItemType := t_UselessItem;
+  ItemType := item_misc;
   DominatorSeries := Series;
   if ConfigName = 'Remains' then begin
     repeat
@@ -4625,20 +4534,22 @@ begin
   end else ConfigBlockName := ConfigName;
   if ForceArtefactDisplay then DisplayAsArtefact := True
   else CheckIfWeDisplayAsArtefact;
-  if ConfigName = 'Remains' then OwnerId := oiDominator
+  if ConfigName = 'Remains' then OwnerId := owner_dominator
   else OwnerId := OwnerFromInternalName(LookupLocalizedTextByKey('UselessItems.' + ConfigBlockName + '.Owner'));
   Weight := StrToInt(AnsiString(LookupLocalizedTextByKey('UselessItems.' + ConfigBlockName + '.Size')));
-  Weight := Max(1, Round(SeededRandomIntRange(0, Weight, Id * 71621723) * RemapClamped(Galaxy.TechLevel, 4, 8, 0.5, 3) + Weight));
-  Cost := Round(Galaxy.ResolveMoneySizeTag(LookupLocalizedTextByKey('UselessItems.' + ConfigBlockName + '.Cost'), oiHuman) * SeededRandomFloatRange(Id * 13567157, 0.5, 1.2));
+  SizeValue := Weight;
+  Weight := Max(1, Round(SeededRandomIntRange(0, SizeValue, Id * 71621723) * RemapClamped(Galaxy.TechLevel, 4, 8, 0.5, 3) + SizeValue));
+  CostValue := Round(Galaxy.ResolveMoneySizeTag(LookupLocalizedTextByKey('UselessItems.' + ConfigBlockName + '.Cost'), owner_human) * SeededRandomFloatRange(Id * 13567157, 0.5, 1.2));
+  Cost := CostValue;
   Cost := RoundAndTruncateToTens(SeededRandomIntRange(150, 200, Id * 13567157) * RemapClamped(Galaxy.TechLevel, 4, 8, 1, 3) *
-    RemapClamped(Weight, 10, 100, 1, 6) * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].ArcadeRewardScale + Cost);
+    RemapClamped(Weight, 10, 100, 1, 6) * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].ArcadeRewardScale + CostValue);
   Repair;
   CustomText := '';
   Data[0] := 0; Data[1] := 0; Data[2] := 0;
 end;
-{ @end $803624 }
+{ @end $6F8690 }
 
-{ @routine $803AA4 TUselessItem_SaveToBuffer }
+{ @routine $6F8AC4 TUselessItem_SaveToBuffer }
 procedure TUselessItem.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -4647,10 +4558,10 @@ begin
   Buffer.AddIntegerValue(Data[1]);
   Buffer.AddIntegerValue(Data[2]);
 end;
-{ @end $803AA4 }
+{ @end $6F8AC4 }
 
-{ @routine $803AF8 TUselessItem_LoadFromBuffer }
-procedure TUselessItem.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F8B00 TUselessItem_LoadFromBuffer }
+procedure TUselessItem.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   if LoadedSaveVersion < 86 then ConfigBlockName := Buffer.ReadWideString;
@@ -4665,34 +4576,34 @@ begin
   end;
   CheckIfWeDisplayAsArtefact;
 end;
-{ @end $803AF8 }
+{ @end $6F8B00 }
 
-{ @routine $803BF0 TUselessItem_SaveToBlock }
+{ @routine $6F8BC8 TUselessItem_SaveToBlock }
 procedure TUselessItem.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
   Block.AddParam(DecodeTextW('SoyIsaNoarmoed'), ConfigBlockName); // 'SysName'
 end;
-{ @end $803BF0 }
+{ @end $6F8BC8 }
 
-{ @routine $803C80 TUselessItem_LoadFromBlock }
+{ @routine $6F8C4C TUselessItem_LoadFromBlock }
 procedure TUselessItem.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   ConfigBlockName := Block.GetParam(DecodeTextW('SoyIsaNoarmoed')); // 'SysName'
   CheckIfWeDisplayAsArtefact;
 end;
-{ @end $803C80 }
+{ @end $6F8C4C }
 
-{ @routine $803D28 TUselessItem_GetDisplayName }
+{ @routine $6F8CE8 TUselessItem_GetDisplayName }
 function TUselessItem.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else if LanguageDataConfig.GetBlock('UselessItems').CountBlocks(ConfigBlockName) <= 0 then Result := '' else Result := LocalizedText('UselessItems.' + ConfigBlockName + '.Name');
 end;
-{ @end $803D28 }
+{ @end $6F8CE8 }
 
-{ @routine $803E2C TUselessItem_GetInfoText }
+{ @routine $6F8DD8 TUselessItem_GetInfoText }
 function TUselessItem.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := CustomText;
@@ -4703,16 +4614,16 @@ begin
   ReplaceTextToken(Result, '<Data2>', IntToStr(Data[1]), ColorTag);
   ReplaceTextToken(Result, '<Data3>', IntToStr(Data[2]), ColorTag);
 end;
-{ @end $803E2C }
+{ @end $6F8DD8 }
 
-{ @routine $804030 TUselessItem_GetDescriptionText }
+{ @routine $6F8FBC TUselessItem_GetDescriptionText }
 function TUselessItem.GetDescriptionText: WideString;
 begin
   if LanguageDataConfig.GetBlock('UselessItems').CountBlocks(ConfigBlockName) <= 0 then Result := '' else Result := LocalizedText('UselessItems.' + ConfigBlockName + '.Description');
 end;
-{ @end $804030 }
+{ @end $6F8FBC }
 
-{ @routine $804124 TUselessItem_GetBitmapResourceName }
+{ @routine $6F90A4 TUselessItem_GetBitmapResourceName }
 function TUselessItem.GetBitmapResourceName: WideString;
 begin
   if Pos('Remains', ConfigBlockName) > 0 then
@@ -4725,31 +4636,31 @@ begin
     Result := 'Bm.ItemsUseless.' + GiResourceSuffix + 'Usl_FishCont_';
   end;
 end;
-{ @end $804124 }
+{ @end $6F90A4 }
 
-{ @routine $804414 TUselessItem_IsDominatorRemains }
+{ @routine $6F9374 TUselessItem_IsDominatorRemains }
 function TUselessItem.IsDominatorRemains: Boolean;
 begin
-  Result := (OwnerId = oiDominator) and (Pos('Remains_', ConfigBlockName) = 1);
+  Result := (OwnerId = owner_dominator) and (Pos('Remains_', ConfigBlockName) = 1);
 end;
-{ @end $804414 }
+{ @end $6F9374 }
 
-{ @routine $804464 TUselessItem_CheckIfWeDisplayAsArtefact }
+{ @routine $6F93B0 TUselessItem_CheckIfWeDisplayAsArtefact }
 procedure TUselessItem.CheckIfWeDisplayAsArtefact;
 var
   I: Integer;
 begin
   DisplayAsArtefact := False;
-  for I := 0 to Length(UselessItemLootPools[3]) - 1 do
-    if UselessItemLootPools[3][I] = ConfigBlockName then
+  for I := 0 to Length(UselessItemLootPools[loot_any_available]) - 1 do
+    if UselessItemLootPools[loot_any_available][I] = ConfigBlockName then
     begin
       DisplayAsArtefact := True;
       Break;
     end;
 end;
-{ @end $804464 }
+{ @end $6F93B0 }
 
-{ @routine $8044C4 TUselessItem_GetOnUseCodeText }
+{ @routine $6F93F4 TUselessItem_GetOnUseCodeText }
 function TUselessItem.GetOnUseCodeText: WideString;
 var Block: TBlockParEC;
 begin
@@ -4760,9 +4671,9 @@ begin
     if Block <> nil then Result := Block.ConcatenateValues;
   end;
 end;
-{ @end $8044C4 }
+{ @end $6F93F4 }
 
-{ @routine $80455C TUselessItem_GetActionCode }
+{ @routine $6F9478 TUselessItem_GetActionCode }
 function TUselessItem.GetActionCode: Pointer;
 var Config: TBlockParEC;
 begin
@@ -4780,12 +4691,12 @@ begin
     Result := ActionCode;
   end;
 end;
-{ @end $80455C }
+{ @end $6F9478 }
 
-{ @routine $8045F4 TCistern_Init }
+{ @routine $6F94E8 TCistern_Init }
 procedure TCistern.Init(Fuel: Integer; Capacity: Byte; Owner: TOwnerId);
 begin
-  ItemType := t_Cistern;
+  ItemType := item_fuel_container;
   Self.Capacity := Capacity;
   Weight := Capacity;
   Self.Fuel := Min(Self.Capacity, Fuel);
@@ -4794,81 +4705,81 @@ begin
   EquippedFlag := 0;
   Repair;
 end;
-{ @end $8045F4 }
+{ @end $6F94E8 }
 
-{ @routine $804674 TCistern_SaveToBuffer }
+{ @routine $6F952C TCistern_SaveToBuffer }
 procedure TCistern.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddAnsiChar(AnsiChar(Capacity));
   Buffer.AddIntegerValue(Fuel);
 end;
-{ @end $804674 }
+{ @end $6F952C }
 
-{ @routine $8046AC TCistern_LoadFromBuffer }
-procedure TCistern.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F9554 TCistern_LoadFromBuffer }
+procedure TCistern.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   Capacity := Buffer.GetByte;
   Fuel := Buffer.GetInt32;
 end;
-{ @end $8046AC }
+{ @end $6F9554 }
 
-{ @routine $8046EC TCistern_SaveToBlock }
+{ @routine $6F957C TCistern_SaveToBlock }
 procedure TCistern.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
   Block.AddParam(DecodeTextW('FiuNeol'), IntToStr(Fuel)); // 'Fuel'
   Block.AddParam(DecodeTextW('CraspiaNcliotay'), IntToStr(Capacity)); // 'Capacity'
 end;
-{ @end $8046EC }
+{ @end $6F957C }
 
-{ @routine $804804 TCistern_LoadFromBlock }
+{ @routine $6F968C TCistern_LoadFromBlock }
 procedure TCistern.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   Fuel := StrToInt(Block.GetParam(DecodeTextW('FiuNeol'))); // 'Fuel'
   Capacity := StrToInt(Block.GetParam(DecodeTextW('CraspiaNcliotay'))); // 'Capacity'
 end;
-{ @end $804804 }
+{ @end $6F968C }
 
-{ @routine $804914 TCistern_GetDisplayName }
+{ @routine $6F9794 TCistern_GetDisplayName }
 function TCistern.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Items.Cistern.Name');
 end;
-{ @end $804914 }
+{ @end $6F9794 }
 
-{ @routine $80497C TCistern_GetInfoText }
+{ @routine $6F97F0 TCistern_GetInfoText }
 function TCistern.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := LocalizedText('Items.Cistern.Text');
   ReplaceTextToken(Result, '<Fuel>', IntToStr(Fuel), ColorTag);
   ReplaceTextToken(Result, '<Capacity>', IntToStr(Capacity), ColorTag);
 end;
-{ @end $80497C }
+{ @end $6F97F0 }
 
-{ @routine $804AB8 TCistern_GetDescriptionText }
+{ @routine $6F991C TCistern_GetDescriptionText }
 function TCistern.GetDescriptionText: WideString;
 begin
   Result := LocalizedText('Items.Cistern.Description');
 end;
-{ @end $804AB8 }
+{ @end $6F991C }
 
-{ @routine $804B10 TCistern_GetBitmapResourceName }
+{ @routine $6F9968 TCistern_GetBitmapResourceName }
 function TCistern.GetBitmapResourceName: WideString;
 begin
   if ConfigBlockName <> '' then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName
   else Result := 'Bm.Items.' + GiResourceSuffix + 'Cistern_';
 end;
-{ @end $804B10 }
+{ @end $6F9968 }
 
-{ @routine $804BE0 TSatellite_InitGenerated }
+{ @routine $6F9A2C TSatellite_InitGenerated }
 procedure TSatellite.InitGenerated(TypeId: Byte; Owner: TOwnerId; Seed: Cardinal);
-var Roll: Single; SpeedText: WideString; WearLevel: Byte;
+var Roll: Single; SpeedText: WideString; WearLevel: Byte; BaseWeight, BaseCost: Integer;
 begin
-  ItemType := t_Satellite;
+  ItemType := item_satellite;
   SatelliteTypeId := TypeId;
   OwnerId := Owner;
   TargetPlanet := nil;
@@ -4882,48 +4793,50 @@ begin
   else if Roll < 0.4 then Inc(LandExplorationRate)
   else if Roll < 0.6 then Inc(HillExplorationRate);
   EquippedFlag := 0;
-  Weight := StrToInt(LookupLocalizedTextByKey('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Size'));
-  Weight := Round(NextRandomIntRange(0, Weight, Seed) * RemapClamped(aGalaxy.Galaxy.TechLevel, 4, 8, 1, 1.5) + Weight div 2);
-  Cost := Round(aGalaxy.Galaxy.ResolveMoneySizeTag(LookupLocalizedTextByKey('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Cost'), oiHuman) *
+  BaseWeight := StrToInt(LookupLocalizedTextByKey('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Size'));
+  Weight := BaseWeight;
+  Weight := Round(NextRandomIntRange(0, BaseWeight, Seed) * RemapClamped(aGalaxy.Galaxy.TechLevel, 4, 8, 1, 1.5) + BaseWeight div 2);
+  BaseCost := Round(aGalaxy.Galaxy.ResolveMoneySizeTag(LookupLocalizedTextByKey('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Cost'), owner_human) *
     NextRandomFloatRange(1, 2, Seed));
+  Cost := BaseCost;
   Cost := RoundAndTruncateToTens(NextRandomIntRange(150, 200, Seed) * RemapClamped(aGalaxy.Galaxy.TechLevel, 4, 8, 1, 3) *
-    RemapClamped(Weight, 10, 50, 2, 1) / GalaxyDifficultyTuning[aGalaxy.Galaxy.DifficultyLevels[7]].QuestMoneyFactor + Cost);
+    RemapClamped(Weight, 10, 50, 2, 1) / GalaxyDifficultyTuning[aGalaxy.Galaxy.DifficultyLevels[7]].QuestMoneyFactor + BaseCost);
   WearLevel := SizeTagToLevel(LookupLocalizedTextByKey('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Wear'));
   WearPerTurn := GenerateValueForSizeLevel(WearLevel, 1, 10, 30, Seed * $E73FE205) * 0.1;
   Repair;
 end;
-{ @end $804BE0 }
+{ @end $6F9A2C }
 
-{ @routine $80515C TSatellite_SaveToBuffer }
+{ @routine $6F9F3C TSatellite_SaveToBuffer }
 procedure TSatellite.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddAnsiChar(AnsiChar(SatelliteTypeId));
   Buffer.AddIntegerValue(TrajectoryIndex);
   if TargetPlanet = nil then Buffer.AddDWord(0)
-  else Buffer.AddDWord((TObject(TargetPlanet) as TPlanet).Id);
+  else Buffer.AddDWord((TargetPlanet as TPlanet).Id);
   Buffer.AddAnsiChar(AnsiChar(WaterExplorationRate));
   Buffer.AddAnsiChar(AnsiChar(LandExplorationRate));
   Buffer.AddAnsiChar(AnsiChar(HillExplorationRate));
   Buffer.AddSingle(WearPerTurn);
 end;
-{ @end $80515C }
+{ @end $6F9F3C }
 
-{ @routine $8051FC TSatellite_LoadFromBuffer }
-procedure TSatellite.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6F9FBC TSatellite_LoadFromBuffer }
+procedure TSatellite.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   SatelliteTypeId := Buffer.GetByte;
   TrajectoryIndex := Buffer.GetInt32;
-  TargetPlanet := Pointer(Buffer.GetUInt32);
+  TargetPlanet := TObject(Buffer.GetUInt32);
   WaterExplorationRate := Buffer.GetByte;
   LandExplorationRate := Buffer.GetByte;
   HillExplorationRate := Buffer.GetByte;
   WearPerTurn := Buffer.GetSingle;
 end;
-{ @end $8051FC }
+{ @end $6F9FBC }
 
-{ @routine $805280 TSatellite_SaveToBlock }
+{ @routine $6FA018 TSatellite_SaveToBlock }
 procedure TSatellite.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -4933,9 +4846,9 @@ begin
   Block.AddParam(DecodeTextW('HbiFldle'), IntToStr(HillExplorationRate)); // 'Hill'
   Block.AddParam(DecodeTextW('WoeIamrr'), FloatToStr(WearPerTurn)); // 'Wear'
 end;
-{ @end $805280 }
+{ @end $6FA018 }
 
-{ @routine $8054CC TSatellite_LoadFromBlock }
+{ @routine $6FA250 TSatellite_LoadFromBlock }
 procedure TSatellite.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -4945,34 +4858,34 @@ begin
   HillExplorationRate := StrToInt(Block.GetParam(DecodeTextW('HbiFldle'))); // 'Hill'
   WearPerTurn := ExtractDecimalToSingleW(Block.GetParam(DecodeTextW('WoeIamrr'))); // 'Wear'
 end;
-{ @end $8054CC }
+{ @end $6FA250 }
 
-{ @routine $8056E0 TSatellite_ResolveLoadedReferences }
+{ @routine $6FA450 TSatellite_ResolveLoadedReferences }
 procedure TSatellite.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   inherited ResolveLoadedReferences(Galaxy);
-  TargetPlanet := TObject(Galaxy.IdToPlanet(Cardinal(TargetPlanet))) as TPlanet;
+  TargetPlanet := Galaxy.IdToPlanet(Cardinal(TargetPlanet)) as TPlanet;
 end;
-{ @end $8056E0 }
+{ @end $6FA450 }
 
-{ @routine $80571C TSatellite_ClearReferences }
+{ @routine $6FA47C TSatellite_ClearReferences }
 procedure TSatellite.ClearReferences;
 begin
   inherited ClearReferences;
   TargetPlanet := nil;
 end;
-{ @end $80571C }
+{ @end $6FA47C }
 
-{ @routine $805738 TSatellite_GetDisplayName }
+{ @routine $6FA490 TSatellite_GetDisplayName }
 function TSatellite.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LookupLocalizedTextByKey('Items.Satellite.Name') + ' ' +
-    LocalizedText('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Name') + '-' + IntToStr(Cardinal(Id) mod 100 + 1);
+    LocalizedText('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Name') + '-' + IntToStr(Id mod 100 + 1);
 end;
-{ @end $805738 }
+{ @end $6FA490 }
 
-{ @routine $8058C4 TSatellite_GetInfoText }
+{ @routine $6FA60C TSatellite_GetInfoText }
 function TSatellite.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := LocalizedText('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Text');
@@ -4984,52 +4897,52 @@ begin
   else ReplaceTextToken(Result, '<Hill>', '-', '');
   Result := Result + GetConditionText(True);
 end;
-{ @end $8058C4 }
+{ @end $6FA60C }
 
-{ @routine $805B1C TSatellite_GetBrokenInUseText }
+{ @routine $6FA844 TSatellite_GetBrokenInUseText }
 function TSatellite.GetBrokenInUseText: WideString;
 var PlanetName: WideString;
 begin
   Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.BrokenInUse');
-  if TargetPlanet <> nil then PlanetName := (TObject(TargetPlanet) as TPlanet).Name
+  if TargetPlanet <> nil then PlanetName := (TargetPlanet as TPlanet).Name
   else PlanetName := '';
   ReplaceTextToken(Result, '<Name>', GetDisplayName, TextHighlightColorTag);
   ReplaceTextToken(Result, '<Planet>', PlanetName, TextHighlightColorTag);
 end;
-{ @end $805B1C }
+{ @end $6FA844 }
 
-{ @routine $805C84 TSatellite_GetIdleInfoText }
+{ @routine $6FA9A0 TSatellite_GetIdleInfoText }
 function TSatellite.GetIdleInfoText: WideString;
 var PlanetName: WideString;
 begin
   Result := LocalizedText('Items.' + ItemTypeNames[ItemType] + '.IdleInfo');
-  if TargetPlanet <> nil then PlanetName := (TObject(TargetPlanet) as TPlanet).Name
+  if TargetPlanet <> nil then PlanetName := (TargetPlanet as TPlanet).Name
   else PlanetName := '';
   ReplaceTextToken(Result, '<Name>', GetDisplayName, TextHighlightColorTag);
   ReplaceTextToken(Result, '<Size>', IntToStr(Weight), TextHighlightColorTag);
   ReplaceTextToken(Result, '<Planet>', PlanetName, TextHighlightColorTag);
 end;
-{ @end $805C84 }
+{ @end $6FA9A0 }
 
-{ @routine $805E30 TSatellite_GetDescriptionText }
+{ @routine $6FAB3C TSatellite_GetDescriptionText }
 function TSatellite.GetDescriptionText: WideString;
 begin
   Result := LocalizedText('Items.Satellite.' + IntToStr(SatelliteTypeId) + '.Description');
 end;
-{ @end $805E30 }
+{ @end $6FAB3C }
 
-{ @routine $805EF0 TSatellite_GetBitmapResourceName }
+{ @routine $6FABF8 TSatellite_GetBitmapResourceName }
 function TSatellite.GetBitmapResourceName: WideString;
 begin
   if ConfigBlockName <> '' then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName
   else Result := 'Bm.Items.' + GiResourceSuffix + 'Satellite' + IntToStr(SatelliteTypeId) + '_';
 end;
-{ @end $805EF0 }
+{ @end $6FABF8 }
 
-{ @routine $805FF0 TTreasureMap_Init }
-procedure TTreasureMap.Init(Planet: Pointer; Victim: Pointer);
+{ @routine $6FACEC TTreasureMap_Init }
+procedure TTreasureMap.Init(Planet: TObject; Victim: Pointer);
 begin
-  ItemType := t_TreasureMap;
+  ItemType := item_treasure_map;
   Weight := 1;
   Cost := 1;
   OwnerId := (TObject(Victim) as TShip).OwnerId;
@@ -5041,94 +4954,94 @@ begin
   EquippedFlag := 0;
   Repair;
 end;
-{ @end $805FF0 }
+{ @end $6FACEC }
 
-{ @routine $80613C TTreasureMap_SaveToBuffer }
+{ @routine $6FAE10 TTreasureMap_SaveToBuffer }
 procedure TTreasureMap.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   if TargetPlanet = nil then Buffer.AddDWord(0)
-  else Buffer.AddDWord((TObject(TargetPlanet) as TPlanet).Id);
+  else Buffer.AddDWord((TargetPlanet as TPlanet).Id);
   Buffer.AddWideStringZ(SourceShipName);
   Buffer.AddWideStringZ(PreviewTablePage1);
   Buffer.AddWideStringZ(PreviewTablePage2);
 end;
-{ @end $80613C }
+{ @end $6FAE10 }
 
-{ @routine $8061B4 TTreasureMap_LoadFromBuffer }
-procedure TTreasureMap.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6FAE6C TTreasureMap_LoadFromBuffer }
+procedure TTreasureMap.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
-  TargetPlanet := Pointer(Buffer.GetUInt32);
+  TargetPlanet := TObject(Buffer.GetUInt32);
   SourceShipName := Buffer.ReadWideString;
   PreviewTablePage1 := Buffer.ReadWideString;
   PreviewTablePage2 := Buffer.ReadWideString;
 end;
-{ @end $8061B4 }
+{ @end $6FAE6C }
 
-{ @routine $80626C TTreasureMap_ResolveLoadedReferences }
+{ @routine $6FAF04 TTreasureMap_ResolveLoadedReferences }
 procedure TTreasureMap.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   inherited ResolveLoadedReferences(Galaxy);
-  TargetPlanet := TObject(Galaxy.IdToPlanet(Cardinal(TargetPlanet))) as TPlanet;
+  TargetPlanet := Galaxy.IdToPlanet(Cardinal(TargetPlanet)) as TPlanet;
 end;
-{ @end $80626C }
+{ @end $6FAF04 }
 
-{ @routine $8062A8 TTreasureMap_ClearReferences }
+{ @routine $6FAF30 TTreasureMap_ClearReferences }
 procedure TTreasureMap.ClearReferences;
 begin
   inherited ClearReferences;
   TargetPlanet := nil;
 end;
-{ @end $8062A8 }
+{ @end $6FAF30 }
 
-{ @routine $8062C4 TTreasureMap_GetDisplayName }
+{ @routine $6FAF44 TTreasureMap_GetDisplayName }
 function TTreasureMap.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Items.TreasureMap.Name');
 end;
-{ @end $8062C4 }
+{ @end $6FAF44 }
 
-{ @routine $806334 TTreasureMap_GetInfoText }
+{ @routine $6FAFA8 TTreasureMap_GetInfoText }
 function TTreasureMap.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := LocalizedText('Items.TreasureMap.Text') + ' ' + LocalizedText('Items.TreasureMap.Hint');
   ReplaceTextToken(Result, '<Planet>', GetTargetPlanetName, TextHighlightColorTag);
   ReplaceTextToken(Result, '<Ship>', SourceShipName, TextHighlightColorTag);
 end;
-{ @end $806334 }
+{ @end $6FAFA8 }
 
-{ @routine $8064C8 TTreasureMap_GetDescriptionText }
+{ @routine $6FB11C TTreasureMap_GetDescriptionText }
 function TTreasureMap.GetDescriptionText: WideString;
 begin
   Result := LocalizedText('Items.TreasureMap.Description');
 end;
-{ @end $8064C8 }
+{ @end $6FB11C }
 
-{ @routine $806528 TTreasureMap_GetBitmapResourceName }
+{ @routine $6FB170 TTreasureMap_GetBitmapResourceName }
 function TTreasureMap.GetBitmapResourceName: WideString;
 var Kind: Integer;
 begin
-  if OwnerId in [oiMaloc..oiHuman] then Kind := 1 else Kind := 2;
+  if OwnerId in [owner_maloc..owner_human] then Kind := 1 else Kind := 2;
   Result := 'Bm.ItemsUseless.' + GiResourceSuffix + 'TreasureMap' + IntToStr(Kind) + '_';
 end;
-{ @end $806528 }
+{ @end $6FB170 }
 
-{ @routine $806624 TTreasureMap_GetTargetPlanetName }
+{ @routine $6FB25C TTreasureMap_GetTargetPlanetName }
 function TTreasureMap.GetTargetPlanetName: WideString;
 begin
-  Result := (TObject(TargetPlanet) as TPlanet).Name;
+  Result := (TargetPlanet as TPlanet).Name;
 end;
-{ @end $806624 }
+{ @end $6FB25C }
 
-{ @routine $8067B0 TTreasureMap_BuildPreviewTable }
-function TTreasureMap.BuildPreviewTable(PageIndex: Integer; Planet: Pointer): WideString;
+{ @routine $6FB3CC TTreasureMap_BuildPreviewTable }
+function TTreasureMap.BuildPreviewTable(PageIndex: Integer; Planet: TObject): WideString;
 var I, Number: Integer; Entry: PPlanetSurfaceLootEntry;
-  Rows, Header, Caption, Rule: WideString; World: TPlanet;
+  Rows, Header, Caption, Rule: WideString; World: TPlanet; Item: TObject; Loot: TList;
 
-  // @nested $806650 ItemColorTag
-  function ItemColorTag(Item: TItem): WideString; // @addr $806650 @calls "0x806D4B" @note "Nested helper of BuildPreviewTable; caller removes the unused static link."
+  // @nested $6FB280 ItemColorTag
+  function ItemColorTag(Item: TItem): WideString; // @addr $6FB280 @calls "0x006FB90C" @note "Nested helper of BuildPreviewTable; caller removes the unused static link."
   begin
     if Item is TGoods then Result := GrayColorTag
     else if Item is TArtefact then Result := RedColorTag
@@ -5140,10 +5053,10 @@ var I, Number: Integer; Entry: PPlanetSurfaceLootEntry;
 
 begin
   Rule := WrapTextInColor(StringOfChar('-', TreasureMapRuleLengths[PageIndex]), GrayColorTag);
-  Caption := FormatText1(LocalizedColorText('FormGS.PlanetInfo'), TextHighlightColorTag, '<Planet>', (TObject(Planet) as TPlanet).Name);
+  Caption := FormatText1(LocalizedColorText('FormGS.PlanetInfo'), TextHighlightColorTag, '<Planet>', (Planet as TPlanet).Name);
   Header := Header + #13#10 + '<td=' + IntToStr(0) + '>' + '<align=left>' + Caption + '</align>';
   Header := Header + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 3] div 2) + '>' + '<align=center>' + WrapTextInColor(LocalizedText('Items.TreasureMap.Name'), GreenColorTag) + '</align>';
-  Caption := FormatText1(LocalizedColorText('FormGS.StarInfo'), TextHighlightColorTag, '<Star>', (TObject(Planet) as TPlanet).CurrentStar.Name);
+  Caption := FormatText1(LocalizedColorText('FormGS.StarInfo'), TextHighlightColorTag, '<Star>', (Planet as TPlanet).CurrentStar.Name);
   Header := Header + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 3]) + '>' + '<align=right>' + WrapTextInColor(Caption, '') + '</align>';
   Header := Header + #13#10 + Rule + #13#10;
   Header := Header + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 0]) + '>' + '<align=right>' + WrapTextInColor(LocalizedColorText('FormGS.ColumnNumber'), TextHighlightColorTag) + '</align>';
@@ -5151,62 +5064,65 @@ begin
   Header := Header + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 2]) + '>' + '<align=right>' + WrapTextInColor(LocalizedColorText('FormShip.StorageInfo.Size'), TextHighlightColorTag) + '</align>';
   Header := Header + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 3]) + '>' + '<align=right>' + WrapTextInColor(LocalizedColorText('FormShip.StorageInfo.Cost'), TextHighlightColorTag) + '</align>';
   Header := Header + #13#10 + Rule;
-  if Planet <> nil then
-    if TObject(Planet) is TPlanet then begin
-      Rows := '';
-      Number := 1;
-      World := TObject(Planet) as TPlanet;
-      if World.SurfaceLootEntries <> nil then begin
-        for I := 0 to World.SurfaceLootEntries.Count - 1 do begin
-          Entry := World.SurfaceLootEntries[I];
-          if Entry.Item <> nil then
-            if GetPlayer.CanAccessSurfaceLootItem(Entry.Item) and not (Entry.Item is TGoods) and not (Entry.Item is TCistern) then begin
-              Rows := Rows + #13#10;
-              Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 0]) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Number), '') + '</align>';
-              Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 1]) + '>' + '' + WrapTextInColor(Entry.Item.GetDisplayName, ItemColorTag(Entry.Item)) + '';
-              Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 2]) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Entry.Item.Weight), GreenColorTag) + '</align>';
-              Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 3]) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Entry.Item.Cost), CyanColorTag) + '</align>';
-              Inc(Number);
-            end;
-        end;
-        Result := Header + Rows;
-      end;
-    end;
+  if Planet = nil then Exit;
+  if not (Planet is TPlanet) then Exit;
+  Rows := '';
+  Number := 1;
+  World := Planet as TPlanet;
+  Loot := World.SurfaceLootEntries;
+  if Loot = nil then Exit;
+  for I := 0 to Loot.Count - 1 do
+  begin
+    Entry := World.SurfaceLootEntries[I];
+    if Entry.Item = nil then Continue;
+    if not GetPlayer.CanAccessSurfaceLootItem(Entry.Item) then Continue;
+    Item := Entry.Item;
+    if (Item is TGoods) or (Item is TCistern) then Continue;
+    Rows := Rows + #13#10;
+    Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 0]) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Number), '') + '</align>';
+    Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 1]) + '>' + '' + WrapTextInColor(Entry.Item.GetDisplayName, ItemColorTag(Entry.Item)) + '';
+    Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 2]) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Entry.Item.Weight), GreenColorTag) + '</align>';
+    Rows := Rows + '<td=' + IntToStr(TreasureMapColumnPositions[PageIndex, 3]) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Entry.Item.Cost), CyanColorTag) + '</align>';
+    Inc(Number);
+  end;
+  Result := Header + Rows;
 end;
-{ @end $8067B0 }
+{ @end $6FB3CC }
 
-{ @routine $8072F8 TMicroModule_Init }
+{ @routine $6FBEA4 TMicroModule_Init }
 procedure TMicroModule.Init(ModuleIndex: Integer);
+var BaseCost: Integer;
 begin
-  ItemType := t_MicroModule;
-  OwnerId := oiUninhabited;
+  ItemType := item_micro_module;
+  OwnerId := owner_uninhabited;
   MicroModuleIndex := ModuleIndex + 1;
   Repair;
   Weight := 1;
-  Cost := RoundAndTruncateToTens(100 * Galaxy.ComputeScaledSmallMoney(oiHuman) /
+  BaseCost := RoundAndTruncateToTens(100 * Galaxy.ComputeScaledSmallMoney(owner_human) /
     (MicroModuleTemplates[MicroModuleIndex - 1].Priority + 20) * SeededRandomFloatRange(Id * 1367, 0.5, 1.2));
+  Cost := BaseCost;
   Cost := RoundAndTruncateToTens(SeededRandomIntRange(150, 200, Id * 13567157) *
-    RemapClamped(Galaxy.TechLevel, 4, 8, 1, 3) * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].QuestMoneyFactor + Cost);
+    RemapClamped(Galaxy.TechLevel, 4, 8, 1, 3) * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[7]].QuestMoneyFactor + BaseCost);
 end;
-{ @end $8072F8 }
+{ @end $6FBEA4 }
 
-{ @routine $80743C TMicroModule_SaveToBuffer }
+{ @routine $6FBFD8 TMicroModule_SaveToBuffer }
 procedure TMicroModule.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
 end;
-{ @end $80743C }
+{ @end $6FBFD8 }
 
-{ @routine $807458 TMicroModule_LoadFromBuffer }
-procedure TMicroModule.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6FBFE0 TMicroModule_LoadFromBuffer }
+procedure TMicroModule.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   if LoadedSaveVersion < 113 then Buffer.GetInt32;
   if MicroModuleIndex = 0 then MicroModuleIndex := 1;
 end;
-{ @end $807458 }
+{ @end $6FBFE0 }
 
-{ @routine $8074A0 TMicroModule_GetDisplayName }
+{ @routine $6FC010 TMicroModule_GetDisplayName }
 function TMicroModule.GetDisplayName: WideString;
 var Text: WideString;
 begin
@@ -5219,9 +5135,9 @@ begin
     Result := Result + ' ' + WrapTextInColor(Text, GetMicroModuleNameColorTag(MicroModuleIndex - 1));
   end;
 end;
-{ @end $8074A0 }
+{ @end $6FC010 }
 
-{ @routine $807608 TMicroModule_GetPlainName }
+{ @routine $6FC160 TMicroModule_GetPlainName }
 function TMicroModule.GetPlainName: WideString;
 var Text: WideString;
 begin
@@ -5234,23 +5150,23 @@ begin
     Result := Result + ' ' + Text;
   end;
 end;
-{ @end $807608 }
+{ @end $6FC160 }
 
-{ @routine $807758 TMicroModule_GetInfoText }
+{ @routine $6FC294 TMicroModule_GetInfoText }
 function TMicroModule.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := GetMicroModuleInfoText(MicroModuleIndex - 1, ColorTag);
 end;
-{ @end $807758 }
+{ @end $6FC294 }
 
-{ @routine $8077B4 GetMicroModuleInfoText }
+{ @routine $6FC2E8 GetMicroModuleInfoText }
 function GetMicroModuleInfoText(ModuleIndex: Integer; ColorTag: WideString): WideString;
 var Index, Value, Fraction: Integer; Text: WideString; Kind: TEquipmentBonusKind;
 begin
   Index := ModuleIndex + 1;
   Result := LocalizedColorText('MicroModuls.' + MicroModuleTemplates[ModuleIndex].ConfigName + '.Text');
   for Kind := Low(TEquipmentBonusKind) to High(TEquipmentBonusKind) do
-    if Kind in [bonExtraAkrinEff..bonExtraAkrinPenalty] then begin
+    if Kind in [bonus_acryn_effect..bonus_acryn_penalty] then begin
       Value := MicroModuleTemplates[Index - 1].StatBonuses[Kind];
       if Value = 0 then ReplaceTextToken(Result, '<' + EquipmentBonusNames[Kind] + '>', '--', ColorTag)
       else begin
@@ -5269,24 +5185,24 @@ begin
       else ReplaceTextToken(Result, '<' + EquipmentBonusNames[Kind] + '>', '--', ColorTag);
     end;
 end;
-{ @end $8077B4 }
+{ @end $6FC2E8 }
 
-{ @routine $807BC0 TMicroModule_GetDescriptionText }
+{ @routine $6FC69C TMicroModule_GetDescriptionText }
 function TMicroModule.GetDescriptionText: WideString;
 begin
   Result := '';
 end;
-{ @end $807BC0 }
+{ @end $6FC69C }
 
-{ @routine $807BD8 TMicroModule_GetBitmapResourceName }
+{ @routine $6FC6A8 TMicroModule_GetBitmapResourceName }
 function TMicroModule.GetBitmapResourceName: WideString;
 begin
   if ConfigBlockName <> '' then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName
   else Result := GetMicroModuleBitmapResourceName(MicroModuleIndex - 1);
 end;
-{ @end $807BD8 }
+{ @end $6FC6A8 }
 
-{ @routine $807C74 GetMicroModulePriorityColorTier }
+{ @routine $6FC734 GetMicroModulePriorityColorTier }
 function GetMicroModulePriorityColorTier(ModuleIndex: Integer): Byte;
 begin
   case MicroModuleTemplates[ModuleIndex].Priority of
@@ -5296,9 +5212,9 @@ begin
   else Result := 3;
   end;
 end;
-{ @end $807C74 }
+{ @end $6FC734 }
 
-{ @routine $807CBC GetMicroModuleNameColorTag }
+{ @routine $6FC764 GetMicroModuleNameColorTag }
 function GetMicroModuleNameColorTag(ModuleIndex: Integer): WideString;
 begin
   if MicroModuleTemplates[ModuleIndex].Color <> '' then
@@ -5310,27 +5226,27 @@ begin
     else Result := MicroModuleHighPriorityColorTag;
     end;
 end;
-{ @end $807CBC }
+{ @end $6FC764 }
 
-{ @routine $807DE4 GetMicroModuleTextColorTag }
+{ @routine $6FC880 GetMicroModuleTextColorTag }
 function GetMicroModuleTextColorTag(ModuleIndex: Integer): WideString;
 begin
   if MicroModuleTemplates[ModuleIndex].Color <> '' then
     Result := '<color=' + MicroModuleTemplates[ModuleIndex].Color + '>'
   else Result := EquipmentBonusColorTag;
 end;
-{ @end $807DE4 }
+{ @end $6FC880 }
 
-{ @routine $807E8C GetMicroModuleBitmapResourceName }
+{ @routine $6FC920 GetMicroModuleBitmapResourceName }
 function GetMicroModuleBitmapResourceName(ModuleIndex: Integer): WideString;
 begin
   if (ModuleIndex >= 0) and (MicroModuleTemplates[ModuleIndex].KindGraph <> '') then
     Result := 'Bm.Micromoduls.' + GiResourceSuffix + 'MM' + MicroModuleTemplates[ModuleIndex].KindGraph + '_'
   else Result := 'Bm.Micromoduls.' + GiResourceSuffix + 'MM' + IntToStr(GetMicroModulePriorityColorTier(ModuleIndex)) + '_';
 end;
-{ @end $807E8C }
+{ @end $6FC920 }
 
-{ @routine $807FBC ApplyMicroModule }
+{ @routine $6FCA44 ApplyMicroModule }
 function ApplyMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean;
 var BonusKind: TEquipmentBonusKind;
 begin
@@ -5344,46 +5260,46 @@ begin
   Item.Weight := Round(Max(1, Item.Weight / 100 * MicroModuleTemplates[Item.MicroModuleIndex - 1].SizePercent));
   Item.Cost := Min(MaxMonetaryValue, Round(Max(1, Item.Cost / 100 * MicroModuleTemplates[Item.MicroModuleIndex - 1].CostPercent)));
   case Item.ItemType of
-    t_Hull:
+    item_hull:
       begin
-        Inc((Item as THull).Armor, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHull]);
+        Inc((Item as THull).Armor, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_armor]);
         (Item as THull).HullPoints := Min(Item.Weight, (Item as THull).HullPoints);
       end;
-    t_FuelTanks: Inc((Item as TFuelTanks).Capacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonFuel]);
-    t_Engine:
+    item_fuel_tanks: Inc((Item as TFuelTanks).Capacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity]);
+    item_engine:
       begin
-        Inc((Item as TEngine).Speed, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonSpeed]);
-        Inc((Item as TEngine).JumpRange, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonJump]);
+        Inc((Item as TEngine).Speed, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_speed]);
+        Inc((Item as TEngine).JumpRange, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_jump_range]);
       end;
-    t_Radar: Inc((Item as TRadar).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonRadar]);
-    t_Scaner: Inc((Item as TScaner).ScanPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonScan]);
-    t_RepairRobot: Inc((Item as TRepairRobot).RepairPoints, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonDroid]);
-    t_CargoHook:
+    item_radar: Inc((Item as TRadar).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_radar_range]);
+    item_scanner: Inc((Item as TScaner).ScanPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_scanner_power]);
+    item_repair_robot: Inc((Item as TRepairRobot).RepairPoints, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_repair_points]);
+    item_cargo_hook:
       begin
-        Inc((Item as TCargoHook).PickupPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHook]);
-        Inc((Item as TCargoHook).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHookRadius]);
-        (Item as TCargoHook).MinPullSpeed := (Item as TCargoHook).MinPullSpeed + MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHookMinSpeed];
-        (Item as TCargoHook).MaxPullSpeed := (Item as TCargoHook).MaxPullSpeed + MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHookMaxSpeed];
+        Inc((Item as TCargoHook).PickupPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_power]);
+        Inc((Item as TCargoHook).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_range]);
+        (Item as TCargoHook).MinPullSpeed := (Item as TCargoHook).MinPullSpeed + MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_min_speed];
+        (Item as TCargoHook).MaxPullSpeed := (Item as TCargoHook).MaxPullSpeed + MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_max_speed];
       end;
-    t_DefGenerator:
-      if MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonDef] <> 0 then
+    item_defense_generator:
+      if MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_defense] <> 0 then
         (Item as TDefGenerator).DamageFactor := (Item as TDefGenerator).DamageFactor -
-          (1 - DefensePercentToDamageFactor(MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonDef]));
+          (1 - DefensePercentToDamageFactor(MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_defense]));
   else
-    if Item.ItemType in [t_IndustrialLaser..t_CustomWeapon] then
+    if Item.ItemType in WeaponItemTypes then
     begin
       BonusKind := WeaponDamageClasses[ClassifyWeaponDamageFlags(TWeapon(Item).GetWeaponInfo.DamageFlags)].BonusKind;
       Inc((Item as TWeapon).MaxDamage, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[BonusKind]);
-      Inc((Item as TWeapon).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonWRadius]);
-      if TWeapon(Item).GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
-        Inc((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonAmmo]);
+      Inc((Item as TWeapon).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_weapon_range]);
+      if TWeapon(Item).GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
+        Inc((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_ammo_capacity]);
     end
     else Exception.Create('Микромодуль в оборудование хотели вставить, в которое вставить микромодуль нельзя!'); // Native allocates without raising.
   end;
 end;
-{ @end $807FBC }
+{ @end $6FCA44 }
 
-{ @routine $808524 RemoveMicroModule }
+{ @routine $6FCF4C RemoveMicroModule }
 procedure RemoveMicroModule(Item: TEquipment);
 var BonusKind: TEquipmentBonusKind;
 begin
@@ -5391,46 +5307,46 @@ begin
   Item.Weight := Round(Max(1, Item.Weight / MicroModuleTemplates[Item.MicroModuleIndex - 1].SizePercent * 100));
   Item.Cost := Round(Max(1, Item.Cost / MicroModuleTemplates[Item.MicroModuleIndex - 1].CostPercent * 100));
   case Item.ItemType of
-    t_Hull:
+    item_hull:
       begin
-        Dec((Item as THull).Armor, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHull]);
+        Dec((Item as THull).Armor, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_armor]);
         (Item as THull).HullPoints := Min(Item.Weight, (Item as THull).HullPoints);
       end;
-    t_FuelTanks: Dec((Item as TFuelTanks).Capacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonFuel]);
-    t_Engine:
+    item_fuel_tanks: Dec((Item as TFuelTanks).Capacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_fuel_capacity]);
+    item_engine:
       begin
-        Dec((Item as TEngine).Speed, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonSpeed]);
-        Dec((Item as TEngine).JumpRange, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonJump]);
+        Dec((Item as TEngine).Speed, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_speed]);
+        Dec((Item as TEngine).JumpRange, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_jump_range]);
       end;
-    t_Radar: Dec((Item as TRadar).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonRadar]);
-    t_Scaner: Dec((Item as TScaner).ScanPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonScan]);
-    t_RepairRobot: Dec((Item as TRepairRobot).RepairPoints, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonDroid]);
-    t_CargoHook:
+    item_radar: Dec((Item as TRadar).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_radar_range]);
+    item_scanner: Dec((Item as TScaner).ScanPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_scanner_power]);
+    item_repair_robot: Dec((Item as TRepairRobot).RepairPoints, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_repair_points]);
+    item_cargo_hook:
       begin
-        Dec((Item as TCargoHook).PickupPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHook]);
-        Dec((Item as TCargoHook).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHookRadius]);
-        (Item as TCargoHook).MinPullSpeed := (Item as TCargoHook).MinPullSpeed - MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHookMinSpeed];
-        (Item as TCargoHook).MaxPullSpeed := (Item as TCargoHook).MaxPullSpeed - MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonHookMaxSpeed];
+        Dec((Item as TCargoHook).PickupPower, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_power]);
+        Dec((Item as TCargoHook).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_range]);
+        (Item as TCargoHook).MinPullSpeed := (Item as TCargoHook).MinPullSpeed - MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_min_speed];
+        (Item as TCargoHook).MaxPullSpeed := (Item as TCargoHook).MaxPullSpeed - MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_hook_max_speed];
       end;
-    t_DefGenerator:
-      if MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonDef] <> 0 then
+    item_defense_generator:
+      if MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_defense] <> 0 then
         (Item as TDefGenerator).DamageFactor := (Item as TDefGenerator).DamageFactor +
-          (1 - DefensePercentToDamageFactor(MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonDef]));
+          (1 - DefensePercentToDamageFactor(MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_defense]));
   else
-    if Item.ItemType in [t_IndustrialLaser..t_CustomWeapon] then
+    if Item.ItemType in WeaponItemTypes then
     begin
       BonusKind := WeaponDamageClasses[ClassifyWeaponDamageFlags(TWeapon(Item).GetWeaponInfo.DamageFlags)].BonusKind;
       Dec((Item as TWeapon).MaxDamage, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[BonusKind]);
-      Dec((Item as TWeapon).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonWRadius]);
-      if TWeapon(Item).GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
-        Dec((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonAmmo]);
+      Dec((Item as TWeapon).Range, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_weapon_range]);
+      if TWeapon(Item).GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
+        Dec((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[Item.MicroModuleIndex - 1].StatBonuses[bonus_ammo_capacity]);
     end;
   end;
   Item.MicroModuleIndex := 0;
 end;
-{ @end $808524 }
+{ @end $6FCF4C }
 
-{ @routine $8089D8 ApplySpecialMicroModule }
+{ @routine $6FD398 ApplySpecialMicroModule }
 procedure ApplySpecialMicroModule(ModuleIndex: Integer; Item: TEquipment);
 var BonusKind: TEquipmentBonusKind;
 begin
@@ -5442,48 +5358,48 @@ begin
   Item.SpecialModuleIndex := ModuleIndex + 1;
   Item.Weight := Round(Max(1, Item.Weight / 100 * MicroModuleTemplates[ModuleIndex].SizePercent));
   Item.Cost := Min(MaxMonetaryValue, RoundAndTruncateToTens(Max(10, Item.Cost / 100 * MicroModuleTemplates[ModuleIndex].CostPercent)));
-  if Item.ItemType = t_Hull then
+  if Item.ItemType = item_hull then
   begin
-    (Item as THull).HullType := htSpecial;
+    (Item as THull).HullType := hull_special;
     (Item as THull).HullPoints := Item.Weight;
     if (Item.Cost < 0) or (Item.Cost > MaxMonetaryValue) then Item.Cost := MaxMonetaryValue;
   end;
-  if Item.ItemType in [t_IndustrialLaser..t_CustomWeapon] then
+  if Item.ItemType in WeaponItemTypes then
   begin
     BonusKind := WeaponDamageClasses[ClassifyWeaponDamageFlags(TWeapon(Item).GetWeaponInfo.DamageFlags)].BonusKind;
     Inc((Item as TWeapon).MaxDamage, MicroModuleTemplates[ModuleIndex].StatBonuses[BonusKind]);
-    Inc((Item as TWeapon).Range, MicroModuleTemplates[ModuleIndex].StatBonuses[bonWRadius]);
-    if TWeapon(Item).GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
-      Inc((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[ModuleIndex].StatBonuses[bonAmmo]);
+    Inc((Item as TWeapon).Range, MicroModuleTemplates[ModuleIndex].StatBonuses[bonus_weapon_range]);
+    if TWeapon(Item).GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
+      Inc((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[ModuleIndex].StatBonuses[bonus_ammo_capacity]);
   end;
   if MicroModuleTemplates[ModuleIndex].CustomFaction <> '' then Item.CustomFaction := MicroModuleTemplates[ModuleIndex].CustomFaction;
 end;
-{ @end $8089D8 }
+{ @end $6FD398 }
 
-{ @routine $808C84 RemoveSpecialMicroModule }
+{ @routine $6FD604 RemoveSpecialMicroModule }
 procedure RemoveSpecialMicroModule(Item: TEquipment);
 var BonusKind: TEquipmentBonusKind;
 begin
   if (Item = nil) or (Item.SpecialModuleIndex = 0) then Exit;
   Item.Weight := Round(Max(1, Item.Weight * 100 / MicroModuleTemplates[Item.SpecialModuleIndex - 1].SizePercent));
   Item.Cost := Round(Max(1, Item.Cost * 100 / MicroModuleTemplates[Item.SpecialModuleIndex - 1].CostPercent));
-  if Item.ItemType = t_Hull then begin
+  if Item.ItemType = item_hull then begin
     (Item as THull).HullPoints := Min(Item.Weight, (Item as THull).HullPoints);
     if (Item.Cost < 0) or (Item.Cost > MaxMonetaryValue) then Item.Cost := MaxMonetaryValue;
   end;
-  if Item.ItemType in [t_IndustrialLaser..t_CustomWeapon] then begin
+  if Item.ItemType in WeaponItemTypes then begin
     BonusKind := WeaponDamageClasses[ClassifyWeaponDamageFlags(TWeapon(Item).GetWeaponInfo.DamageFlags)].BonusKind;
     Dec((Item as TWeapon).MaxDamage, MicroModuleTemplates[Item.SpecialModuleIndex - 1].StatBonuses[BonusKind]);
-    Dec((Item as TWeapon).Range, MicroModuleTemplates[Item.SpecialModuleIndex - 1].StatBonuses[bonWRadius]);
-    if TWeapon(Item).GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
-      Dec((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[Item.SpecialModuleIndex - 1].StatBonuses[bonAmmo]);
+    Dec((Item as TWeapon).Range, MicroModuleTemplates[Item.SpecialModuleIndex - 1].StatBonuses[bonus_weapon_range]);
+    if TWeapon(Item).GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
+      Dec((Item as TWeapon).AmmoCapacity, MicroModuleTemplates[Item.SpecialModuleIndex - 1].StatBonuses[bonus_ammo_capacity]);
   end;
   if (Item.CustomFaction <> '') and (MicroModuleTemplates[Item.SpecialModuleIndex - 1].CustomFaction = Item.CustomFaction) then Item.CustomFaction := '';
   Item.SpecialModuleIndex := 0;
 end;
-{ @end $808C84 }
+{ @end $6FD604 }
 
-{ @routine $808EF0 TMicroModule_CalculateNodeExchangeValue }
+{ @routine $6FD834 TMicroModule_CalculateNodeExchangeValue }
 function TMicroModule.CalculateNodeExchangeValue(LowPriorityOfferCost, MediumPriorityOfferCost: Integer): Integer;
 begin
   Result := 0;
@@ -5504,53 +5420,53 @@ begin
   end;
   Result := Max(5, Round(Result * 0.3));
 end;
-{ @end $808EF0 }
+{ @end $6FD834 }
 
-{ @routine $809260 TMicroModule_GetHighlightedName }
+{ @routine $6FDBC8 TMicroModule_GetHighlightedName }
 function TMicroModule.GetHighlightedName: WideString;
 begin
   Result := WrapTextInColor(MicroModuleTemplates[MicroModuleIndex - 1].Name, TextHighlightColorTag);
 end;
-{ @end $809260 }
+{ @end $6FDBC8 }
 
-{ @routine $8092C0 TMicroModule_CanInstallOn }
+{ @routine $6FDC1C TMicroModule_CanInstallOn }
 function TMicroModule.CanInstallOn(Item: TEquipment): Boolean;
 begin
   Result := False;
   if Item.MicroModuleIndex <> 0 then Exit;
   if (Item.SpecialModuleIndex <> 0) and
     MicroModuleTemplates[Item.SpecialModuleIndex - 1].BlocksMicroModuleSlot then Exit;
-  if (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinEff] <> 0) and (Item.SpecialModuleIndex = 0) then Exit;
-  if (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonExtraAkrinPenalty] <> 0) and (Item.SpecialModuleIndex = 0) then Exit;
+  if (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_effect] <> 0) and (Item.SpecialModuleIndex = 0) then Exit;
+  if (MicroModuleTemplates[MicroModuleIndex - 1].StatBonuses[bonus_acryn_penalty] <> 0) and (Item.SpecialModuleIndex = 0) then Exit;
   if Item is TWeapon then Result := IsBonusCompatibleWithWeapon(MicroModuleIndex - 1, TWeapon(Item))
   else if Item is THull then Result := IsBonusCompatibleWithHull(MicroModuleIndex - 1, THull(Item))
   else Result := IsBonusCompatibleWithEquipment(MicroModuleIndex - 1, Item);
 end;
-{ @end $8092C0 }
+{ @end $6FDC1C }
 
-{ @routine $8093B0 CanInstallMicroModule }
+{ @routine $6FDCD0 CanInstallMicroModule }
 function CanInstallMicroModule(ModuleIndex: Integer; Item: TEquipment): Boolean;
 begin
   Result := False;
   if Item.MicroModuleIndex <> 0 then Exit;
   if (Item.SpecialModuleIndex <> 0) and
     MicroModuleTemplates[Item.SpecialModuleIndex - 1].BlocksMicroModuleSlot then Exit;
-  if (MicroModuleTemplates[ModuleIndex].StatBonuses[bonExtraAkrinEff] <> 0) and
+  if (MicroModuleTemplates[ModuleIndex].StatBonuses[bonus_acryn_effect] <> 0) and
     (Item.SpecialModuleIndex = 0) then Exit;
-  if (MicroModuleTemplates[ModuleIndex].StatBonuses[bonExtraAkrinPenalty] <> 0) and
+  if (MicroModuleTemplates[ModuleIndex].StatBonuses[bonus_acryn_penalty] <> 0) and
     (Item.SpecialModuleIndex = 0) then Exit;
   if MicroModuleTemplates[ModuleIndex].SpecialOnly then Exit;
   if Item is TWeapon then Result := IsBonusCompatibleWithWeapon(ModuleIndex, TWeapon(Item))
   else if Item is THull then Result := IsBonusCompatibleWithHull(ModuleIndex, THull(Item))
   else Result := IsBonusCompatibleWithEquipment(ModuleIndex, Item);
 end;
-{ @end $8093B0 }
+{ @end $6FDCD0 }
 
-{ @routine $8094A0 IsBonusCompatibleWithEquipment }
+{ @routine $6FDD8C IsBonusCompatibleWithEquipment }
 function IsBonusCompatibleWithEquipment(ModuleIndex: Integer; Item: TEquipment): Boolean;
 begin
   Result := False;
-  if not (Byte(Item.ItemType) in MicroModuleTemplates[ModuleIndex].AllowedItemTypes) then Exit;
+  if not (Item.ItemType in MicroModuleTemplates[ModuleIndex].AllowedItemTypes) then Exit;
   if Item.CustomFaction <> '' then
   begin
     if Pos('<' + Item.CustomFaction + '>', MicroModuleTemplates[ModuleIndex].AllowedCustomHullFactions) > 0 then
@@ -5558,20 +5474,20 @@ begin
       Result := True;
       Exit;
     end;
-    if (Item.OwnerId = oiUninhabited) or ((Item.OwnerId = oiDominator) and
-      (MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask <> [dsBlazer..dsTerron])) then Exit;
+    if (Item.OwnerId = owner_uninhabited) or ((Item.OwnerId = owner_dominator) and
+      (MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask <> [series_blazer..series_terron])) then Exit;
   end;
   Result := Item.OwnerId in MicroModuleTemplates[ModuleIndex].AllowedHullOwnerMask;
-  if (Item.OwnerId = oiDominator) and not (Item.DominatorSeries in
+  if (Item.OwnerId = owner_dominator) and not (Item.DominatorSeries in
     MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask) then Result := False;
 end;
-{ @end $8094A0 }
+{ @end $6FDD8C }
 
-{ @routine $809600 IsBonusCompatibleWithHull }
+{ @routine $6FDEC0 IsBonusCompatibleWithHull }
 function IsBonusCompatibleWithHull(ModuleIndex: Integer; Hull: THull): Boolean;
 begin
   Result := False;
-  if not (Ord(t_Hull) in MicroModuleTemplates[ModuleIndex].AllowedItemTypes) then Exit;
+  if not (item_hull in MicroModuleTemplates[ModuleIndex].AllowedItemTypes) then Exit;
   if Hull.CustomFaction <> '' then
   begin
     if Pos('<' + Hull.CustomFaction + '>', MicroModuleTemplates[ModuleIndex].AllowedCustomHullFactions) > 0 then
@@ -5579,17 +5495,17 @@ begin
       Result := True;
       Exit;
     end;
-    if (Hull.OwnerId = oiUninhabited) or ((Hull.OwnerId = oiDominator) and
-      (MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask <> [dsBlazer..dsTerron])) then Exit;
+    if (Hull.OwnerId = owner_uninhabited) or ((Hull.OwnerId = owner_dominator) and
+      (MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask <> [series_blazer..series_terron])) then Exit;
   end;
   if ((Hull.OwnerId in MicroModuleTemplates[ModuleIndex].AllowedHullOwnerMask) or
-    (Hull.PirateBuilt and (oiPirate in MicroModuleTemplates[ModuleIndex].AllowedHullOwnerMask))) and
-    ((Hull.OwnerId <> oiDominator) or (Hull.DominatorSeries in
+    (Hull.PirateBuilt and (owner_pirate in MicroModuleTemplates[ModuleIndex].AllowedHullOwnerMask))) and
+    ((Hull.OwnerId <> owner_dominator) or (Hull.DominatorSeries in
       MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask)) then Result := True;
 end;
-{ @end $809600 }
+{ @end $6FDEC0 }
 
-{ @routine $809770 IsBonusCompatibleWithWeapon }
+{ @routine $6FE00C IsBonusCompatibleWithWeapon }
 function IsBonusCompatibleWithWeapon(ModuleIndex: Integer; Weapon: TWeapon): Boolean;
 var AllowedTypes: WideString; Info: PWeaponInfo;
 begin
@@ -5597,102 +5513,105 @@ begin
   if ((Weapon.CustomFaction <> '') and
     (Pos('<' + Weapon.CustomFaction + '>', MicroModuleTemplates[ModuleIndex].AllowedCustomHullFactions) > 0)) or
     ((Weapon.OwnerId in MicroModuleTemplates[ModuleIndex].AllowedHullOwnerMask) and
-     ((Weapon.OwnerId <> oiDominator) or (Weapon.DominatorSeries in MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask)) and
-     ((Weapon.CustomFaction = '') or ((Weapon.OwnerId <> oiUninhabited) and ((Weapon.OwnerId <> oiDominator) or
-       (MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask = [dsBlazer..dsTerron]))))) then
+     ((Weapon.OwnerId <> owner_dominator) or (Weapon.DominatorSeries in MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask)) and
+     ((Weapon.CustomFaction = '') or ((Weapon.OwnerId <> owner_uninhabited) and ((Weapon.OwnerId <> owner_dominator) or
+       (MicroModuleTemplates[ModuleIndex].AllowedDominatorSeriesMask = [series_blazer..series_terron]))))) then
   begin
-    if Weapon.ItemType in [t_IndustrialLaser..t_Lirecron] then
+    if Weapon.ItemType in [item_industrial_laser..item_lirecron] then
     begin
-      if Byte(Weapon.ItemType) in MicroModuleTemplates[ModuleIndex].AllowedItemTypes then Result := True;
+      if Weapon.ItemType in MicroModuleTemplates[ModuleIndex].AllowedItemTypes then Result := True;
     end
-    else if Weapon.ItemType = t_CustomWeapon then
+    else if Weapon.ItemType = item_custom_weapon then
     begin
       Info := Weapon.GetWeaponInfo;
       AllowedTypes := MicroModuleTemplates[ModuleIndex].AllowedCustomWeaponTypes;
       if AllowedTypes = 'Any' then Result := True
-      else if (dkMissile in Info.DamageFlags) and (Pos('<WMissile>', AllowedTypes) > 0) then Result := True
-      else if (dkSplinter in Info.DamageFlags) and (Pos('<WSplinter>', AllowedTypes) > 0) then Result := True
-      else if (dkEnergy in Info.DamageFlags) and (Pos('<WEnergy>', AllowedTypes) > 0) then Result := True
+      else if (damage_flag_missile in Info.DamageFlags) and (Pos('<WMissile>', AllowedTypes) > 0) then Result := True
+      else if (damage_flag_splinter in Info.DamageFlags) and (Pos('<WSplinter>', AllowedTypes) > 0) then Result := True
+      else if (damage_flag_energy in Info.DamageFlags) and (Pos('<WEnergy>', AllowedTypes) > 0) then Result := True
       else if Pos('<' + Info.ConfigName + '>', AllowedTypes) > 0 then Result := True;
     end
     else Result := True;
   end;
 end;
-{ @end $809770 }
+{ @end $6FE00C }
 
-{ @routine $809A44 CreateConfiguredArtefactByItemType }
+{ @routine $6FE294 CreateConfiguredArtefactByItemType }
 function CreateConfiguredArtefactByItemType(ItemType: TItemType; Owner: TOwnerId): TArtefact;
 var Item: TArtefact;
 begin
   Result := nil;
-  if ItemType in [t_ArtefactHull..t_ArtFastRacks] then begin
+  if ItemType in [artefact_hull..artefact_extra_missiles] then begin
     Item := TArtefact(CreateItemByType(ItemType));
-    if ItemType = t_ArtefactTransmitter then TArtefactTransmitter(Item).InitTransmitter(Owner)
-    else if ItemType = t_ArtefactTranclucator then TArtefactTranclucator(Item).InitTranclucator(Owner, nil, nil)
+    if ItemType = artefact_transmitter then TArtefactTransmitter(Item).InitTransmitter(Owner)
+    else if ItemType = artefact_tranclucator then TArtefactTranclucator(Item).InitTranclucator(Owner, nil, nil)
     else Item.Init(Owner, ItemType);
     Result := Item;
   end;
 end;
-{ @end $809A44 }
+{ @end $6FE294 }
 
-{ @routine $809AB0 CreateRandomLootItem }
+{ @routine $6FE2F0 CreateRandomLootItem }
 function CreateRandomLootItem(Pool: TItemLootPool; Owner: TOwnerId; Seed: Cardinal): TEquipmentWithActCode;
 var Index, Count: Integer;
 begin
-  Count := Length(ArtefactLootPools[Ord(Pool)]);
-  Index := Count + Length(CustomArtefactLootPools[Ord(Pool)]) + Length(UselessItemLootPools[Ord(Pool)]);
+  Count := Length(ArtefactLootPools[Pool]);
+  Index := Count + Length(CustomArtefactLootPools[Pool]) + Length(UselessItemLootPools[Pool]);
   Index := SeededRandomIntRange(0, Index - 1, Seed);
-  if Index < Length(ArtefactLootPools[Ord(Pool)]) then
-    Result := TObject(CreateConfiguredArtefactByItemType(ArtefactLootPools[Ord(Pool)][Index], Owner)) as TEquipmentWithActCode
+  if Index < Length(ArtefactLootPools[Pool]) then
+    Result := TObject(CreateConfiguredArtefactByItemType(ArtefactLootPools[Pool][Index], Owner)) as TEquipmentWithActCode
   else begin
     Dec(Index, Count);
-    if Index < Length(CustomArtefactLootPools[Ord(Pool)]) then begin
+    if Index < Length(CustomArtefactLootPools[Pool]) then begin
       Result := TArtefactCustom.Create;
-      Result.ConfigBlockName := CustomArtefactLootPools[Ord(Pool)][Index];
-      TArtefactCustom(Result).LoadConfig(True);
-      TArtefactCustom(Result).Data[1] := 0;
-      TArtefactCustom(Result).Data[2] := 0;
-      TArtefactCustom(Result).Data[3] := 0;
-      TArtefactCustom(Result).Init(Owner, Result.ItemType);
+      with TArtefactCustom(Result) do
+      begin
+        ConfigBlockName := CustomArtefactLootPools[Pool][Index];
+        LoadConfig(True);
+        Data[1] := 0;
+        Data[2] := 0;
+        Data[3] := 0;
+        Init(Owner, ItemType);
+      end;
     end else begin
-      Dec(Index, Length(CustomArtefactLootPools[Ord(Pool)]));
+      Dec(Index, Length(CustomArtefactLootPools[Pool]));
       Result := TUselessItem.Create;
-      TUselessItem(Result).Init(UselessItemLootPools[Ord(Pool)][Index], dsBlazer, 0, True);
+      TUselessItem(Result).Init(UselessItemLootPools[Pool][Index], series_blazer, 0, True);
       Result.OwnerId := Owner;
     end;
   end;
 end;
-{ @end $809AB0 }
+{ @end $6FE2F0 }
 
-{ @routine $809C38 TArtefact_Create }
+{ @routine $6FE434 TArtefact_Create }
 constructor TArtefact.Create;
 begin
   inherited Create;
   DisplayAsArtefact := True;
   Repair;
 end;
-{ @end $809C38 }
+{ @end $6FE434 }
 
-{ @routine $809C88 TArtefact_Destroy }
+{ @routine $6FE474 TArtefact_Destroy }
 destructor TArtefact.Destroy;
 begin
   if (Galaxy <> nil) and not Galaxy.Destroying and (GetPlayer <> nil) then
-    RunItemConfigActionCode(Self, satOnItemDestroy, nil, nil, nil, 0);
+    RunItemConfigActionCode(Self, event_item_destroy, nil, nil, nil, 0);
   inherited Destroy;
 end;
-{ @end $809C88 }
+{ @end $6FE474 }
 
-{ @routine $809CF0 TArtefact_LoadFromBuffer }
-procedure TArtefact.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6FE4D0 TArtefact_LoadFromBuffer }
+procedure TArtefact.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
-  if not (ItemType in [t_Artefact, t_ArtefactHull..t_ArtefactAntigrav,
-    t_ArtDefToEnergy..t_ArtGiperJump, t_ArtBio..t_ArtFastRacks]) then
+  if not (ItemType in [item_custom_artefact, artefact_hull..artefact_antigravity,
+    artefact_defense_to_energy..artefact_hyperjump, artefact_health_protection..artefact_extra_missiles]) then
     Repair;
 end;
-{ @end $809CF0 }
+{ @end $6FE4D0 }
 
-{ @routine $809D38 TArtefact_Init }
+{ @routine $6FE500 TArtefact_Init }
 procedure TArtefact.Init(Owner: TOwnerId; ItemType: TItemType);
 var
   MinWeightScale, MaxWeightScale, MinCostScale, MaxCostScale: Single;
@@ -5700,9 +5619,9 @@ var
 begin
   Self.ItemType := ItemType;
   OwnerId := Owner;
-  if not (Self.ItemType in [t_Artefact..t_Artefact2]) then Weight := GetAverageItemSize(Self.ItemType);
+  if not (Self.ItemType in [item_custom_artefact..item_custom_artefact_no_wear]) then Weight := GetAverageItemSize(Self.ItemType);
   case ItemType of
-    t_ArtefactHull:
+    artefact_hull:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5713,7 +5632,7 @@ begin
         MinCost := 1500;
         MaxCost := 3000;
       end;
-    t_ArtefactFuel:
+    artefact_fuel:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5724,7 +5643,7 @@ begin
         MinCost := 1500;
         MaxCost := 3000;
       end;
-    t_ArtefactSpeed:
+    artefact_speed:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5735,7 +5654,7 @@ begin
         MinCost := 2000;
         MaxCost := 3000;
       end;
-    t_ArtefactPower:
+    artefact_power:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5746,7 +5665,7 @@ begin
         MinCost := 1000;
         MaxCost := 2000;
       end;
-    t_ArtefactRadar:
+    artefact_radar:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 3;
@@ -5757,7 +5676,7 @@ begin
         MinCost := 1000;
         MaxCost := 1500;
       end;
-    t_ArtefactScaner:
+    artefact_scanner:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 2;
@@ -5768,7 +5687,7 @@ begin
         MinCost := 500;
         MaxCost := 1000;
       end;
-    t_ArtefactDroid:
+    artefact_repair_robot:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 4;
@@ -5779,7 +5698,7 @@ begin
         MinCost := 1500;
         MaxCost := 3000;
       end;
-    t_ArtefactNano:
+    artefact_nano_repair:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 4;
@@ -5790,7 +5709,7 @@ begin
         MinCost := 2000;
         MaxCost := 4000;
       end;
-    t_ArtefactHook:
+    artefact_cargo_hook:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 3;
@@ -5801,7 +5720,7 @@ begin
         MinCost := 500;
         MaxCost := 1000;
       end;
-    t_ArtefactDef:
+    artefact_defense:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5812,7 +5731,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtefactAnalyzer:
+    artefact_analyzer:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 2;
@@ -5823,7 +5742,7 @@ begin
         MinCost := 500;
         MaxCost := 1000;
       end;
-    t_ArtefactMiniExpl:
+    artefact_extra_loot:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 3;
@@ -5834,7 +5753,7 @@ begin
         MinCost := 1500;
         MaxCost := 3000;
       end;
-    t_ArtefactAntigrav:
+    artefact_antigravity:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 3;
@@ -5845,7 +5764,7 @@ begin
         MinCost := 1000;
         MaxCost := 2500;
       end;
-    t_ArtefactTransmitter:
+    artefact_transmitter:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 2;
@@ -5856,7 +5775,7 @@ begin
         MinCost := 500;
         MaxCost := 1500;
       end;
-    t_ArtefactBomb:
+    artefact_bomb:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 2;
@@ -5867,7 +5786,7 @@ begin
         MinCost := 1000;
         MaxCost := 2000;
       end;
-    t_ArtefactTranclucator:
+    artefact_tranclucator:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 3;
@@ -5878,7 +5797,7 @@ begin
         MinCost := 1000;
         MaxCost := 2000;
       end;
-    t_ArtDefToEnergy:
+    artefact_defense_to_energy:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5889,7 +5808,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtEnergyPulse:
+    artefact_energy_pulse:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5900,7 +5819,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtEnergyDef:
+    artefact_energy_defense:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5911,7 +5830,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtSplinter:
+    artefact_splinter:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5922,7 +5841,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtDecelerate:
+    artefact_decelerate:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5933,7 +5852,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtMissileDef:
+    artefact_missile_defense:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5944,7 +5863,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtForsage:
+    artefact_afterburner:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5955,7 +5874,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtWeaponToSpeed:
+    artefact_weapon_to_speed:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5966,7 +5885,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtGiperJump:
+    artefact_hyperjump:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5977,7 +5896,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtBlackHole:
+    artefact_black_hole:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5988,7 +5907,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtDefToArms1:
+    artefact_defense_to_weapon_slot:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -5999,7 +5918,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtDefToArms2:
+    artefact_defense_slot_to_weapons:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -6010,7 +5929,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtArtefactor:
+    artefact_artefactor:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -6021,7 +5940,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtBio:
+    artefact_health_protection:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -6032,7 +5951,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtPDTurret:
+    artefact_point_defense:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 9;
@@ -6043,7 +5962,7 @@ begin
         MinCost := 1500;
         MaxCost := 2500;
       end;
-    t_ArtFastRacks:
+    artefact_extra_missiles:
       begin
         MinExtraWeight := 1;
         MaxExtraWeight := 5;
@@ -6073,26 +5992,26 @@ begin
   Weight := Round(Weight * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[4]].QuestTimeAndExperienceFactor);
   Cost := RoundAndTruncateToTens(Cost * GalaxyDifficultyTuning[Galaxy.DifficultyLevels[1]].QuestTimeAndExperienceFactor);
 end;
-{ @end $809D38 }
+{ @end $6FE500 }
 
-{ @routine $80A760 TArtefact_GetBitmapResourceName }
+{ @routine $6FEEF0 TArtefact_GetBitmapResourceName }
 function TArtefact.GetBitmapResourceName: WideString;
 begin
   if Self is TArtefactCustom then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName + '_'
   else if ConfigBlockName <> '' then Result := 'Bm.Items.' + GiResourceSuffix + ConfigBlockName
   else Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType] + '_';
 end;
-{ @end $80A760 }
+{ @end $6FEEF0 }
 
-{ @routine $80A868 TArtefact_GetDisplayName }
+{ @routine $6FEFE8 TArtefact_GetDisplayName }
 function TArtefact.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.Name');
 end;
-{ @end $80A868 }
+{ @end $6FEFE8 }
 
-{ @routine $80A928 TArtefact_GetInfoText }
+{ @routine $6FF098 TArtefact_GetInfoText }
 function TArtefact.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   if (ConfigBlockName <> '') and (LanguageDataConfig.GetBlock('Artefacts').CountBlocks(ConfigBlockName) > 0) then
@@ -6100,28 +6019,28 @@ begin
   else
     Result := LocalizedColorText('Artefacts.' + ItemTypeNames[ItemType] + '.Text') + GetBonusDescription(ColorTag) + GetConditionText(True) + GetBoostStatusText;
 end;
-{ @end $80A928 }
+{ @end $6FF098 }
 
-{ @routine $80AAE0 TArtefact_GetDescriptionText }
+{ @routine $6FF230 TArtefact_GetDescriptionText }
 function TArtefact.GetDescriptionText: WideString;
 begin
   Result := LocalizedColorText('Artefacts.' + ItemTypeNames[ItemType] + '.Description');
 end;
-{ @end $80AAE0 }
+{ @end $6FF230 }
 
-{ @routine $80AB90 TArtefact_GetOnUseCodeText }
+{ @routine $6FF2D8 TArtefact_GetOnUseCodeText }
 function TArtefact.GetOnUseCodeText: WideString;
 var Block: TBlockParEC;
 begin
   Result := '';
-  if ItemType in [t_Artefact..t_Artefact2] then
+  if ItemType in [item_custom_artefact..item_custom_artefact_no_wear] then
     Block := LanguageDataConfig.GetBlock('Artefacts').GetBlock('CustomArtefacts').GetBlock(ConfigBlockName).FindBlock('OnUseCode')
   else Block := LanguageDataConfig.GetBlock('Artefacts').GetBlock(ItemTypeNames[ItemType]).FindBlock('OnUseCode');
   if Block <> nil then Result := Block.ConcatenateValues;
 end;
-{ @end $80AB90 }
+{ @end $6FF2D8 }
 
-{ @routine $80AC84 TArtefact_GetActionCode }
+{ @routine $6FF3B4 TArtefact_GetActionCode }
 function TArtefact.GetActionCode: Pointer;
 var Config: TBlockParEC;
 begin
@@ -6132,70 +6051,70 @@ begin
   end;
   Result := nil;
   ActCodeInitialized := True;
-  if ItemType in [t_Artefact..t_Artefact2] then
+  if ItemType in [item_custom_artefact..item_custom_artefact_no_wear] then
     Config := LanguageDataConfig.GetBlock('Artefacts').GetBlock('CustomArtefacts').GetBlock(ConfigBlockName)
   else Config := LanguageDataConfig.GetBlock('Artefacts').GetBlock(ItemTypeNames[ItemType]);
   if Config <> nil then
   begin
-    if ItemType in [t_Artefact..t_Artefact2] then
+    if ItemType in [item_custom_artefact..item_custom_artefact_no_wear] then
       ActionCode := GetCachedActionCode(ArtefactScriptCache, ConfigBlockName, Config)
     else ActionCode := GetCachedActionCode(ArtefactKindScriptCache, ItemTypeNames[ItemType], Config);
     Result := ActionCode;
   end;
 end;
-{ @end $80AC84 }
+{ @end $6FF3B4 }
 
-{ @routine $80ADAC TArtefact_GetEffectiveType }
+{ @routine $6FF4AC TArtefact_GetEffectiveType }
 function TArtefact.GetEffectiveType: TItemType;
 begin
-  if (ItemType in [t_Artefact, t_Artefact2]) and TArtefactCustom(Self).SharedEffect then
+  if (ItemType in [item_custom_artefact, item_custom_artefact_no_wear]) and TArtefactCustom(Self).SharedEffect then
     Result := TArtefactCustom(Self).CountsAsItemType
   else Result := ItemType;
 end;
-{ @end $80ADAC }
+{ @end $6FF4AC }
 
-{ @routine $80ADE8 TArtefactTransmitter_InitTransmitter }
+{ @routine $6FF4C8 TArtefactTransmitter_InitTransmitter }
 procedure TArtefactTransmitter.InitTransmitter(Owner: TOwnerId);
 begin
-  Init(Owner, t_ArtefactTransmitter);
+  Init(Owner, artefact_transmitter);
   Power := RoundAndTruncateToTens(SeededRandomIntRange(
     MinTransmitterPower, AverageTransmitterPower, Id * 317321));
 end;
-{ @end $80ADE8 }
+{ @end $6FF4C8 }
 
-{ @routine $80AE40 TArtefactTransmitter_SaveToBuffer }
+{ @routine $6FF50C TArtefactTransmitter_SaveToBuffer }
 procedure TArtefactTransmitter.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
   Buffer.AddIntegerValue(Power);
 end;
-{ @end $80AE40 }
+{ @end $6FF50C }
 
-{ @routine $80AE6C TArtefactTransmitter_LoadFromBuffer }
-procedure TArtefactTransmitter.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6FF528 TArtefactTransmitter_LoadFromBuffer }
+procedure TArtefactTransmitter.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   Power := Buffer.GetInt32;
 end;
-{ @end $80AE6C }
+{ @end $6FF528 }
 
-{ @routine $80AE9C TArtefactTransmitter_SaveToBlock }
+{ @routine $6FF544 TArtefactTransmitter_SaveToBlock }
 procedure TArtefactTransmitter.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
   Block.AddParam(DecodeTextW('Prouwseor'), IntToStr(Power)); // 'Power'
 end;
-{ @end $80AE9C }
+{ @end $6FF544 }
 
-{ @routine $80AF44 TArtefactTransmitter_LoadFromBlock }
+{ @routine $6FF5E8 TArtefactTransmitter_LoadFromBlock }
 procedure TArtefactTransmitter.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   Power := StrToInt(Block.GetParam(DecodeTextW('Prouwseor'))); // 'Power'
 end;
-{ @end $80AF44 }
+{ @end $6FF5E8 }
 
-{ @routine $80AFE8 TArtefactTransmitter_GetInfoText }
+{ @routine $6FF688 TArtefactTransmitter_GetInfoText }
 function TArtefactTransmitter.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 var
   DisplayPower: Integer;
@@ -6206,37 +6125,37 @@ begin
   else DisplayPower := Power;
   ReplaceTextToken(Result, '<Power>', IntToStr(DisplayPower), ColorTag);
 end;
-{ @end $80AFE8 }
+{ @end $6FF688 }
 
-{ @routine $80B138 TArtefactTranclucator_Destroy }
+{ @routine $6FF7BC TArtefactTranclucator_Destroy }
 destructor TArtefactTranclucator.Destroy;
 begin
   if Ship <> nil then begin
-    TObject(Ship).Free;
+    Ship.Free;
     Ship := nil;
   end;
   inherited Destroy;
 end;
-{ @end $80B138 }
+{ @end $6FF7BC }
 
-{ @routine $80B188 TArtefactTranclucator_InitTranclucator }
-procedure TArtefactTranclucator.InitTranclucator(Owner: TOwnerId; OwnerShip: Pointer; ExistingShip: Pointer);
+{ @routine $6FF7F4 TArtefactTranclucator_InitTranclucator }
+procedure TArtefactTranclucator.InitTranclucator(Owner: TOwnerId; OwnerShip: TObject; ExistingShip: TObject);
 var Companion: TTranclucator; I: Integer; Item: TItem;
 begin
-  Init(Owner, t_ArtefactTranclucator);
+  Init(Owner, artefact_tranclucator);
   Ship := ExistingShip;
   if Ship = nil then
   begin
     Ship := TTranclucator.Create;
-    Companion := TObject(Ship) as TTranclucator;
-    Companion.Init(TObject(OwnerShip) as TShip, Owner, False);
+    Companion := Ship as TTranclucator;
+    Companion.Init(OwnerShip as TShip, Owner, False);
     if OwnerShip <> nil then
     begin
       Companion.CurrentStar.Ships.Delete(Companion.CurrentStar.Ships.IndexOf(Companion));
       Companion.CurrentStar := nil;
     end;
   end;
-  Companion := TObject(Ship) as TTranclucator;
+  Companion := Ship as TTranclucator;
   if Companion.ArtefactSize > 0 then Weight := Companion.ArtefactSize
   else Companion.ArtefactSize := Weight;
   ConfigBlockName := Companion.ArtefactSystemName;
@@ -6252,105 +6171,105 @@ begin
     Inc(Cost, Item.Cost);
   end;
 end;
-{ @end $80B188 }
+{ @end $6FF7F4 }
 
-{ @routine $80B31C TArtefactTranclucator_SaveToBuffer }
+{ @routine $6FF934 TArtefactTranclucator_SaveToBuffer }
 procedure TArtefactTranclucator.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
-  (TObject(Ship) as TTranclucator).SaveToBuffer(Buffer);
+  (Ship as TTranclucator).SaveToBuffer(Buffer);
 end;
-{ @end $80B31C }
+{ @end $6FF934 }
 
-{ @routine $80B350 TArtefactTranclucator_LoadFromBuffer }
-procedure TArtefactTranclucator.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $6FF95C TArtefactTranclucator_LoadFromBuffer }
+procedure TArtefactTranclucator.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   Ship := TTranclucator.Create;
-  (TObject(Ship) as TTranclucator).LoadFromBuffer(Buffer, Galaxy);
+  (Ship as TTranclucator).LoadFromBuffer(Buffer, TGalaxy(Galaxy));
 end;
-{ @end $80B350 }
+{ @end $6FF95C }
 
-{ @routine $80B3A4 TArtefactTranclucator_Clone }
+{ @routine $6FF9A0 TArtefactTranclucator_Clone }
 function TArtefactTranclucator.Clone: TItem;
 begin
   Result := nil;
 end;
-{ @end $80B3A4 }
+{ @end $6FF9A0 }
 
-{ @routine $80B3BC TArtefactTranclucator_SaveToBlock }
+{ @routine $6FF9A4 TArtefactTranclucator_SaveToBlock }
 procedure TArtefactTranclucator.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
-  TTranclucator(Ship).SaveToBlock(Block.AddBlockByPath(DecodeTextW('S5heifphI4d') + IntToStr(Cardinal(TTranclucator(Ship).Id)))); // 'ShipId'
+  TTranclucator(Ship).SaveToBlock(Block.AddBlockByPath(DecodeTextW('S5heifphI4d') + IntToStr(TTranclucator(Ship).Id))); // 'ShipId'
 end;
-{ @end $80B3BC }
+{ @end $6FF9A4 }
 
-{ @routine $80B484 TArtefactTranclucator_LoadFromBlock }
+{ @routine $6FFA64 TArtefactTranclucator_LoadFromBlock }
 procedure TArtefactTranclucator.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
-  TTranclucator(Ship).LoadFromBlock(Block.GetBlockByPath(DecodeTextW('S5heifphI4d') + IntToStr(Cardinal(TTranclucator(Ship).Id)))); // 'ShipId'
+  TTranclucator(Ship).LoadFromBlock(Block.GetBlockByPath(DecodeTextW('S5heifphI4d') + IntToStr(TTranclucator(Ship).Id))); // 'ShipId'
 end;
-{ @end $80B484 }
+{ @end $6FFA64 }
 
-{ @routine $80B54C TArtefactTranclucator_ResolveLoadedReferences }
+{ @routine $6FFB24 TArtefactTranclucator_ResolveLoadedReferences }
 procedure TArtefactTranclucator.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
   inherited ResolveLoadedReferences(Galaxy);
-  (TObject(Ship) as TTranclucator).ResolveLoadedReferences(Galaxy);
+  (Ship as TTranclucator).ResolveLoadedReferences(Galaxy);
 end;
-{ @end $80B54C }
+{ @end $6FFB24 }
 
-{ @routine $80B580 TArtefactTranclucator_ClearReferences }
+{ @routine $6FFB4C TArtefactTranclucator_ClearReferences }
 procedure TArtefactTranclucator.ClearReferences;
 begin
   inherited ClearReferences;
-  (TObject(Ship) as TTranclucator).ClearObjectReferences;
+  (Ship as TTranclucator).ClearObjectReferences;
 end;
-{ @end $80B580 }
+{ @end $6FFB4C }
 
-{ @routine $80B5A8 TArtefactTranclucator_GetDisplayName }
+{ @routine $6FFB6C TArtefactTranclucator_GetDisplayName }
 function TArtefactTranclucator.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else if Ship <> nil then begin
-    if Length((TObject(Ship) as TShip).Name) > 0 then Result := (TObject(Ship) as TShip).Name
-    else Result := LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.Name') + '-' + IntToStr(Int64(Cardinal((TObject(Ship) as TShip).Id)));
+    if Length((Ship as TShip).Name) > 0 then Result := (Ship as TShip).Name
+    else Result := LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.Name') + '-' + IntToStr((Ship as TShip).Id);
   end else Result := LocalizedText('Artefacts.' + ItemTypeNames[ItemType] + '.Name');
 end;
-{ @end $80B5A8 }
+{ @end $6FFB6C }
 
-{ @routine $80B748 TArtefactCustom_LoadConfig }
+{ @routine $6FFCF4 TArtefactCustom_LoadConfig }
 procedure TArtefactCustom.LoadConfig(ApplyConfiguredWeight: Boolean);
 var Block: TBlockParEC; Name: WideString; Kind: TItemType;
 begin
   Block := LanguageDataConfig.GetBlockByPath('Artefacts.CustomArtefacts.' + ConfigBlockName);
-  if (Block.CountParams('NoWear') > 0) and (ExtractDigitsToIntW(Block.GetParam('NoWear')) <> 0) then ItemType := t_Artefact2
-  else ItemType := t_Artefact;
+  if (Block.CountParams('NoWear') > 0) and (ExtractDigitsToIntW(Block.GetParam('NoWear')) <> 0) then ItemType := item_custom_artefact_no_wear
+  else ItemType := item_custom_artefact;
   if ApplyConfiguredWeight then
     if Block.CountParams('Size') <= 0 then Weight := 10
     else Weight := ExtractDigitsToIntW(Block.GetParam('Size'));
-  CountsAsItemType := t_Artefact;
+  CountsAsItemType := item_custom_artefact;
   SharedUse := False;
   SharedEffect := False;
   if Block.CountParams('CountsAs') > 0 then begin
     Name := Block.GetParam('CountsAs');
     for Kind := Low(TItemType) to High(TItemType) do
-      if (Kind in [t_Artefact..t_ArtefactAntigrav, t_ArtDefToEnergy..t_ArtGiperJump, t_ArtDefToArms1..t_ArtFastRacks]) and
-         not (Kind in [t_Artefact..t_Artefact2]) and (ItemTypeNames[Kind] = Name) then begin
+      if (Kind in [item_custom_artefact..artefact_antigravity, artefact_defense_to_energy..artefact_hyperjump, artefact_defense_to_weapon_slot..artefact_extra_missiles]) and
+         not (Kind in [item_custom_artefact..item_custom_artefact_no_wear]) and (ItemTypeNames[Kind] = Name) then begin
         CountsAsItemType := Kind;
         Break;
       end;
-    if CountsAsItemType <> t_Artefact then begin
+    if CountsAsItemType <> item_custom_artefact then begin
       if Block.CountParams('SharedUse') > 0 then SharedUse := ExtractDigitsToIntW(Block.GetParam('SharedUse')) <> 0;
       if Block.CountParams('SharedEffect') > 0 then SharedEffect := ExtractDigitsToIntW(Block.GetParam('SharedEffect')) <> 0;
     end;
   end;
 end;
-{ @end $80B748 }
+{ @end $6FFCF4 }
 
-{ @routine $80B9E4 TArtefactCustom_SaveToBuffer }
+{ @routine $6FFF60 TArtefactCustom_SaveToBuffer }
 procedure TArtefactCustom.SaveToBuffer(Buffer: TBufEC);
 begin
   inherited SaveToBuffer(Buffer);
@@ -6364,10 +6283,10 @@ begin
   if TextData3 = '' then Buffer.AddBoolean(False)
   else begin Buffer.AddBoolean(True); Buffer.AddWideStringZ(TextData3); end;
 end;
-{ @end $80B9E4 }
+{ @end $6FFF60 }
 
-{ @routine $80BAC8 TArtefactCustom_LoadFromBuffer }
-procedure TArtefactCustom.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
+{ @routine $700018 TArtefactCustom_LoadFromBuffer }
+procedure TArtefactCustom.LoadFromBuffer(Buffer: TBufEC; Galaxy: TObject);
 begin
   inherited LoadFromBuffer(Buffer, Galaxy);
   LoadConfig(False);
@@ -6380,9 +6299,9 @@ begin
     if Buffer.GetBoolean then TextData3 := Buffer.ReadWideString;
   end;
 end;
-{ @end $80BAC8 }
+{ @end $700018 }
 
-{ @routine $80BBD8 TArtefactCustom_SaveToBlock }
+{ @routine $7000FC TArtefactCustom_SaveToBlock }
 procedure TArtefactCustom.SaveToBlock(Block: TBlockParEC);
 begin
   inherited SaveToBlock(Block);
@@ -6390,9 +6309,9 @@ begin
   Block.AddParam(DecodeTextW('Drastuan' + IntToStr(2)), IntToStr(Data[2])); // 'Data2'
   Block.AddParam(DecodeTextW('Drastuan' + IntToStr(3)), IntToStr(Data[3])); // 'Data3'
 end;
-{ @end $80BBD8 }
+{ @end $7000FC }
 
-{ @routine $80BDC8 TArtefactCustom_LoadFromBlock }
+{ @routine $7002E0 TArtefactCustom_LoadFromBlock }
 procedure TArtefactCustom.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
@@ -6400,9 +6319,9 @@ begin
   Data[2] := StrToInt(Block.GetParam(DecodeTextW('Drastuan' + IntToStr(2)))); // 'Data2'
   Data[3] := StrToInt(Block.GetParam(DecodeTextW('Drastuan' + IntToStr(3)))); // 'Data3'
 end;
-{ @end $80BDC8 }
+{ @end $7002E0 }
 
-{ @routine $80BF88 TArtefactCustom_GetInfoText }
+{ @routine $700494 TArtefactCustom_GetInfoText }
 function TArtefactCustom.GetInfoText(ColorTag: WideString; Ship: Pointer): WideString;
 begin
   Result := LocalizedColorText('Artefacts.CustomArtefacts.' + ConfigBlockName + '.Text') + GetBonusDescription(ColorTag) + GetConditionText(True) + GetBoostStatusText;
@@ -6413,24 +6332,24 @@ begin
   ReplaceTextToken(Result, '<TextData2>', TextData2, ColorTag);
   ReplaceTextToken(Result, '<TextData3>', TextData3, ColorTag);
 end;
-{ @end $80BF88 }
+{ @end $700494 }
 
-{ @routine $80C228 TArtefactCustom_GetDisplayName }
+{ @routine $700710 TArtefactCustom_GetDisplayName }
 function TArtefactCustom.GetDisplayName: WideString;
 begin
   if NameOverride <> '' then Result := NameOverride
   else Result := LocalizedText('Artefacts.CustomArtefacts.' + ConfigBlockName + '.Name');
 end;
-{ @end $80C228 }
+{ @end $700710 }
 
-{ @routine $80C2FC TArtefactCustom_GetDescriptionText }
+{ @routine $7007D4 TArtefactCustom_GetDescriptionText }
 function TArtefactCustom.GetDescriptionText: WideString;
 begin
   Result := LocalizedColorText('Artefacts.CustomArtefacts.' + ConfigBlockName + '.Description');
 end;
-{ @end $80C2FC }
+{ @end $7007D4 }
 
-{ @routine $80C3C0 TArtefact_GetBoostStatusText }
+{ @routine $700890 TArtefact_GetBoostStatusText }
 function TArtefact.GetBoostStatusText: WideString;
 var
   Ship: TShip;
@@ -6458,147 +6377,152 @@ begin
         Break;
       end;
 end;
-{ @end $80C3C0 }
+{ @end $700890 }
 
-{ @routine $80C5EC CreateItemByType }
+{ @routine $700A98 CreateItemByType }
 function CreateItemByType(ItemType: TItemType): TItem;
 begin
   Result := nil;
   case ItemType of
-    t_Hull: Result := THull.Create;
-    t_FuelTanks: Result := TFuelTanks.Create;
-    t_Engine: Result := TEngine.Create;
-    t_Radar: Result := TRadar.Create;
-    t_Scaner: Result := TScaner.Create;
-    t_RepairRobot: Result := TRepairRobot.Create;
-    t_CargoHook: Result := TCargoHook.Create;
-    t_DefGenerator: Result := TDefGenerator.Create;
-    t_Protoplasm: Result := TProtoplasm.Create;
-    t_UselessItem: Result := TUselessItem.Create;
-    t_MicroModule: Result := TMicroModule.Create;
-    t_Cistern: Result := TCistern.Create;
-    t_Satellite: Result := TSatellite.Create;
-    t_TreasureMap: Result := TTreasureMap.Create;
-    t_UselessCountableItem: Result := TCountableItem.Create;
-    t_ArtefactTransmitter: Result := TArtefactTransmitter.Create;
-    t_ArtefactTranclucator: Result := TArtefactTranclucator.Create;
-    t_Artefact, t_Artefact2: Result := TArtefactCustom.Create;
-    t_CustomWeapon: Result := TCustomWeapon.Create;
+    item_hull: Result := THull.Create;
+    item_fuel_tanks: Result := TFuelTanks.Create;
+    item_engine: Result := TEngine.Create;
+    item_radar: Result := TRadar.Create;
+    item_scanner: Result := TScaner.Create;
+    item_repair_robot: Result := TRepairRobot.Create;
+    item_cargo_hook: Result := TCargoHook.Create;
+    item_defense_generator: Result := TDefGenerator.Create;
+    item_nodes: Result := TProtoplasm.Create;
+    item_misc: Result := TUselessItem.Create;
+    item_micro_module: Result := TMicroModule.Create;
+    item_fuel_container: Result := TCistern.Create;
+    item_satellite: Result := TSatellite.Create;
+    item_treasure_map: Result := TTreasureMap.Create;
+    item_stackable_misc: Result := TCountableItem.Create;
+    artefact_transmitter: Result := TArtefactTransmitter.Create;
+    artefact_tranclucator: Result := TArtefactTranclucator.Create;
+    item_custom_artefact, item_custom_artefact_no_wear: Result := TArtefactCustom.Create;
+    item_custom_weapon: Result := TCustomWeapon.Create;
   else
-    if ItemType in [t_IndustrialLaser..t_Lirecron] then Result := TWeapon.Create
-    else if ItemType in [t_Food..t_Narcotics] then Result := TGoods.Create
-    else if ItemType in [t_ArtefactHull..t_ArtFastRacks] then Result := TArtefact.Create
+    if ItemType in [item_industrial_laser..item_lirecron] then Result := TWeapon.Create
+    else if ItemType in [item_food..item_narcotics] then Result := TGoods.Create
+    else if ItemType in [artefact_hull..artefact_extra_missiles] then Result := TArtefact.Create
     else Exception.Create('Error CreateItemByType'); // Native allocates without raising.
   end;
 end;
-{ @end $80C5EC }
+{ @end $700A98 }
 
-{ @routine $80C8A4 CreateDefaultItemByType }
+{ @routine $700D28 CreateDefaultItemByType }
 function CreateDefaultItemByType(ItemType: TItemType): TItem;
 var Item: TItem;
 begin
-  if ItemType in [t_ArtefactHull..t_ArtFastRacks] then Result := CreateConfiguredArtefactByItemType(ItemType, oiUninhabited)
-  else if ItemType = t_Hull then begin
-    Item := CreateItemByType(ItemType);
-    THull(Item).Init(250, 1, RaceToOwner(GetPlayer.PilotRace), htRanger, -1, False);
-    Result := Item;
-  end else if ItemType = t_CustomWeapon then Result := nil
-  else if ItemType in [t_Hull..t_CustomWeapon] then Result := CreateGeneratedEquipment(ItemType, 20, 1, oiUninhabited)
-  else begin
-    Item := CreateItemByType(ItemType);
-    Result := Item;
-    if Item <> nil then
-      case ItemType of
-        t_Protoplasm: TProtoplasm(Item).Init(10, 0);
-        t_UselessItem: TUselessItem(Item).Init(DecodeTextW('EdxYahmrpelwefAjsktleoruoeiddc'), dsBlazer, 0, False); // 'ExampleAsteroid'
-        t_MicroModule: TMicroModule(Item).Init(1);
-        t_Cistern: TCistern(Item).Init(10, 10, oiUninhabited);
-        t_Satellite: TSatellite(Item).InitGenerated(1, GetPlayer.OwnerId, NextRandomIntRange(1, 10000, Galaxy.RandomState));
-      else
-        if ItemType in [t_Food..t_Narcotics] then TGoods(Item).Init(ItemType, 10)
-        else begin Item.Free; Result := nil; end;
-      end;
+  if ItemType in [artefact_hull..artefact_extra_missiles] then begin
+    Result := CreateConfiguredArtefactByItemType(ItemType, owner_uninhabited);
+    Exit;
   end;
+  if ItemType = item_hull then begin
+    Item := CreateItemByType(ItemType);
+    THull(Item).Init(250, 1, RaceToOwner(GetPlayer.PilotRace), hull_ranger, -1, False);
+    Result := Item;
+    Exit;
+  end;
+  if ItemType = item_custom_weapon then begin
+    Result := nil;
+    Exit;
+  end;
+  if ItemType in [item_hull..item_custom_weapon] then begin
+    Result := CreateGeneratedEquipment(ItemType, 20, 1, owner_uninhabited);
+    Exit;
+  end;
+  Item := CreateItemByType(ItemType);
+  Result := Item;
+  if Item <> nil then
+    case ItemType of
+      item_nodes: TProtoplasm(Item).Init(10, 0);
+      item_misc: TUselessItem(Item).Init(DecodeTextW('EdxYahmrpelwefAjsktleoruoeiddc'), series_blazer, 0, False); // 'ExampleAsteroid'
+      item_micro_module: TMicroModule(Item).Init(1);
+      item_fuel_container: TCistern(Item).Init(10, 10, owner_uninhabited);
+      item_satellite: TSatellite(Item).InitGenerated(1, GetPlayer.OwnerId, NextRandomIntRange(1, 10000, Galaxy.RandomState));
+    else
+      if ItemType in [item_food..item_narcotics] then TGoods(Item).Init(ItemType, 10)
+      else begin Item.Free; Result := nil; end;
+    end;
 end;
-{ @end $80C8A4 }
+{ @end $700D28 }
 
-{ @routine $80CAAC CreateGeneratedEquipment }
+{ @routine $700F08 CreateGeneratedEquipment }
 function CreateGeneratedEquipment(ItemType: TItemType; Weight, Level: Integer; Owner: TOwnerId): TEquipment;
 var Item: TItem; MinimumLevel: Integer; ActualLevel: Byte;
 begin
   MinimumLevel := Max(1, Level);
   Result := nil;
-  if ItemType in [t_Hull..t_CustomWeapon] then
-  begin
-    Item := CreateItemByType(ItemType);
-    Result := TEquipment(Item);
-    if Item <> nil then
-    begin
-      ActualLevel := Max(0, Min(MinimumLevel, 8));
-      case ItemType of
-        t_Hull: THull(Item).Init(Weight, ActualLevel, Owner, htRanger, -1, False);
-        t_FuelTanks: TFuelTanks(Item).Init(Weight, ActualLevel, Owner);
-        t_Engine: TEngine(Item).Init(Weight, ActualLevel, Owner);
-        t_Radar: TRadar(Item).Init(Weight, ActualLevel, Owner);
-        t_Scaner: TScaner(Item).Init(Weight, ActualLevel, Owner);
-        t_RepairRobot: TRepairRobot(Item).Init(Weight, ActualLevel, Owner);
-        t_CargoHook: TCargoHook(Item).Init(Weight, ActualLevel, Owner);
-        t_DefGenerator: TDefGenerator(Item).Init(Weight, ActualLevel, Owner);
-      else
-        if ItemType = t_CustomWeapon then
-          raise Exception.Create('Error CreateEq - cant create custom weapons')
-        else if ItemType in [t_IndustrialLaser..t_CustomWeapon] then TWeapon(Item).Init(ItemType, Weight, ActualLevel, Owner)
-        else begin Item.Free; Result := nil; end;
-      end;
-    end;
+  if not (ItemType in [item_hull..item_custom_weapon]) then Exit;
+  Item := CreateItemByType(ItemType);
+  Result := TEquipment(Item);
+  if Item = nil then Exit;
+  ActualLevel := Max(0, Min(MinimumLevel, 8));
+  case ItemType of
+    item_hull: THull(Item).Init(Weight, ActualLevel, Owner, hull_ranger, -1, False);
+    item_fuel_tanks: TFuelTanks(Item).Init(Weight, ActualLevel, Owner);
+    item_engine: TEngine(Item).Init(Weight, ActualLevel, Owner);
+    item_radar: TRadar(Item).Init(Weight, ActualLevel, Owner);
+    item_scanner: TScaner(Item).Init(Weight, ActualLevel, Owner);
+    item_repair_robot: TRepairRobot(Item).Init(Weight, ActualLevel, Owner);
+    item_cargo_hook: TCargoHook(Item).Init(Weight, ActualLevel, Owner);
+    item_defense_generator: TDefGenerator(Item).Init(Weight, ActualLevel, Owner);
+  else
+    if ItemType = item_custom_weapon then
+      raise Exception.Create('Error CreateEq - cant create custom weapons')
+    else if ItemType in WeaponItemTypes then TWeapon(Item).Init(ItemType, Weight, ActualLevel, Owner)
+    else begin Item.Free; Result := nil; end;
   end;
 end;
-{ @end $80CAAC }
+{ @end $700F08 }
 
-{ @routine $80CCA8 CreateGeneratedWeapon }
+{ @routine $7010E4 CreateGeneratedWeapon }
 function CreateGeneratedWeapon(Info: PWeaponInfo; Weight, Level: Integer; Owner: TOwnerId): TWeapon;
 begin
   Result := TWeapon(CreateItemByType(Info.ItemType));
-  if Info.ItemType in [t_IndustrialLaser..t_Lirecron] then Result.Init(Info.ItemType, Weight, Level, Owner)
+  if Info.ItemType in [item_industrial_laser..item_lirecron] then Result.Init(Info.ItemType, Weight, Level, Owner)
   else TCustomWeapon(Result).InitCustom(Info, False, Weight, Level, Owner);
 end;
-{ @end $80CCA8 }
+{ @end $7010E4 }
 
-{ @routine $80CD0C GetItemTypeBitmapPath }
+{ @routine $701140 GetItemTypeBitmapPath }
 function GetItemTypeBitmapPath(ItemType: TItemType): WideString;
 begin
   Result := 'Bm.Items.' + GiResourceSuffix + ItemTypeNames[ItemType];
 end;
-{ @end $80CD0C }
+{ @end $701140 }
 
-{ @routine $80CD90 GetStackableItemTypeName }
+{ @routine $7011BC GetStackableItemTypeName }
 function GetStackableItemTypeName(ItemType: TItemType): WideString;
 begin
   Result := '';
-  if ItemType in [t_Food..t_Narcotics] then Result := GoodsMarket[Ord(ItemType)].DisplayName
-  else if ItemType = t_Protoplasm then Result := LocalizedText('Items.Nod.Name');
+  if ItemType in [item_food..item_narcotics] then Result := GoodsMarket[Ord(ItemType)].DisplayName
+  else if ItemType = item_nodes then Result := LocalizedText('Items.Nod.Name');
 end;
-{ @end $80CD90 }
+{ @end $7011BC }
 
-{ @routine $80CE04 GetStackableItemName }
+{ @routine $701224 GetStackableItemName }
 function GetStackableItemName(Item: TItem): WideString;
 begin
-  if Item.ItemType = t_UselessCountableItem then
+  if Item.ItemType = item_stackable_misc then
     Result := LocalizedText('Items.CustomCountables.' + (Item as TCountableItem).ConfigBlockName + '.Name')
   else Result := GetStackableItemTypeName(Item.ItemType);
 end;
-{ @end $80CE04 }
+{ @end $701224 }
 
-{ @routine $80CED4 MigrateSavedItemType }
+{ @routine $7012EC MigrateSavedItemType }
 function MigrateSavedItemType(ItemType: Byte): TItemType;
 begin
-  if (LoadedSaveVersion < 164) and (TItemType(ItemType) > t_Artefact) then Inc(ItemType);
-  if (LoadedSaveVersion < 78) and (TItemType(ItemType) > t_ArtBio) then Inc(ItemType);
-  if (LoadedSaveVersion < 131) and (TItemType(ItemType) > t_ArtPDTurret) then Inc(ItemType);
-  if (LoadedSaveVersion < 78) and (TItemType(ItemType) > t_TorpedoTube) then Inc(ItemType, 3);
-  if (LoadedSaveVersion < 127) and (TItemType(ItemType) > t_Lirecron) then Inc(ItemType);
+  if (LoadedSaveVersion < 164) and (TItemType(ItemType) > item_custom_artefact) then Inc(ItemType);
+  if (LoadedSaveVersion < 78) and (TItemType(ItemType) > artefact_health_protection) then Inc(ItemType);
+  if (LoadedSaveVersion < 131) and (TItemType(ItemType) > artefact_point_defense) then Inc(ItemType);
+  if (LoadedSaveVersion < 78) and (TItemType(ItemType) > item_torpedo_tube) then Inc(ItemType, 3);
+  if (LoadedSaveVersion < 127) and (TItemType(ItemType) > item_lirecron) then Inc(ItemType);
   Result := TItemType(ItemType);
 end;
-{ @end $80CED4 }
+{ @end $7012EC }
 
 end.

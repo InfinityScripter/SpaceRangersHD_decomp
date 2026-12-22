@@ -1,5 +1,4 @@
 unit fJump;
-// Unit bracket (inferred): .text 0x006709E8..0x00671829; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -8,42 +7,39 @@ uses GI_MessageLoop, fPanelLoad;
 type
   TfJump = class(TMessageLoopGI) // @size 0xEC
   public
-    TransitionTimer: PCallbackTimerGI; // @offset 0xD0
+    TransitionTimer: TCallbackTimerIdGI; // @offset 0xD0
     LoadingStarted: Boolean; // @offset $D4
     NoPendingLoads: Boolean; // @offset $D5
     Progress: Single; // @offset $D8
-    RestoreOrdersOnArrival: Boolean; // @offset $E8
     LoadPanel: TfPanelLoad; // @offset 0xDC
     MovieStartTick: Cardinal; // @offset 0xE0
-    MovieTimer: PCallbackTimerGI; // @offset 0xE4
-
-    constructor Create; // @addr 0x670A7C
-    destructor Destroy; override; // @addr 0x670AD4
-    procedure OnOpen; override; // @addr 0x670CB8
-    procedure OnClose; override; // @addr 0x671098
-    procedure SelectMusic; override; // @addr 0x671820
-    procedure InitializeLayout; override; // @addr 0x670B2C
-    procedure AdvanceTravel(Timer: PCallbackTimerGI; UserData: Integer); // @addr $671120
-    procedure AdvanceLoading(Timer: PCallbackTimerGI; UserData: Integer); // @addr $671440
-    procedure AdvanceMovie(Timer: PCallbackTimerGI; UserData: Integer); // @addr $671700
-    function StopMovie: Boolean; // @addr $67176C
+    MovieTimer: TCallbackTimerIdGI; // @offset 0xE4
+    RestoreOrdersOnArrival: Boolean; // @offset $E8
+    procedure OnOpen; override; // @addr 0x00521B5C
+    procedure OnClose; override; // @addr 0x00521F2C
+    procedure SelectMusic; override; // @addr 0x005225D8
+    procedure InitializeLayout; override; // @addr 0x005219FC
+    constructor Create; // @addr 0x00521978
+    destructor Destroy; override; // @addr 0x005219C0
+    procedure AdvanceTravel(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $521F9C
+    procedure AdvanceLoading(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $522298
+    procedure AdvanceMovie(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5224F4
+    function StopMovie: Boolean; // @addr $522554
   end;
 
 implementation
 
-uses aGalaxyStruct, SysUtils, Classes, Types, Math, Windows, MMSystem, Globals, GlobalsV, GR_Main,
-  GR_DX, GR_Music, GI_XviD, EC_Str, aPlayer, aShip, aGalaxy, aRuins, aScript,
-  aItem, ThreadCalc, aCalc, fLoad, fStarMap, fRuinsTalk;
+uses EC_Cache, EC_Struct, aGalaxyStruct, SysUtils, Classes, Types, Math, Windows, MMSystem, Globals, GlobalsV, GR_Main, GR_DX, GR_Music, GI_XviD, EC_Str, aPlayer, aShip, aGalaxy, aRuins, aScript, aItem, ThreadCalc, aCalc, fLoad, fStarMap, fRuinsTalk;
 
-{ @routine $670A7C TfJump_Create }
+{ @routine $521978 TfJump_Create }
 constructor TfJump.Create;
 begin
   inherited Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $670A7C }
+{ @end $521978 }
 
-{ @routine $670AD4 TfJump_Destroy }
+{ @routine $5219C0 TfJump_Destroy }
 destructor TfJump.Destroy;
 begin
   if LoadPanel <> nil then
@@ -53,9 +49,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $670AD4 }
+{ @end $5219C0 }
 
-{ @routine $670B2C TfJump_InitializeLayout }
+{ @routine $5219FC TfJump_InitializeLayout }
 procedure TfJump.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -70,19 +66,19 @@ begin
   AppendLogLineThreadSafe('ok');
   RestoreOrdersOnArrival := False;
 end;
-{ @end $670B2C }
+{ @end $5219FC }
 
-{ @routine $670CB8 TfJump_OnOpen }
+{ @routine $521B5C TfJump_OnOpen }
 procedure TfJump.OnOpen;
 var
   MovieConfig, MoviePath: WideString;
-  // @nested $670C2C BeginTravel
-  procedure BeginTravel; cdecl; // @addr $670C2C @ida "void __cdecl $name(void *ParentFrame);"
+  // @nested $521AF0 BeginTravel
+  procedure BeginTravel; cdecl; // @addr $521AF0 @ida "void __cdecl $name(void *ParentFrame);"
   begin
-    if TransitionTimer <> nil then
+    if TransitionTimer <> 0 then
     begin
       CancelCallbackTimer(TransitionTimer);
-      TransitionTimer := nil;
+      TransitionTimer := 0;
     end;
     TransitionTimer := ScheduleCallbackTimer(20, 20, AdvanceTravel);
     LoadPanel.SetProgress(0);
@@ -93,14 +89,14 @@ begin
   ReleaseAllTextureSurfaces;
   if not GetPlayer.IsDockedToShip then
   begin
-    SetCursorActive(True);
+    Self.ShowCursor := True;
     LoadPanel.OnOpen;
     RunGlobalScriptsForContext(GetPlayer.CurrentStar, 2);
     LoadingStarted := False;
     NoPendingLoads := False;
     if GetPlayer.InHyperspace or GetPlayer.IsDockedToShip then
       TransitionTimer := ScheduleCallbackTimer(20, 20, AdvanceTravel)
-    else AdvanceLoading(nil, 0);
+    else AdvanceLoading(0, 0);
     Progress := 0;
     LoadPanel.SetProgress(0);
     LoadPanel.Show;
@@ -108,7 +104,7 @@ begin
   end
   else if GetPlayer.IsDockedToShip then
   begin
-    SetCursorActive(False);
+    Self.ShowCursor := False;
     LoadPanel.OnOpen;
     RunGlobalScriptsForContext(GetPlayer.CurrentStar, 2);
     LoadingStarted := False;
@@ -122,9 +118,9 @@ begin
     end;
     LoadPanel.SetProgress(1);
     LoadPanel.Hide;
-    if GetPlayer.DockedTo.TypeId = rstMilitaryBase then
+    if GetPlayer.DockedTo.TypeId = station_military_base then
       MovieConfig := LanguageDataConfig.GetParamByPathOrMarker('FormRuins.WB.HyperJumpVideo')
-    else if GetPlayer.DockedTo.TypeId = rstDominion then
+    else if GetPlayer.DockedTo.TypeId = station_dominion then
       MovieConfig := LanguageDataConfig.GetParamByPathOrMarker('FormRuins.CB.HyperJumpVideo')
     else
     begin
@@ -145,10 +141,10 @@ begin
           while not MusicManager.IsPlaying do SysUtils.Sleep(1);
         end;
         MovieStartTick := timeGetTime;
-        if MovieTimer <> nil then
+        if MovieTimer <> 0 then
         begin
           CancelCallbackTimer(MovieTimer);
-          MovieTimer := nil;
+          MovieTimer := 0;
         end;
         MovieTimer := ScheduleCallbackTimer(5, 5, AdvanceMovie);
       end
@@ -160,9 +156,9 @@ begin
     end;
   end;
 end;
-{ @end $670CB8 }
+{ @end $521B5C }
 
-{ @routine $671098 TfJump_OnClose }
+{ @routine $521F2C TfJump_OnClose }
 procedure TfJump.OnClose;
 begin
   StopMovie;
@@ -172,16 +168,16 @@ begin
     SetActive(False);
   end;
   LoadPanel.OnClose;
-  if TransitionTimer <> nil then
+  if TransitionTimer <> 0 then
   begin
     CancelCallbackTimer(TransitionTimer);
-    TransitionTimer := nil;
+    TransitionTimer := 0;
   end;
 end;
-{ @end $671098 }
+{ @end $521F2C }
 
-{ @routine $671120 TfJump_AdvanceTravel }
-procedure TfJump.AdvanceTravel(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $521F9C TfJump_AdvanceTravel }
+procedure TfJump.AdvanceTravel(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   PreviousStar: TStar;
 begin
@@ -189,26 +185,26 @@ begin
   begin
     if GetPlayer <> nil then Galaxy.ScoreScreenDismissed := 1;
     while GetPlayer <> nil do SysUtils.Sleep(1);
-    RequestedScreenId := screenGameEnd;
+    RequestedScreenId := screen_game_end;
     RequestClose(1);
     Exit;
   end;
   Progress := Progress + 0.008;
   if Progress > 0.49 then Progress := 0.5;
   LoadPanel.SetProgress(Progress);
-  if IsTurnCalculationRunningUI or (TurnCalculationPhase in [tcpGalaxyRunning, tcpPlayerStarRunning]) then Exit;
-  if TurnCalculationPhase = tcpGalaxyFinished then
+  if IsTurnCalculationRunningUI or (TurnCalculationPhase in [turn_galaxy_running, turn_player_star_running]) then Exit;
+  if TurnCalculationPhase = turn_galaxy_finished then
   begin
     QueuePlayerStarTurnCalculation;
     Exit;
   end;
   if GetPlayer.IsDockedToShip then
   begin
-    if (GetPlayer.DockedTo.Order <> soTeleport) and
+    if (GetPlayer.DockedTo.Order <> order_teleport) and
       (((GetPlayer.DockedTo as TRuins).FlyToStar = GetPlayer.DockedTo.CurrentStar) or ((GetPlayer.DockedTo as TRuins).FlyToStar = nil)) then
     begin
       QueueGalaxyTurnCalculation;
-      AdvanceLoading(nil, 0);
+      AdvanceLoading(0, 0);
       Exit;
     end;
     Galaxy.ClearJumpGates;
@@ -227,13 +223,13 @@ begin
   end
   else
   begin
-    if not (GetPlayer.Order in [soJump, soJumpHole, soTeleport]) or
-      ((GetPlayer.Order = soJumpHole) and (GetPlayer.OrderStateData = HoleExitOrderState)) then
+    if not (GetPlayer.Order in [order_jump, order_black_hole, order_teleport]) or
+      ((GetPlayer.Order = order_black_hole) and (GetPlayer.OrderStateData = HoleExitOrderState)) then
     begin
       QueueGalaxyTurnCalculation;
       StarMapScreen.SetMapCenterManually(TruncatePointF(GetPlayer.Position));
-      StarMapScreen.ResumeMode := smrTurnFilm;
-      AdvanceLoading(nil, 0);
+      StarMapScreen.ResumeMode := map_resume_playback;
+      AdvanceLoading(0, 0);
       Exit;
     end;
     Galaxy.ClearJumpGates;
@@ -251,20 +247,20 @@ begin
     Present;
   end;
 end;
-{ @end $671120 }
+{ @end $521F9C }
 
-{ @routine $671440 TfJump_AdvanceLoading }
-procedure TfJump.AdvanceLoading(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $522298 TfJump_AdvanceLoading }
+procedure TfJump.AdvanceLoading(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Loads: TList;
 begin
   if not LoadingStarted then
   begin
     LoadingStarted := True;
-    if TransitionTimer <> nil then
+    if TransitionTimer <> 0 then
     begin
       CancelCallbackTimer(TransitionTimer);
-      TransitionTimer := nil;
+      TransitionTimer := 0;
     end;
     Loads := TList.Create;
     QueueSpaceLoadingAssets(Loads, RootUiObject);
@@ -288,22 +284,22 @@ begin
     LoadPanel.SetProgress(Progress);
     if (NoPendingLoads or not CacheLoader.IsRunning) and (Progress >= 1) then
     begin
-      if TransitionTimer <> nil then
+      if TransitionTimer <> 0 then
       begin
         CancelCallbackTimer(TransitionTimer);
-        TransitionTimer := nil;
+        TransitionTimer := 0;
       end;
       if GetPlayer.IsDockedToShip then
       begin
         RuinsTalkScreen.ShowArrivalVideo := True;
-        RequestedScreenId := screenRuinsTalk;
+        RequestedScreenId := screen_ruins_talk;
       end
       else
       begin
-        RequestedScreenId := screenStarMap;
+        RequestedScreenId := screen_star_map;
         if RestoreOrdersOnArrival then
         begin
-          StarMapScreen.ResumeMode := smrOrders;
+          StarMapScreen.ResumeMode := map_resume_orders;
           SpaceViewPosition := GetPlayer.Position;
           RestoreOrdersOnArrival := False;
         end;
@@ -312,39 +308,39 @@ begin
     end;
   end;
 end;
-{ @end $671440 }
+{ @end $522298 }
 
-{ @routine $671700 TfJump_AdvanceMovie }
-procedure TfJump.AdvanceMovie(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $5224F4 TfJump_AdvanceMovie }
+procedure TfJump.AdvanceMovie(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   if (GetByName('Film') as TxvidGI).SetPlaybackTime(timeGetTime - MovieStartTick) then StopMovie;
 end;
-{ @end $671700 }
+{ @end $5224F4 }
 
-{ @routine $67176C TfJump_StopMovie }
+{ @routine $522554 TfJump_StopMovie }
 function TfJump.StopMovie: Boolean;
 begin
-  Result := MovieTimer <> nil;
+  Result := MovieTimer <> 0;
   if MusicEnabled and Result then MusicManager.StopImmediately;
-  if MovieTimer <> nil then
+  if MovieTimer <> 0 then
   begin
     CancelCallbackTimer(MovieTimer);
-    MovieTimer := nil;
+    MovieTimer := 0;
   end;
   InvalidateViewport;
-  if TransitionTimer <> nil then
+  if TransitionTimer <> 0 then
   begin
     CancelCallbackTimer(TransitionTimer);
-    TransitionTimer := nil;
+    TransitionTimer := 0;
   end;
   TransitionTimer := ScheduleCallbackTimer(20, 20, AdvanceTravel);
 end;
-{ @end $67176C }
+{ @end $522554 }
 
-{ @routine $671820 TfJump_SelectMusic }
+{ @routine $5225D8 TfJump_SelectMusic }
 procedure TfJump.SelectMusic;
 begin
 end;
-{ @end $671820 }
+{ @end $5225D8 }
 
 end.

@@ -1,5 +1,4 @@
 unit fMainForm;
-// Unit bracket (inferred): .text 0x006814D0..0x006843C5; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -8,53 +7,53 @@ uses EC_BlockPar, GI_MessageLoop, Types, fPanelLoad;
 type
   TfMainForm = class(TMessageLoopGI) // @size 0xF4
   public
-    BackgroundTimer: PCallbackTimerGI; // @offset 0xD0
+    BackgroundTimer: TCallbackTimerIdGI; // @offset 0xD0
     BackgroundScrollOffset: Integer; // @offset 0xD4
     LastMenuShipAnimation: Integer; // @offset 0xD8
     LastGaalShipAnimation: Integer; // @offset 0xDC
-    MenuTextState: WideString; // @offset $E0 Cleared on open; other use remains unresolved.
+    MenuTextState: WideString; // @offset $E0 Cleared on open; otherwise unused in the recovered code.
+    GapE4: array[0..7] of Byte; { @offset 228 }
     PopupState: Integer; // @offset $EC Cleared when closing PanelAB.
     LoadPanel: TfPanelLoad; // @offset 0xF0
-
-    constructor Create; // @addr 0x68157C
-    destructor Destroy; override; // @addr 0x6815D4
-    procedure InitializeLayout; override; // @addr 0x68162C
-    procedure OnOpen; override; // @addr 0x682B18
-    procedure OnClose; override; // @addr 0x68384C
-    procedure SelectMusic; override; // @addr 0x68437C
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x6843A8
-    procedure QuitClicked(Sender: TObjectGI); // @addr 0x683864
-    procedure NewGameClicked(Sender: TObjectGI); // @addr 0x683910
-    procedure AchievementsClicked(Sender: TObjectGI); // @addr 0x683954
-    procedure LoadGameClicked(Sender: TObjectGI); // @addr 0x6839B0
-    procedure SettingsClicked(Sender: TObjectGI); // @addr 0x683A14
-    procedure ScoresClicked(Sender: TObjectGI); // @addr 0x683A70
-    procedure AboutClicked(Sender: TObjectGI); // @addr 0x683A98
-    procedure RobotBattleClicked(Sender: TObjectGI); // @addr 0x68423C
-    procedure TextQuestClicked(Sender: TObjectGI); // @addr 0x684288
-    procedure ArcadeBattleClicked(Sender: TObjectGI); // @addr 0x6842D4
-    procedure ModsClicked(Sender: TObjectGI); // @addr 0x684320
-    procedure MenuShipAnimationFinished(Sender: TObjectGI); // @addr 0x683D80
-    procedure GaalShipAnimationFinished(Sender: TObjectGI); // @addr 0x683F68
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x683ACC
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x683D54
-    procedure ScrollBackground(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x684120
-    procedure ClosePopup; // @addr 0x6841DC
+    procedure OnOpen; override; // @addr 0x0052027C
+    procedure OnClose; override; // @addr 0x00520EEC
+    procedure SelectMusic; override; // @addr 0x005218B4
+    procedure InitializeLayout; override; // @addr 0x0051F0A0
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005218D8
+    constructor Create; // @addr 0x0051F01C
+    destructor Destroy; override; // @addr 0x0051F064
+    procedure QuitClicked(Sender: TObjectGI); // @addr 0x00520EF8
+    procedure NewGameClicked(Sender: TObjectGI); // @addr 0x00520F9C
+    procedure AchievementsClicked(Sender: TObjectGI); // @addr 0x00520FD0
+    procedure LoadGameClicked(Sender: TObjectGI); // @addr 0x0052101C
+    procedure SettingsClicked(Sender: TObjectGI); // @addr 0x00521070
+    procedure ScoresClicked(Sender: TObjectGI); // @addr 0x005210BC
+    procedure AboutClicked(Sender: TObjectGI); // @addr 0x005210D0
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x005210F4
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0052134C
+    procedure MenuShipAnimationFinished(Sender: TObjectGI); // @addr 0x0052136C
+    procedure GaalShipAnimationFinished(Sender: TObjectGI); // @addr 0x00521534
+    procedure ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x005216C8
+    procedure ClosePopup; // @addr 0x00521764
+    procedure RobotBattleClicked(Sender: TObjectGI); // @addr 0x005217B4
+    procedure TextQuestClicked(Sender: TObjectGI); // @addr 0x005217F0
+    procedure ArcadeBattleClicked(Sender: TObjectGI); // @addr 0x0052182C
+    procedure ModsClicked(Sender: TObjectGI); // @addr 0x00521868
   end;
 
 implementation
 
-uses Classes, Windows, SysUtils, GR_Main, Globals, GlobalsV, GI_GraphButton, GI_GAI, GI_MessageBox, GI_Label, GI_Image, EC_Str, aMyFunction, aScript, aConst, fShip2, fSaveManager, fMods, Robot;
+uses aGalaxy, aSaveLoad, Classes, Windows, SysUtils, GR_Main, Globals, GlobalsV, GI_GraphButton, GI_GAI, GI_MessageBox, GI_Label, GI_Image, EC_Str, aMyFunction, aScript, aConst, fShip2, fSaveManager, fMods, Robot;
 
-{ @routine $68157C TfMainForm_Create }
+{ @routine $51F01C TfMainForm_Create }
 constructor TfMainForm.Create;
 begin
   inherited Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $68157C }
+{ @end $51F01C }
 
-{ @routine $6815D4 TfMainForm_Destroy }
+{ @routine $51F064 TfMainForm_Destroy }
 destructor TfMainForm.Destroy;
 begin
   if LoadPanel <> nil then
@@ -64,9 +63,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6815D4 }
+{ @end $51F064 }
 
-{ @routine $68162C TfMainForm_InitializeLayout }
+{ @routine $51F0A0 TfMainForm_InitializeLayout }
 procedure TfMainForm.InitializeLayout;
 var
   OffsetX, OffsetY, LogoShift: Integer;
@@ -78,16 +77,16 @@ begin
   AppendLogTextThreadSafe('fMainForm... ');
   with GetByName('LVersion') as TLabelGI do
   begin
-    if Cardinal(GameScreenWidth) >= 1280 then
+    if GameScreenWidth >= 1280 then
     begin
       SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight));
-      SetText(ReplaceAllWideString(LocalizedText('FormMain.Version'), '<Value>', GameVersionText));
+      Text := ReplaceAllWideString(LocalizedText('FormMain.Version'), '<Value>', GameVersionText);
       LogoShift := 0;
     end
     else
     begin
       SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight - 7));
-      SetText(ReplaceAllWideString(LocalizedText('FormMain.Version2'), '<Value>', GameVersionText));
+      Text := ReplaceAllWideString(LocalizedText('FormMain.Version2'), '<Value>', GameVersionText);
       LogoShift := 16;
     end;
   end;
@@ -100,10 +99,10 @@ begin
     ViewportRect := Classes.Rect(0, 0, GameScreenWidth, GameScreenHeight);
     OffsetX := 0;
     OffsetY := 0;
-    if Cardinal(GameScreenWidth) >= 1600 then
+    if GameScreenWidth >= 1600 then
     begin
       OffsetX := -250;
-      if (Cardinal(GameScreenHeight) >= 900) and (Cardinal(GameScreenHeight) < 1040) then OffsetY := (1040 - GameScreenHeight) shr 1;
+      if (GameScreenHeight >= 900) and (GameScreenHeight < 1040) then OffsetY := (1040 - Integer(GameScreenHeight)) shr 1;
     end;
     with GetByName('MainPanel') do
     begin
@@ -146,10 +145,10 @@ begin
         begin
           with CaptionControl as TgaiGI do
           begin
-            if (Cardinal(GameScreenWidth) >= 1600) and (Cardinal(GameScreenHeight) >= 900) then
+            if (GameScreenWidth >= 1600) and (GameScreenHeight >= 900) then
             begin
               SetSize(Classes.Point(843, 218));
-              SetPosition(Classes.Point((GameScreenWidth - ClientSize.X) div 2, 57));
+              SetPosition(Classes.Point((Integer(GameScreenWidth) - ClientSize.X) div 2, 57));
               SetImagePath('Bm.FormMain3.CaptionLarge');
             end
             else SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2 + 50, LocalPosition.Y));
@@ -159,30 +158,30 @@ begin
         begin
           with CaptionControl as TImageGI do
           begin
-            if (Cardinal(GameScreenWidth) >= 1600) and (Cardinal(GameScreenHeight) >= 900) then
+            if (GameScreenWidth >= 1600) and (GameScreenHeight >= 900) then
             begin
               SetSize(Classes.Point(843, 218));
-              SetPosition(Classes.Point((GameScreenWidth - ClientSize.X) div 2, 57));
+              SetPosition(Classes.Point((Integer(GameScreenWidth) - ClientSize.X) div 2, 57));
               Extension := ExtractFileExtNoDotW(Trim(LowerCase(AnsiString(CacheDataRoot.FindEntry('Bm').ChildData.FindEntry('FormMain3').ChildData.FindEntry('CaptionLarge').SharedFileRef.FileRef.FileName))));
-              if Extension = 'gai' then SetImagePath('GAI,Bm.FormMain3.CaptionLarge')
-              else SetImagePath('GI,Bm.FormMain3.CaptionLarge');
+              if Extension = 'gai' then ImageSourcePath := 'GAI,Bm.FormMain3.CaptionLarge'
+              else ImageSourcePath := 'GI,Bm.FormMain3.CaptionLarge';
             end
             else SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2 + 50, LocalPosition.Y));
           end;
         end;
         with FindByNameRecursive('CaptionBlur') as TImageGI do
         begin
-          if (Cardinal(GameScreenWidth) >= 1600) and (Cardinal(GameScreenHeight) >= 900) then
-            SetPosition(Classes.Point((GameScreenWidth - ClientSize.X) div 2 - 7, -29))
+          if (GameScreenWidth >= 1600) and (GameScreenHeight >= 900) then
+            SetPosition(Classes.Point((Integer(GameScreenWidth) - ClientSize.X) div 2 - 7, -29))
           else SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2 + 50, LocalPosition.Y));
         end;
         with FindByNameRecursive('SubName') as TImageGI do
         begin
-          if (Cardinal(GameScreenWidth) >= 1600) and (Cardinal(GameScreenHeight) >= 900) then
+          if (GameScreenWidth >= 1600) and (GameScreenHeight >= 900) then
           begin
-            SetImagePath('GI,Bm.FormMain3.SubLarge');
+            ImageSourcePath := 'GI,Bm.FormMain3.SubLarge';
             SetSize(Classes.Point(932, 76));
-            SetPosition(Classes.Point((GameScreenWidth - ClientSize.X) div 2 - 54, 320));
+            SetPosition(Classes.Point((Integer(GameScreenWidth) - ClientSize.X) div 2 - 54, 320));
           end
           else SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2 + 50, LocalPosition.Y));
         end;
@@ -200,9 +199,9 @@ begin
   with GetByName('LoadAB') as TGraphButtonGI do UpCallback := ArcadeBattleClicked;
   with GetByName('Mods') as TGraphButtonGI do UpCallback := ModsClicked;
 end;
-{ @end $68162C }
+{ @end $51F0A0 }
 
-{ @routine $682B18 TfMainForm_OnOpen }
+{ @routine $52027C TfMainForm_OnOpen }
 procedure TfMainForm.OnOpen;
 var I: Integer;
 begin
@@ -235,13 +234,13 @@ begin
   SelectMusic;
   GetByName('MainPanel').KeyDownCallback := MainPanelKeyDown;
   BackgroundScrollOffset := 0;
-  if BackgroundTimer <> nil then
+  if BackgroundTimer <> 0 then
   begin
     CancelCallbackTimer(BackgroundTimer);
-    BackgroundTimer := nil;
+    BackgroundTimer := 0;
   end;
   if AnimMainFon then BackgroundTimer := ScheduleCallbackTimer(40, 40, ScrollBackground);
-  ScrollBackground(nil, 0);
+  ScrollBackground(0, 0);
   if GetByName('Logo1C') is TgaiGI then
     with GetByName('Logo1C') as TgaiGI do
     begin
@@ -284,7 +283,7 @@ begin
     end;
     SetActive(True);
   end;
-  if Cardinal(GameScreenWidth) >= 1600 then
+  if GameScreenWidth >= 1600 then
   begin
     if FindControlByPath('AnimGaalShip') <> nil then
       with GetByName('AnimGaalShip') as TgaiGI do
@@ -315,113 +314,113 @@ begin
       end;
   end
   else if FindControlByPath('AnimGaalShip') <> nil then GetByName('AnimGaalShip').SetActive(False);
-  with GetByName('LoadRobotCnt') as TLabelGI do SetText(LoadRobotScreen.GetCompletionSummary);
-  with GetByName('LoadQuestCnt') as TLabelGI do SetText(LoadQuestScreen.GetCompletionSummary);
-  with GetByName('LoadABCnt') as TLabelGI do SetText(LoadArcadeScreen.GetCatalogSummary);
+  with GetByName('LoadRobotCnt') as TLabelGI do Text := LoadRobotScreen.GetCompletionSummary;
+  with GetByName('LoadQuestCnt') as TLabelGI do Text := LoadQuestScreen.GetCompletionSummary;
+  with GetByName('LoadABCnt') as TLabelGI do Text := LoadArcadeScreen.GetCatalogSummary;
   with GetByName('ModsCnt') as TLabelGI do
   begin
-    if SkipModsOnReload then SetText(RedColorTag + IntToWideString(CountDelimitedPartsW(SelectedMods, ',')) + EndColorTag)
-    else SetText(IntToWideString(CountDelimitedPartsW(SelectedMods, ',')));
+    if SkipModsOnReload then Text := RedColorTag + IntToWideString(CountDelimitedPartsW(SelectedMods, ',')) + EndColorTag
+    else Text := IntToWideString(CountDelimitedPartsW(SelectedMods, ','));
   end;
   if ShowWineWarning then
   begin
     ShowWineWarning := False;
-    ShowMessageBoxGI(Self, LocalizedColorText('Warning.WeRunOnWine'), mbgCancel or mbgUnused04);
+    ShowMessageBoxGI(Self, LocalizedColorText('Warning.WeRunOnWine'), messagebox_cancel or messagebox_info);
   end;
   if ShowXonarWarning then
   begin
     ShowXonarWarning := False;
-    ShowMessageBoxGI(Self, LocalizedColorText('Warning.XonarDetected'), mbgCancel or mbgUnused04);
+    ShowMessageBoxGI(Self, LocalizedColorText('Warning.XonarDetected'), messagebox_cancel or messagebox_info);
   end;
 end;
-{ @end $682B18 }
+{ @end $52027C }
 
-{ @routine $68384C TfMainForm_OnClose }
+{ @routine $520EEC TfMainForm_OnClose }
 procedure TfMainForm.OnClose;
 begin
   LoadPanel.OnClose;
 end;
-{ @end $68384C }
+{ @end $520EEC }
 
-{ @routine $683864 TfMainForm_QuitClicked }
+{ @routine $520EF8 TfMainForm_QuitClicked }
 procedure TfMainForm.QuitClicked(Sender: TObjectGI);
 begin
-  if ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormMain.MsgExit'), mbgOK or mbgCancel or mbgQuestion) = mbgResultOK then
+  if ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormMain.MsgExit'), messagebox_ok or messagebox_cancel or messagebox_question) = messagebox_result_ok then
   begin
-    RequestedScreenId := screenNone;
+    RequestedScreenId := screen_none;
     RequestClose(1);
   end;
 end;
-{ @end $683864 }
+{ @end $520EF8 }
 
-{ @routine $683910 TfMainForm_NewGameClicked }
+{ @routine $520F9C TfMainForm_NewGameClicked }
 procedure TfMainForm.NewGameClicked(Sender: TObjectGI);
 begin
-  ShipScreen.SelectedHoldKind := phkEmpty;
+  ShipScreen.SelectedHoldKind := hold_empty;
   ShipScreen.SelectedHoldItem := nil;
-  RequestedScreenId := screenNewGame;
+  RequestedScreenId := screen_new_game;
   RequestClose(1);
 end;
-{ @end $683910 }
+{ @end $520F9C }
 
-{ @routine $683954 TfMainForm_AchievementsClicked }
+{ @routine $520FD0 TfMainForm_AchievementsClicked }
 procedure TfMainForm.AchievementsClicked(Sender: TObjectGI);
 begin
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
+  Self.ShowCursor := True;
   AchievementsReturnScreenId := FormToId(Self);
-  RequestedScreenId := screenAchievements;
+  RequestedScreenId := screen_achievements;
   RequestClose(1);
 end;
-{ @end $683954 }
+{ @end $520FD0 }
 
-{ @routine $6839B0 TfMainForm_LoadGameClicked }
+{ @routine $52101C TfMainForm_LoadGameClicked }
 procedure TfMainForm.LoadGameClicked(Sender: TObjectGI);
 begin
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
+  Self.ShowCursor := True;
   SaveManagerReturnScreenId := FormToId(Self);
-  SaveManagerMode := smmLoad;
-  RequestedScreenId := screenSaveManager;
+  SaveManagerMode := save_dialog_load;
+  RequestedScreenId := screen_save_manager;
   RequestClose(1);
 end;
-{ @end $6839B0 }
+{ @end $52101C }
 
-{ @routine $683A14 TfMainForm_SettingsClicked }
+{ @routine $521070 TfMainForm_SettingsClicked }
 procedure TfMainForm.SettingsClicked(Sender: TObjectGI);
 begin
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
+  Self.ShowCursor := True;
   SettingsReturnScreenId := FormToId(Self);
-  RequestedScreenId := screenSettings;
+  RequestedScreenId := screen_settings;
   RequestClose(1);
 end;
-{ @end $683A14 }
+{ @end $521070 }
 
-{ @routine $683A70 TfMainForm_ScoresClicked }
+{ @routine $5210BC TfMainForm_ScoresClicked }
 procedure TfMainForm.ScoresClicked(Sender: TObjectGI);
 begin
-  RequestedScreenId := screenScores;
+  RequestedScreenId := screen_scores;
   RequestClose(1);
 end;
-{ @end $683A70 }
+{ @end $5210BC }
 
-{ @routine $683A98 TfMainForm_AboutClicked }
+{ @routine $5210D0 TfMainForm_AboutClicked }
 procedure TfMainForm.AboutClicked(Sender: TObjectGI);
 begin
   AboutScreen.ReturnToScores := False;
-  RequestedScreenId := screenAbout;
+  RequestedScreenId := screen_about;
   RequestClose(1);
 end;
-{ @end $683A98 }
+{ @end $5210D0 }
 
-{ @routine $683ACC TfMainForm_MainPanelKeyDown }
+{ @routine $5210F4 TfMainForm_MainPanelKeyDown }
 procedure TfMainForm.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
@@ -429,25 +428,32 @@ begin
   begin
     TGraphButtonGI(GetByName('LoadQuest')).ExecuteOnPressCode;
     TextQuestClicked(nil);
-  end
-  else if (Key = Ord('R')) and IsInstallFeatureEnabled('Robot') and
+    Exit;
+  end;
+  if (Key = Ord('R')) and IsInstallFeatureEnabled('Robot') and
     (RobotInterface <> nil) and (RobotInterface.Support = 0) and (FindControlByPath('PanelRL') = nil) then
   begin
     TGraphButtonGI(GetByName('LoadRobot')).ExecuteOnPressCode;
     RobotBattleClicked(nil);
-  end
-  else if (Key = Ord('A')) or (Key = Ord('F')) then
+    Exit;
+  end;
+  if (Key = Ord('A')) or (Key = Ord('F')) then
   begin
     TGraphButtonGI(GetByName('LoadAB')).ExecuteOnPressCode;
     ArcadeBattleClicked(nil);
-  end
-  else if Key = Ord('M') then ModsClicked(nil)
-  else if (Key = VK_F3) or (Key = Ord('L')) then
+    Exit;
+  end;
+  if Key = Ord('M') then
+  begin
+    ModsClicked(nil);
+    Exit;
+  end;
+  if (Key = VK_F3) or (Key = Ord('L')) then
   begin
     TGraphButtonGI(GetByName('Load')).ExecuteOnPressCode;
     SaveManagerReturnScreenId := FormToId(Self);
-    SaveManagerMode := smmLoad;
-    RequestedScreenId := screenSaveManager;
+    SaveManagerMode := save_dialog_load;
+    RequestedScreenId := screen_save_manager;
     RequestClose(1);
   end
   else if Key = VK_ESCAPE then
@@ -466,16 +472,16 @@ begin
     SettingsClicked(nil);
   end;
 end;
-{ @end $683ACC }
+{ @end $5210F4 }
 
-{ @routine $683D54 TfMainForm_MainPanelMouseMove }
+{ @routine $52134C TfMainForm_MainPanelMouseMove }
 procedure TfMainForm.MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   RefreshTimerTick;
 end;
-{ @end $683D54 }
+{ @end $52134C }
 
-{ @routine $683D80 TfMainForm_MenuShipAnimationFinished }
+{ @routine $52136C TfMainForm_MenuShipAnimationFinished }
 procedure TfMainForm.MenuShipAnimationFinished(Sender: TObjectGI);
 var Index: Integer;
 begin
@@ -497,9 +503,9 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $683D80 }
+{ @end $52136C }
 
-{ @routine $683F68 TfMainForm_GaalShipAnimationFinished }
+{ @routine $521534 TfMainForm_GaalShipAnimationFinished }
 procedure TfMainForm.GaalShipAnimationFinished(Sender: TObjectGI);
 var Index: Integer;
 begin
@@ -521,10 +527,10 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $683F68 }
+{ @end $521534 }
 
-{ @routine $684120 TfMainForm_ScrollBackground }
-procedure TfMainForm.ScrollBackground(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $5216C8 TfMainForm_ScrollBackground }
+procedure TfMainForm.ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Offset: Integer;
 begin
   Inc(BackgroundScrollOffset);
@@ -535,9 +541,9 @@ begin
   end;
   with GetByName('ImageFon2') do SetPosition(Classes.Point(ClientSize.X - Offset, 0));
 end;
-{ @end $684120 }
+{ @end $5216C8 }
 
-{ @routine $6841DC TfMainForm_ClosePopup }
+{ @routine $521764 TfMainForm_ClosePopup }
 procedure TfMainForm.ClosePopup;
 var Control: TObjectGI;
 begin
@@ -549,72 +555,72 @@ begin
     Control.Free;
   end;
 end;
-{ @end $6841DC }
+{ @end $521764 }
 
-{ @routine $68423C TfMainForm_RobotBattleClicked }
+{ @routine $5217B4 TfMainForm_RobotBattleClicked }
 procedure TfMainForm.RobotBattleClicked(Sender: TObjectGI);
 begin
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
-  RequestedScreenId := screenLoadRobot;
+  Self.ShowCursor := True;
+  RequestedScreenId := screen_planet_battle_selection;
   RequestClose(1);
 end;
-{ @end $68423C }
+{ @end $5217B4 }
 
-{ @routine $684288 TfMainForm_TextQuestClicked }
+{ @routine $5217F0 TfMainForm_TextQuestClicked }
 procedure TfMainForm.TextQuestClicked(Sender: TObjectGI);
 begin
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
-  RequestedScreenId := screenLoadQuest;
+  Self.ShowCursor := True;
+  RequestedScreenId := screen_quest_selection;
   RequestClose(1);
 end;
-{ @end $684288 }
+{ @end $5217F0 }
 
-{ @routine $6842D4 TfMainForm_ArcadeBattleClicked }
+{ @routine $52182C TfMainForm_ArcadeBattleClicked }
 procedure TfMainForm.ArcadeBattleClicked(Sender: TObjectGI);
 begin
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
-  RequestedScreenId := screenLoadArcade;
+  Self.ShowCursor := True;
+  RequestedScreenId := screen_arcade_selection;
   RequestClose(1);
 end;
-{ @end $6842D4 }
+{ @end $52182C }
 
-{ @routine $684320 TfMainForm_ModsClicked }
+{ @routine $521868 TfMainForm_ModsClicked }
 procedure TfMainForm.ModsClicked(Sender: TObjectGI);
 begin
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
-  SetCursorActive(True);
+  Self.ShowCursor := True;
   ShowModsManager(Self);
   if ReloadModsRequested then
   begin
-    RequestedScreenId := screenNone;
-    PostLoadScreenId := screenMainMenu;
+    RequestedScreenId := screen_none;
+    PostLoadScreenId := screen_main_menu;
     RequestClose(1);
   end;
 end;
-{ @end $684320 }
+{ @end $521868 }
 
-{ @routine $68437C TfMainForm_SelectMusic }
+{ @routine $5218B4 TfMainForm_SelectMusic }
 procedure TfMainForm.SelectMusic;
 begin
   MusicManager.PlayCategory('Base');
 end;
-{ @end $68437C }
+{ @end $5218B4 }
 
-{ @routine $6843A8 TfMainForm_ExecuteUiCode }
+{ @routine $5218D8 TfMainForm_ExecuteUiCode }
 procedure TfMainForm.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   ExecuteGameplayUiCode(Block, Key);
 end;
-{ @end $6843A8 }
+{ @end $5218D8 }
 
 end.

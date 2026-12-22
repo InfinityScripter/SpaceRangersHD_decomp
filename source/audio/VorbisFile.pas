@@ -1,9 +1,11 @@
 unit VorbisFile;
-// Unit bracket (inferred): .text 0x0084E5D8..0x0084ECA1; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses SyncObjs, DirectSound, EC_FileStream;
+
+type
+  PCriticalSection = ^TCriticalSection;
 
 const
   // OpenVorbisStream always advertises this format, independent of file metadata.
@@ -14,21 +16,21 @@ const
   VorbisOutputBytesPerSecond = VorbisOutputSampleRate * VorbisOutputBlockAlign;
 
 type
-  PCriticalSection = ^TCriticalSection;
   // libvorbis owns the internal OggVorbis_File fields. The Delphi wrapper
   // embeds it at +8 and keeps the shared lock and current bitstream after it.
   TOggWorker = class(TObject) // @size $2E4
+    Gap4: array[0..3] of Byte; { @offset 4 }
   public
-    VorbisState: array[0..$2CF] of Byte; // @offset $08
+    VorbisState: array[0..719] of Byte; // @offset $08
     Lock: PCriticalSection; // @offset $2D8
     Bitstream: Integer; // @offset $2DC
     ExternalLibrary: Boolean; // @offset $2E0
-    constructor Create(var SharedLock: TCriticalSection; UseExternalLibrary: Boolean); // @addr $84E658
-    destructor Destroy; override; // @addr $84E6FC @note "Decrements the shared use count without unloading or clearing the decoder."
+    constructor Create(var SharedLock: TCriticalSection; UseExternalLibrary: Boolean); // @addr $4B7164
+    destructor Destroy; override; // @addr $4B71F4 @note "Decrements the shared use count without unloading or clearing the decoder."
 
   end;
   // libvorbisfile C ABI: https://github.com/xiph/vorbis/blob/master/include/vorbis/vorbisfile.h
-  TVorbisReadCallback = function(Buffer: Pointer; Size, Count: Cardinal; Source: Pointer): Cardinal; cdecl;
+  TVorbisReadCallback = function (Buffer: Pointer; Size: Cardinal; Count: Cardinal; Source: Pointer): Cardinal; cdecl;
   TVorbisSeekCallback = function(Source: Pointer; Offset: Int64; Origin: Integer): Integer; cdecl;
   TVorbisCloseCallback = function(Source: Pointer): Integer; cdecl;
   TVorbisTellCallback = function(Source: Pointer): Integer; cdecl;
@@ -40,7 +42,7 @@ type
   end;
   TVorbisFileStatus = function(State: Pointer): Integer; cdecl;
   TVorbisFOpen = function(Path: PAnsiChar; State: Pointer): Integer; cdecl;
-  TVorbisOpenCallbacks = function(Source, State: Pointer; Initial: PAnsiChar; InitialBytes: Integer; Callbacks: TVorbisCallbacks): Integer; cdecl;
+  TVorbisOpenCallbacks = function (Source: Pointer; State: Pointer; Initial: PAnsiChar; InitialBytes: Integer; Callbacks: TVorbisCallbacks): Integer; cdecl;
   TVorbisLinkStatus = function(State: Pointer; Link: Integer): Integer; cdecl;
   TVorbisLinkCount = function(State: Pointer; Link: Integer): Int64; cdecl;
   TVorbisLinkTime = function(State: Pointer; Link: Integer): Double; cdecl;
@@ -50,45 +52,44 @@ type
   TVorbisTellTime = function(State: Pointer): Double; cdecl;
   TVorbisLinkInfo = function(State: Pointer; Link: Integer): Pointer; cdecl;
   TVorbisReadFloat = function(State: Pointer; var Channels: Pointer; Samples: Integer; var Bitstream: Integer): Integer; cdecl;
-  TVorbisRead = function(State, Buffer: Pointer; Length, BigEndian, WordSize, SignedSamples: Integer; var Bitstream: Integer): Integer; cdecl;
+  TVorbisRead = function (State: Pointer; Buffer: Pointer; Length: Integer; BigEndian: Integer; WordSize: Integer; SignedSamples: Integer; var Bitstream: Integer): Integer; cdecl;
 
 var
-  VorbisLoaded: Boolean = False; // @addr $882728
-  VorbisClear: TVorbisFileStatus; // @addr $88C3B0
-  VorbisFOpen: TVorbisFOpen; // @addr $88C3B4
-  VorbisOpenCallbacks: TVorbisOpenCallbacks; // @addr $88C3B8
-  VorbisTestCallbacks: TVorbisOpenCallbacks; // @addr $88C3BC
-  VorbisTestOpen: TVorbisFileStatus; // @addr $88C3C0
-  VorbisBitrate: TVorbisLinkStatus; // @addr $88C3C4
-  VorbisBitrateInstant: TVorbisFileStatus; // @addr $88C3C8
-  VorbisStreams: TVorbisFileStatus; // @addr $88C3CC
-  VorbisSeekable: TVorbisFileStatus; // @addr $88C3D0
-  VorbisSerialNumber: TVorbisLinkStatus; // @addr $88C3D4
-  VorbisRawTotal: TVorbisLinkCount; // @addr $88C3D8
-  VorbisPcmTotal: TVorbisLinkCount; // @addr $88C3DC
-  VorbisTimeTotal: TVorbisLinkTime; // @addr $88C3E0
-  VorbisRawSeek: TVorbisSeekOffset; // @addr $88C3E4
-  VorbisPcmSeek: TVorbisSeekOffset; // @addr $88C3E8
-  VorbisPcmSeekPage: TVorbisSeekOffset; // @addr $88C3EC
-  VorbisTimeSeek: TVorbisSeekTime; // @addr $88C3F0
-  VorbisTimeSeekPage: TVorbisSeekTime; // @addr $88C3F4
-  VorbisRawTell: TVorbisTellOffset; // @addr $88C3F8
-  VorbisPcmTell: TVorbisTellOffset; // @addr $88C3FC
-  VorbisTimeTell: TVorbisTellTime; // @addr $88C400
-  VorbisInfo: TVorbisLinkInfo; // @addr $88C404
-  VorbisComment: TVorbisLinkInfo; // @addr $88C408
-  VorbisReadFloat: TVorbisReadFloat; // @addr $88C40C
-  VorbisRead: TVorbisRead; // @addr $88C410
+  VorbisLoaded: Boolean = False; // @addr $80B6E8
+  VorbisClear: TVorbisFileStatus; // @addr $819E68
+  VorbisFOpen: TVorbisFOpen; // @addr $819E6C
+  VorbisOpenCallbacks: TVorbisOpenCallbacks; // @addr $819E70
+  VorbisTestCallbacks: TVorbisOpenCallbacks; // @addr $819E74
+  VorbisTestOpen: TVorbisFileStatus; // @addr $819E78
+  VorbisBitrate: TVorbisLinkStatus; // @addr $819E7C
+  VorbisBitrateInstant: TVorbisFileStatus; // @addr $819E80
+  VorbisStreams: TVorbisFileStatus; // @addr $819E84
+  VorbisSeekable: TVorbisFileStatus; // @addr $819E88
+  VorbisSerialNumber: TVorbisLinkStatus; // @addr $819E8C
+  VorbisRawTotal: TVorbisLinkCount; // @addr $819E90
+  VorbisPcmTotal: TVorbisLinkCount; // @addr $819E94
+  VorbisTimeTotal: TVorbisLinkTime; // @addr $819E98
+  VorbisRawSeek: TVorbisSeekOffset; // @addr $819E9C
+  VorbisPcmSeek: TVorbisSeekOffset; // @addr $819EA0
+  VorbisPcmSeekPage: TVorbisSeekOffset; // @addr $819EA4
+  VorbisTimeSeek: TVorbisSeekTime; // @addr $819EA8
+  VorbisTimeSeekPage: TVorbisSeekTime; // @addr $819EAC
+  VorbisRawTell: TVorbisTellOffset; // @addr $819EB0
+  VorbisPcmTell: TVorbisTellOffset; // @addr $819EB4
+  VorbisTimeTell: TVorbisTellTime; // @addr $819EB8
+  VorbisInfo: TVorbisLinkInfo; // @addr $819EBC
+  VorbisComment: TVorbisLinkInfo; // @addr $819EC0
+  VorbisReadFloat: TVorbisReadFloat; // @addr $819EC4
+  VorbisRead: TVorbisRead; // @addr $819EC8
 
-  VorbisUseCount: Integer; // @addr $88C414
-  VorbisCallbacks: TVorbisCallbacks; // @addr $88C418
-  VorbisLibrary: Cardinal; // @addr $88C428
+  VorbisUseCount: Integer; // @addr $819ECC
+  VorbisCallbacks: TVorbisCallbacks; // @addr $819ED0
+  VorbisLibrary: Cardinal; // @addr $819EE0
+function ReadVorbisSource(Buffer: Pointer; Size: Cardinal; Count: Cardinal; Source: Pointer): Cardinal; cdecl; // @addr $4B714C @note "Returns bytes read, rather than fread's element count."
+function OpenVorbisStream(Decoder: TOggWorker; var Format: TSoundWaveFormat; var Stream: TFileStreamEC): Integer; stdcall; // @addr $4B724C @note "Always advertises stereo 44100-Hz signed 16-bit PCM; raises if ov_open_callbacks fails."
 
-procedure LoadVorbisLibrary; // @addr $84E99C
-function ReadVorbisSource(Buffer: Pointer; Size, Count: Cardinal; Source: Pointer): Cardinal; cdecl; // @addr $84E630 @note "Returns bytes read, rather than fread's element count."
-function OpenVorbisStream(Decoder: TOggWorker; var Format: TSoundWaveFormat; var Stream: TFileStreamEC): Integer; stdcall; // @addr $84E768 @note "Always advertises stereo 44100-Hz signed 16-bit PCM; raises if ov_open_callbacks fails."
-
-function ReadVorbisSamples(Decoder: TOggWorker; Buffer: Pointer; var ByteCount: Integer): Integer; stdcall; // @addr $84E880
+function ReadVorbisSamples(Decoder: TOggWorker; Buffer: Pointer; var ByteCount: Integer): Integer; stdcall; // @addr $4B7344
+procedure LoadVorbisLibrary; // @addr $4B7444
 
 implementation
 
@@ -103,16 +104,16 @@ const
   VorbisSignedSamples = 1;
   VorbisScratchBytes = 4096;
 
-{ @routine $84E630 ReadVorbisSource }
+{ @routine $4B714C ReadVorbisSource }
 function ReadVorbisSource(Buffer: Pointer; Size, Count: Cardinal; Source: Pointer): Cardinal; cdecl;
 var Stream: TFileStreamEC;
 begin
   Stream := Source;
   Result := Stream.Read(Buffer, Size * Count);
 end;
-{ @end $84E630 }
+{ @end $4B714C }
 
-{ @routine $84E658 TOggWorker_Create }
+{ @routine $4B7164 TOggWorker_Create }
 constructor TOggWorker.Create(var SharedLock: TCriticalSection; UseExternalLibrary: Boolean);
 begin
   inherited Create;
@@ -126,9 +127,9 @@ begin
   end;
   ExternalLibrary := UseExternalLibrary;
 end;
-{ @end $84E658 }
+{ @end $4B7164 }
 
-{ @routine $84E6FC TOggWorker_Destroy }
+{ @routine $4B71F4 TOggWorker_Destroy }
 destructor TOggWorker.Destroy;
 begin
   if not ExternalLibrary then
@@ -141,9 +142,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $84E6FC }
+{ @end $4B71F4 }
 
-{ @routine $84E768 OpenVorbisStream }
+{ @routine $4B724C OpenVorbisStream }
 function OpenVorbisStream(Decoder: TOggWorker; var Format: TSoundWaveFormat; var Stream: TFileStreamEC): Integer; stdcall;
 begin
   Format.FormatTag := WAVE_FORMAT_PCM;
@@ -160,9 +161,9 @@ begin
   if Result <> 0 then raise Exception.Create('Error open audiofile.')
   else Result := 1;
 end;
-{ @end $84E768 }
+{ @end $4B724C }
 
-{ @routine $84E880 ReadVorbisSamples }
+{ @routine $4B7344 ReadVorbisSamples }
 function ReadVorbisSamples(Decoder: TOggWorker; Buffer: Pointer; var ByteCount: Integer): Integer; stdcall;
 var Total, Count, Remaining: Integer;
     Temp: array of AnsiChar;
@@ -175,23 +176,23 @@ begin
   Decoder.Lock^.Enter;
   while not Done do
   begin
-    Count := VorbisRead(@Decoder.VorbisState, Pointer(Temp), Remaining, VorbisLittleEndian, VorbisOutputSampleBytes, VorbisSignedSamples, Decoder.Bitstream);
-    if Count = OV_EBADLINK then Break;
-    if Count = OV_HOLE then Break;
-    if Count = OV_EINVAL then Break;
-    if Count = 0 then Break;
-    CopyMemory(AddPointerOffset(Buffer, Total), @Temp[0], Count);
-    Inc(Total, Count);
-    Dec(Remaining, Count);
+    Count := VorbisRead(@Decoder.VorbisState, @Temp[0], Remaining, VorbisLittleEndian, VorbisOutputSampleBytes, VorbisSignedSamples, Decoder.Bitstream);
+    if (Count <> OV_EBADLINK) and (Count <> OV_HOLE) and (Count <> OV_EINVAL) and (Count <> 0) then
+    begin
+      CopyMemory(AddPointerOffset(Buffer, Total), @Temp[0], Count);
+      Inc(Total, Count);
+      Dec(Remaining, Count);
+    end
+    else Break;
     if Remaining = 0 then Break;
   end;
   Decoder.Lock^.Leave;
   ByteCount := Total;
   Result := Total;
 end;
-{ @end $84E880 }
+{ @end $4B7344 }
 
-{ @routine $84E99C LoadVorbisLibrary }
+{ @routine $4B7444 LoadVorbisLibrary }
 procedure LoadVorbisLibrary;
 begin
   AppendLogTextThreadSafe('Loading libvorbisfile.dll....');
@@ -235,6 +236,6 @@ begin
   VorbisCallbacks.Read := ReadVorbisSource;
   VorbisCallbacks.Seek := nil; VorbisCallbacks.Tell := nil; VorbisCallbacks.Close := nil;
 end;
-{ @end $84E99C }
+{ @end $4B7444 }
 
 end.

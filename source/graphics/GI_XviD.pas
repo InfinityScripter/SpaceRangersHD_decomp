@@ -1,12 +1,11 @@
 unit GI_XviD;
-// Unit bracket (inferred): .text 0x004B6C68..0x004B7A9C; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses EC_File, EC_Buf, EC_BlockPar, GI_MessageLoop, Vfw;
 
 type
-  TXvidFunction = function(Handle: Pointer; Option: Integer; Param1, Param2: Pointer): Integer; cdecl;
+  TXvidFunction = function (Handle: Pointer; Option: Integer; Param1: Pointer; Param2: Pointer): Integer; cdecl;
   TXvidGlobalInit = packed record // @size $0C
     Version: Integer; // @offset $00
     CpuFlags: Cardinal; // @offset $04
@@ -42,6 +41,7 @@ type
   public
     SourceFile: TFileEC; // @offset $120
     CompressedFrame: TBufEC; // @offset $124
+    Gap128: array[0..7] of Byte; { @offset 296 }
     DecoderHandle: Pointer; // @offset $130
     DecodedFrameCount: Integer; // @offset $134
     TargetFrame: Integer; // @offset $138
@@ -54,54 +54,53 @@ type
     AviStream: IAVIStream; // @offset $15C
     FrameCount: Integer; // @offset $160
     FramesPerSecond: Double; // @offset $168
-
-    constructor Create(Owner: TObjectGI); // @addr $4B6DA0
-    destructor Destroy; override; // @addr $4B6DE8
-    procedure Clear; override; // @addr $4B6E24
-    function ImageOpen(const FileName: WideString; FillViewport: Boolean): Boolean; // @addr $4B6E40
-    procedure XvidClose; // @addr $4B75BC
-    procedure ImageClose; // @addr $4B76D4
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4B7744
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4B7778
-    procedure ReadVideoConfig(Block: TBlockParEC); // @addr $4B77A0
-    function DecodeNextFrame: Boolean; // @addr $4B77B0
-    function SetPlaybackTime(TimeMs: Double): Boolean; // @addr $4B79C0
-    procedure SetFramePosition(Frame: Integer); // @addr $4B7A28
+    procedure Clear; override; // @addr $473D1C
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4745C0
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4745EC
+    constructor Create(Owner: TObjectGI); // @addr $473CB8
+    destructor Destroy; override; // @addr $473CF0
+    function ImageOpen(const FileName: WideString; FillViewport: Boolean): Boolean; // @addr $473D30
+    procedure XvidClose; // @addr $474478
+    procedure ImageClose; // @addr $474570
+    procedure ReadVideoConfig(Block: TBlockParEC); // @addr $474608
+    function DecodeNextFrame: Boolean; // @addr $47460C
+    function SetPlaybackTime(TimeMs: Double): Boolean; // @addr $4747E4
+    procedure SetFramePosition(Frame: Integer); // @addr $474830
   end;
 
 var
-  XvidLibrary: Cardinal = 0; // @addr $87A9F8
-  XvidGlobal: TXvidFunction = nil; // @addr $87A9FC
-  XvidDecore: TXvidFunction = nil; // @addr $87AA00
+  XvidLibrary: Cardinal = 0; // @addr $80B6C8
+  XvidGlobal: TXvidFunction = nil; // @addr $80B6CC
+  XvidDecore: TXvidFunction = nil; // @addr $80B6D0
 
 implementation
 
 uses Windows, SysUtils, Direct3D9, GR_DX, GR_Main, EC_Str, EC_Struct;
 
-{ @routine $4B6DA0 TxvidGI_Create }
+{ @routine $473CB8 TxvidGI_Create }
 constructor TxvidGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
 end;
-{ @end $4B6DA0 }
+{ @end $473CB8 }
 
-{ @routine $4B6DE8 TxvidGI_Destroy }
+{ @routine $473CF0 TxvidGI_Destroy }
 destructor TxvidGI.Destroy;
 begin
   ImageClose;
   inherited Destroy;
 end;
-{ @end $4B6DE8 }
+{ @end $473CF0 }
 
-{ @routine $4B6E24 TxvidGI_Clear }
+{ @routine $473D1C TxvidGI_Clear }
 procedure TxvidGI.Clear;
 begin
   ImageClose;
   inherited Clear;
 end;
-{ @end $4B6E24 }
+{ @end $473D1C }
 
-{ @routine $4B6E40 TxvidGI_ImageOpen }
+{ @routine $473D30 TxvidGI_ImageOpen }
 function TxvidGI.ImageOpen(const FileName: WideString; FillViewport: Boolean): Boolean;
 var
   ErrorCode, FormatSize, Status: Integer;
@@ -167,9 +166,9 @@ begin
     end;
   end;
 end;
-{ @end $4B6E40 }
+{ @end $473D30 }
 
-{ @routine $4B75BC TxvidGI_XvidClose }
+{ @routine $474478 TxvidGI_XvidClose }
 procedure TxvidGI.XvidClose;
 var Status: Integer;
 begin
@@ -183,9 +182,9 @@ begin
   if AviFile <> nil then AviFile := nil;
   AVIFileExit;
 end;
-{ @end $4B75BC }
+{ @end $474478 }
 
-{ @routine $4B76D4 TxvidGI_ImageClose }
+{ @routine $474570 TxvidGI_ImageClose }
 procedure TxvidGI.ImageClose;
 begin
   XvidClose;
@@ -201,31 +200,31 @@ begin
   end;
   if OffscreenTexture <> nil then OffscreenTexture := nil;
 end;
-{ @end $4B76D4 }
+{ @end $474570 }
 
-{ @routine $4B7744 TxvidGI_LoadFromConfigPath }
+{ @routine $4745C0 TxvidGI_LoadFromConfigPath }
 procedure TxvidGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   ReadVideoConfig(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $4B7744 }
+{ @end $4745C0 }
 
-{ @routine $4B7778 TxvidGI_LoadFromBlock }
+{ @routine $4745EC TxvidGI_LoadFromBlock }
 procedure TxvidGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   ReadVideoConfig(Block);
 end;
-{ @end $4B7778 }
+{ @end $4745EC }
 
-{ @routine $4B77A0 TxvidGI_ReadVideoConfig }
+{ @routine $474608 TxvidGI_ReadVideoConfig }
 procedure TxvidGI.ReadVideoConfig(Block: TBlockParEC);
 begin
 end;
-{ @end $4B77A0 }
+{ @end $474608 }
 
-{ @routine $4B77B0 TxvidGI_DecodeNextFrame }
+{ @routine $47460C TxvidGI_DecodeNextFrame }
 function TxvidGI.DecodeNextFrame: Boolean;
 var
   BytesUsed, ErrorCode: Integer;
@@ -259,8 +258,8 @@ begin
     Frame.Output.Strides[0] := LockedRect.Pitch;
     BytesUsed := XvidDecore(DecoderHandle, 2, @Frame, @Stats);
     if BytesUsed < 0 then RaiseWideMessage('AVI decode');
-    Data := Pointer(PAnsiChar(Data) + BytesUsed);
-    Dec(BytesRead, BytesUsed);
+    Data := Pointer(Cardinal(Data) + Cardinal(BytesUsed));
+    BytesRead := BytesRead - Cardinal(BytesUsed);
   end;
   OffscreenTexture.UnlockRect(0);
   Inc(DecodedFrameCount);
@@ -268,9 +267,9 @@ begin
   OffscreenFrameUpdated := True;
   Result := DecodedFrameCount < FrameCount;
 end;
-{ @end $4B77B0 }
+{ @end $47460C }
 
-{ @routine $4B79C0 TxvidGI_SetPlaybackTime }
+{ @routine $4747E4 TxvidGI_SetPlaybackTime }
 function TxvidGI.SetPlaybackTime(TimeMs: Double): Boolean;
 var Frame: Integer;
 begin
@@ -283,23 +282,21 @@ begin
   end;
   SetFramePosition(Frame);
 end;
-{ @end $4B79C0 }
+{ @end $4747E4 }
 
-{ @routine $4B7A28 TxvidGI_SetFramePosition }
+{ @routine $474830 TxvidGI_SetFramePosition }
 procedure TxvidGI.SetFramePosition(Frame: Integer);
 begin
-  if DecoderHandle <> nil then
-  begin
-    TargetFrame := Frame;
-    while TargetFrame > DecodedFrameCount do
-      if not DecodeNextFrame then
-      begin
-        XvidClose;
-        if Assigned(PlaybackFinished) then PlaybackFinished(Self);
-        Break;
-      end;
-  end;
+  if DecoderHandle = nil then Exit;
+  TargetFrame := Frame;
+  while TargetFrame > DecodedFrameCount do
+    if not DecodeNextFrame then
+    begin
+      XvidClose;
+      if Assigned(PlaybackFinished) then PlaybackFinished(Self);
+      Exit;
+    end;
 end;
-{ @end $4B7A28 }
+{ @end $474830 }
 
 end.

@@ -1,5 +1,4 @@
 unit fEquipmentShop;
-// Unit bracket (inferred): .text 0x007DC884..0x007E3B52; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -16,11 +15,11 @@ type
     ItemIconImage: TImageGI; // @offset 0x1C
     ItemAnimation: TgaiGI; // @offset 0x20
     MicroModuleImage: TImageGI; // @offset 0x24
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $7DD134
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr $7DD1C8
     // Owns Item while the location's shop list is detached, and frees remaining controls.
-    constructor Create; // @addr 0x7DCFF8
-    destructor Destroy; override; // @addr 0x7DD03C
+    constructor Create; // @addr 0x0066EFC4
+    destructor Destroy; override; // @addr 0x0066EFFC
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $66F098
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); // @addr $66F110
   end;
 
   TfEquipmentShop = class(TMessageLoopGIWithMainPanel) // @size 0x120
@@ -33,72 +32,68 @@ type
     UnknownEC: Integer; // @offset $EC Cleared when rebuilding the stock controls; purpose unresolved.
     ContentColumnCount: Integer; // @offset 0xF0
     TargetScrollX: Integer; // @offset 0xF4
-    ScrollTimer: PCallbackTimerGI; // @offset 0xF8
-    ItemInfoTimer: PCallbackTimerGI; // @offset 0xFC
-    OpenPreviewTimer: PCallbackTimerGI; // @offset 0x100
+    ScrollTimer: TCallbackTimerIdGI; // @offset 0xF8
+    ItemInfoTimer: TCallbackTimerIdGI; // @offset 0xFC
+    OpenPreviewTimer: TCallbackTimerIdGI; // @offset 0x100
     PreviewSlot: TShopSlot; // @offset 0x104
     HullSizeOffset: TPoint; // @offset 0x108
     HullPriceOffset: TPoint; // @offset 0x110
     HullRaceOffset: TPoint; // @offset 0x118
-
-    constructor Create; // @addr 0x7DD244
-    destructor Destroy; override; // @addr 0x7DD2C4
-    procedure OnOpen; override; // @addr 0x7DD948
-    procedure OnClose; override; // @addr 0x7DE0F0
-    procedure SelectMusic; override; // @addr 0x7E3948
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x7E3694
-    procedure InitializeLayout; override; // @addr 0x7DD364
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x7E38D4
-    procedure BuildGoodsControls; // @addr 0x7DE2EC
-    procedure ClearGoodsControls; // @addr 0x7DF240
-    procedure UpdateScrollButtons; // @addr 0x7DF7B8
-    procedure ScrollLeft(Sender: TObjectGI); // @addr 0x7DFC48
-    procedure ScrollRight(Sender: TObjectGI); // @addr 0x7DFD34
-    procedure ItemMouseEnter(Sender: TObjectGI); // @addr 0x7DF980
-    procedure ItemMouseLeave(Sender: TObjectGI); // @addr 0x7DFB2C
-    procedure RefreshItemInfo(Item: TItem); // @addr 0x7E11AC
-
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $7DF3B0
-    procedure ShipClicked(Sender: TObjectGI); // @addr $7DF688
-    procedure ScrollTick(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7DFE54
-    procedure ItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $7DFFE4
-    procedure ChooseAnimatedPreview(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7E0F54
-    procedure PreviewCycleComplete(Sender: TObjectGI); // @addr $7E105C
-    procedure HideItemInfo(Timer: PCallbackTimerGI; UserData: Integer); // @addr $7E1080
-    procedure BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX, OffsetY: Integer); // @addr $7E202C
-    procedure RefreshHullInfo(Target: TMessageLoopGI; Hull: THull; Text: WideString; SuppressImage: Boolean); // @addr $7E2450
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $7E374C
-
-    procedure StartSlotAnimatedPreview(Slot: TShopSlot); // @addr 0x7DF8C8
-    procedure ScheduleSlotPreviewStop(Slot: TShopSlot); // @addr 0x7DF94C @note "Playback continues until the current animation cycle ends."
-    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x7DFF90
+    procedure OnOpen; override; // @addr 0x0066F7A4
+    procedure OnClose; override; // @addr 0x0066FED0
+    procedure SelectMusic; override; // @addr 0x00674E04
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x00674BA0
+    procedure InitializeLayout; override; // @addr 0x0066F248
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x00674DA0
+    constructor Create; // @addr 0x0066F170
+    destructor Destroy; override; // @addr 0x0066F1DC
+    procedure BuildGoodsControls; // @addr 0x0067003C
+    procedure ClearGoodsControls; // @addr 0x00670E48
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $670F40
+    procedure ShipClicked(Sender: TObjectGI); // @addr $6711E4
+    procedure UpdateScrollButtons; // @addr 0x006712F4
+    procedure StartSlotAnimatedPreview(Slot: TShopSlot); // @addr 0x006713E4
+    procedure ScheduleSlotPreviewStop(Slot: TShopSlot); // @addr 0x00671438 @note "Playback continues until the current animation cycle ends."
+    procedure ItemMouseEnter(Sender: TObjectGI); // @addr 0x00671454
+    procedure ItemMouseLeave(Sender: TObjectGI); // @addr 0x006715D0
+    procedure ScrollLeft(Sender: TObjectGI); // @addr 0x006716D0
+    procedure ScrollRight(Sender: TObjectGI); // @addr 0x00671790
+    procedure ScrollTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $671864
+    procedure PanelScrollChanged(Sender: TObjectGI); // @addr 0x00671924
+    procedure ItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $671970
+    procedure ChooseAnimatedPreview(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $67275C
+    procedure PreviewCycleComplete(Sender: TObjectGI); // @addr $672824
+    procedure HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $67283C
+    procedure RefreshItemInfo(Item: TItem); // @addr 0x00672948
+    procedure BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX: Integer; OffsetY: Integer); // @addr $673628
+    procedure RefreshHullInfo(Target: TMessageLoopGI; Hull: THull; Text: WideString; SuppressImage: Boolean); // @addr $673A34
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $674C40
   end;
 
-procedure TemporaryShopStockHook(Argument: Pointer); // @addr $7DC978 Native no-op. Sole caller passes nil; original parameter meaning is unresolved.
-procedure BuildTemporaryShopSlotGrid; // @addr 0x7DC984 @note "Transfers ownership of market inventory into the temporary slots."
-procedure RestoreTemporaryShopStock; // @addr 0x7DCD40 @note "Returns ownership of remaining items to the original market."
-procedure ClearTemporaryShopSlotGrid; // @addr 0x7DCE30 @note "Frees remaining items without returning them to the market."
-function FindShopSlotByGridPoint(Point: TPoint): TShopSlot; // @addr 0x7DCEAC
-function FindShopSlotByItem(Item: TItem): TShopSlot; // @addr 0x7DCF20
-function GetShopItemIconName(Item: TItem): WideString; // @addr 0x7DCF7C
-
 var
-  ShopGridRowCount: Integer = 4; // @addr 0x87CD04
-  ShopVisibleColumnCount: Integer = 6; // @addr 0x87CD08
-  TemporaryShopSlots: TList = nil; // @addr 0x87CD0C
-  TemporaryShopPlanet: TPlanet = nil; // @addr 0x87CD10
-  TemporaryShopStation: TRuins = nil; // @addr 0x87CD14
+  ShopGridRowCount: Integer = 4; // @addr 0x0080F7A8
+  ShopVisibleColumnCount: Integer = 6; // @addr 0x0080F7AC
+  TemporaryShopSlots: TList = nil; // @addr 0x0080F7B0
+  TemporaryShopPlanet: TPlanet = nil; // @addr 0x0080F7B4
+  TemporaryShopStation: TRuins = nil; // @addr 0x0080F7B8
+procedure TemporaryShopStockHook(Argument: Pointer); // @addr $66EAA4 Native no-op. Sole caller passes nil; original parameter meaning is unresolved.
+procedure BuildTemporaryShopSlotGrid; // @addr 0x0066EAA8 @note "Transfers ownership of market inventory into the temporary slots."
+procedure RestoreTemporaryShopStock; // @addr 0x0066EDCC @note "Returns ownership of remaining items to the original market."
+procedure ClearTemporaryShopSlotGrid; // @addr 0x0066EE84 @note "Frees remaining items without returning them to the market."
+function FindShopSlotByGridPoint(Point: TPoint): TShopSlot; // @addr 0x0066EED8
+function FindShopSlotByItem(Item: TItem): TShopSlot; // @addr 0x0066EF20
+function GetShopItemIconName(Item: TItem): WideString; // @addr 0x0066EF60
 
 implementation
 
-uses aGalaxyEvent, GI_MessageBox, SE_Space, aKling, aScript, GI_GraphBuf, GI_GI, fShip2, fRuinsTalk, aPlayer, aGalaxyStruct, aConst, aShip, aMyFunction, EC_Str, Math, Windows, SysUtils, GI_Panel, GI_PanelScrollBar, GI_GraphButton, GI_Label, GR_Main, GR_Music, Globals, GlobalsV;
-{ @routine $7DC978 TemporaryShopStockHook }
+uses GI_Main, ThreadCalc, aCalc, aGalaxyEvent, GI_MessageBox, SE_Space, aKling, aScript, GI_GraphBuf, GI_GI, fShip2, fRuinsTalk, aPlayer, aGalaxyStruct, aConst, aShip, aMyFunction, EC_Str, Math, Windows, SysUtils, GI_Panel, GI_PanelScrollBar, GI_GraphButton, GI_Label, GR_Main, GR_Music, Globals, GlobalsV;
+{ @routine $66EAA4 TemporaryShopStockHook }
 procedure TemporaryShopStockHook(Argument: Pointer);
 begin
 end;
-{ @end $7DC978 }
+{ @end $66EAA4 }
 
-{ @routine $7DC984 BuildTemporaryShopSlotGrid }
+{ @routine $66EAA8 BuildTemporaryShopSlotGrid }
 procedure BuildTemporaryShopSlotGrid;
 var X, Y, EmptyCount, I, J: Integer; Slot, Other: TShopSlot; Item: TItem; ItemOrder, OtherOrder: Integer; Station: TRuins;
 begin
@@ -109,7 +104,7 @@ begin
   begin
     for I := 0 to GetPlayer.CurrentPlanet.EquipmentShop.Count - 1 do
     begin
-      Item := TItem(GetPlayer.CurrentPlanet.EquipmentShop[I]);
+      Item := GetPlayer.CurrentPlanet.EquipmentShop[I];
       Slot := TShopSlot.Create;
       TemporaryShopSlots.Add(Slot);
       Slot.Item := Item;
@@ -124,7 +119,7 @@ begin
     Station := GetPlayer.DockedTo as TRuins;
     for I := 0 to Station.EquipmentShop.Count - 1 do
     begin
-      Item := TItem(Station.EquipmentShop[I]);
+      Item := Station.EquipmentShop[I];
       Slot := TShopSlot.Create;
       TemporaryShopSlots.Add(Slot);
       Slot.Item := Item;
@@ -140,9 +135,9 @@ begin
     begin
       Other := TemporaryShopSlots[J];
       if Other.Item = nil then Continue;
-      if Slot.Item.ItemType in [t_Hull..t_CustomWeapon] then ItemOrder := Ord(Slot.Item.ItemType) - 75
+      if Slot.Item.ItemType in [item_hull..item_custom_weapon] then ItemOrder := Ord(Slot.Item.ItemType) - 75
       else ItemOrder := Ord(Slot.Item.ItemType);
-      if Other.Item.ItemType in [t_Hull..t_CustomWeapon] then OtherOrder := Ord(Other.Item.ItemType) - 75
+      if Other.Item.ItemType in [item_hull..item_custom_weapon] then OtherOrder := Ord(Other.Item.ItemType) - 75
       else OtherOrder := Ord(Other.Item.ItemType);
       if (ItemOrder > OtherOrder) or ((ItemOrder = OtherOrder) and (Slot.Item.Cost > Other.Item.Cost)) then
       begin
@@ -172,9 +167,9 @@ begin
       Inc(EmptyCount);
     end;
 end;
-{ @end $7DC984 }
+{ @end $66EAA8 }
 
-{ @routine $7DCD40 RestoreTemporaryShopStock }
+{ @routine $66EDCC RestoreTemporaryShopStock }
 procedure RestoreTemporaryShopStock;
 var I, Count: Integer; Slot: TShopSlot;
 begin
@@ -201,30 +196,28 @@ begin
   end;
   ClearTemporaryShopSlotGrid;
 end;
-{ @end $7DCD40 }
+{ @end $66EDCC }
 
-{ @routine $7DCE30 ClearTemporaryShopSlotGrid }
+{ @routine $66EE84 ClearTemporaryShopSlotGrid }
 procedure ClearTemporaryShopSlotGrid;
 var I, Count: Integer; Slot: TShopSlot;
 begin
-  if TemporaryShopSlots <> nil then
+  if TemporaryShopSlots = nil then Exit;
+  Count := TemporaryShopSlots.Count;
+  for I := 0 to Count - 1 do
   begin
-    Count := TemporaryShopSlots.Count;
-    for I := 0 to Count - 1 do
-    begin
-      Slot := TemporaryShopSlots[I];
-      Slot.Free;
-    end;
-    TemporaryShopSlots.Clear;
-    TemporaryShopSlots.Free;
-    TemporaryShopSlots := nil;
-    TemporaryShopPlanet := nil;
-    TemporaryShopStation := nil;
+    Slot := TemporaryShopSlots[I];
+    Slot.Free;
   end;
+  TemporaryShopSlots.Clear;
+  TemporaryShopSlots.Free;
+  TemporaryShopSlots := nil;
+  TemporaryShopPlanet := nil;
+  TemporaryShopStation := nil;
 end;
-{ @end $7DCE30 }
+{ @end $66EE84 }
 
-{ @routine $7DCEAC FindShopSlotByGridPoint }
+{ @routine $66EED8 FindShopSlotByGridPoint }
 function FindShopSlotByGridPoint(Point: TPoint): TShopSlot;
 var
   Count, I: Integer;
@@ -242,9 +235,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $7DCEAC }
+{ @end $66EED8 }
 
-{ @routine $7DCF20 FindShopSlotByItem }
+{ @routine $66EF20 FindShopSlotByItem }
 function FindShopSlotByItem(Item: TItem): TShopSlot;
 var I: Integer;
 begin
@@ -256,32 +249,32 @@ begin
     end;
   Result := nil;
 end;
-{ @end $7DCF20 }
+{ @end $66EF20 }
 
-{ @routine $7DCF7C GetShopItemIconName }
+{ @routine $66EF60 GetShopItemIconName }
 function GetShopItemIconName(Item: TItem): WideString;
 var Owner: TOwnerId;
 begin
-  if (Item is TEquipment) and (Item.ItemType in [t_FuelTanks..t_DefGenerator]) and
-    (GetPlayer <> nil) and GetPlayer.IsHealthEffectActive(heHolyFanaticism) then
+  if (Item is TEquipment) and (Item.ItemType in UtilityEquipmentTypes) and
+    (GetPlayer <> nil) and GetPlayer.IsHealthEffectActive(disease_holy_fanaticism) then
   begin
     Owner := Item.OwnerId;
-    Item.OwnerId := oiDominator;
+    Item.OwnerId := owner_dominator;
     Result := Item.GetBitmapResourceName;
     Item.OwnerId := Owner;
   end
   else Result := Item.GetBitmapResourceName;
 end;
-{ @end $7DCF7C }
+{ @end $66EF60 }
 
-{ @routine $7DCFF8 TShopSlot_Create }
+{ @routine $66EFC4 TShopSlot_Create }
 constructor TShopSlot.Create;
 begin
   inherited Create;
 end;
-{ @end $7DCFF8 }
+{ @end $66EFC4 }
 
-{ @routine $7DD03C TShopSlot_Destroy }
+{ @routine $66EFFC TShopSlot_Destroy }
 destructor TShopSlot.Destroy;
 begin
   if Item <> nil then
@@ -321,9 +314,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $7DD03C }
+{ @end $66EFFC }
 
-{ @routine $7DD134 TShopSlot_SaveToBuffer }
+{ @routine $66F098 TShopSlot_SaveToBuffer }
 procedure TShopSlot.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddAnsiChar(AnsiChar(GridPoint.X));
@@ -337,22 +330,22 @@ begin
     Item.SaveToBuffer(Buffer);
   end;
 end;
-{ @end $7DD134 }
+{ @end $66F098 }
 
-{ @routine $7DD1C8 TShopSlot_LoadFromBuffer }
+{ @routine $66F110 TShopSlot_LoadFromBuffer }
 procedure TShopSlot.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 begin
   GridPoint.X := Buffer.GetByte;
   GridPoint.Y := Buffer.GetByte;
   if Buffer.GetByte = 1 then
   begin
-    Item := TObject(CreateItemByType(MigrateSavedItemType(Buffer.GetByte))) as TEquipment;
+    Item := CreateItemByType(MigrateSavedItemType(Buffer.GetByte)) as TEquipment;
     Item.LoadFromBuffer(Buffer, Galaxy);
   end;
 end;
-{ @end $7DD1C8 }
+{ @end $66F110 }
 
-{ @routine $7DD244 TfEquipmentShop_Create }
+{ @routine $66F170 TfEquipmentShop_Create }
 constructor TfEquipmentShop.Create;
 begin
   inherited Create;
@@ -360,9 +353,9 @@ begin
   StationPanel := TfPanelRuins.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $7DD244 }
+{ @end $66F170 }
 
-{ @routine $7DD2C4 TfEquipmentShop_Destroy }
+{ @routine $66F1DC TfEquipmentShop_Destroy }
 destructor TfEquipmentShop.Destroy;
 begin
   if PlanetPanel <> nil then begin PlanetPanel.Free; PlanetPanel := nil; end;
@@ -370,9 +363,9 @@ begin
   if LoadPanel <> nil then begin LoadPanel.Free; LoadPanel := nil; end;
   inherited Destroy;
 end;
-{ @end $7DD2C4 }
+{ @end $66F1DC }
 
-{ @routine $7DD364 TfEquipmentShop_InitializeLayout }
+{ @routine $66F248 TfEquipmentShop_InitializeLayout }
 procedure TfEquipmentShop.InitializeLayout;
 var ExtraWidth: Integer;
 begin
@@ -394,7 +387,7 @@ begin
     with FindByNameRecursive('PanelShop') do
     begin
       SetSize(Classes.Point(ClientSize.X + ExtraWidth, ClientSize.Y));
-      SetPosition(Classes.Point((GameScreenWidth - ClientSize.X) div 2, LocalPosition.Y + ExtraScreenHeight div 2));
+      SetPosition(Classes.Point((Integer(GameScreenWidth) - ClientSize.X) div 2, LocalPosition.Y + ExtraScreenHeight div 2));
       if ExtraWidth > 0 then
       begin
         with FindByNameRecursive('Right') do SetPosition(Classes.Point(LocalPosition.X + ExtraWidth, LocalPosition.Y));
@@ -414,9 +407,9 @@ begin
   with GetByName('InfoHullPrice') do HullPriceOffset := Classes.Point(LocalPosition.X, LocalPosition.Y - Parent.ClientSize.Y);
   with GetByName('InfoHullEmRace') do HullRaceOffset := Classes.Point(LocalPosition.X - Parent.ClientSize.X, LocalPosition.Y - Parent.ClientSize.Y);
 end;
-{ @end $7DD364 }
+{ @end $66F248 }
 
-{ @routine $7DD948 TfEquipmentShop_OnOpen }
+{ @routine $66F7A4 TfEquipmentShop_OnOpen }
 procedure TfEquipmentShop.OnOpen;
 var
   Owner: TOwnerId;
@@ -444,20 +437,20 @@ begin
     else if GetPlayer.IsDockedToShip then UpCallback := StationPanel.ServicesClicked;
   with GetByName('BGCity2') as TImageGI do
   begin
-    SetActive(GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstMilitaryBase));
+    SetActive(GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_military_base));
     if Active then
     begin
-      SetImagePath('GAI,' + GetPlayer.CurrentStar.GetBackgroundImagePath(Size));
+      ImageSourcePath := 'GAI,' + GetPlayer.CurrentStar.GetBackgroundImagePath(Size);
       GaiImageControl.LoadFrameSequenceFromText(SingleFrameAnimationSpec);
-      SetImageKindX(ikxCenter);
-      SetImageKindY(ikyCenter);
+      KindX := image_x_center;
+      KindY := image_y_center;
     end;
   end;
   with GetByName('BGCity') as TImageGI do
     if GetPlayer.IsOnPlanet then
     begin
       SetActive(True);
-      (FindByNameRecursive('BGCity') as TImageGI).SetImagePath(GetPlayer.CurrentPlanet.GetGovernmentBackgroundGraph);
+      (FindByNameRecursive('BGCity') as TImageGI).ImageSourcePath := GetPlayer.CurrentPlanet.GetGovernmentBackgroundGraph;
     end
     else if GetPlayer.IsDockedToShip then
     begin
@@ -475,12 +468,12 @@ begin
   begin
     if GetPlayer.IsOnPlanet then Owner := RaceToOwner(GetPlayer.CurrentPlanet.RaceId)
     else if GetPlayer.IsDockedToShip then Owner := GetPlayer.DockedTo.OwnerId
-    else Owner := oiMaloc;
+    else Owner := owner_maloc;
     SetActive(True);
-    if Owner = oiPeleng then SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'Peleng')
-    else if Owner = oiHuman then SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'People')
-    else if Owner = oiFeyan then SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'Fei')
-    else if Owner = oiGaal then SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'Gaal')
+    if Owner = owner_peleng then ImageSourcePath := 'GI,Bm.FormShop2.' + GiResourceSuffix + 'Peleng'
+    else if Owner = owner_human then ImageSourcePath := 'GI,Bm.FormShop2.' + GiResourceSuffix + 'People'
+    else if Owner = owner_feyan then ImageSourcePath := 'GI,Bm.FormShop2.' + GiResourceSuffix + 'Fei'
+    else if Owner = owner_gaal then ImageSourcePath := 'GI,Bm.FormShop2.' + GiResourceSuffix + 'Gaal'
     else SetActive(False);
   end;
   with GetByName('Left') as TGraphButtonGI do DownCallback := ScrollLeft;
@@ -492,32 +485,32 @@ begin
   begin
     SavedSlots := TemporaryShopSlots;
     TemporaryShopSlots := nil;
-    GetPlayer.ScriptItemsAct(satOnEnteringForm, nil, nil, 0);
+    GetPlayer.ScriptItemsAct(event_enter_form, nil, nil, 0);
     TemporaryShopSlots := SavedSlots;
   end;
   BuildTemporaryShopSlotGrid;
   BuildGoodsControls;
   UpdateScrollButtons;
   PreviewSlot := nil;
-  if OpenPreviewTimer <> nil then
+  if OpenPreviewTimer <> 0 then
   begin
     CancelCallbackTimer(OpenPreviewTimer);
-    OpenPreviewTimer := nil;
+    OpenPreviewTimer := 0;
   end;
   if AnimItem then OpenPreviewTimer := ScheduleCallbackTimer(100, 99999, ChooseAnimatedPreview);
   MainPanel.RebuildMessageButtons(False);
   Galaxy.PrimeIntegrityChecksum(190);
 end;
-{ @end $7DD948 }
+{ @end $66F7A4 }
 
-{ @routine $7DE0F0 TfEquipmentShop_OnClose }
+{ @routine $66FED0 TfEquipmentShop_OnClose }
 procedure TfEquipmentShop.OnClose;
 var
   Slot: TShopSlot;
   I, Count: Integer;
 begin
   Galaxy.CheckIntegrityChecksum(191);
-  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnLeavingForm, nil, nil, 0);
+  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_leave_form, nil, nil, 0);
   if TemporaryShopSlots <> nil then
   begin
     Count := TemporaryShopSlots.Count;
@@ -532,18 +525,18 @@ begin
       if Slot.MicroModuleImage <> nil then begin Slot.MicroModuleImage.Free; Slot.MicroModuleImage := nil; end;
     end;
   end;
-  if OpenPreviewTimer <> nil then begin CancelCallbackTimer(OpenPreviewTimer); OpenPreviewTimer := nil; end;
-  if ScrollTimer <> nil then begin CancelCallbackTimer(ScrollTimer); ScrollTimer := nil; end;
-  if ItemInfoTimer <> nil then begin CancelCallbackTimer(ItemInfoTimer); ItemInfoTimer := nil; end;
+  if OpenPreviewTimer <> 0 then begin CancelCallbackTimer(OpenPreviewTimer); OpenPreviewTimer := 0; end;
+  if ScrollTimer <> 0 then begin CancelCallbackTimer(ScrollTimer); ScrollTimer := 0; end;
+  if ItemInfoTimer <> 0 then begin CancelCallbackTimer(ItemInfoTimer); ItemInfoTimer := 0; end;
   RestoreTemporaryShopStock;
   MainPanel.OnClose;
   LoadPanel.OnClose;
   if (GetPlayer <> nil) and GetPlayer.IsOnPlanet then PlanetPanel.OnClose
   else StationPanel.OnClose;
 end;
-{ @end $7DE0F0 }
+{ @end $66FED0 }
 
-{ @routine $7DE2EC TfEquipmentShop_BuildGoodsControls }
+{ @routine $67003C TfEquipmentShop_BuildGoodsControls }
 procedure TfEquipmentShop.BuildGoodsControls;
 var
   Slot: TShopSlot;
@@ -567,12 +560,12 @@ begin
   for I := 1 to ContentColumnCount - 1 do
     with TImageGI.Create(Panel) do
     begin
-      SetPositionModeW(True);
-      SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'Line');
-      SetSize(GetContentSize);
-      SetOrigin(Classes.Point(ClientSize.X div 2, 0));
-      SetPosition(Classes.Point(Round(I * CellWidth), Panel.ClientSize.Y div 2 - ClientSize.Y div 2));
-      SetDepth(4);
+      World := True;
+      ImageSourcePath := 'GI,Bm.FormShop2.' + GiResourceSuffix + 'Line';
+      ObjectSize := GetContentSize;
+      Sme := Classes.Point(ClientSize.X div 2, 0);
+      Pos := Classes.Point(Round(I * CellWidth), Panel.ClientSize.Y div 2 - ClientSize.Y div 2);
+      PosZd := 4;
       UserData := 1;
     end;
   for Y := 0 to ShopGridRowCount - 1 do
@@ -582,12 +575,12 @@ begin
       Slot.SlotImage := TImageGI.Create(Panel);
       with Slot.SlotImage do
       begin
-        SetPositionModeW(True);
-        SetPosition(Classes.Point(Round(X * CellWidth), Round(Y * CellHeight)));
-        SetSize(Classes.Point(Trunc(CellWidth), Trunc(CellHeight)));
-        SetDepth(3);
+        World := True;
+        Pos := Classes.Point(Round(X * CellWidth), Round(Y * CellHeight));
+        ObjectSize := Classes.Point(Trunc(CellWidth), Trunc(CellHeight));
+        PosZd := 3;
         UserValue := Integer(Slot);
-        if Slot.Item = nil then SetActive(False)
+        if Slot.Item = nil then IsActive := False
         else
         begin
           if Slot.Item is TWeapon then (Slot.Item as TWeapon).Target := nil;
@@ -596,37 +589,37 @@ begin
           MouseLeaveCallback := ItemMouseLeave;
           LeftButtonUpCallback := ItemMouseUp;
         end;
-        SetImageKindX(ikxCenter);
-        SetImageKindY(ikyCenter);
+        SetImageKindX(image_x_center);
+        SetImageKindY(image_y_center);
       end;
       Slot.BorderImage := TImageGI.Create(Panel);
       with Slot.BorderImage do
       begin
-        SetPositionModeW(True);
-        SetPosition(Classes.Point(Round(X * CellWidth), Round(Y * CellHeight)));
-        SetSize(Classes.Point(Trunc(CellWidth), Trunc(CellHeight)));
-        SetDepth(3);
+        World := True;
+        Pos := Classes.Point(Round(X * CellWidth), Round(Y * CellHeight));
+        ObjectSize := Classes.Point(Trunc(CellWidth), Trunc(CellHeight));
+        PosZd := 3;
         if Slot.Item = nil then SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotBorderN')
         else
         begin
           Cost := Slot.Item.GetConditionAdjustedCost;
-          if Slot.Item is THull then Cost := Max(1, Cost - GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(psTrading)));
-          if (GetPlayer.Money < Cost) or ((Slot.Item.ItemType <> t_Hull) and (GetPlayer.GetCargoFreeSpace < Slot.Item.Weight)) then
+          if Slot.Item is THull then Cost := Max(1, Cost - GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(skill_trading)));
+          if (GetPlayer.Money < Cost) or ((Slot.Item.ItemType <> item_hull) and (GetPlayer.GetCargoFreeSpace < Slot.Item.Weight)) then
             SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotBorderH')
           else SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotBorderN');
         end;
-        SetImageKindX(ikxCenter);
-        SetImageKindY(ikyCenter);
+        SetImageKindX(image_x_center);
+        SetImageKindY(image_y_center);
       end;
       if Slot.Item <> nil then
       begin
         Slot.TypeOverlayImage := TImageGI.Create(Panel);
         with Slot.TypeOverlayImage do
         begin
-          SetPositionModeW(True);
-          SetPosition(Classes.Point(Round(X * CellWidth), Round(Y * CellHeight)));
-          SetSize(Classes.Point(Trunc(CellWidth), Trunc(CellHeight)));
-          SetDepth(3);
+          World := True;
+          Pos := Classes.Point(Round(X * CellWidth), Round(Y * CellHeight));
+          ObjectSize := Classes.Point(Trunc(CellWidth), Trunc(CellHeight));
+          PosZd := 3;
           if TEquipment(Slot.Item).GetLevel <> 0 then LevelSuffix := '_' + IntToWideString(TEquipment(Slot.Item).GetLevel)
           else if Slot.Item is TMicroModule then LevelSuffix := '_' + IntToWideString(GetMicroModulePriorityColorTier(TEquipment(Slot.Item).MicroModuleIndex - 1))
           else LevelSuffix := '';
@@ -643,8 +636,8 @@ begin
           else if (Slot.Item is TWeapon) and CacheDataRoot.FileExistsByPath('Bm.FormShop2.' + GiResourceSuffix + 'SlotWeapon' + LevelSuffix) then
             SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotWeapon' + LevelSuffix)
           else SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotLevel' + IntToWideString(TEquipment(Slot.Item).GetLevel));
-          SetImageKindX(ikxCenter);
-          SetImageKindY(ikyCenter);
+          SetImageKindX(image_x_center);
+          SetImageKindY(image_y_center);
         end;
       end;
       if Slot.Item <> nil then
@@ -652,44 +645,44 @@ begin
         Slot.ItemIconImage := TImageGI.Create(Panel);
         with Slot.ItemIconImage do
         begin
-          SetPositionModeW(True);
-          SetPosition(Classes.Point(Round(X * CellWidth), Round(Y * CellHeight)));
-          SetSize(Classes.Point(Trunc(CellWidth) - GiScalePixels(10), Trunc(CellHeight)));
-          SetDepth(2);
-          SetActive(True);
+          World := True;
+          Pos := Classes.Point(Round(X * CellWidth), Round(Y * CellHeight));
+          ObjectSize := Classes.Point(Trunc(CellWidth) - GiScalePixels(10), Trunc(CellHeight));
+          PosZd := 2;
+          IsActive := True;
           SetImagePath('GI,' + GetShopItemIconName(Slot.Item) + 'i');
-          SetImageKindX(ikxCenter);
-          SetImageKindY(ikyCenter);
-          SetActive(True);
+          SetImageKindX(image_x_center);
+          SetImageKindY(image_y_center);
+          IsActive := True;
         end;
         if AnimItem then
         begin
           Slot.ItemAnimation := TgaiGI.Create(Panel);
           with Slot.ItemAnimation do
           begin
-            SetPositionModeW(True);
-            SetPosition(Classes.Point(Round(X * CellWidth), Round(Y * CellHeight)));
-            SetSize(Classes.Point(Trunc(CellWidth) - GiScalePixels(10), Trunc(CellHeight)));
-            SetDepth(1);
+            World := True;
+            Pos := Classes.Point(Round(X * CellWidth), Round(Y * CellHeight));
+            ObjectSize := Classes.Point(Trunc(CellWidth) - GiScalePixels(10), Trunc(CellHeight));
+            PosZd := 1;
             SetImagePath(GetShopItemIconName(Slot.Item) + 'a');
             SequenceIndex := 0;
-            SetActive(False);
+            IsActive := False;
           end;
         end;
       end;
-      if (Slot.Item <> nil) and TEquipment(Slot.Item).HasMicroModule and (Slot.Item.ItemType in [t_Hull..t_CustomWeapon]) then
+      if (Slot.Item <> nil) and TEquipment(Slot.Item).HasMicroModule and (Slot.Item.ItemType in [item_hull..item_custom_weapon]) then
       begin
         Slot.MicroModuleImage := TImageGI.Create(Panel);
         with Slot.MicroModuleImage do
         begin
           SetImagePath('GI,' + GetMicroModuleBitmapResourceName(TEquipment(Slot.Item).MicroModuleIndex - 1) + 'Set');
-          SetPositionModeW(True);
-          SetPosition(Classes.Point(Round(X * CellWidth) + GiScalePixels(5), Round(Y * CellHeight) + GiScalePixels(45)));
-          SetSize(GetContentSize);
-          SetDepth(0);
-          SetImageKindX(ikxCenter);
-          SetImageKindY(ikyCenter);
-          SetActive(True);
+          World := True;
+          Pos := Classes.Point(Round(X * CellWidth) + GiScalePixels(5), Round(Y * CellHeight) + GiScalePixels(45));
+          ObjectSize := GetContentSize;
+          PosZd := 0;
+          SetImageKindX(image_x_center);
+          SetImageKindY(image_y_center);
+          IsActive := True;
         end;
       end;
     end;
@@ -698,9 +691,9 @@ begin
   TargetScrollX := 0;
   Panel.SetScrollOffset(Classes.Point(0, 0));
 end;
-{ @end $7DE2EC }
+{ @end $67003C }
 
-{ @routine $7DF240 TfEquipmentShop_ClearGoodsControls }
+{ @routine $670E48 TfEquipmentShop_ClearGoodsControls }
 procedure TfEquipmentShop.ClearGoodsControls;
 var
   Slot: TShopSlot;
@@ -731,27 +724,27 @@ begin
     if Current.UserData = 1 then Current.Free;
   end;
 end;
-{ @end $7DF240 }
+{ @end $670E48 }
 
-{ @routine $7DF3B0 TfEquipmentShop_EndTurnClicked }
+{ @routine $670F40 TfEquipmentShop_EndTurnClicked }
 procedure TfEquipmentShop.EndTurnClicked(Sender: TObjectGI);
 begin
   if GetPlayer = nil then Exit;
   if GetPlayer.QueuedTravelTarget <> nil then Exit;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstDominion) and
-    (GetPlayer.DockedTo.Order = soTeleport) and (Cardinal(GetPlayer.DockedTo.OrderStateData) > 0) and not GetPlayer.DockedTo.InHyperspace then
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_dominion) and
+    (GetPlayer.DockedTo.Order = order_teleport) and (Cardinal(GetPlayer.DockedTo.OrderStateData) > 0) and not GetPlayer.DockedTo.InHyperspace then
   begin
     RuinsTalkScreen.DepartWithStation(1);
     Exit;
   end;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstDominion) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_dominion) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and
     ((GetPlayer.DockedTo as TRuins).FlyDate <= Galaxy.CurrentTurn) then
   begin
     RuinsTalkScreen.DepartWithStation(1);
     Exit;
   end;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstMilitaryBase) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_military_base) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and
     ((GetPlayer.DockedTo as TRuins).FlyDate <= Galaxy.CurrentTurn) then
   begin
@@ -776,26 +769,26 @@ begin
       ClearGoodsControls;
       BuildGoodsControls;
       UpdateScrollButtons;
-      if OpenPreviewTimer <> nil then
+      if OpenPreviewTimer <> 0 then
       begin
         CancelCallbackTimer(OpenPreviewTimer);
-        OpenPreviewTimer := nil;
+        OpenPreviewTimer := 0;
       end;
       if AnimItem then OpenPreviewTimer := ScheduleCallbackTimer(RandomIntRange(3000, 6000), 99999, ChooseAnimatedPreview);
     end;
   end;
 end;
-{ @end $7DF3B0 }
+{ @end $670F40 }
 
-{ @routine $7DF688 TfEquipmentShop_ShipClicked }
+{ @routine $6711E4 TfEquipmentShop_ShipClicked }
 procedure TfEquipmentShop.ShipClicked(Sender: TObjectGI);
 begin
   if ExitCode <> 0 then Exit;
-  HideItemInfo(nil, 0);
-  SetCursorActive(False);
+  HideItemInfo(0, 0);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True, 0);
-  SetCursorActive(True);
+  Self.ShowCursor := True;
   ShipScreen.PlayTransitionSounds := True;
   Galaxy.CheckIntegrityChecksum(194);
   while True do
@@ -807,22 +800,22 @@ begin
     BuildGoodsControls;
     UpdateScrollButtons;
     if not ShipScreen.ReopenRequested then Break;
-    SetCursorActive(False);
+    Self.ShowCursor := False;
     DrawQueuedUpdateRects;
     CaptureScreenBackground(True, 0);
-    SetCursorActive(True);
+    Self.ShowCursor := True;
   end;
   Galaxy.PrimeIntegrityChecksum(195);
   if GetPlayer.IsOnPlanet then
-    if GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile then
+    if GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile then
     begin
-      RequestedScreenId := screenGovernment;
+      RequestedScreenId := screen_government;
       RequestClose(1);
     end;
 end;
-{ @end $7DF688 }
+{ @end $6711E4 }
 
-{ @routine $7DF7B8 TfEquipmentShop_UpdateScrollButtons }
+{ @routine $6712F4 TfEquipmentShop_UpdateScrollButtons }
 procedure TfEquipmentShop.UpdateScrollButtons;
 var Panel: TPanelGI;
 begin
@@ -831,38 +824,36 @@ begin
   with GetByName('Right') as TGraphButtonGI do
     SetDisabled(Panel.ScrollOffset.X >= Round(Panel.ClientSize.X / ShopVisibleColumnCount * ContentColumnCount - Panel.ClientSize.X / ShopVisibleColumnCount * ShopVisibleColumnCount) - 1);
 end;
-{ @end $7DF7B8 }
+{ @end $6712F4 }
 
-{ @routine $7DF8C8 TfEquipmentShop_StartSlotAnimatedPreview }
+{ @routine $6713E4 TfEquipmentShop_StartSlotAnimatedPreview }
 procedure TfEquipmentShop.StartSlotAnimatedPreview(Slot: TShopSlot);
 begin
-  if Slot.ItemAnimation <> nil then
+  if Slot.ItemAnimation = nil then Exit;
+  if not Slot.ItemAnimation.Active then
   begin
-    if not Slot.ItemAnimation.Active then
-    begin
-      Slot.ItemAnimation.UpdateAutoGeometry;
-      Slot.ItemAnimation.SetImageKindX(ikxCenter);
-      Slot.ItemAnimation.SetImageKindY(ikyCenter);
-      Slot.ItemAnimation.SetActive(True);
-    end;
-    Slot.ItemAnimation.RestartPlayback;
-    if Slot.ItemIconImage <> nil then
-    begin
-      Slot.ItemIconImage.Free;
-      Slot.ItemIconImage := nil;
-    end;
+    Slot.ItemAnimation.UpdateAutoGeometry;
+    Slot.ItemAnimation.SetImageKindX(image_x_center);
+    Slot.ItemAnimation.SetImageKindY(image_y_center);
+    Slot.ItemAnimation.SetActive(True);
+  end;
+  Slot.ItemAnimation.RestartPlayback;
+  if Slot.ItemIconImage <> nil then
+  begin
+    Slot.ItemIconImage.Free;
+    Slot.ItemIconImage := nil;
   end;
 end;
-{ @end $7DF8C8 }
+{ @end $6713E4 }
 
-{ @routine $7DF94C TfEquipmentShop_ScheduleSlotPreviewStop }
+{ @routine $671438 TfEquipmentShop_ScheduleSlotPreviewStop }
 procedure TfEquipmentShop.ScheduleSlotPreviewStop(Slot: TShopSlot);
 begin
   if Slot.ItemAnimation <> nil then Slot.ItemAnimation.CycleCompleteCallback := PreviewCycleComplete;
 end;
-{ @end $7DF94C }
+{ @end $671438 }
 
-{ @routine $7DF980 TfEquipmentShop_ItemMouseEnter }
+{ @routine $671454 TfEquipmentShop_ItemMouseEnter }
 procedure TfEquipmentShop.ItemMouseEnter(Sender: TObjectGI);
 var
   Slot: TShopSlot;
@@ -870,31 +861,31 @@ var
 begin
   Slot := TShopSlot(Sender.UserValue);
   Slot.SlotImage.SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotA');
-  Slot.SlotImage.SetImageKindX(ikxCenter);
-  Slot.SlotImage.SetImageKindY(ikyCenter);
+  Slot.SlotImage.SetImageKindX(image_x_center);
+  Slot.SlotImage.SetImageKindY(image_y_center);
   StartSlotAnimatedPreview(Slot);
   Panel := GetByName('PanelShop');
   ItemInfoAnchor := Classes.Point(Sender.HitTestBounds.Left + Sender.ClientSize.X div 2, Min(Sender.HitTestBounds.Bottom, Panel.HitTestBounds.Bottom - Sender.ClientSize.Y - 24));
   RefreshItemInfo(Slot.Item);
   if not IsCursorImageSelected('Take') then SetCursorByName('Take');
 end;
-{ @end $7DF980 }
+{ @end $671454 }
 
-{ @routine $7DFB2C TfEquipmentShop_ItemMouseLeave }
+{ @routine $6715D0 TfEquipmentShop_ItemMouseLeave }
 procedure TfEquipmentShop.ItemMouseLeave(Sender: TObjectGI);
 var Slot: TShopSlot;
 begin
   Slot := TShopSlot(Sender.UserValue);
   Slot.SlotImage.SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotN');
-  Slot.SlotImage.SetImageKindX(ikxCenter);
-  Slot.SlotImage.SetImageKindY(ikyCenter);
+  Slot.SlotImage.SetImageKindX(image_x_center);
+  Slot.SlotImage.SetImageKindY(image_y_center);
   ScheduleSlotPreviewStop(Slot);
   RefreshItemInfo(nil);
   if not IsCursorImageSelected('Main') then SetCursorByName('Main');
 end;
-{ @end $7DFB2C }
+{ @end $6715D0 }
 
-{ @routine $7DFC48 TfEquipmentShop_ScrollLeft }
+{ @routine $6716D0 TfEquipmentShop_ScrollLeft }
 procedure TfEquipmentShop.ScrollLeft(Sender: TObjectGI);
 var
   Panel: TPanelGI;
@@ -904,12 +895,12 @@ begin
   Column := Round((Panel.ScrollOffset.X - Panel.ClientSize.X / ShopVisibleColumnCount) / (Panel.ClientSize.X / ShopVisibleColumnCount));
   if Column < 0 then Column := 0;
   TargetScrollX := Round(Panel.ClientSize.X / ShopVisibleColumnCount * Column);
-  if (ScrollTimer = nil) and (TargetScrollX <> Panel.ScrollOffset.X) then ScrollTimer := ScheduleCallbackTimer(0, 20, ScrollTick);
+  if (ScrollTimer = 0) and (TargetScrollX <> Panel.ScrollOffset.X) then ScrollTimer := ScheduleCallbackTimer(0, 20, ScrollTick);
   UpdateScrollButtons;
 end;
-{ @end $7DFC48 }
+{ @end $6716D0 }
 
-{ @routine $7DFD34 TfEquipmentShop_ScrollRight }
+{ @routine $671790 TfEquipmentShop_ScrollRight }
 procedure TfEquipmentShop.ScrollRight(Sender: TObjectGI);
 var
   Panel: TPanelGI;
@@ -919,39 +910,39 @@ begin
   Column := Round((Panel.ScrollOffset.X + Panel.ClientSize.X / ShopVisibleColumnCount) / (Panel.ClientSize.X / ShopVisibleColumnCount));
   if Column > ContentColumnCount - ShopVisibleColumnCount then Column := Max(ContentColumnCount - ShopVisibleColumnCount, 0);
   TargetScrollX := Round(Panel.ClientSize.X / ShopVisibleColumnCount * Column);
-  if (ScrollTimer = nil) and (TargetScrollX <> Panel.ScrollOffset.X) then ScrollTimer := ScheduleCallbackTimer(0, 20, ScrollTick);
+  if (ScrollTimer = 0) and (TargetScrollX <> Panel.ScrollOffset.X) then ScrollTimer := ScheduleCallbackTimer(0, 20, ScrollTick);
   UpdateScrollButtons;
 end;
-{ @end $7DFD34 }
+{ @end $671790 }
 
-{ @routine $7DFE54 TfEquipmentShop_ScrollTick }
-procedure TfEquipmentShop.ScrollTick(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $671864 TfEquipmentShop_ScrollTick }
+procedure TfEquipmentShop.ScrollTick(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Panel: TPanelGI;
 begin
   Panel := GetByName('PanelGoods') as TPanelGI;
   if Panel.ScrollOffset.X = TargetScrollX then
   begin
-    if ScrollTimer <> nil then
+    if ScrollTimer <> 0 then
     begin
       CancelCallbackTimer(ScrollTimer);
-      ScrollTimer := nil;
+      ScrollTimer := 0;
     end;
   end
   else if TargetScrollX < Panel.ScrollOffset.X then Panel.SetScrollOffset(Classes.Point(Max(TargetScrollX, Panel.ScrollOffset.X - 12), 0))
   else Panel.SetScrollOffset(Classes.Point(Min(TargetScrollX, Panel.ScrollOffset.X + 12), 0));
   UpdateScrollButtons;
 end;
-{ @end $7DFE54 }
+{ @end $671864 }
 
-{ @routine $7DFF90 TfEquipmentShop_PanelScrollChanged }
+{ @routine $671924 TfEquipmentShop_PanelScrollChanged }
 procedure TfEquipmentShop.PanelScrollChanged(Sender: TObjectGI);
 begin
   (GetByName('PanelGoods') as TPanelScrollBarGI).PanelScrollChanged(Sender);
   UpdateScrollButtons;
 end;
-{ @end $7DFF90 }
+{ @end $671924 }
 
-{ @routine $7DFFE4 TfEquipmentShop_ItemMouseUp }
+{ @routine $671970 TfEquipmentShop_ItemMouseUp }
 procedure TfEquipmentShop.ItemMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Slot: TShopSlot;
@@ -968,13 +959,13 @@ begin
     GetPlayer.GetCargoFreeSpace;
     if (Slot.Item is THull) and (GetPlayer.Money < Galaxy.PendingEquipmentPurchasePrice) and
       (GetPlayer.GetHull.ScriptItem = nil) and (GetPlayer.GetHull.NoDropFlag = 0) then
-      Galaxy.PendingEquipmentPurchasePrice := Max(1, Galaxy.PendingEquipmentPurchasePrice - GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(psTrading)));
+      Galaxy.PendingEquipmentPurchasePrice := Max(1, Galaxy.PendingEquipmentPurchasePrice - GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(skill_trading)));
     Galaxy.PrimeIntegrityChecksum(199);
     if GetPlayer.Money < Galaxy.PendingEquipmentPurchasePrice then
     begin
       SoundManager.PlaySound('Sound.NoMoney');
       if Slot.Item is THull then
-        ShowMessageBoxGI(Self, FormatText1(LanguageDataConfig.GetParamByPathOrMarker('FormShop.NoMoney'), TextHighlightColorTag, '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice - GetPlayer.Money)), mbgCancel or mbgError);
+        ShowMessageBoxGI(Self, FormatText1(LanguageDataConfig.GetParamByPathOrMarker('FormShop.NoMoney'), TextHighlightColorTag, '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice - GetPlayer.Money)), messagebox_cancel or messagebox_error);
       Galaxy.CheckIntegrityChecksum(309);
       MainPanel.FlashMoneyWarning;
       if not (Slot.Item is THull) and (GetPlayer.CargoFreeSpace < Slot.Item.Weight) then MainPanel.FlashCargoWarning;
@@ -990,18 +981,18 @@ begin
     begin
       if Slot.Item is THull then
       begin
-        if Slot.Item.GetConditionAdjustedCost <= GetPlayer.Money then
+        if GetPlayer.Money >= Slot.Item.GetConditionAdjustedCost then
         begin
-          if ShowMessageBoxGI(Self, FormatText1(LanguageDataConfig.GetParamByPathOrMarker('FormShop.BuyHull'), TextHighlightColorTag, '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice)), mbgOK or mbgCancel or mbgQuestion) <> mbgResultOK then Exit;
+          if ShowMessageBoxGI(Self, FormatText1(LanguageDataConfig.GetParamByPathOrMarker('FormShop.BuyHull'), TextHighlightColorTag, '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice)), messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then Exit;
         end
         else
         begin
-          if ShowMessageBoxGI(Self, FormatText1(LanguageDataConfig.GetParamByPathOrMarker('FormShop.UpgradeHull'), TextHighlightColorTag, '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice)), mbgOK or mbgCancel or mbgQuestion) <> mbgResultOK then Exit;
+          if ShowMessageBoxGI(Self, FormatText1(LanguageDataConfig.GetParamByPathOrMarker('FormShop.UpgradeHull'), TextHighlightColorTag, '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice)), messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then Exit;
         end;
       end
       else
       begin
-        if ShowMessageBoxGI(Self, FormatText2(LanguageDataConfig.GetParamByPathOrMarker('FormShop.Buy'), TextHighlightColorTag, '<Item>', RemoveTextTagsW(Slot.Item.GetDisplayName), '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice)), mbgOK or mbgCancel or mbgQuestion) <> mbgResultOK then Exit;
+        if ShowMessageBoxGI(Self, FormatText2(LanguageDataConfig.GetParamByPathOrMarker('FormShop.Buy'), TextHighlightColorTag, '<Item>', RemoveTextTagsW(Slot.Item.GetDisplayName), '<Money>', IntToWideString(Galaxy.PendingEquipmentPurchasePrice)), messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then Exit;
       end;
       SoundManager.PlaySound('Sound.Buy');
       Galaxy.CheckIntegrityChecksum(196);
@@ -1030,11 +1021,11 @@ begin
       Event.AddTextData(Slot.Item.GetCategoryConfigName);
       if Slot.Item is THull then
       begin
-        if Slot.Item.GetConditionAdjustedCost > GetPlayer.Money then
+        if GetPlayer.Money < Slot.Item.GetConditionAdjustedCost then
         begin
           Event := AddGalaxyEvent('PlayerSellsEquipment');
           Event.AddData(Ord(GetPlayer.GetHull.ItemType));
-          Event.AddData(GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(psTrading)));
+          Event.AddData(GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(skill_trading)));
           Event.AddData(GetPlayer.GetHull.Weight);
           Event.AddData(GetPlayer.GetHull.Id);
           if GetPlayer.CurrentPlanet <> nil then
@@ -1055,14 +1046,14 @@ begin
           Event.AddTextData(GetPlayer.GetHull.GetDisplayName);
           Event.AddTextData(GetPlayer.GetHull.GetCategoryConfigName);
           GetPlayer.SetMoney(GetPlayer.Money - Galaxy.PendingEquipmentPurchasePrice);
-          GetPlayer.ScriptItemsAct(satOnPlayerChangeHull, Slot.Item, GetPlayer.GetHull, 0);
+          GetPlayer.ScriptItemsAct(event_player_change_hull, Slot.Item, GetPlayer.GetHull, 0);
           GetPlayer.Inventory.Delete(GetPlayer.Inventory.IndexOf(GetPlayer.GetHull));
           GetPlayer.GetHull.Free;
           GetPlayer.Inventory.Insert(0, Slot.Item);
           GetPlayer.Hull := Slot.Item as THull;
           GetPlayer.GetHull.OwnerShip := GetPlayer;
           GetPlayer.GetHull.AssignedSlotData := 0;
-          if Slot.Item.ScriptItem <> nil then TScriptItem(Slot.Item.ScriptItem).RunActionCode(satOnPlayerChangeHull, GetPlayer, Slot.Item, nil, 0);
+          if Slot.Item.ScriptItem <> nil then TScriptItem(Slot.Item.ScriptItem).RunActionCode(event_player_change_hull, GetPlayer, Slot.Item, nil, 0);
           Slot.Item := nil;
           GetPlayer.RefreshAssignedItemSlots;
           GetPlayer.RebuildEquipmentCache;
@@ -1080,7 +1071,7 @@ begin
           if GetPlayer.IsOnPlanet then GetPlayer.AddItemToPlayerStorage(Slot.Item, GetPlayer.CurrentPlanet, -1)
           else GetPlayer.AddItemToPlayerStorage(Slot.Item, GetPlayer.DockedTo, -1);
           Slot.Item := nil;
-          ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormShop.AfterBuyHull'), mbgOK);
+          ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormShop.AfterBuyHull'), messagebox_ok);
           if GetPlayer.CurrentPlanet <> nil then Destination := Integer(GetPlayer.CurrentPlanet)
           else Destination := Integer(GetPlayer.DockedTo);
         end;
@@ -1094,7 +1085,7 @@ begin
         Slot.Item := nil;
         Destination := Integer(GetPlayer);
       end;
-      GetPlayer.ScriptItemsAct(satOnPlayerBuyEq, PurchasedItem, nil, Destination);
+      GetPlayer.ScriptItemsAct(event_player_buy_equipment, PurchasedItem, nil, Destination);
       GetPlayer.RefreshDerivedStats(True);
       Galaxy.PrimeIntegrityChecksum(197);
       with Slot.SlotImage do
@@ -1107,8 +1098,8 @@ begin
       with Slot.BorderImage do
       begin
         SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotBorderN');
-        SetImageKindX(ikxCenter);
-        SetImageKindY(ikyCenter);
+        SetImageKindX(image_x_center);
+        SetImageKindY(image_y_center);
       end;
       if Slot.TypeOverlayImage <> nil then begin Slot.TypeOverlayImage.Free; Slot.TypeOverlayImage := nil; end;
       if Slot.ItemIconImage <> nil then begin Slot.ItemIconImage.Free; Slot.ItemIconImage := nil; end;
@@ -1126,22 +1117,22 @@ begin
             else
             begin
               Cost := Slot.Item.GetConditionAdjustedCost;
-              if Slot.Item is THull then Cost := Max(1, Cost - GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(psTrading)));
-              if (GetPlayer.Money < Cost) or ((Slot.Item.ItemType <> t_Hull) and (GetPlayer.CargoFreeSpace < Slot.Item.Weight)) then
+              if Slot.Item is THull then Cost := Max(1, Cost - GetPlayer.GetHull.CalculateResaleValue(GetPlayer.GetEffectiveSkillLevel(skill_trading)));
+              if (GetPlayer.Money < Cost) or ((Slot.Item.ItemType <> item_hull) and (GetPlayer.CargoFreeSpace < Slot.Item.Weight)) then
                 SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotBorderH')
               else SetImagePath('GI,Bm.FormShop2.' + GiResourceSuffix + 'SlotBorderN');
             end;
-            SetImageKindX(ikxCenter);
-            SetImageKindY(ikyCenter);
+            SetImageKindX(image_x_center);
+            SetImageKindY(image_y_center);
           end;
         end;
     end;
   end;
 end;
-{ @end $7DFFE4 }
+{ @end $671970 }
 
-{ @routine $7E0F54 TfEquipmentShop_ChooseAnimatedPreview }
-procedure TfEquipmentShop.ChooseAnimatedPreview(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $67275C TfEquipmentShop_ChooseAnimatedPreview }
+procedure TfEquipmentShop.ChooseAnimatedPreview(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   I: Integer;
   Slot: TShopSlot;
@@ -1162,42 +1153,42 @@ begin
     end;
     Dec(Attempts);
   end;
-  if OpenPreviewTimer <> nil then
+  if OpenPreviewTimer <> 0 then
   begin
     CancelCallbackTimer(OpenPreviewTimer);
-    OpenPreviewTimer := nil;
+    OpenPreviewTimer := 0;
   end;
   if AnimItem then OpenPreviewTimer := ScheduleCallbackTimer(RandomIntRange(3000, 6000), 99999, ChooseAnimatedPreview);
 end;
-{ @end $7E0F54 }
+{ @end $67275C }
 
-{ @routine $7E105C TfEquipmentShop_PreviewCycleComplete }
+{ @routine $672824 TfEquipmentShop_PreviewCycleComplete }
 procedure TfEquipmentShop.PreviewCycleComplete(Sender: TObjectGI);
 begin
   (Sender as TgaiGI).StopAutoPlayback;
 end;
-{ @end $7E105C }
+{ @end $672824 }
 
-{ @routine $7E1080 TfEquipmentShop_HideItemInfo }
-procedure TfEquipmentShop.HideItemInfo(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $67283C TfEquipmentShop_HideItemInfo }
+procedure TfEquipmentShop.HideItemInfo(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
-  if ItemInfoTimer <> nil then
+  if ItemInfoTimer <> 0 then
   begin
     CancelCallbackTimer(ItemInfoTimer);
-    ItemInfoTimer := nil;
+    ItemInfoTimer := 0;
   end;
   GetByName('PII').SetActive(False);
   GetByName('InfoHull').SetActive(False);
-  (GetByName('InfoText') as TLabelGI).SetText('');
-  (GetByName('InfoSize') as TLabelGI).SetText('');
-  (GetByName('InfoPrice') as TLabelGI).SetText('');
+  (GetByName('InfoText') as TLabelGI).Text := '';
+  (GetByName('InfoSize') as TLabelGI).Text := '';
+  (GetByName('InfoPrice') as TLabelGI).Text := '';
 end;
-{ @end $7E1080 }
+{ @end $67283C }
 
-{ @routine $7E11AC TfEquipmentShop_RefreshItemInfo }
+{ @routine $672948 TfEquipmentShop_RefreshItemInfo }
 procedure TfEquipmentShop.RefreshItemInfo(Item: TItem);
 const
-  DurableTypes = [0..79] - [0..7, 9, 23..25, 35..38, 42, 69..72, 74..79];
+  DurableTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
 var
   Equipment: TEquipment;
   Price: WideString;
@@ -1206,7 +1197,7 @@ begin
   Equipment := Item as TEquipment;
   if Equipment = nil then
   begin
-    if ItemInfoTimer <> nil then begin CancelCallbackTimer(ItemInfoTimer); ItemInfoTimer := nil; end;
+    if ItemInfoTimer <> 0 then begin CancelCallbackTimer(ItemInfoTimer); ItemInfoTimer := 0; end;
     ItemInfoTimer := ScheduleCallbackTimer(100, 99999, HideItemInfo);
     MainPanel.HelpLabel.SetActive(False);
     MainPanel.SlideMessagesIn;
@@ -1214,30 +1205,32 @@ begin
   end
   else
   begin
-    if OpenPreviewTimer <> nil then begin CancelCallbackTimer(OpenPreviewTimer); OpenPreviewTimer := nil; end;
+    if OpenPreviewTimer <> 0 then begin CancelCallbackTimer(OpenPreviewTimer); OpenPreviewTimer := 0; end;
     if TemporaryShopSlots.IndexOf(PreviewSlot) >= 0 then ScheduleSlotPreviewStop(PreviewSlot);
     PreviewSlot := nil;
-    if ItemInfoTimer <> nil then begin CancelCallbackTimer(ItemInfoTimer); ItemInfoTimer := nil; end;
+    if ItemInfoTimer <> 0 then begin CancelCallbackTimer(ItemInfoTimer); ItemInfoTimer := 0; end;
     with MainPanel.HelpLabel do
     begin
       SetActive(True);
       SetText(FormatText1(LookupLocalizedTextByKey('FormShop.BuyHelp'), InfoNameColorTag, '<Item>', Equipment.GetDisplayName));
     end;
     MainPanel.SlideMessagesOut;
-    if (Galaxy <> nil) and not Galaxy.Destroying and (GetPlayer <> nil) then
-    begin
-      if GetPlayer.CurrentPlanet <> nil then
-      begin
-        if Item.ScriptItem <> nil then TScriptItem(Item.ScriptItem).RunActionCode(satOnShowingItemInfo, nil, GetPlayer.CurrentPlanet, nil, 0);
-        if Item is TEquipmentWithActCode then RunItemConfigActionCode(Item, satOnShowingItemInfo, nil, GetPlayer.CurrentPlanet, nil, 0);
-      end
-      else
-      begin
-        if Item.ScriptItem <> nil then TScriptItem(Item.ScriptItem).RunActionCode(satOnShowingItemInfo, nil, GetPlayer.DockedTo, nil, 0);
-        if Item is TEquipmentWithActCode then RunItemConfigActionCode(Item, satOnShowingItemInfo, nil, GetPlayer.DockedTo, nil, 0);
-      end;
-    end;
-    if Item.ItemType = t_Hull then
+    if Galaxy <> nil then
+      if not Galaxy.Destroying then
+        if GetPlayer <> nil then
+        begin
+          if GetPlayer.CurrentPlanet <> nil then
+          begin
+            if Item.ScriptItem <> nil then TScriptItem(Item.ScriptItem).RunActionCode(event_show_item_info, nil, GetPlayer.CurrentPlanet, nil, 0);
+            if Item is TEquipmentWithActCode then RunItemConfigActionCode(Item, event_show_item_info, nil, GetPlayer.CurrentPlanet, nil, 0);
+          end
+          else
+          begin
+            if Item.ScriptItem <> nil then TScriptItem(Item.ScriptItem).RunActionCode(event_show_item_info, nil, GetPlayer.DockedTo, nil, 0);
+            if Item is TEquipmentWithActCode then RunItemConfigActionCode(Item, event_show_item_info, nil, GetPlayer.DockedTo, nil, 0);
+          end;
+        end;
+    if Item.ItemType = item_hull then
     begin
       RefreshHullInfo(Self, Item as THull, Equipment.GetInfoText(TextHighlightColorTag, nil), False);
       ItemInfoWindow.SetActive(False);
@@ -1248,25 +1241,25 @@ begin
       GetByName('InfoHull').SetActive(False);
       with GetByName('InfoImage') as TImageGI do
       begin
-        SetImagePath('GI,' + GetShopItemIconName(Equipment) + 's');
-        SetImageKindX(ikxCenter);
-        SetImageKindY(ikyCenter);
+        ImageSourcePath := 'GI,' + GetShopItemIconName(Equipment) + 's';
+        KindX := image_x_center;
+        KindY := image_y_center;
         SetPosition(SubtractPoints(ShipScreen.ItemImageCenter, GetVisualCenter));
       end;
-      (GetByName('InfoName') as TLabelGI).SetText('');
-      (GetByName('InfoName') as TLabelGI).SetText(WrapTextInColor(Equipment.GetDisplayName, InfoNameColorTag));
-      (GetByName('InfoText') as TLabelGI).SetText(Equipment.GetInfoText(TextHighlightColorTag, nil));
-      (GetByName('InfoSize') as TLabelGI).SetText(IntToWideString(Equipment.Weight));
+      (GetByName('InfoName') as TLabelGI).Text := '';
+      (GetByName('InfoName') as TLabelGI).Text := WrapTextInColor(Equipment.GetDisplayName, InfoNameColorTag);
+      (GetByName('InfoText') as TLabelGI).Text := Equipment.GetInfoText(TextHighlightColorTag, nil);
+      (GetByName('InfoSize') as TLabelGI).Text := IntToWideString(Equipment.Weight);
       Price := IntToWideString(Equipment.GetConditionAdjustedCost);
       if Equipment.GetConditionAdjustedCost < Equipment.Cost then Price := WrapTextInColor(Price, RedColorTag);
-      (GetByName('InfoPrice') as TLabelGI).SetText(Price);
+      (GetByName('InfoPrice') as TLabelGI).Text := Price;
       with GetByName('EmRace') as TImageGI do
       begin
-        SetImagePath(GetFactionEmblemPath(Equipment.GetOwnerConfigName));
-        SetImageKindX(ikxCenter);
-        SetImageKindY(ikyCenter);
+        ImageSourcePath := GetFactionEmblemPath(Equipment.GetOwnerConfigName);
+        KindX := image_x_center;
+        KindY := image_y_center;
       end;
-      if not (Byte(Equipment.ItemType) in DurableTypes) and (Equipment.ItemType <> t_Hull) then
+      if not (Equipment.ItemType in DurableTypes) and (Equipment.ItemType <> item_hull) then
       begin
         with GetByName('InfoDurable') as TImageGI do Parent.Parent.SetActive(False);
         MinimumWidth := 0;
@@ -1284,7 +1277,7 @@ begin
           Parent.Parent.SetActive(True);
           Parent.Parent.SetSize(Classes.Point(2 * CapWidth + BarWidth, Parent.Parent.ClientSize.Y));
           Parent.SetSize(Classes.Point(BarWidth + 2, Parent.Parent.ClientSize.Y));
-          if Equipment.ItemType = t_Hull then
+          if Equipment.ItemType = item_hull then
             SetPosition(Classes.Point(Round((Equipment as THull).HullPoints / (Equipment as THull).Weight * BarWidth) - (GetContentSize.X - 5), LocalPosition.Y))
           else SetPosition(Classes.Point(Round(BarWidth * (Equipment.ConditionPercent / 100)) - (GetContentSize.X - 5), LocalPosition.Y));
         end;
@@ -1309,16 +1302,16 @@ begin
     end;
   end;
 end;
-{ @end $7E11AC }
+{ @end $672948 }
 
-{ @routine $7E202C TfEquipmentShop_BuildHullSlotOverlays }
+{ @routine $673628 TfEquipmentShop_BuildHullSlotOverlays }
 procedure TfEquipmentShop.BuildHullSlotOverlays(Parent: TObjectGI; Hull: THull; OffsetX, OffsetY: Integer);
 var
   Root: TObjectGI;
   I: Integer;
 
-  // @nested $7E1EF0 AddOverlay
-  procedure AddOverlay(Name: WideString); // @addr $7E1EF0 @calls "0x7e2075,0x7e208e,0x7e20a9,0x7e20c4,0x7e20df,0x7e20fa,0x7e2144,0x7e2165,0x7e217e,0x7e2197,0x7e21b0,0x7e21c9,0x7e21e2,0x7e21fb" @note "Nested in BuildHullSlotOverlays; captures root, parent and offsets."
+  // @nested $673504 AddOverlay
+  procedure AddOverlay(Name: WideString); // @addr $673504 @calls "0x0067366F,0x00673687,0x006736A1,0x006736BB,0x006736D5,0x006736EF,0x00673732,0x0067374E,0x00673766,0x0067377E,0x00673796,0x006737AE,0x006737C6,0x006737DE" @note "Nested in BuildHullSlotOverlays; captures root, parent and offsets."
   var
     Control: TObjectGI;
     Path: WideString;
@@ -1340,29 +1333,28 @@ var
 
 begin
   Root := GetByName('InfoHull');
-  if Hull.GetSlotCount(sskAfterburner) >= 1 then AddOverlay('InfoHull_Forsage');
-  if Hull.GetSlotCount(sskWeapon) < 1 then AddOverlay('InfoHull_W1');
-  if Hull.GetSlotCount(sskWeapon) < 2 then AddOverlay('InfoHull_W2');
-  if Hull.GetSlotCount(sskWeapon) < 3 then AddOverlay('InfoHull_W3');
-  if Hull.GetSlotCount(sskWeapon) < 4 then AddOverlay('InfoHull_W4');
-  if Hull.GetSlotCount(sskWeapon) < 5 then AddOverlay('InfoHull_W5');
-  for I := 1 to DefaultHullSlotCounts[sskArtefact] do
-    if Hull.GetSlotCount(sskArtefact) < I then AddOverlay('InfoHull_A' + IntToWideString(I));
-  if Hull.GetSlotCount(sskEngine) < 1 then AddOverlay('InfoHull_Engine');
-  if Hull.GetSlotCount(sskFuelTanks) < 1 then AddOverlay('InfoHull_FuelTanks');
-  if Hull.GetSlotCount(sskScanner) < 1 then AddOverlay('InfoHull_Scaner');
-  if Hull.GetSlotCount(sskRadar) < 1 then AddOverlay('InfoHull_Radar');
-  if Hull.GetSlotCount(sskRepairRobot) < 1 then AddOverlay('InfoHull_RepairRobot');
-  if Hull.GetSlotCount(sskCargoHook) < 1 then AddOverlay('InfoHull_CargoHook');
-  if Hull.GetSlotCount(sskDefGenerator) < 1 then AddOverlay('InfoHull_DefGenerator');
+  if Hull.GetSlotCount(slot_afterburner) >= 1 then AddOverlay('InfoHull_Forsage');
+  if Hull.GetSlotCount(slot_weapon) < 1 then AddOverlay('InfoHull_W1');
+  if Hull.GetSlotCount(slot_weapon) < 2 then AddOverlay('InfoHull_W2');
+  if Hull.GetSlotCount(slot_weapon) < 3 then AddOverlay('InfoHull_W3');
+  if Hull.GetSlotCount(slot_weapon) < 4 then AddOverlay('InfoHull_W4');
+  if Hull.GetSlotCount(slot_weapon) < 5 then AddOverlay('InfoHull_W5');
+  for I := 1 to DefaultHullSlotCounts[slot_artefact] do
+    if Hull.GetSlotCount(slot_artefact) < I then AddOverlay('InfoHull_A' + IntToWideString(I));
+  if Hull.GetSlotCount(slot_engine) < 1 then AddOverlay('InfoHull_Engine');
+  if Hull.GetSlotCount(slot_fuel_tanks) < 1 then AddOverlay('InfoHull_FuelTanks');
+  if Hull.GetSlotCount(slot_scanner) < 1 then AddOverlay('InfoHull_Scaner');
+  if Hull.GetSlotCount(slot_radar) < 1 then AddOverlay('InfoHull_Radar');
+  if Hull.GetSlotCount(slot_repair_robot) < 1 then AddOverlay('InfoHull_RepairRobot');
+  if Hull.GetSlotCount(slot_cargo_hook) < 1 then AddOverlay('InfoHull_CargoHook');
+  if Hull.GetSlotCount(slot_defense_generator) < 1 then AddOverlay('InfoHull_DefGenerator');
 end;
-{ @end $7E202C }
+{ @end $673628 }
 
 var
-  // Native managed-string initialization pairs at $7E3C0C, $7E3C04 and $7E3BFC.
-  ShopDominatorImagePrefixes: TDominatorSeriesNameTable = ('B', 'K', 'T'); // @addr $87CD18
+  ShopDominatorImagePrefixes: TDominatorSeriesNameTable = ('B', 'K', 'T'); // @addr $80F7BC
 
-{ @routine $7E2450 TfEquipmentShop_RefreshHullInfo }
+{ @routine $673A34 TfEquipmentShop_RefreshHullInfo }
 procedure TfEquipmentShop.RefreshHullInfo(Target: TMessageLoopGI; Hull: THull; Text: WideString; SuppressImage: Boolean);
 var
   Window: TWindowGI;
@@ -1370,95 +1362,95 @@ var
   Control: TObjectGI;
   I: Integer;
   PreviewPath, SeriesName: WideString;
-  HullKind: THullType; DisplayKind: TKlingType;
+  UnusedNativeLocal: array[0..7] of Byte; { Eight unreferenced frame bytes precede the managed temporaries; original local type is unknown. }
+  HullKind: THullType; DisplayKind: TDominatorKind;
   Series: TDominatorSeries;
   BarWidth, CapWidth, MinimumWidth: Integer;
-  UnusedNativeLocal: array[0..7] of Byte; { Eight unreferenced frame bytes precede the managed temporaries; original local type is unknown. }
 begin
   Window := Target.GetByName('InfoHull') as TWindowGI;
   TextLabel := Target.GetByName('InfoHullText') as TLabelGI;
   Window.SetActive(True);
-  (Target.GetByName('InfoHullName') as TLabelGI).SetText(WrapTextInColor(Hull.GetDisplayName, InfoNameColorTag));
+  (Target.GetByName('InfoHullName') as TLabelGI).Text := WrapTextInColor(Hull.GetDisplayName, InfoNameColorTag);
   SeriesName := Hull.GetSeriesName;
   if SeriesName <> '' then SeriesName := #13#10 + WrapTextInColor(SeriesName, InfoHullSeriesColorTag);
-  (Target.GetByName('InfoHullName') as TLabelGI).SetText((Target.GetByName('InfoHullName') as TLabelGI).GetText + SeriesName);
+  (Target.GetByName('InfoHullName') as TLabelGI).Text := (Target.GetByName('InfoHullName') as TLabelGI).Text + SeriesName;
   TextLabel.SetText(Text);
-  Target.GetByName('InfoHull_Forsage').SetActive(Hull.GetSlotCount(sskAfterburner) >= 1);
-  Target.GetByName('InfoHull_W1').SetActive(not (Hull.GetSlotCount(sskWeapon) >= 1));
-  Target.GetByName('InfoHull_W2').SetActive(not (Hull.GetSlotCount(sskWeapon) >= 2));
-  Target.GetByName('InfoHull_W3').SetActive(not (Hull.GetSlotCount(sskWeapon) >= 3));
-  Target.GetByName('InfoHull_W4').SetActive(not (Hull.GetSlotCount(sskWeapon) >= 4));
-  Target.GetByName('InfoHull_W5').SetActive(not (Hull.GetSlotCount(sskWeapon) >= 5));
-  for I := 1 to DefaultHullSlotCounts[sskArtefact] do
+  Target.GetByName('InfoHull_Forsage').SetActive(Hull.GetSlotCount(slot_afterburner) >= 1);
+  Target.GetByName('InfoHull_W1').SetActive(not (Hull.GetSlotCount(slot_weapon) >= 1));
+  Target.GetByName('InfoHull_W2').SetActive(not (Hull.GetSlotCount(slot_weapon) >= 2));
+  Target.GetByName('InfoHull_W3').SetActive(not (Hull.GetSlotCount(slot_weapon) >= 3));
+  Target.GetByName('InfoHull_W4').SetActive(not (Hull.GetSlotCount(slot_weapon) >= 4));
+  Target.GetByName('InfoHull_W5').SetActive(not (Hull.GetSlotCount(slot_weapon) >= 5));
+  for I := 1 to DefaultHullSlotCounts[slot_artefact] do
   begin
     Control := Target.FindControlByPath('InfoHull_A' + IntToWideString(I));
-    if Control <> nil then Control.SetActive(not (Hull.GetSlotCount(sskArtefact) >= I));
+    if Control <> nil then Control.SetActive(not (Hull.GetSlotCount(slot_artefact) >= I));
   end;
-  Target.GetByName('InfoHull_Engine').SetActive(not (Hull.GetSlotCount(sskEngine) >= 1));
-  Target.GetByName('InfoHull_FuelTanks').SetActive(not (Hull.GetSlotCount(sskFuelTanks) >= 1));
-  Target.GetByName('InfoHull_Scaner').SetActive(not (Hull.GetSlotCount(sskScanner) >= 1));
-  Target.GetByName('InfoHull_Radar').SetActive(not (Hull.GetSlotCount(sskRadar) >= 1));
-  Target.GetByName('InfoHull_RepairRobot').SetActive(not (Hull.GetSlotCount(sskRepairRobot) >= 1));
-  Target.GetByName('InfoHull_CargoHook').SetActive(not (Hull.GetSlotCount(sskCargoHook) >= 1));
-  Target.GetByName('InfoHull_DefGenerator').SetActive(not (Hull.GetSlotCount(sskDefGenerator) >= 1));
-  DisplayKind := ktBoss;
-  Series := dsBlazer;
+  Target.GetByName('InfoHull_Engine').SetActive(not (Hull.GetSlotCount(slot_engine) >= 1));
+  Target.GetByName('InfoHull_FuelTanks').SetActive(not (Hull.GetSlotCount(slot_fuel_tanks) >= 1));
+  Target.GetByName('InfoHull_Scaner').SetActive(not (Hull.GetSlotCount(slot_scanner) >= 1));
+  Target.GetByName('InfoHull_Radar').SetActive(not (Hull.GetSlotCount(slot_radar) >= 1));
+  Target.GetByName('InfoHull_RepairRobot').SetActive(not (Hull.GetSlotCount(slot_repair_robot) >= 1));
+  Target.GetByName('InfoHull_CargoHook').SetActive(not (Hull.GetSlotCount(slot_cargo_hook) >= 1));
+  Target.GetByName('InfoHull_DefGenerator').SetActive(not (Hull.GetSlotCount(slot_defense_generator) >= 1));
+  DisplayKind := dominator_boss;
+  Series := series_blazer;
   HullKind := Hull.HullType;
-  if (Hull.OwnerShip <> nil) and (GetPlayer = Hull.OwnerShip) and GetPlayer.ChameleonActive and
-    (GetPlayer.ChameleonVisualType in [Low(TKlingType)..High(TKlingType)]) and (GetPlayer.ChameleonVisualType <> ktBoss) then
+  if (Hull.OwnerShip <> nil) and (Hull.OwnerShip = GetPlayer) and GetPlayer.ChameleonActive and
+    (GetPlayer.ChameleonVisualType in [Low(TDominatorKind)..High(TDominatorKind)]) and (GetPlayer.ChameleonVisualType <> dominator_boss) then
   begin
-    HullKind := htKling;
+    HullKind := hull_dominator;
     DisplayKind := GetPlayer.ChameleonVisualType;
     Series := GetPlayer.ChameleonSeries;
   end;
-  if (Hull.OwnerShip <> nil) and (TObject(Hull.OwnerShip) is TKling) then
+  if (Hull.OwnerShip <> nil) and (Hull.OwnerShip is TKling) then
   begin
-    HullKind := htKling;
-    DisplayKind := (TObject(Hull.OwnerShip) as TKling).KlingType;
-    Series := (TObject(Hull.OwnerShip) as TKling).DominatorSeries;
+    HullKind := hull_dominator;
+    DisplayKind := (Hull.OwnerShip as TKling).KlingType;
+    Series := (Hull.OwnerShip as TKling).DominatorSeries;
   end;
   if not SuppressImage then
     with Target.GetByName('InfoHullImage') as TImageGI do
     begin
-      if HullKind = htKling then
+      if HullKind = hull_dominator then
       begin
         SetImagePath('GraphBuf');
         PreviewPath := '';
-        if DisplayKind <> ktBoss then PreviewPath := GameDataConfig.GetParamByPathOrMarker('SE.Ship.' + DominatorSeriesNames[Series] + '.' + ShopDominatorImagePrefixes[Series] + IntToWideString(Ord(DisplayKind)) + '.' + GiResourceSuffix + 'ImageP');
+        if DisplayKind <> dominator_boss then PreviewPath := GameDataConfig.GetParamByPathOrMarker('SE.Ship.' + DominatorSeriesNames[Series] + '.' + ShopDominatorImagePrefixes[Series] + IntToWideString(Ord(DisplayKind)) + '.' + GiResourceSuffix + 'ImageP');
         if PreviewPath <> '' then
           with GraphBufControl do
           begin
             SourceHasPerPixelAlpha := True;
             LoadGiByPathIntoGraphBuf(ExtractDelimitedPartW(PreviewPath, 1, ','), GraphBuf);
-            if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)), 5)
-            else GraphBuf.RescaleRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y, 5);
+            if GraphBuf.Width >= GraphBuf.Height then GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
+            else GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
           end
         else
           with GraphBufControl do
           begin
             SourceHasPerPixelAlpha := True;
-            if DisplayKind = ktBoss then
+            if DisplayKind = dominator_boss then
               case Series of
-                dsTerron: LoadGiByPathIntoGraphBuf('Bm.Ruins.Terroni', GraphBuf);
-                dsKeller: LoadGiByPathIntoGraphBuf('Bm.Ruins.Kelleri', GraphBuf);
-                dsBlazer: LoadGiByPathIntoGraphBuf('Bm.Ruins.Blazeri', GraphBuf);
+                series_terron: LoadGiByPathIntoGraphBuf('Bm.Ruins.Terroni', GraphBuf);
+                series_keller: LoadGiByPathIntoGraphBuf('Bm.Ruins.Kelleri', GraphBuf);
+                series_blazer: LoadGiByPathIntoGraphBuf('Bm.Ruins.Blazeri', GraphBuf);
               end;
-            if Cardinal(GraphBuf.Width) >= Cardinal(GraphBuf.Height) then GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / Cardinal(GraphBuf.Width) * Cardinal(GraphBuf.Height)), 5)
-            else GraphBuf.RescaleRgba(Round(ClientSize.Y / Cardinal(GraphBuf.Height) * Cardinal(GraphBuf.Width)), ClientSize.Y, 5);
+            if GraphBuf.Width >= GraphBuf.Height then GraphBuf.RescaleRgba(ClientSize.X, Round(ClientSize.X / GraphBuf.Width * GraphBuf.Height), 5)
+            else GraphBuf.RescaleRgba(Round(ClientSize.Y / GraphBuf.Height * GraphBuf.Width), ClientSize.Y, 5);
           end;
       end
       else SetImagePath('GI,' + GetShopItemIconName(Hull) + 's');
-      SetImageKindX(ikxCenter);
-      SetImageKindY(ikyCenter);
+      SetImageKindX(image_x_center);
+      SetImageKindY(image_y_center);
       SetPosition(SubtractPoints(ShipScreen.ItemImageCenter, GetVisualCenter));
     end;
-  (Target.GetByName('InfoHullSize') as TLabelGI).SetText(IntToWideString(Hull.Weight));
-  (Target.GetByName('InfoHullPrice') as TLabelGI).SetText(IntToWideString(Hull.GetConditionAdjustedCost));
+  (Target.GetByName('InfoHullSize') as TLabelGI).Text := IntToWideString(Hull.Weight);
+  (Target.GetByName('InfoHullPrice') as TLabelGI).Text := IntToWideString(Hull.GetConditionAdjustedCost);
   with Target.GetByName('InfoHullEmRace') as TImageGI do
   begin
-    SetImagePath(GetFactionEmblemPath(Hull.GetOwnerConfigName));
-    SetImageKindX(ikxCenter);
-    SetImageKindY(ikyCenter);
+    ImageSourcePath := GetFactionEmblemPath(Hull.GetOwnerConfigName);
+    KindX := image_x_center;
+    KindY := image_y_center;
   end;
   BarWidth := Round(Sqrt(Hull.Weight / HullBaseSize / Max(0.1, Hull.GetFragilityFactor([]))) * 64);
   BarWidth := Min(192, Max(32, BarWidth));
@@ -1491,9 +1483,9 @@ begin
   if DynamicTipsPos then Window.SetPosition(Classes.Point(ItemInfoAnchor.X - Window.ClientSize.X div 2, ItemInfoAnchor.Y))
   else Window.SetPosition(Classes.Point(10, 10));
 end;
-{ @end $7E2450 }
+{ @end $673A34 }
 
-{ @routine $7E3694 TfEquipmentShop_ProcessMouseWheel }
+{ @routine $674BA0 TfEquipmentShop_ProcessMouseWheel }
 procedure TfEquipmentShop.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if (Delta = WHEEL_DELTA) and not (GetByName('Left') as TGraphButtonGI).Disabled then
@@ -1507,53 +1499,55 @@ begin
     RefreshItemInfo(nil);
   end;
 end;
-{ @end $7E3694 }
+{ @end $674BA0 }
 
-{ @routine $7E374C TfEquipmentShop_MainPanelKeyDown }
+{ @routine $674C40 TfEquipmentShop_MainPanelKeyDown }
 procedure TfEquipmentShop.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
-  if not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_MENU) and (ExitCode = 0) then
+  if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) or (ExitCode <> 0) then Exit;
+  if Key = Ord('S') then
   begin
-    if Key = Ord('S') then ShipClicked(nil)
-    else if ((Key = VK_LEFT) or (Key = VK_UP)) and not (GetByName('Left') as TGraphButtonGI).Disabled then
-    begin
-      ScrollLeft(nil);
-      RefreshItemInfo(nil);
-    end
-    else if ((Key = VK_RIGHT) or (Key = VK_DOWN)) and not (GetByName('Right') as TGraphButtonGI).Disabled then
-    begin
-      ScrollRight(nil);
-      RefreshItemInfo(nil);
-    end
-    else if Key = VK_SPACE then
-    begin
-      if GetByName('PM_EndTurn').Active then EndTurnClicked(nil);
-    end
-    else
-    begin
-      MainPanel.ProcessKeyDown(Key);
-      PlanetPanel.ProcessKeyDown(Key);
-      StationPanel.ProcessKeyDown(Key);
-    end;
+    ShipClicked(nil);
+    Exit;
+  end;
+  if ((Key = VK_LEFT) or (Key = VK_UP)) and not (GetByName('Left') as TGraphButtonGI).Disabled then
+  begin
+    ScrollLeft(nil);
+    RefreshItemInfo(nil);
+  end
+  else if ((Key = VK_RIGHT) or (Key = VK_DOWN)) and not (GetByName('Right') as TGraphButtonGI).Disabled then
+  begin
+    ScrollRight(nil);
+    RefreshItemInfo(nil);
+  end
+  else if Key = VK_SPACE then
+  begin
+    if GetByName('PM_EndTurn').Active then EndTurnClicked(nil);
+  end
+  else
+  begin
+    MainPanel.ProcessKeyDown(Key);
+    PlanetPanel.ProcessKeyDown(Key);
+    StationPanel.ProcessKeyDown(Key);
   end;
 end;
-{ @end $7E374C }
+{ @end $674C40 }
 
-{ @routine $7E38D4 TfEquipmentShop_ExecuteUiCode }
+{ @routine $674DA0 TfEquipmentShop_ExecuteUiCode }
 procedure TfEquipmentShop.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if MainPanel.NavigationLocked then Exit;
   if ExitScreenLoop then Exit;
-  if TurnCalculationPhase in [tcpIdle, tcpGalaxyFinished, tcpPlayerStarFinished, tcpPlayerStarPrepared] then
+  if TurnCalculationPhase in [turn_idle, turn_galaxy_finished, turn_player_star_finished, turn_player_star_prepared] then
   begin
     Galaxy.CheckIntegrityChecksum(10011);
     ExecuteGameplayUiCode(Block, Key);
     Galaxy.PrimeIntegrityChecksum(20011);
   end;
 end;
-{ @end $7E38D4 }
+{ @end $674DA0 }
 
-{ @routine $7E3948 TfEquipmentShop_SelectMusic }
+{ @routine $674E04 TfEquipmentShop_SelectMusic }
 procedure TfEquipmentShop.SelectMusic;
 begin
   if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
@@ -1564,7 +1558,7 @@ begin
   end;
   if GetPlayer.IsOnPlanet then
   begin
-    if GetPlayer.CurrentPlanet.OwnerId = oiPirate then
+    if GetPlayer.CurrentPlanet.OwnerId = owner_pirate then
     begin
       if not GetPlayer.CurrentPlanet.IsMainPiratePlanet then
         MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.CurrentPlanet.RaceId)].InternalName + 'Pirate')
@@ -1575,11 +1569,11 @@ begin
   else if GetPlayer.IsDockedToShip then
   begin
     if not MusicInPlanetEnabled then MusicManager.RequestFadeOut
-    else if GetPlayer.DockedTo.TypeId in [rstPirateBase, rstDominion] then
+    else if GetPlayer.DockedTo.TypeId in [station_pirate_base, station_dominion] then
       MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName + 'Pirate')
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
   end;
 end;
-{ @end $7E3948 }
+{ @end $674E04 }
 
 end.

@@ -16,54 +16,51 @@ type
     Value: Integer; // @offset $E8
     Items: TList; // @offset $EC Optional borrowed PWideString labels indexed by Value - Minimum.
     Dragging: Boolean; // @offset $F0
-    RepeatTimer: PCallbackTimerGI; // @offset $F4
+    RepeatTimer: TCallbackTimerIdGI; // @offset $F4
     RepeatCount: Cardinal; // @offset $F8
-    constructor Create; override; // @addr $603CD0
-    destructor Destroy; override; // @addr $603D14
-    procedure InitializeLayout; override; // @addr $603D48
-    procedure OnOpen; override; // @addr $603E68
-    procedure OnClose; override; // @addr $604264
-    procedure RefreshValue; // @addr $604298
-    procedure AddPressed(Sender: TObjectGI); // @addr $604740
-    procedure SubPressed(Sender: TObjectGI); // @addr $6047DC
-    procedure AddReleased(Sender: TObjectGI); // @addr $604878
-    procedure SubReleased(Sender: TObjectGI); // @addr $6048B0
-    procedure RepeatChange(Timer: PCallbackTimerGI; Data: Integer); // @addr $6048E8
-    procedure MaxClicked(Sender: TObjectGI); // @addr $604A84
-    procedure AcceptClicked(Sender: TObjectGI); // @addr $604AD8
-    procedure CancelClicked(Sender: TObjectGI); // @addr $604B10
-    procedure BarMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $604B48
-    procedure MainMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $604B88
-    procedure MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $604BB4
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $604D58
-    procedure ProcessCallbackTimers; override; // @addr $604DD0
-    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $604E04
+    procedure OnOpen; override; // @addr $5F4F5C
+    procedure OnClose; override; // @addr $5F52E8
+    procedure ProcessCallbackTimers; override; // @addr $5F5BD8
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5F5B90
+    procedure InitializeLayout; override; // @addr $5F4E4C
+    constructor Create; // @addr $5F4DEC
+    destructor Destroy; override; // @addr $5F4E24
+    procedure RefreshValue; // @addr $5F5308
+    procedure AddPressed(Sender: TObjectGI); // @addr $5F5724
+    procedure SubPressed(Sender: TObjectGI); // @addr $5F5790
+    procedure AddReleased(Sender: TObjectGI); // @addr $5F57FC
+    procedure SubReleased(Sender: TObjectGI); // @addr $5F581C
+    procedure RepeatChange(Timer: TCallbackTimerIdGI; Data: Cardinal); // @addr $5F583C
+    procedure MaxClicked(Sender: TObjectGI); // @addr $5F59A0
+    procedure AcceptClicked(Sender: TObjectGI); // @addr $5F59C0
+    procedure CancelClicked(Sender: TObjectGI); // @addr $5F59D8
+    procedure BarMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5F59F0
+    procedure MainMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5F5A1C
+    procedure MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5F5A3C
+    procedure MainKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5F5C00
   end;
-
-// Native TfCount1 VMT $603C64 confirms the inferred unit ownership.
-function ShowNumberDialog(Parent: TMessageLoopGI; const ImagePath, KindImagePath, Caption: WideString; Minimum, Maximum, Limit: Integer; Items: TList; var Value: Integer): Cardinal; // @addr $604EF0 @note "Borrows optional PWideString choices. Maximum bounds the slider; Limit bounds acceptance and the Max button."
+function ShowNumberDialog(Parent: TMessageLoopGI; const ImagePath: WideString; const KindImagePath: WideString; const Caption: WideString; Minimum: Integer; Maximum: Integer; Limit: Integer; Items: TList; var Value: Integer): Cardinal; // @addr $5F5C98 @note "Borrows optional PWideString choices. Maximum bounds the slider; Limit bounds acceptance and the Max button."
 
 implementation
 
-uses Math, SysUtils, Windows, GR_Main, Globals, GlobalsV,
-  GI_GraphBuf, GI_Image, GI_Label, GI_GraphButton;
+uses GI_Main, Math, SysUtils, Windows, GR_Main, Globals, GlobalsV, GI_GraphBuf, GI_Image, GI_Label, GI_GraphButton;
 
 
-{ @routine $603CD0 TfCount1_Create }
+{ @routine $5F4DEC TfCount1_Create }
 constructor TfCount1.Create;
 begin
   inherited;
 end;
-{ @end $603CD0 }
+{ @end $5F4DEC }
 
-{ @routine $603D14 TfCount1_Destroy }
+{ @routine $5F4E24 TfCount1_Destroy }
 destructor TfCount1.Destroy;
 begin
   inherited;
 end;
-{ @end $603D14 }
+{ @end $5F4E24 }
 
-{ @routine $603D48 TfCount1_InitializeLayout }
+{ @routine $5F4E4C TfCount1_InitializeLayout }
 procedure TfCount1.InitializeLayout;
 begin
   ViewportRect := Classes.Rect(0,0,GameScreenWidth,GameScreenHeight);
@@ -75,20 +72,20 @@ begin
       SetPosition(Classes.Point(LocalPosition.X + ExtraScreenWidth div 2,LocalPosition.Y + ExtraScreenHeight div 2));
   end;
 end;
-{ @end $603D48 }
+{ @end $5F4E4C }
 
-{ @routine $603E68 TfCount1_OnOpen }
+{ @routine $5F4F5C TfCount1_OnOpen }
 procedure TfCount1.OnOpen;
 begin
   Dragging := False;
   with GetByName('ItemImage') as TImageGI do
   begin
-    SetImagePath(Self.ImagePath);
-    SetImageKindX(ikxCenter);
-    SetImageKindY(ikyCenter);
+    ImageSourcePath := Self.ImagePath;
+    KindX := image_x_center;
+    KindY := image_y_center;
     SetActive(True);
   end;
-  (GetByName('Caption') as TLabelGI).SetText(Caption);
+  (GetByName('Caption') as TLabelGI).Text := Caption;
   (GetByName('BGBuf') as TGraphBufGI).BindExternalGraphBuf(AuxRenderBuffer);
   with GetByName('Add') as TGraphButtonGI do
   begin
@@ -114,7 +111,7 @@ begin
   begin
     with GetByName('Kind0') as TImageGI do
     begin
-      SetImagePath(KindImagePath);
+      ImageSourcePath := KindImagePath;
       SetActive(True);
     end;
     GetByName('Count').SetActive(True);
@@ -130,20 +127,20 @@ begin
   end;
   RefreshValue;
 end;
-{ @end $603E68 }
+{ @end $5F4F5C }
 
-{ @routine $604264 TfCount1_OnClose }
+{ @routine $5F52E8 TfCount1_OnClose }
 procedure TfCount1.OnClose;
 begin
-  if RepeatTimer <> nil then
+  if RepeatTimer <> 0 then
   begin
     CancelCallbackTimer(RepeatTimer);
-    RepeatTimer := nil;
+    RepeatTimer := 0;
   end;
 end;
-{ @end $604264 }
+{ @end $5F52E8 }
 
-{ @routine $604298 TfCount1_RefreshValue }
+{ @routine $5F5308 TfCount1_RefreshValue }
 procedure TfCount1.RefreshValue;
 var
   Width, Position: Integer;
@@ -151,7 +148,7 @@ begin
   Width := GetByName('BarRange').ClientSize.X + 2;
   if Maximum - Minimum <= 0 then Position := Width - 1
   else Position := Round((Value - Minimum) / (Maximum - Minimum) * (Width - 1));
-  with GetByName('Bar') do SetPosition(Classes.Point(Position - 1 - ClientSize.X div 2,0));
+  with GetByName('Bar') do SetPosition(Classes.Point(-1 + Position - ClientSize.X div 2,0));
   with GetByName('BarArrow') do SetPosition(Classes.Point(Position + 3,0));
   (GetByName('Ok') as TGraphButtonGI).SetDisabled(Value > Limit);
   if Value <= Limit then
@@ -166,80 +163,80 @@ begin
   end;
   if Items <> nil then
   begin
-    (GetByName('Count') as TLabelGI).SetText(PWideString(Items[Value - Minimum])^);
-    (GetByName('Count2') as TLabelGI).SetText(PWideString(Items[Value - Minimum])^);
+    (GetByName('Count') as TLabelGI).Text := PWideString(Items[Value - Minimum])^;
+    (GetByName('Count2') as TLabelGI).Text := PWideString(Items[Value - Minimum])^;
   end
   else
   begin
-    (GetByName('Count') as TLabelGI).SetText(IntToStr(Value));
-    (GetByName('Count2') as TLabelGI).SetText(IntToStr(Value));
+    (GetByName('Count') as TLabelGI).Text := IntToStr(Value);
+    (GetByName('Count2') as TLabelGI).Text := IntToStr(Value);
   end;
   (GetByName('Add') as TGraphButtonGI).SetDisabled(Value = Maximum);
   (GetByName('Sub') as TGraphButtonGI).SetDisabled(Value = Minimum);
   (GetByName('Max') as TGraphButtonGI).SetDisabled(Value = Min(Limit,Maximum));
 end;
-{ @end $604298 }
+{ @end $5F5308 }
 
-{ @routine $604740 TfCount1_AddPressed }
+{ @routine $5F5724 TfCount1_AddPressed }
 procedure TfCount1.AddPressed(Sender: TObjectGI);
 begin
   if not Dragging then
   begin
     if Value < Maximum then Inc(Value);
     RefreshValue;
-    if RepeatTimer <> nil then
+    if RepeatTimer <> 0 then
     begin
       CancelCallbackTimer(RepeatTimer);
-      RepeatTimer := nil;
+      RepeatTimer := 0;
     end;
     RepeatTimer := ScheduleCallbackTimer(300,50,RepeatChange,1);
     RepeatCount := 0;
   end;
 end;
-{ @end $604740 }
+{ @end $5F5724 }
 
-{ @routine $6047DC TfCount1_SubPressed }
+{ @routine $5F5790 TfCount1_SubPressed }
 procedure TfCount1.SubPressed(Sender: TObjectGI);
 begin
   if not Dragging then
   begin
     if Value > Minimum then Dec(Value);
     RefreshValue;
-    if RepeatTimer <> nil then
+    if RepeatTimer <> 0 then
     begin
       CancelCallbackTimer(RepeatTimer);
-      RepeatTimer := nil;
+      RepeatTimer := 0;
     end;
     RepeatTimer := ScheduleCallbackTimer(300,50,RepeatChange);
     RepeatCount := 0;
   end;
 end;
-{ @end $6047DC }
+{ @end $5F5790 }
 
-{ @routine $604878 TfCount1_AddReleased }
+{ @routine $5F57FC TfCount1_AddReleased }
 procedure TfCount1.AddReleased(Sender: TObjectGI);
 begin
-  if RepeatTimer <> nil then
+  if RepeatTimer <> 0 then
   begin
     CancelCallbackTimer(RepeatTimer);
-    RepeatTimer := nil;
+    RepeatTimer := 0;
   end;
 end;
-{ @end $604878 }
+{ @end $5F57FC }
 
-{ @routine $6048B0 TfCount1_SubReleased }
+{ @routine $5F581C TfCount1_SubReleased }
 procedure TfCount1.SubReleased(Sender: TObjectGI);
 begin
-  if RepeatTimer <> nil then
+  if RepeatTimer <> 0 then
   begin
     CancelCallbackTimer(RepeatTimer);
-    RepeatTimer := nil;
+    RepeatTimer := 0;
   end;
 end;
-{ @end $6048B0 }
+{ @end $5F581C }
 
-{ @routine $6048E8 TfCount1_RepeatChange }
-procedure TfCount1.RepeatChange(Timer: PCallbackTimerGI; Data: Integer);
+{ @routine $5F583C TfCount1_RepeatChange }
+procedure TfCount1.RepeatChange(Timer: TCallbackTimerIdGI; Data: Cardinal);
 var
   Step: Cardinal;
 begin
@@ -247,50 +244,50 @@ begin
   if Cardinal(Maximum - Minimum) div 10 < Step then Step := (Maximum - Minimum) div 10
   else Inc(RepeatCount);
   Step := Max(1,Step);
-  if Cardinal(Data) > 0 then Inc(Value,Min(Maximum - Value,Step))
+  if Data > 0 then Inc(Value,Min(Maximum - Value,Step))
   else Dec(Value,Min(Value - Minimum,Step));
   RefreshValue;
 end;
-{ @end $6048E8 }
+{ @end $5F583C }
 
-{ @routine $604A84 TfCount1_MaxClicked }
+{ @routine $5F59A0 TfCount1_MaxClicked }
 procedure TfCount1.MaxClicked(Sender: TObjectGI);
 begin
   Value := Min(Limit,Maximum);
   RefreshValue;
 end;
-{ @end $604A84 }
+{ @end $5F59A0 }
 
-{ @routine $604AD8 TfCount1_AcceptClicked }
+{ @routine $5F59C0 TfCount1_AcceptClicked }
 procedure TfCount1.AcceptClicked(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(1) else RequestClose(ExitCode);
 end;
-{ @end $604AD8 }
+{ @end $5F59C0 }
 
-{ @routine $604B10 TfCount1_CancelClicked }
+{ @routine $5F59D8 TfCount1_CancelClicked }
 procedure TfCount1.CancelClicked(Sender: TObjectGI);
 begin
   if ExitCode = 0 then RequestClose(2) else RequestClose(ExitCode);
 end;
-{ @end $604B10 }
+{ @end $5F59D8 }
 
-{ @routine $604B48 TfCount1_BarMouseDown }
+{ @routine $5F59F0 TfCount1_BarMouseDown }
 procedure TfCount1.BarMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   Dragging := True;
   MainMouseMove(Sender,KeyState,Point);
 end;
-{ @end $604B48 }
+{ @end $5F59F0 }
 
-{ @routine $604B88 TfCount1_MainMouseUp }
+{ @routine $5F5A1C TfCount1_MainMouseUp }
 procedure TfCount1.MainMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   Dragging := False;
 end;
-{ @end $604B88 }
+{ @end $5F5A1C }
 
-{ @routine $604BB4 TfCount1_MainMouseMove }
+{ @routine $5F5A3C TfCount1_MainMouseMove }
 procedure TfCount1.MainMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   X, Width: Integer;
@@ -305,9 +302,9 @@ begin
     RefreshValue;
   end;
 end;
-{ @end $604BB4 }
+{ @end $5F5A3C }
 
-{ @routine $604D58 TfCount1_ProcessMouseWheel }
+{ @routine $5F5B90 TfCount1_ProcessMouseWheel }
 procedure TfCount1.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = -WHEEL_DELTA then
@@ -321,18 +318,18 @@ begin
     RefreshValue;
   end;
 end;
-{ @end $604D58 }
+{ @end $5F5B90 }
 
-{ @routine $604DD0 TfCount1_ProcessCallbackTimers }
+{ @routine $5F5BD8 TfCount1_ProcessCallbackTimers }
 procedure TfCount1.ProcessCallbackTimers;
 begin
   inherited;
   if ParentLoop.ExitCode <> 0 then
     if ExitCode = 0 then RequestClose(255);
 end;
-{ @end $604DD0 }
+{ @end $5F5BD8 }
 
-{ @routine $604E04 TfCount1_MainKeyDown }
+{ @routine $5F5C00 TfCount1_MainKeyDown }
 procedure TfCount1.MainKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_LEFT then
@@ -358,9 +355,9 @@ begin
   else if Key = VK_ESCAPE then CancelClicked(nil)
   else if (Key = VK_RETURN) and (Value <= Limit) then AcceptClicked(nil);
 end;
-{ @end $604E04 }
+{ @end $5F5C00 }
 
-{ @routine $604EF0 ShowNumberDialog }
+{ @routine $5F5C98 ShowNumberDialog }
 function ShowNumberDialog(Parent: TMessageLoopGI; const ImagePath, KindImagePath, Caption: WideString; Minimum, Maximum, Limit: Integer; Items: TList; var Value: Integer): Cardinal;
 var
   Dialog: TfCount1;
@@ -368,7 +365,7 @@ var
 begin
   Parent.RootUiObject.OnModalSuspend;
   Parent.CaptureCursorState(@State);
-  Parent.SetCursorActive(False);
+  Parent.ShowCursor := False;
   Parent.DrawQueuedUpdateRects;
   CaptureScreenBackground(False,0);
   Dialog := TfCount1.Create;
@@ -396,6 +393,6 @@ begin
   Parent.UpdateCursorPosition;
   Parent.RootUiObject.OnModalResume;
 end;
-{ @end $604EF0 }
+{ @end $5F5C98 }
 
 end.

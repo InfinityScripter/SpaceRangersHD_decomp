@@ -1,7 +1,4 @@
 unit ab_StopLine;
-// Unit bracket (inferred): .text 0x00554FD8..0x0055667B; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Unit bracket (inferred): .itext 0x00877868..0x0087786F; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native stop-point/line region: $554FD8..$55667B, including compiler-managed finalization.
 
 interface
 
@@ -9,6 +6,7 @@ uses EC_Buf, EC_Struct, GI_PolyLine, GI_Tail, ab_Global, ab_WorldImage, ab_World
 
 type
   PabStopPoint = ^TabStopPoint;
+  PabStopLine = ^TabStopLine;
   TabStopPoint = record // @size $70
     Prev: PabStopPoint; // @offset $00
     Next: PabStopPoint; // @offset $04
@@ -21,16 +19,15 @@ type
     Projected: Boolean; // @offset $40
     Kind: Integer; // @offset $44  Set to 1 by the latitude-ring builder; wider meaning unresolved.
     WorldImage: PabWorldImage; // @offset $48
+    Gap4C: array[0..7] of Byte; { @offset 76 }
     Segments: array[0..3] of PPolyLineSegmentGI; // @offset $54
+    Gap64: array[0..11] of Byte; { @offset 100 }
   end;
-  TabStopPointArray = array of PabStopPoint;
-
-  PabStopLine = ^TabStopLine;
   TabStopLine = record // @size $34
     Prev: PabStopLine; // @offset $00
     Next: PabStopLine; // @offset $04
     NextCollision: PabStopLine; // @offset $08
-    UserValue: Integer; // @offset $0C
+    BarrierLine: PabStopLine; // @offset $0C Non-owning collision line for a barrier visual.
     First: PabStopPoint; // @offset $10
     Last: PabStopPoint; // @offset $14
     FirstColor: PCardinal; // @offset $18
@@ -39,64 +36,69 @@ type
     Collidable: Boolean; // @offset $24
     Visible: Boolean; // @offset $25
     Segments: array[0..1] of PPolyLineSegmentGI; // @offset $28
+    Gap30: array[0..3] of Byte; { @offset 48 }
   end;
 
-procedure ab_StopPoint_Clear; // @addr $554FF8
-function ab_StopPoint_Add: PabStopPoint; // @addr $555030 @note "Allocates and links a node owned by the world list."
-procedure ab_StopPoint_Delete(Point: PabStopPoint); // @addr $555104
-procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint); // @addr $5551F4 @note "Nil updates every point."
-procedure ab_StopPoint_ClearImages; // @addr $5552CC
-procedure ab_StopPoint_ClearSegments(Point: PabStopPoint); // @addr $55530C
-procedure ab_StopPoint_BuildIndex; // @addr $55535C
-procedure ab_StopPoint_ClearIndex; // @addr $5553C4
-function ab_StopPoint_Count: Integer; // @addr $5553D8
-procedure ab_StopLine_Clear; // @addr $55540C
-function ab_StopLine_Add: PabStopLine; // @addr $555440 @note "Allocates and links a node owned by the world list."
-procedure ab_StopLine_Delete(Line: PabStopLine); // @addr $55551C
-procedure ab_StopLine_AddLatitude(PolarAngle, Step: Double); // @addr $5555C8
-procedure ab_StopLine_UpdateWorldLines; // @addr $5556AC
-procedure ab_StopLine_UpdateColors; // @addr $555790
-procedure ab_StopLine_ClearSegments(Line: PabStopLine); // @addr $5557E0
-procedure ab_StopLine_PrepareCollision(Line: PabStopLine); // @addr $555830 @note "Empty in this native version."
-procedure ab_StopLine_BuildCollisionList; // @addr $55583C
-function ab_StopLine_ReflectMovement(Source, Target: TSphericalBearingState; var HeadingDelta, Speed, UnusedResult: Double): Boolean; // @addr $555A04
-procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance, BackwardDistance: Double); // @addr $556064
-function ab_StopLine_IsBlocked(SourceLongitude, SourcePolarAngle, TargetLongitude, TargetPolarAngle: Double): Boolean; // @addr $556480
-procedure ab_StopLine_Load(Buffer: TBufEC); // @addr $5564F8
-
 var
-  StopPointHeap: Cardinal = 0; // @addr $87AF30
-  FirstStopPoint: PabStopPoint = nil; // @addr $87AF34
-  LastStopPoint: PabStopPoint = nil; // @addr $87AF38
-  SelectedStopPoint: PabStopPoint = nil; // @addr $87AF3C
-  StopLineHeap: Cardinal = 0; // @addr $87AF40
-  FirstStopLine: PabStopLine = nil; // @addr $87AF44
-  LastStopLine: PabStopLine = nil; // @addr $87AF48
-  SelectedStopLine: PabStopLine = nil; // @addr $87AF4C
-  FirstCollisionLine: PabStopLine = nil; // @addr $87AF50
-  StopPointIndex: array of PabStopPoint; // @addr $88A804
+  StopPointHeap: Cardinal = 0; // @addr $80F73C
+  FirstStopPoint: PabStopPoint = nil; // @addr $80F740
+  LastStopPoint: PabStopPoint = nil; // @addr $80F744
+  SelectedStopPoint: PabStopPoint = nil; // @addr $80F748
+  StopLineHeap: Cardinal = 0; // @addr $80F74C
+  FirstStopLine: PabStopLine = nil; // @addr $80F750
+  LastStopLine: PabStopLine = nil; // @addr $80F754
+  SelectedStopLine: PabStopLine = nil; // @addr $80F758
+  FirstCollisionLine: PabStopLine = nil; // @addr $80F75C
+  StopPointIndex: array of PabStopPoint; // @addr $81B888
+procedure ab_StopPoint_Clear; // @addr $652300
+function ab_StopPoint_Add: PabStopPoint; // @addr $652338 @note "Allocates and links a node owned by the world list."
+procedure ab_StopPoint_Delete(Point: PabStopPoint); // @addr $6523E8
+procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint); // @addr $652488 @note "Nil updates every point."
+procedure ab_StopPoint_ClearImages; // @addr $652538
+procedure ab_StopPoint_ClearSegments(Point: PabStopPoint); // @addr $652564
+procedure ab_StopPoint_BuildIndex; // @addr $652598
+procedure ab_StopPoint_ClearIndex; // @addr $6525DC
+function ab_StopPoint_Count: Integer; // @addr $6525F0
+procedure ab_StopLine_Clear; // @addr $652608
+function ab_StopLine_Add: PabStopLine; // @addr $65263C @note "Allocates and links a node owned by the world list."
+procedure ab_StopLine_Delete(Line: PabStopLine); // @addr $6526EC
+procedure ab_StopLine_AddLatitude(PolarAngle: Double; Step: Double); // @addr $652764
+procedure ab_StopLine_UpdateWorldLines; // @addr $652824
+procedure ab_StopLine_UpdateColors; // @addr $6528C0
+procedure ab_StopLine_ClearSegments(Line: PabStopLine); // @addr $6528E8
+procedure ab_StopLine_PrepareCollision(Line: PabStopLine); // @addr $65291C @note "Empty in this native version."
+procedure ab_StopLine_BuildCollisionList; // @addr $652920
+function ab_StopLine_ReflectMovement(Source: TSphericalBearingState; Target: TSphericalBearingState; var HeadingDelta: Double; var Speed: Double; var BearingAdjustment: Double): Boolean; // @addr $652AA8
+procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance: Double; var BackwardDistance: Double); // @addr $653094
+function ab_StopLine_IsBlocked(SourceLongitude: Double; SourcePolarAngle: Double; TargetLongitude: Double; TargetPolarAngle: Double): Boolean; // @addr $653460
+procedure ab_StopLine_Load(Buffer: TBufEC); // @addr $6534D4
+
+{$IFDEF DECOMP_METADATA}
+type
+  TabStopPointArray = array of PabStopPoint;
+{$ENDIF}
 
 implementation
 
-// @unit-initialization $877868
-// @unit-finalization $55663C
+// @unit-initialization $806904
+// @unit-finalization $6535B4
 
-uses Windows, SysUtils, Math, EC_Mem, Globals, GlobalsV;
+uses aMyFunction, Windows, SysUtils, Math, EC_Mem, Globals, GlobalsV;
 
-{ @routine $554FF8 ab_StopPoint_Clear }
+{ @routine $652300 ab_StopPoint_Clear }
 procedure ab_StopPoint_Clear;
 begin
   ab_StopPoint_ClearIndex;
-  while not (FirstStopPoint = nil) do ab_StopPoint_Delete(LastStopPoint);
+  while FirstStopPoint <> nil do ab_StopPoint_Delete(LastStopPoint);
   if StopPointHeap <> 0 then
   begin
     HeapDestroy(StopPointHeap);
     StopPointHeap := 0;
   end;
 end;
-{ @end $554FF8 }
+{ @end $652300 }
 
-{ @routine $555030 ab_StopPoint_Add }
+{ @routine $652338 ab_StopPoint_Add }
 function ab_StopPoint_Add: PabStopPoint;
 var
   Entry: PabStopPoint;
@@ -115,9 +117,9 @@ begin
   if FirstStopPoint = nil then FirstStopPoint := Entry;
   Result := Entry;
 end;
-{ @end $555030 }
+{ @end $652338 }
 
-{ @routine $555104 ab_StopPoint_Delete }
+{ @routine $6523E8 ab_StopPoint_Delete }
 procedure ab_StopPoint_Delete(Point: PabStopPoint);
 var
   Line, NextLine: PabStopLine;
@@ -142,9 +144,9 @@ begin
   if SelectedStopPoint = Point then SelectedStopPoint := nil;
   if StopPointHeap <> 0 then FreeFromHeapEC(StopPointHeap, Point);
 end;
-{ @end $555104 }
+{ @end $6523E8 }
 
-{ @routine $5551F4 ab_StopPoint_UpdatePosition }
+{ @routine $652488 ab_StopPoint_UpdatePosition }
 procedure ab_StopPoint_UpdatePosition(Point: PabStopPoint);
 begin
   if Point = nil then
@@ -158,9 +160,9 @@ begin
   end
   else Point.Position := SphericalToVector3D(HeadingDegreesToRadians(Point.Longitude), HeadingDegreesToRadians(Point.PolarAngle), Point.Radius);
 end;
-{ @end $5551F4 }
+{ @end $652488 }
 
-{ @routine $5552CC ab_StopPoint_ClearImages }
+{ @routine $652538 ab_StopPoint_ClearImages }
 procedure ab_StopPoint_ClearImages;
 var
   Point: PabStopPoint;
@@ -176,9 +178,9 @@ begin
     Point := Point.Next;
   end;
 end;
-{ @end $5552CC }
+{ @end $652538 }
 
-{ @routine $55530C ab_StopPoint_ClearSegments }
+{ @routine $652564 ab_StopPoint_ClearSegments }
 procedure ab_StopPoint_ClearSegments(Point: PabStopPoint);
 var
   Index: Integer;
@@ -190,9 +192,9 @@ begin
       Point.Segments[Index] := nil;
     end;
 end;
-{ @end $55530C }
+{ @end $652564 }
 
-{ @routine $55535C ab_StopPoint_BuildIndex }
+{ @routine $652598 ab_StopPoint_BuildIndex }
 procedure ab_StopPoint_BuildIndex;
 var
   Index, Count: Integer;
@@ -210,16 +212,16 @@ begin
     Point := Point.Next;
   end;
 end;
-{ @end $55535C }
+{ @end $652598 }
 
-{ @routine $5553C4 ab_StopPoint_ClearIndex }
+{ @routine $6525DC ab_StopPoint_ClearIndex }
 procedure ab_StopPoint_ClearIndex;
 begin
   StopPointIndex := nil;
 end;
-{ @end $5553C4 }
+{ @end $6525DC }
 
-{ @routine $5553D8 ab_StopPoint_Count }
+{ @routine $6525F0 ab_StopPoint_Count }
 function ab_StopPoint_Count: Integer;
 var
   Point: PabStopPoint;
@@ -232,21 +234,21 @@ begin
     Point := Point.Next;
   end;
 end;
-{ @end $5553D8 }
+{ @end $6525F0 }
 
-{ @routine $55540C ab_StopLine_Clear }
+{ @routine $652608 ab_StopLine_Clear }
 procedure ab_StopLine_Clear;
 begin
-  while not (FirstStopLine = nil) do ab_StopLine_Delete(LastStopLine);
+  while FirstStopLine <> nil do ab_StopLine_Delete(LastStopLine);
   if StopLineHeap <> 0 then
   begin
     HeapDestroy(StopLineHeap);
     StopLineHeap := 0;
   end;
 end;
-{ @end $55540C }
+{ @end $652608 }
 
-{ @routine $555440 ab_StopLine_Add }
+{ @routine $65263C ab_StopLine_Add }
 function ab_StopLine_Add: PabStopLine;
 var
   Entry: PabStopLine;
@@ -264,12 +266,12 @@ begin
   if FirstStopLine = nil then FirstStopLine := Entry;
   Entry.Collidable := True;
   Entry.Visible := True;
-  Entry.UserValue := 0;
+  Entry.BarrierLine := nil;
   Result := Entry;
 end;
-{ @end $555440 }
+{ @end $65263C }
 
-{ @routine $55551C ab_StopLine_Delete }
+{ @routine $6526EC ab_StopLine_Delete }
 procedure ab_StopLine_Delete(Line: PabStopLine);
 begin
   if Line.Prev <> nil then Line.Prev.Next := Line.Next;
@@ -285,9 +287,9 @@ begin
   if SelectedStopLine = Line then SelectedStopLine := nil;
   if StopLineHeap <> 0 then FreeFromHeapEC(StopLineHeap, Line);
 end;
-{ @end $55551C }
+{ @end $6526EC }
 
-{ @routine $5555C8 ab_StopLine_AddLatitude }
+{ @routine $652764 ab_StopLine_AddLatitude }
 procedure ab_StopLine_AddLatitude(PolarAngle, Step: Double);
 var
   Longitude: Double;
@@ -318,9 +320,9 @@ begin
   Line.First := Previous;
   Line.Last := First;
 end;
-{ @end $5555C8 }
+{ @end $652764 }
 
-{ @routine $5556AC ab_StopLine_UpdateWorldLines }
+{ @routine $652824 ab_StopLine_UpdateWorldLines }
 procedure ab_StopLine_UpdateWorldLines;
 var
   Line: PabStopLine;
@@ -346,9 +348,9 @@ begin
     Line := Line.Next;
   end;
 end;
-{ @end $5556AC }
+{ @end $652824 }
 
-{ @routine $555790 ab_StopLine_UpdateColors }
+{ @routine $6528C0 ab_StopLine_UpdateColors }
 procedure ab_StopLine_UpdateColors;
 var
   Line: PabStopLine;
@@ -364,9 +366,9 @@ begin
     Line := Line.Next;
   end;
 end;
-{ @end $555790 }
+{ @end $6528C0 }
 
-{ @routine $5557E0 ab_StopLine_ClearSegments }
+{ @routine $6528E8 ab_StopLine_ClearSegments }
 procedure ab_StopLine_ClearSegments(Line: PabStopLine);
 var
   Index: Integer;
@@ -378,15 +380,15 @@ begin
       Line.Segments[Index] := nil;
     end;
 end;
-{ @end $5557E0 }
+{ @end $6528E8 }
 
-{ @routine $555830 ab_StopLine_PrepareCollision }
+{ @routine $65291C ab_StopLine_PrepareCollision }
 procedure ab_StopLine_PrepareCollision(Line: PabStopLine);
 begin
 end;
-{ @end $555830 }
+{ @end $65291C }
 
-{ @routine $55583C ab_StopLine_BuildCollisionList }
+{ @routine $652920 ab_StopLine_BuildCollisionList }
 procedure ab_StopLine_BuildCollisionList;
 var
   Line, Previous: PabStopLine;
@@ -407,10 +409,10 @@ begin
     Line := Line.Next;
   end;
 end;
-{ @end $55583C }
+{ @end $652920 }
 
-{ @routine $555A04 ab_StopLine_ReflectMovement }
-function ab_StopLine_ReflectMovement(Source, Target: TSphericalBearingState; var HeadingDelta, Speed, UnusedResult: Double): Boolean;
+{ @routine $652AA8 ab_StopLine_ReflectMovement }
+function ab_StopLine_ReflectMovement(Source, Target: TSphericalBearingState; var HeadingDelta, Speed, BearingAdjustment: Double): Boolean;
 var
   InverseLengthSquared, LineLength: Single;
   Line: PabStopLine;
@@ -419,8 +421,8 @@ var
   Matrix: TMatrix4D;
   Normal, A, B, Direction, Movement: TVector3D;
 
-  // @nested $5558A8 IntersectCollisionParameters
-  function IntersectCollisionParameters(A, B, C, D: TVector3D; var FirstT, SecondT: Double): Boolean; // @addr $5558A8 @calls "0x555d81"
+  // @nested $652964 IntersectCollisionParameters
+  function IntersectCollisionParameters(A, B, C, D: TVector3D; var FirstT, SecondT: Double): Boolean; // @addr $652964 @calls "0x00652DF3"
   begin
     FirstT := (B.X - A.X) * (D.Y - C.Y) - (B.Y - A.Y) * (D.X - C.X);
     if FirstT = 0 then
@@ -434,8 +436,8 @@ var
     Result := True;
   end;
 
-  // @nested $555998 CollisionLineDistance
-  function CollisionLineDistance(A, B, Point: TVector3D): Double; // @addr $555998 @calls "0x555cf2"
+  // @nested $652A3C CollisionLineDistance
+  function CollisionLineDistance(A, B, Point: TVector3D): Double; // @addr $652A3C @calls "0x00652D79"
   var
     Cross: Double;
   begin
@@ -445,78 +447,77 @@ var
 
 begin
   Result := False;
-  if FirstStopLine <> nil then
+  // Native empty-list return leaves the caller's bearing adjustment untouched.
+  if FirstStopLine = nil then Exit;
+  BearingAdjustment := 0;
+  A := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(Source.PolarAngleDegrees), SphereCameraDistance);
+  B := MakeVector3D(0, 0, 0);
+  Direction := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(WrapHeadingDegrees(Source.PolarAngleDegrees + 90)), SphereCameraDistance);
+  Matrix := BuildLookAtMatrix(A, B, Direction);
+  Movement := SphericalToVector3D(HeadingDegreesToRadians(Target.LongitudeDegrees), HeadingDegreesToRadians(Target.PolarAngleDegrees), SphereRadius);
+  Movement := ProjectPointByMatrix(Matrix, Movement);
+  OriginalHeading := RadiansToHeadingDegrees(Math.ArcTan2(Movement.X, -Movement.Y));
+  A := MakeVector3D(0, 0, 0);
+  A := ProjectPointByMatrix(Matrix, A);
+  CenterDepth := A.Z;
+  Line := FirstCollisionLine;
+  while Line <> nil do
   begin
-    UnusedResult := 0;
-    A := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(Source.PolarAngleDegrees), SphereCameraDistance);
-    B := MakeVector3D(0, 0, 0);
-    Direction := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(WrapHeadingDegrees(Source.PolarAngleDegrees + 90)), SphereCameraDistance);
-    Matrix := BuildLookAtMatrix(A, B, Direction);
-    Movement := SphericalToVector3D(HeadingDegreesToRadians(Target.LongitudeDegrees), HeadingDegreesToRadians(Target.PolarAngleDegrees), SphereRadius);
-    Movement := ProjectPointByMatrix(Matrix, Movement);
-    OriginalHeading := RadiansToHeadingDegrees(Math.ArcTan2(Movement.X, -Movement.Y));
-    A := MakeVector3D(0, 0, 0);
-    A := ProjectPointByMatrix(Matrix, A);
-    CenterDepth := A.Z;
-    Line := FirstCollisionLine;
-    while Line <> nil do
+    A := ProjectPointByMatrix(Matrix, Line.First.Position);
+    B := ProjectPointByMatrix(Matrix, Line.Last.Position);
+    if not ((A.Z < CenterDepth) and (B.Z < CenterDepth)) then
     begin
-      A := ProjectPointByMatrix(Matrix, Line.First.Position);
-      B := ProjectPointByMatrix(Matrix, Line.Last.Position);
-      if not ((A.Z < CenterDepth) and (B.Z < CenterDepth)) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      Direction.X := B.X - A.X;
-      Direction.Y := B.Y - A.Y;
-      LengthSquared := Sqr(Direction.X) + Sqr(Direction.Y);
-      LineLength := Sqrt(LengthSquared);
-      InverseLengthSquared := 1 / LengthSquared;
-      Distance := Abs(CollisionLineDistance(A, B, MakeVector3D(0, 0, 0)));
-      if not (Distance <= 11) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      Factor := 1 / LineLength;
-      Direction.X := Direction.X * Factor;
-      Direction.Y := Direction.Y * Factor;
-      if not IntersectCollisionParameters(A, B, MakeVector3D(0, 0, 0), Movement, FirstT, SecondT) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      if not ((FirstT >= -0.0001) and (FirstT <= 1.0001)) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      if not (SecondT >= 0) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      Normal.X := -Direction.Y;
-      Normal.Y := Direction.X;
-      Factor := -Movement.X * Normal.X + -Movement.Y * Normal.Y;
-      Movement.X := (Normal.X * Factor * 2 + Movement.X) * 0.8;
-      Movement.Y := (Normal.Y * Factor * 2 + Movement.Y) * 0.8;
-      Result := True;
-      Break;
-      // The native compiler retained this unreachable list advance after Break.
       Line := Line.NextCollision;
+      Continue;
     end;
-    if Result then
+    Direction.X := B.X - A.X;
+    Direction.Y := B.Y - A.Y;
+    LengthSquared := Sqr(Direction.X) + Sqr(Direction.Y);
+    LineLength := Sqrt(LengthSquared);
+    InverseLengthSquared := 1 / LengthSquared;
+    Distance := Abs(CollisionLineDistance(A, B, MakeVector3D(0, 0, 0)));
+    if not (Distance <= 11) then
     begin
-      HeadingDelta := HeadingDifferenceDegrees(OriginalHeading, RadiansToHeadingDegrees(Math.ArcTan2(Movement.X, -Movement.Y)));
-      Speed := Sqrt(Sqr(Movement.X) + Sqr(Movement.Y));
+      Line := Line.NextCollision;
+      Continue;
     end;
+    Factor := 1 / LineLength;
+    Direction.X := Direction.X * Factor;
+    Direction.Y := Direction.Y * Factor;
+    if not IntersectCollisionParameters(A, B, MakeVector3D(0, 0, 0), Movement, FirstT, SecondT) then
+    begin
+      Line := Line.NextCollision;
+      Continue;
+    end;
+    if not ((FirstT >= -0.0001) and (FirstT <= 1.0001)) then
+    begin
+      Line := Line.NextCollision;
+      Continue;
+    end;
+    if not (SecondT >= 0) then
+    begin
+      Line := Line.NextCollision;
+      Continue;
+    end;
+    Normal.X := -Direction.Y;
+    Normal.Y := Direction.X;
+    Factor := -Movement.X * Normal.X + -Movement.Y * Normal.Y;
+    Movement.X := (Normal.X * Factor * 2 + Movement.X) * 0.8;
+    Movement.Y := (Normal.Y * Factor * 2 + Movement.Y) * 0.8;
+    Result := True;
+    Break;
+    // Unreachable list advance after Break.
+    Line := Line.NextCollision;
+  end;
+  if Result then
+  begin
+    HeadingDelta := HeadingDifferenceDegrees(OriginalHeading, RadiansToHeadingDegrees(Math.ArcTan2(Movement.X, -Movement.Y)));
+    Speed := Sqrt(Sqr(Movement.X) + Sqr(Movement.Y));
   end;
 end;
-{ @end $555A04 }
+{ @end $652AA8 }
 
-{ @routine $556064 ab_StopLine_GetDistances }
+{ @routine $653094 ab_StopLine_GetDistances }
 procedure ab_StopLine_GetDistances(Source: TSphericalBearingState; var ForwardDistance, BackwardDistance: Double);
 var
   CenterDepth: Double;
@@ -524,8 +525,8 @@ var
   Matrix, View, Rotation: TMatrix4D;
   A, B, Hit: TVector3D;
 
-  // @nested $555F4C IntersectCollisionLines
-  function IntersectCollisionLines(A, B, C, D: TVector3D; var Hit: TVector3D): Boolean; // @addr $555F4C @calls "0x556302"
+  // @nested $652F94 IntersectCollisionLines
+  function IntersectCollisionLines(A, B, C, D: TVector3D; var Hit: TVector3D): Boolean; // @addr $652F94 @calls "0x00653309"
   var
     DX1, DY1, DX2, DY2, Denominator: Double;
   begin
@@ -548,61 +549,63 @@ var
 begin
   ForwardDistance := 1e20;
   BackwardDistance := 1e20;
-  if FirstStopLine <> nil then
+  if FirstStopLine = nil then Exit;
+  A := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(Source.PolarAngleDegrees), SphereCameraDistance);
+  B := MakeVector3D(0, 0, 0);
+  Hit := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(Source.PolarAngleDegrees + 90), SphereCameraDistance);
+  View := BuildLookAtMatrix(A, B, Hit);
+  Rotation := BuildZAxisRotationMatrix(HeadingDegreesToRadians(Source.BearingDegrees));
+  Matrix := MultiplyMatrix4D(Rotation, View);
+  A := MakeVector3D(0, 0, 0);
+  A := ProjectPointByMatrix(Matrix, A);
+  CenterDepth := A.Z;
+  Line := FirstCollisionLine;
+  while Line <> nil do
   begin
-    A := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(Source.PolarAngleDegrees), SphereCameraDistance);
-    B := MakeVector3D(0, 0, 0);
-    Hit := SphericalToVector3D(HeadingDegreesToRadians(Source.LongitudeDegrees), HeadingDegreesToRadians(Source.PolarAngleDegrees + 90), SphereCameraDistance);
-    View := BuildLookAtMatrix(A, B, Hit);
-    Rotation := BuildZAxisRotationMatrix(HeadingDegreesToRadians(Source.BearingDegrees));
-    Matrix := MultiplyMatrix4D(Rotation, View);
-    A := MakeVector3D(0, 0, 0);
-    A := ProjectPointByMatrix(Matrix, A);
-    CenterDepth := A.Z;
-    Line := FirstCollisionLine;
-    while Line <> nil do
+    A := ProjectPointByMatrix(Matrix, Line.First.Position);
+    B := ProjectPointByMatrix(Matrix, Line.Last.Position);
+    if not ((A.Z < CenterDepth) and (B.Z < CenterDepth)) then
     begin
-      A := ProjectPointByMatrix(Matrix, Line.First.Position);
-      B := ProjectPointByMatrix(Matrix, Line.Last.Position);
-      if not ((A.Z < CenterDepth) and (B.Z < CenterDepth)) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      if not (((A.X >= 0) or (B.X >= 0)) and ((A.X <= 0) or (B.X <= 0))) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      if not IntersectCollisionLines(A, B, MakeVector3D(0, 0, 0), MakeVector3D(0, 1, 0), Hit) then
-      begin
-        Line := Line.NextCollision;
-        Continue;
-      end;
-      if (Hit.Y <= 0) and (-Hit.Y < ForwardDistance) then ForwardDistance := -Hit.Y;
-      if (Hit.Y >= 0) and (BackwardDistance > Hit.Y) then BackwardDistance := Hit.Y;
       Line := Line.NextCollision;
+      Continue;
     end;
-    if (ForwardDistance < 1e15) and (ForwardDistance <> 0) then
-      ForwardDistance := RadiansToHeadingDegrees(Math.ArcSin(ForwardDistance / SphereRadius)) * (Pi * SphereRadius / 180);
-    if (BackwardDistance < 1e15) and (BackwardDistance <> 0) then
-      BackwardDistance := RadiansToHeadingDegrees(Math.ArcSin(BackwardDistance / SphereRadius)) * (Pi * SphereRadius / 180);
+    if not (((A.X >= 0) or (B.X >= 0)) and ((A.X <= 0) or (B.X <= 0))) then
+    begin
+      Line := Line.NextCollision;
+      Continue;
+    end;
+    if not IntersectCollisionLines(A, B, MakeVector3D(0, 0, 0), MakeVector3D(0, 1, 0), Hit) then
+    begin
+      Line := Line.NextCollision;
+      Continue;
+    end;
+    if (Hit.Y <= 0) then
+      if (-Hit.Y < ForwardDistance) then ForwardDistance := -Hit.Y;
+    if (Hit.Y >= 0) then
+      if (BackwardDistance > Hit.Y) then BackwardDistance := Hit.Y;
+    Line := Line.NextCollision;
   end;
+  if (ForwardDistance < 1e15) then
+    if (ForwardDistance <> 0) then
+    ForwardDistance := RadiansToHeadingDegrees(Math.ArcSin(ForwardDistance / SphereRadius)) * (Pi * SphereRadius / 180);
+  if (BackwardDistance < 1e15) then
+    if (BackwardDistance <> 0) then
+    BackwardDistance := RadiansToHeadingDegrees(Math.ArcSin(BackwardDistance / SphereRadius)) * (Pi * SphereRadius / 180);
 end;
-{ @end $556064 }
+{ @end $653094 }
 
-{ @routine $556480 ab_StopLine_IsBlocked }
+{ @routine $653460 ab_StopLine_IsBlocked }
 function ab_StopLine_IsBlocked(SourceLongitude, SourcePolarAngle, TargetLongitude, TargetPolarAngle: Double): Boolean;
 var
   BearingDelta, Distance, ForwardDistance, BackwardDistance: Double;
 begin
-  ComputeSphericalBearingAndDistance(BearingDelta, Distance, SourceLongitude, SourcePolarAngle, 0, TargetLongitude, TargetPolarAngle, SphereRadius);
+  ComputeSphericalBearingAndDistance(SourceLongitude, SourcePolarAngle, 0, TargetLongitude, TargetPolarAngle, SphereRadius, BearingDelta, Distance);
   ab_StopLine_GetDistances(MakeSphericalBearingState(SourceLongitude, SourcePolarAngle, BearingDelta), ForwardDistance, BackwardDistance);
   Result := ForwardDistance < Distance;
 end;
-{ @end $556480 }
+{ @end $653460 }
 
-{ @routine $5564F8 ab_StopLine_Load }
+{ @routine $6534D4 ab_StopLine_Load }
 procedure ab_StopLine_Load(Buffer: TBufEC);
 var
   Index, Count, FirstIndex, LastIndex: Integer;
@@ -638,6 +641,6 @@ begin
     end;
   end;
 end;
-{ @end $5564F8 }
+{ @end $6534D4 }
 
 end.

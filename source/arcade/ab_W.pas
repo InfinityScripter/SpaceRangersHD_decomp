@@ -1,10 +1,9 @@
 unit ab_W;
-// Shared arcade weapon records and dispatch: $4FBA2C..$4FD5CF.
 // Inferred ownership; original unit boundary remains unresolved.
 
 interface
 
-uses Classes, GI_MessageLoop, aGalaxyStruct, ab_Object;
+uses aConst, Classes, GI_MessageLoop, aGalaxyStruct, ab_Object;
 
 type
   PabWeapon = ^TabWeapon;
@@ -22,25 +21,24 @@ type
     Range: Double; // @offset $28
   end;
 
-procedure ab_Weapon_InitializeFromInfo(Weapon: PabWeapon; Info: PWeaponInfo); // @addr $4FBA2C
-procedure ab_Weapon_Initialize(Weapon: PabWeapon; ItemType: Byte); // @addr $4FBA4C
-procedure ab_Weapon_Fire(Weapon: PabWeapon; Owner: TabObject; DamageScale: Single); // @addr $4FC1C4
-procedure ab_Weapon_QueueImageLoad(Weapon: PabWeapon; PendingLoads: TList; Owner: TObjectGI); // @addr $4FCAE4
+procedure ab_Weapon_InitializeFromInfo(Weapon: PabWeapon; Info: PWeaponInfo); // @addr $544EF8
+procedure ab_Weapon_Initialize(Weapon: PabWeapon; ItemType: Byte); // @addr $544F04
+procedure ab_Weapon_Fire(Weapon: PabWeapon; Owner: TabObject; DamageScale: Single); // @addr $545450
+procedure ab_Weapon_QueueImageLoad(Weapon: PabWeapon; PendingLoads: TList; Owner: TObjectGI); // @addr $545C18
 
 implementation
 
-uses Globals, GR_Main, GI_Tail, ab_Global,
-  ab_W01, ab_W02, ab_W03, ab_W04, ab_W05, ab_W06, ab_W07, ab_W08, ab_W09, ab_W10, ab_W11, ab_W12, ab_W13, ab_W14, ab_W15, ab_W16, ab_W17, ab_W18;
+uses Globals, GR_Main, GI_Tail, ab_Global, ab_W01, ab_W02, ab_W03, ab_W04, ab_W05, ab_W06, ab_W07, ab_W08, ab_W09, ab_W10, ab_W11, ab_W12, ab_W13, ab_W14, ab_W15, ab_W16, ab_W17, ab_W18;
 
 
-{ @routine $4FBA2C ab_Weapon_InitializeFromInfo }
+{ @routine $544EF8 ab_Weapon_InitializeFromInfo }
 procedure ab_Weapon_InitializeFromInfo(Weapon: PabWeapon; Info: PWeaponInfo);
 begin
   ab_Weapon_Initialize(Weapon, Info.ArcadeWeaponType);
 end;
-{ @end $4FBA2C }
+{ @end $544EF8 }
 
-{ @routine $4FBA4C ab_Weapon_Initialize }
+{ @routine $544F04 ab_Weapon_Initialize }
 procedure ab_Weapon_Initialize(Weapon: PabWeapon; ItemType: Byte);
 begin
   Weapon.ItemType := ItemType;
@@ -261,9 +259,9 @@ begin
     Weapon.Range := 150;
   end;
 end;
-{ @end $4FBA4C }
+{ @end $544F04 }
 
-{ @routine $4FC1C4 ab_Weapon_Fire }
+{ @routine $545450 ab_Weapon_Fire }
 procedure ab_Weapon_Fire(Weapon: PabWeapon; Owner: TabObject; DamageScale: Single);
 var
   W01: TabW01;
@@ -287,8 +285,8 @@ var
   Angle: Single;
   Index: Integer;
 
-  // @nested $4FC168 ConfigureObjectSound
-  procedure ConfigureObjectSound(Obj: TabObject; Kind: Integer); // @addr $4FC168 @calls "0x4fc25f,0x4fc2af,0x4fc2ff,0x4fc34f,0x4fc3ac,0x4FC3F8,0x4fc444,0x4fc48d,0x4FC4D9,0x4FC525,0x4fc571,0x4FC5C1,0x4FC611,0x4fc665,0x4FC6B3,0x4FC703,0x4fc753,0x4fc7ad,0x4FC7F9,0x4fc851,0x4fc89b,0x4FC8E5,0x4fc948,0x4fc9bf,0x4FCA29,0x4fca77,0x4FCAC4"
+  // @nested $54540C ConfigureObjectSound
+  procedure ConfigureObjectSound(Obj: TabObject; Kind: Integer); // @addr $54540C @calls "0x005454DB,0x0054551D,0x0054555F,0x005455A1,0x005455F0,0x00545632,0x00545674,0x005456B3,0x005456F5,0x00545737,0x00545779,0x005457BB,0x005457FD,0x00545843,0x00545883,0x005458C5,0x00545907,0x00545953,0x00545995,0x005459DF,0x00545A1F,0x00545A5F,0x00545AB4,0x00545B1D,0x00545B79,0x00545BB6,0x00545BF5"
   begin
     if ArcadeWeaponLoopTicks[Kind] >= 0 then
     begin
@@ -477,9 +475,9 @@ begin
     ConfigureObjectSound(W18, 3);
   end;
 end;
-{ @end $4FC1C4 }
+{ @end $545450 }
 
-{ @routine $4FCAE4 ab_Weapon_QueueImageLoad }
+{ @routine $545C18 ab_Weapon_QueueImageLoad }
 procedure ab_Weapon_QueueImageLoad(Weapon: PabWeapon; PendingLoads: TList; Owner: TObjectGI);
 begin
   case Weapon.Kind of
@@ -643,6 +641,6 @@ begin
       end;
   end;
 end;
-{ @end $4FCAE4 }
+{ @end $545C18 }
 
 end.

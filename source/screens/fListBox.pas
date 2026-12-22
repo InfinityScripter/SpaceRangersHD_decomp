@@ -15,42 +15,40 @@ type
     Items: TList; // @offset $E4 Borrowed PWideString entries.
     OffsetX: Integer; // @offset $E8
     OffsetY: Integer; // @offset $EC
-    constructor Create; override; // @addr $504A90
-    destructor Destroy; override; // @addr $504AD4
-    procedure OnOpen; override; // @addr $504B08
-    procedure OnClose; override; // @addr $5053DC
-    procedure PopulateChoices; // @addr $5053E8
-    procedure AcceptClicked(Sender: TObjectGI); // @addr $505618
-    procedure CancelClicked(Sender: TObjectGI); // @addr $50566C
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $50568C
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $505700
-    procedure ChoiceDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5057A4
-    procedure ProcessCallbackTimers; override; // @addr $5057D0
+    procedure OnOpen; override; // @addr $4F3D1C
+    procedure OnClose; override; // @addr $4F452C
+    procedure ProcessCallbackTimers; override; // @addr $4F4854
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $4F4768
+    constructor Create; // @addr $4F3CBC
+    destructor Destroy; override; // @addr $4F3CF4
+    procedure PopulateChoices; // @addr $4F4530
+    procedure AcceptClicked(Sender: TObjectGI); // @addr $4F472C
+    procedure CancelClicked(Sender: TObjectGI); // @addr $4F475C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $4F47AC
+    procedure ChoiceDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $4F4834
   end;
-
-// Native TfListBox VMT $504A34 confirms the inferred unit ownership.
-function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX, OffsetY: Integer): Cardinal; // @addr $505804 @note "Borrows a list of PWideString choices; copies the selection back and clears the dialog's borrowed list before freeing it."
+function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX: Integer; OffsetY: Integer): Cardinal; // @addr $4F487C @note "Borrows a list of PWideString choices; copies the selection back and clears the dialog's borrowed list before freeing it."
 
 implementation
 
 uses Windows, GI_Window, GI_Frame, GI_Label, GI_Panel, GI_Main, GR_Main, Globals, GlobalsV;
 
 
-{ @routine $504A90 TfListBox_Create }
+{ @routine $4F3CBC TfListBox_Create }
 constructor TfListBox.Create;
 begin
   inherited;
 end;
-{ @end $504A90 }
+{ @end $4F3CBC }
 
-{ @routine $504AD4 TfListBox_Destroy }
+{ @routine $4F3CF4 TfListBox_Destroy }
 destructor TfListBox.Destroy;
 begin
   inherited;
 end;
-{ @end $504AD4 }
+{ @end $4F3CF4 }
 
-{ @routine $504B08 TfListBox_OnOpen }
+{ @routine $4F3D1C TfListBox_OnOpen }
 procedure TfListBox.OnOpen;
 var
   Window: TWindowGI;
@@ -81,7 +79,7 @@ begin
    SetImageDownPath('GI,Bm.FormMessageBox.' + GiResourceSuffix + 'OkD');
     SetSize(Self.AcceptButton.GetMaxStateImageSize);
     SetPosition(Classes.Point(Size.X div 2 - Self.AcceptButton.ClientSize.X - GiScalePixels(5),Size.Y - Insets.Bottom - Self.AcceptButton.ClientSize.Y));
-    HitKind := gbhRect;
+    HitKind := button_hit_bounds;
     UpdateStateImagePlacement;
     UpdateStateVisuals;
     UpCallback := AcceptClicked;
@@ -97,7 +95,7 @@ begin
   CancelButton.SetImageDownPath('GI,Bm.FormMessageBox.' + GiResourceSuffix + 'CancelD');
   CancelButton.SetSize(CancelButton.GetMaxStateImageSize);
   CancelButton.SetPosition(Classes.Point(Size.X div 2 + GiScalePixels(5),Size.Y - Insets.Bottom - CancelButton.ClientSize.Y));
-  CancelButton.HitKind := gbhRect;
+  CancelButton.HitKind := button_hit_bounds;
   CancelButton.UpdateStateImagePlacement;
   CancelButton.UpdateStateVisuals;
   CancelButton.UpCallback := CancelClicked;
@@ -106,8 +104,8 @@ begin
   CaptionLabel.SetText(Caption);
   CaptionLabel.SetSize(Classes.Point(Size.X,GiScalePixels(21)));
   CaptionLabel.SetPosition(Classes.Point(0,GiScalePixels(30)));
-  CaptionLabel.SetTextAlignX(taxCenter);
-  CaptionLabel.SetTextAlignY(tayCenter);
+  CaptionLabel.SetTextAlignX(text_x_center);
+  CaptionLabel.SetTextAlignY(text_y_center);
   CaptionLabel.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   CaptionLabel.SetFontName(NormalBoldFontName);
   ScrollPanel := TPanelScrollBarGI.Create(Window);
@@ -121,14 +119,14 @@ begin
     SetVerticalScrollbarEnabled(True);
     SetPosition(Classes.Point(Insets.Left + GiScalePixels(10),CaptionLabel.LocalPosition.Y + CaptionLabel.ClientSize.Y + GiScalePixels(10)));
     SetSize(Classes.Point(Size.X - Insets.Right - LocalPosition.X - VerticalScrollBar.ClientSize.X - GiScalePixels(10),AcceptButton.LocalPosition.Y - LocalPosition.Y - GiScalePixels(15)));
-    ScrollAxis := psaVertical;
+    ScrollAxis := panel_drag_vertical;
   end;
   with TFrameGI.Create(Window) do
   begin
     SetPosition(Classes.Point(ScrollPanel.LocalPosition.X - 1,ScrollPanel.LocalPosition.Y - 1));
     SetSize(Classes.Point(ScrollPanel.ClientSize.X - 1,ScrollPanel.ClientSize.Y + 2));
     SetDepth(8);
-    SetKind(fkRect);
+    SetKind(frame_rect_border);
     SetColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   end;
   PopulateChoices;
@@ -141,16 +139,16 @@ begin
   ContentPanel.UpdateAbsolutePosition;
   ContentPanel.UpdateSubtreeHitBounds;
 end;
-{ @end $504B08 }
+{ @end $4F3D1C }
 
-{ @routine $5053DC TfListBox_OnClose }
+{ @routine $4F452C TfListBox_OnClose }
 procedure TfListBox.OnClose;
 begin
 
 end;
-{ @end $5053DC }
+{ @end $4F452C }
 
-{ @routine $5053E8 TfListBox_PopulateChoices }
+{ @routine $4F4530 TfListBox_PopulateChoices }
 procedure TfListBox.PopulateChoices;
 var
   I, Count, Y: Integer;
@@ -167,8 +165,8 @@ begin
     Row.SetSize(Classes.Point(ScrollPanel.ClientSize.X,GiScalePixels(15)));
     LabelControl := TLabelGI.Create(Row);
     LabelControl.SetPosition(Classes.Point(0,0));
-    LabelControl.SetTextAlignX(taxLeft);
-    LabelControl.SetTextAlignY(tayCenterEx);
+    LabelControl.SetTextAlignX(text_x_left);
+    LabelControl.SetTextAlignY(text_y_font_center);
     LabelControl.SetWordWrapEnabled(False);
     LabelControl.SetSize(Row.ClientSize);
     LabelControl.SetFontName(NormalFontName);
@@ -189,9 +187,9 @@ begin
     VerticalScrollBar.SetPageSize(ClientSize.Y);
   end;
 end;
-{ @end $5053E8 }
+{ @end $4F4530 }
 
-{ @routine $505618 TfListBox_AcceptClicked }
+{ @routine $4F472C TfListBox_AcceptClicked }
 procedure TfListBox.AcceptClicked(Sender: TObjectGI);
 begin
   if SelectedControl <> nil then
@@ -201,25 +199,25 @@ begin
       RequestClose(1);
     end;
 end;
-{ @end $505618 }
+{ @end $4F472C }
 
-{ @routine $50566C TfListBox_CancelClicked }
+{ @routine $4F475C TfListBox_CancelClicked }
 procedure TfListBox.CancelClicked(Sender: TObjectGI);
 begin
   RequestClose(2);
 end;
-{ @end $50566C }
+{ @end $4F475C }
 
-{ @routine $50568C TfListBox_ProcessMouseWheel }
+{ @routine $4F4768 TfListBox_ProcessMouseWheel }
 procedure TfListBox.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with ScrollPanel.VerticalScrollBar do
     if Delta = WHEEL_DELTA then SetPosition(Position - SmallChange)
     else if Delta = -WHEEL_DELTA then SetPosition(Position + SmallChange);
 end;
-{ @end $50568C }
+{ @end $4F4768 }
 
-{ @routine $505700 TfListBox_ChoiceMouseDown }
+{ @routine $4F47AC TfListBox_ChoiceMouseDown }
 procedure TfListBox.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if SelectedControl <> nil then
@@ -230,25 +228,25 @@ begin
   SelectedControl := Sender;
   (SelectedControl as TLabelGI).SetTextColor(CurrentPixelFormat.PackRgbBytes(150,150,0));
 end;
-{ @end $505700 }
+{ @end $4F47AC }
 
-{ @routine $5057A4 TfListBox_ChoiceDoubleClick }
+{ @routine $4F4834 TfListBox_ChoiceDoubleClick }
 procedure TfListBox.ChoiceDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   AcceptClicked(nil);
 end;
-{ @end $5057A4 }
+{ @end $4F4834 }
 
-{ @routine $5057D0 TfListBox_ProcessCallbackTimers }
+{ @routine $4F4854 TfListBox_ProcessCallbackTimers }
 procedure TfListBox.ProcessCallbackTimers;
 begin
   inherited;
   if ParentLoop.ExitCode <> 0 then
     if ExitCode = 0 then RequestClose(255);
 end;
-{ @end $5057D0 }
+{ @end $4F4854 }
 
-{ @routine $505804 ShowListDialog }
+{ @routine $4F487C ShowListDialog }
 function ShowListDialog(Parent: TMessageLoopGI; var SelectedIndex: Integer; Caption: WideString; Items: TList; OffsetX, OffsetY: Integer): Cardinal;
 var
   Dialog: TfListBox;
@@ -256,7 +254,7 @@ var
 begin
   Parent.RootUiObject.OnModalSuspend;
   Parent.CaptureCursorState(@State);
-  Parent.SetCursorActive(False);
+  Parent.ShowCursor := False;
   Parent.DrawQueuedUpdateRects;
   CaptureScreenBackground(False,0);
   Dialog := TfListBox.Create;
@@ -282,6 +280,6 @@ begin
   Parent.RootUiObject.OnModalResume;
   if Result = 254 then BreakUiMessage;
 end;
-{ @end $505804 }
+{ @end $4F487C }
 
 end.

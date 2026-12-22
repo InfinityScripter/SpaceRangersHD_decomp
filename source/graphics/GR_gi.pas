@@ -1,13 +1,16 @@
 unit GR_gi;
-// Unit bracket (inferred): .text 0x00476918..0x004787AC; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses EC_Buf, EC_Struct, GR_GraphBuf, Types;
 
 type
-
-  // Shared GI/GAI disk structures; ownership inferred from both readers and unit order.
+  PGaiSequenceTableHeader = ^TGaiSequenceTableHeader;
+  PgiClipRectDiskGR = ^TgiClipRectDiskGR;
+  PgiHeaderGR = ^TgiHeaderGR;
+  PgiPlaneGR = ^TgiPlaneGR;
+  PGaiHeader = ^TGaiHeader;
+  // Shared GI/GAI disk structures.
   TGaiHeader = packed record // @size 0x30
     Magic: array[0..3] of AnsiChar; // @offset 0x00 'gai' followed by zero.
     Version: Integer; // @offset 0x04 One in the game resources.
@@ -17,31 +20,27 @@ type
     SequenceTableOffset: Integer; // @offset 0x20
     SequenceTableSize: Integer; // @offset 0x24 Bytes in the sequence table; zero when absent.
     // +0x28..+0x2F remain unresolved.
+    Gap28: array[0..7] of Byte; { @offset 40 }
   end;
-  PGaiHeader = ^TGaiHeader;
   TGaiFrameEntry = packed record // @size 0x08
     DataOffset: Integer; // @offset 0x00
     DataSize: Integer; // @offset 0x04
   end;
-  PGaiFrameEntry = ^TGaiFrameEntry;
-  TGaiSequenceTableHeader = packed record // @size 0x08
+  TGaiSequenceTableHeader = packed record // @size 0x04
     SequenceCount: Integer; // @offset 0x00
   end;
-  PGaiSequenceTableHeader = ^TGaiSequenceTableHeader;
   TGaiSequenceDirectoryEntry = packed record // @size 0x08
-    SequenceDataOffset: Integer; // @offset 0x00
+    AuxiliaryDataOffset: Integer; // @offset 0x00 Relative to the sequence table; payload meaning unresolved.
+    SequenceDataOffset: Integer; // @offset 0x04 Relative to the sequence table.
   end;
-  PGaiSequenceDirectoryEntry = ^TGaiSequenceDirectoryEntry;
   TGaiSequenceFrameEntry = packed record // @size 0x08
     SourceFrameIndex: Integer; // @offset 0x00
     FrameDelay: Integer; // @offset 0x04
   end;
-  PGaiSequenceFrameEntry = ^TGaiSequenceFrameEntry;
   TGaiSequenceDataBlock = packed record // @size 0x04
     FrameCount: Integer; // @offset 0x00
     // Followed by FrameCount TGaiSequenceFrameEntry records.
   end;
-  PGaiSequenceDataBlock = ^TGaiSequenceDataBlock;
 
   TgiHeaderGR = packed record // @size 0x40
     Magic: array[0..3] of AnsiChar; // @offset 0x00
@@ -56,22 +55,21 @@ type
     ClipRectCount: Integer; // @offset 0x30
     ClipRectTableOffset: Integer; // @offset 0x34
     // +0x38..+0x3F are not interpreted by the recovered reader/writer.
+    Gap38: array[0..7] of Byte; { @offset 56 }
   end;
-  PgiHeaderGR = ^TgiHeaderGR;
   TgiPlaneGR = packed record // @size 0x20
     DataOffset: Integer; // @offset 0x00
     DataSize: Integer; // @offset 0x04
     Bounds: TRect; // @offset 0x08
     // The last two dwords remain unresolved.
+    Gap18: array[0..7] of Byte; { @offset 24 }
   end;
-  PgiPlaneGR = ^TgiPlaneGR;
   TgiClipRectDiskGR = packed record // @size 0x08
     Left: Word; // @offset 0x00
     Top: Word; // @offset 0x02
     Bottom: Word; // @offset 0x04
     Right: Word; // @offset 0x06
   end;
-  PgiClipRectDiskGR = ^TgiClipRectDiskGR;
 
   TgiGR = class(TObjectEx) // @size 0x14
   public
@@ -80,74 +78,82 @@ type
     UsesExternalData: Boolean; // @offset 0x0C
     Header: PgiHeaderGR; // @offset 0x10
 
-    constructor Create; // @addr 0x47696C
-    destructor Destroy; override; // @addr 0x4769B0
-    procedure ClearData; // @addr 0x4769EC @note "Borrowed data is detached without freeing it."
-    function IsEmpty: Boolean; // @addr 0x476A34
-    procedure LoadRawGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x476A50 @note "BufferPtr is borrowed; its header and length are not validated."
-    procedure LoadRawGiFromBuffer(SourceBuffer: TBufEC); // @addr 0x476A90 @note "Owns its copy; ignores SourceBuffer.Position."
-    procedure LoadCompressedGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x476AF0 @note "Owns decompressed storage; empty on decompression failure."
-    function GetBoundsRect: TRect; // @addr 0x476B98
-    function GetContentSize: TPoint; // @addr 0x476BC0
-    function GetTopLeft: TPoint; // @addr 0x476C00
-    function GetFormat: Integer; // @addr 0x476C30
-    function GetPlane(PlaneIndex: Integer): PgiPlaneGR; // @addr 0x476C4C @note "Does not validate PlaneIndex."
-    function GetClipRectCount: Integer; // @addr 0x476C74
-    function GetClipRect(RectIndex: Integer): TRect; // @addr 0x476C90 @note "Does not validate RectIndex."
-    procedure BuildPalettedFormat4ColorCache; // @addr 0x476CF0 @note "Modifies Data even when borrowed."
-    procedure DrawToGraphBuf(GraphBuf: TGraphBufGR; X, Y: Integer; DrawRect: TRect; BlendMode, Alpha: Byte); // @addr 0x476DEC
-    procedure DecodeToGraphBuf(GraphBuf: TGraphBufGR; Keep16BitPixels: Boolean); // @addr 0x47743C @note "Formats 0..4 create a 32-bit destination; formats 5/6 decode into an existing sufficiently large buffer. Keep16BitPixels affects format 0 without an alpha mask."
-    procedure DecodeRawRegion(Destination: Pointer; PitchBytes, SourceX, SourceY, Width, Height: Integer; Keep16BitPixels: Boolean); // @addr 0x477B9C @note "Only format 0 is supported; other formats report an error."
-    procedure DecodeToPixels(Destination: Pointer; PitchBytes, Width, Height: Integer; Keep16BitPixels: Boolean); // @addr 0x477DFC
-    procedure CreateFromGraphBuf(GraphBuf: TGraphBufGR; StorageMode: Integer); // @addr 0x478314 @note "Mode 1 uses RGB565; mode 0 uses ARGB masks. Native allocation reserves two bytes per pixel except for mode 2, whose payload is left uninitialized."
-    procedure CreateFormat2FromGraphBuf(GraphBuf: TGraphBufGR; TopLeft: TPoint); // @addr 0x478508 @note "Uses RGB565 masks."
+    constructor Create; // @addr 0x0047662C
+    destructor Destroy; override; // @addr 0x00476664
+    procedure ClearData; // @addr 0x00476690 @note "Borrowed data is detached without freeing it."
+    function IsEmpty: Boolean; // @addr 0x004766BC
+    procedure LoadRawGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x004766C4 @note "BufferPtr is borrowed; its header and length are not validated."
+    procedure LoadRawGiFromBuffer(SourceBuffer: TBufEC); // @addr 0x004766E8 @note "Owns its copy; ignores SourceBuffer.Position."
+    procedure LoadCompressedGiBytes(BufferPtr: Pointer; ByteCount: Integer); // @addr 0x00476728 @note "Owns decompressed storage; empty on decompression failure."
+    function GetBoundsRect: TRect; // @addr 0x00476794
+    function GetContentSize: TPoint; // @addr 0x004767A8
+    function GetTopLeft: TPoint; // @addr 0x004767C4
+    function GetFormat: Integer; // @addr 0x004767D8
+    function GetPlane(PlaneIndex: Integer): PgiPlaneGR; // @addr 0x004767E0 @note "Does not validate PlaneIndex."
+    function GetClipRectCount: Integer; // @addr 0x004767EC
+    function GetClipRect(RectIndex: Integer): TRect; // @addr 0x004767F4 @note "Does not validate RectIndex."
+    procedure BuildPalettedFormat4ColorCache; // @addr 0x00476828 @note "Modifies Data even when borrowed."
+    procedure DrawToGraphBuf(GraphBuf: TGraphBufGR; X: Integer; Y: Integer; DrawRect: TRect; BlendMode: Byte; Alpha: Byte); // @addr 0x004768DC
+    procedure DecodeToGraphBuf(GraphBuf: TGraphBufGR; Keep16BitPixels: Boolean); // @addr 0x00476D5C @note "Formats 0..4 create a 32-bit destination; formats 5/6 decode into an existing sufficiently large buffer. Keep16BitPixels affects format 0 without an alpha mask."
+    procedure DecodeRawRegion(Destination: Pointer; PitchBytes: Integer; SourceX: Integer; SourceY: Integer; Width: Integer; Height: Integer; Keep16BitPixels: Boolean); // @addr 0x0047728C @note "Only format 0 is supported; other formats report an error."
+    procedure DecodeToPixels(Destination: Pointer; PitchBytes: Integer; Width: Integer; Height: Integer; Keep16BitPixels: Boolean); // @addr 0x004774A4
+    procedure CreateFromGraphBuf(GraphBuf: TGraphBufGR; StorageMode: Integer); // @addr 0x004778AC @note "Mode 1 uses RGB565; mode 0 uses ARGB masks. Native allocation reserves two bytes per pixel except for mode 2, whose payload is left uninitialized."
+    procedure CreateFormat2FromGraphBuf(GraphBuf: TGraphBufGR; TopLeft: TPoint); // @addr 0x00477A28 @note "Uses RGB565 masks."
   end;
 
-procedure PrepareRawGiColorCache(Data: Pointer); // @addr $4787B0
+procedure PrepareRawGiColorCache(Data: Pointer); // @addr $477C00
+
+{$IFDEF DECOMP_METADATA}
+type
+  PGaiFrameEntry = ^TGaiFrameEntry;
+  PGaiSequenceDirectoryEntry = ^TGaiSequenceDirectoryEntry;
+  PGaiSequenceFrameEntry = ^TGaiSequenceFrameEntry;
+  PGaiSequenceDataBlock = ^TGaiSequenceDataBlock;
+{$ENDIF}
 
 implementation
 
-uses EC_Mem, EC_OKGF, Windows, GR_Main, GlobalsV, EC_Str;
+uses Classes, EC_Mem, EC_OKGF, Windows, GR_Main, GlobalsV, EC_Str;
 
-{ @routine $47696C TgiGR_Create }
+{ @routine $47662C TgiGR_Create }
 constructor TgiGR.Create;
 begin
   inherited Create;
 end;
-{ @end $47696C }
+{ @end $47662C }
 
-{ @routine $4769B0 TgiGR_Destroy }
+{ @routine $476664 TgiGR_Destroy }
 destructor TgiGR.Destroy;
 begin
   ClearData;
   inherited Destroy;
 end;
-{ @end $4769B0 }
+{ @end $476664 }
 
-{ @routine $4769EC TgiGR_ClearData }
+{ @routine $476690 TgiGR_ClearData }
 procedure TgiGR.ClearData;
 begin
   if (Data <> nil) and not UsesExternalData then FreeEC(Data);
   Data := nil; DataSize := 0; UsesExternalData := False; Header := nil;
 end;
-{ @end $4769EC }
+{ @end $476690 }
 
-{ @routine $476A34 TgiGR_IsEmpty }
+{ @routine $4766BC TgiGR_IsEmpty }
 function TgiGR.IsEmpty: Boolean;
 begin
   Result := Header = nil;
 end;
-{ @end $476A34 }
+{ @end $4766BC }
 
-{ @routine $476A50 TgiGR_LoadRawGiBytes }
+{ @routine $4766C4 TgiGR_LoadRawGiBytes }
 procedure TgiGR.LoadRawGiBytes(BufferPtr: Pointer; ByteCount: Integer);
 begin
   ClearData;
   Data := BufferPtr; DataSize := ByteCount; UsesExternalData := True; Header := Data;
 end;
-{ @end $476A50 }
+{ @end $4766C4 }
 
-{ @routine $476A90 TgiGR_LoadRawGiFromBuffer }
+{ @routine $4766E8 TgiGR_LoadRawGiFromBuffer }
 procedure TgiGR.LoadRawGiFromBuffer(SourceBuffer: TBufEC);
 begin
   ClearData;
@@ -157,9 +163,9 @@ begin
   UsesExternalData := False;
   Header := Data;
 end;
-{ @end $476A90 }
+{ @end $4766E8 }
 
-{ @routine $476AF0 TgiGR_LoadCompressedGiBytes }
+{ @routine $476728 TgiGR_LoadCompressedGiBytes }
 procedure TgiGR.LoadCompressedGiBytes(BufferPtr: Pointer; ByteCount: Integer);
 begin
   ClearData;
@@ -172,73 +178,73 @@ begin
   begin
     FreeEC(Data);
     Data := nil;
-  end
-  else
-  begin
-    Header := Data;
-    UsesExternalData := False;
+    Exit;
   end;
+  Header := Data;
+  UsesExternalData := False;
 end;
-{ @end $476AF0 }
+{ @end $476728 }
 
-{ @routine $476B98 TgiGR_GetBoundsRect }
+{ @routine $476794 TgiGR_GetBoundsRect }
 function TgiGR.GetBoundsRect: TRect;
 begin
   Result := Header.Bounds;
 end;
-{ @end $476B98 }
+{ @end $476794 }
 
-{ @routine $476BC0 TgiGR_GetContentSize }
+{ @routine $4767A8 TgiGR_GetContentSize }
 function TgiGR.GetContentSize: TPoint;
 begin
   Result.X := Header.Bounds.Right - Header.Bounds.Left;
   Result.Y := Header.Bounds.Bottom - Header.Bounds.Top;
 end;
-{ @end $476BC0 }
+{ @end $4767A8 }
 
-{ @routine $476C00 TgiGR_GetTopLeft }
+{ @routine $4767C4 TgiGR_GetTopLeft }
 function TgiGR.GetTopLeft: TPoint;
 begin
   Result.X := Header.Bounds.Left; Result.Y := Header.Bounds.Top;
 end;
-{ @end $476C00 }
+{ @end $4767C4 }
 
-{ @routine $476C30 TgiGR_GetFormat }
+{ @routine $4767D8 TgiGR_GetFormat }
 function TgiGR.GetFormat: Integer;
 begin
   Result := Header.Format;
 end;
-{ @end $476C30 }
+{ @end $4767D8 }
 
-{ @routine $476C4C TgiGR_GetPlane }
+{ @routine $4767E0 TgiGR_GetPlane }
 function TgiGR.GetPlane(PlaneIndex: Integer): PgiPlaneGR;
 begin
-  Result := Pointer(PlaneIndex * SizeOf(TgiPlaneGR) + SizeOf(TgiHeaderGR) + PAnsiChar(Data));
+  Result := PgiPlaneGR(PlaneIndex * SizeOf(TgiPlaneGR) + SizeOf(TgiHeaderGR) + PAnsiChar(Data));
 end;
-{ @end $476C4C }
+{ @end $4767E0 }
 
-{ @routine $476C74 TgiGR_GetClipRectCount }
+{ @routine $4767EC TgiGR_GetClipRectCount }
 function TgiGR.GetClipRectCount: Integer;
 begin
   Result := Header.ClipRectCount;
 end;
-{ @end $476C74 }
+{ @end $4767EC }
 
-{ @routine $476C90 TgiGR_GetClipRect }
+{ @routine $4767F4 TgiGR_GetClipRect }
 function TgiGR.GetClipRect(RectIndex: Integer): TRect;
 var Rect: PgiClipRectDiskGR;
 begin
-  Rect := Pointer(PAnsiChar(Data) + Header.ClipRectTableOffset + 1 + RectIndex * SizeOf(TgiClipRectDiskGR));
+  Rect := PgiClipRectDiskGR(PAnsiChar(Data) + Header.ClipRectTableOffset + 1 + RectIndex * SizeOf(TgiClipRectDiskGR));
   Result.Left := Rect.Left; Result.Top := Rect.Top;
   Result.Right := Rect.Right; Result.Bottom := Rect.Bottom;
 end;
-{ @end $476C90 }
+{ @end $4767F4 }
 
-{ @routine $476CF0 TgiGR_BuildPalettedFormat4ColorCache }
+{ @routine $476828 TgiGR_BuildPalettedFormat4ColorCache }
 procedure TgiGR.BuildPalettedFormat4ColorCache;
 var Plane: PgiPlaneGR; Source, Dest: Pointer; Index, Count: Integer; Color: Cardinal;
 begin
-  if HardwareRenderingEnabled or (Header = nil) or (Header.Format <> 4) then Exit;
+  if HardwareRenderingEnabled then Exit;
+  if Header = nil then Exit;
+  if Header.Format <> 4 then Exit;
   Plane := GetPlane(1);
   Source := AddPointerOffset(Data, Plane.DataOffset);
   Dest := Source;
@@ -252,56 +258,56 @@ begin
     Dest := AddPointerOffset(Dest, SizeOf(Word));
   end;
 end;
-{ @end $476CF0 }
+{ @end $476828 }
 
-{ @routine $476DEC TgiGR_DrawToGraphBuf }
+{ @routine $4768DC TgiGR_DrawToGraphBuf }
 procedure TgiGR.DrawToGraphBuf(GraphBuf: TGraphBufGR; X, Y: Integer; DrawRect: TRect; BlendMode, Alpha: Byte);
 var Plane, PalettePlane: PgiPlaneGR; InclusiveClip: TRect;
 begin
   case Header.Format of
     0:
       begin
-        Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+        Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
         if Plane.DataOffset <> 0 then
         begin
           if (Header.RedMask = $FF0000) and (Header.GreenMask = $FF00) and (Header.BlueMask = $FF) and (Header.AlphaMask = $FF000000) then
             DrawAlphaBuffer16Clipped(GraphBuf.GetPixels, GraphBuf.PitchBytes,
               X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-              Pointer(PAnsiChar(Data) + Plane.DataOffset), (Header.Bounds.Right - Header.Bounds.Left) * SizeOf(Word),
+              PAnsiChar(Data) + Plane.DataOffset, (Header.Bounds.Right - Header.Bounds.Left) * SizeOf(Word),
               Header.Bounds.Right - Header.Bounds.Left, Header.Bounds.Bottom - Header.Bounds.Top, DrawRect)
           else CopyBuffer16Clipped(GraphBuf.GetPixels, GraphBuf.PitchBytes,
               X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-              Pointer(PAnsiChar(Data) + Plane.DataOffset), (Header.Bounds.Right - Header.Bounds.Left) * SizeOf(Word),
+              PAnsiChar(Data) + Plane.DataOffset, (Header.Bounds.Right - Header.Bounds.Left) * SizeOf(Word),
               Header.Bounds.Right - Header.Bounds.Left, Header.Bounds.Bottom - Header.Bounds.Top, DrawRect, Boolean(BlendMode));
         end;
       end;
     1:
       begin
-        Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+        Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
         if Plane.DataOffset <> 0 then
           DrawTransparentBuffer16(GraphBuf.GetPixels, GraphBuf.PitchBytes,
             X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-            Pointer(PAnsiChar(Data) + Plane.DataOffset), DrawRect, False);
+            PAnsiChar(Data) + Plane.DataOffset, DrawRect, False);
       end;
     2:
       begin
         InclusiveClip.Left := DrawRect.Left; InclusiveClip.Top := DrawRect.Top;
         InclusiveClip.Right := DrawRect.Right - 1; InclusiveClip.Bottom := DrawRect.Bottom - 1;
-        Plane := Pointer(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + 2 * SizeOf(TgiPlaneGR)));
+        Plane := PgiPlaneGR(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + 2 * SizeOf(TgiPlaneGR)));
         if Plane.DataOffset <> 0 then
           Ex_OKGR_AlphaBuf_DrawClip_16(GraphBuf.GetPixels, GraphBuf.PitchBytes,
             X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-            Pointer(PAnsiChar(Data) + Plane.DataOffset), InclusiveClip);
-        Plane := Pointer(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
+            PAnsiChar(Data) + Plane.DataOffset, InclusiveClip);
+        Plane := PgiPlaneGR(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
         if Plane.DataOffset <> 0 then
           Ex_OKGR_TransAlphaBuf_DrawClip_WORD(GraphBuf.GetPixels, GraphBuf.PitchBytes,
             X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-            Pointer(PAnsiChar(Data) + Plane.DataOffset), InclusiveClip);
-        Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+            PAnsiChar(Data) + Plane.DataOffset, InclusiveClip);
+        Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
         if Plane.DataOffset <> 0 then
           Ex_OKGR_TransBuf_DrawClip_WORD(GraphBuf.GetPixels, GraphBuf.PitchBytes,
             X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-            Pointer(PAnsiChar(Data) + Plane.DataOffset), InclusiveClip);
+            PAnsiChar(Data) + Plane.DataOffset, InclusiveClip);
       end;
     3:
       begin
@@ -309,56 +315,56 @@ begin
         InclusiveClip.Right := DrawRect.Right - 1; InclusiveClip.Bottom := DrawRect.Bottom - 1;
         if Alpha = 255 then
         begin
-          Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+          Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
           if Plane.DataOffset <> 0 then
             Ex_OKGR_AlphaIndexed_CopyDrawClip_WORD(GraphBuf.GetPixels, GraphBuf.PitchBytes,
               X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-              Pointer(PAnsiChar(Data) + Plane.DataOffset), InclusiveClip);
-          Plane := Pointer(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
+              PAnsiChar(Data) + Plane.DataOffset, InclusiveClip);
+          Plane := PgiPlaneGR(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
           if Plane.DataOffset <> 0 then
             Ex_OKGR_AlphaIndexed_AlphaDrawClip_16(GraphBuf.GetPixels, GraphBuf.PitchBytes,
               X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-              Pointer(PAnsiChar(Data) + Plane.DataOffset), InclusiveClip);
+              PAnsiChar(Data) + Plane.DataOffset, InclusiveClip);
         end
         else if Alpha >= 4 then
         begin
-          Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+          Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
           if Plane.DataOffset <> 0 then
             Ex_OKGR_AlphaIndexed_CopyDrawClip_Alpha_16(GraphBuf.GetPixels, GraphBuf.PitchBytes,
               X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-              Pointer(PAnsiChar(Data) + Plane.DataOffset), InclusiveClip, Alpha);
-          Plane := Pointer(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
+              PAnsiChar(Data) + Plane.DataOffset, InclusiveClip, Alpha);
+          Plane := PgiPlaneGR(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
           if Plane.DataOffset <> 0 then
             Ex_OKGR_AlphaIndexed_AlphaDrawClip_Alpha_16(GraphBuf.GetPixels, GraphBuf.PitchBytes,
               X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-              Pointer(PAnsiChar(Data) + Plane.DataOffset), InclusiveClip, Alpha);
+              PAnsiChar(Data) + Plane.DataOffset, InclusiveClip, Alpha);
         end;
       end;
     4:
       begin
-        Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
-        PalettePlane := Pointer(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
+        Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+        PalettePlane := PgiPlaneGR(PAnsiChar(Data) + (SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR)));
         CopyPalettedBuffer16Clipped(GraphBuf.GetPixels, GraphBuf.PitchBytes,
           X + Plane.Bounds.Left - Header.Bounds.Left, Y + Plane.Bounds.Top - Header.Bounds.Top,
-          Pointer(PAnsiChar(Data) + Plane.DataOffset), Pointer(PalettePlane.DataOffset + PAnsiChar(Data)),
+          PAnsiChar(Data) + Plane.DataOffset, PalettePlane.DataOffset + PAnsiChar(Data),
           Header.Bounds.Right - Header.Bounds.Left, Header.Bounds.Right - Header.Bounds.Left,
           Header.Bounds.Bottom - Header.Bounds.Top, DrawRect);
       end;
     5:
       begin
-        Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
-        Ex_OKGR_F5_DrawRGBA(Pointer(PAnsiChar(GraphBuf.GetPixels) + (X * SizeOf(TColorRGBA) + GraphBuf.PitchBytes * Y)), GraphBuf.PitchBytes, Pointer(PAnsiChar(Data) + Plane.DataOffset));
+        Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+        Ex_OKGR_F5_DrawRGBA(PAnsiChar(GraphBuf.GetPixels) + (X * SizeOf(TColorRGBA) + GraphBuf.PitchBytes * Y), GraphBuf.PitchBytes, PAnsiChar(Data) + Plane.DataOffset);
       end;
     6:
       begin
-        Plane := Pointer(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
-        Ex_OKGR_F6_DrawRGBA(Pointer(PAnsiChar(GraphBuf.GetPixels) + (X * SizeOf(TColorRGBA) + GraphBuf.PitchBytes * Y)), GraphBuf.PitchBytes, Pointer(PAnsiChar(Data) + Plane.DataOffset));
+        Plane := PgiPlaneGR(PAnsiChar(Data) + SizeOf(TgiHeaderGR));
+        Ex_OKGR_F6_DrawRGBA(PAnsiChar(GraphBuf.GetPixels) + (X * SizeOf(TColorRGBA) + GraphBuf.PitchBytes * Y), GraphBuf.PitchBytes, PAnsiChar(Data) + Plane.DataOffset);
       end;
   end;
 end;
-{ @end $476DEC }
+{ @end $4768DC }
 
-{ @routine $47743C TgiGR_DecodeToGraphBuf }
+{ @routine $476D5C TgiGR_DecodeToGraphBuf }
 procedure TgiGR.DecodeToGraphBuf(GraphBuf: TGraphBufGR; Keep16BitPixels: Boolean);
 var Plane, PalettePlane: PgiPlaneGR; Y: Cardinal;
 begin
@@ -371,7 +377,7 @@ begin
       if Header.AlphaMask = 0 then
       begin
         if Keep16BitPixels then
-          for Y := 0 to Cardinal(GraphBuf.Height) - 1 do
+          for Y := 0 to GraphBuf.Height - 1 do
             CopyMemory(AddPointerOffset(GraphBuf.GetPixels, GraphBuf.PitchBytes * Y), AddPointerOffset(Data, Plane.DataOffset + Y * GraphBuf.Width * SizeOf(Word)), GraphBuf.Width * SizeOf(Word))
         else Ex_OKGF_Convert565toBGRA(AddPointerOffset(Data, Plane.DataOffset), GraphBuf.Width * SizeOf(Word), GraphBuf.GetPixels, GraphBuf.PitchBytes, GraphBuf.Width, GraphBuf.Height);
       end
@@ -384,7 +390,7 @@ begin
     GraphBuf.ClearPixels;
     Plane := GetPlane(0);
     if Plane.DataOffset <> 0 then
-      Ex_OKGR_TransBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * GraphBuf.Width * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
+      Ex_OKGR_TransBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * Integer(GraphBuf.Width) * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
   end
   else if Header.Format = 2 then
   begin
@@ -392,13 +398,13 @@ begin
     GraphBuf.ClearPixels;
     Plane := GetPlane(2);
     if Plane.DataOffset <> 0 then
-      Ex_OKGR_AlphaBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * GraphBuf.Width * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
+      Ex_OKGR_AlphaBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * Integer(GraphBuf.Width) * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
     Plane := GetPlane(1);
     if Plane.DataOffset <> 0 then
-      Ex_OKGR_TransAlphaBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * GraphBuf.Width * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
+      Ex_OKGR_TransAlphaBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * Integer(GraphBuf.Width) * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
     Plane := GetPlane(0);
     if Plane.DataOffset <> 0 then
-      Ex_OKGR_TransBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * GraphBuf.Width * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
+      Ex_OKGR_TransBuf_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * Integer(GraphBuf.Width) * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
   end
   else if Header.Format = 3 then
   begin
@@ -406,10 +412,10 @@ begin
     GraphBuf.ClearPixels;
     Plane := GetPlane(0);
     if Plane.DataOffset <> 0 then
-      Ex_OKGR_AlphaIndexed_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * GraphBuf.Width * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
+      Ex_OKGR_AlphaIndexed_Draw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * Integer(GraphBuf.Width) * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
     Plane := GetPlane(1);
     if Plane.DataOffset <> 0 then
-      Ex_OKGR_AlphaIndexed_AlphaDraw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * GraphBuf.Width * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
+      Ex_OKGR_AlphaIndexed_AlphaDraw_RGBA(AddPointerOffset(GraphBuf.GetPixels, (Plane.Bounds.Left - Header.Bounds.Left) * SizeOf(TColorRGBA) + (Plane.Bounds.Top - Header.Bounds.Top) * Integer(GraphBuf.Width) * SizeOf(TColorRGBA)), GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
   end
   else if Header.Format = 4 then
   begin
@@ -420,7 +426,8 @@ begin
   end
   else if Header.Format = 5 then
   begin
-    if (GraphBuf <> nil) and (Header.Bounds.Right - Header.Bounds.Left <= GraphBuf.Width) and (Header.Bounds.Bottom - Header.Bounds.Top <= GraphBuf.Height) then
+    if GraphBuf = nil then Exit;
+    if (Header.Bounds.Right - Header.Bounds.Left > Integer(GraphBuf.Width)) or (Header.Bounds.Bottom - Header.Bounds.Top > Integer(GraphBuf.Height)) then Exit;
     begin
       Plane := GetPlane(0);
       Ex_OKGR_F5_DrawRGBA(GraphBuf.GetPixels, GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
@@ -428,16 +435,17 @@ begin
   end
   else if Header.Format = 6 then
   begin
-    if (GraphBuf <> nil) and (Header.Bounds.Right - Header.Bounds.Left <= GraphBuf.Width) and (Header.Bounds.Bottom - Header.Bounds.Top <= GraphBuf.Height) then
+    if GraphBuf = nil then Exit;
+    if (Header.Bounds.Right - Header.Bounds.Left > Integer(GraphBuf.Width)) or (Header.Bounds.Bottom - Header.Bounds.Top > Integer(GraphBuf.Height)) then Exit;
     begin
       Plane := GetPlane(0);
       Ex_OKGR_F6_DrawRGBA(GraphBuf.GetPixels, GraphBuf.PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
     end;
   end;
 end;
-{ @end $47743C }
+{ @end $476D5C }
 
-{ @routine $477B9C TgiGR_DecodeRawRegion }
+{ @routine $47728C TgiGR_DecodeRawRegion }
 procedure TgiGR.DecodeRawRegion(Destination: Pointer; PitchBytes, SourceX, SourceY, Width, Height: Integer; Keep16BitPixels: Boolean);
 var Plane: PgiPlaneGR; Y, SourcePitch: Integer;
 begin
@@ -466,9 +474,9 @@ begin
   end
   else AppendLogLineThreadSafe('Error in TgiGR.DrawRGBA()::FZag.format=' + IntToWideString(Header.Format));
 end;
-{ @end $477B9C }
+{ @end $47728C }
 
-{ @routine $477DFC TgiGR_DecodeToPixels }
+{ @routine $4774A4 TgiGR_DecodeToPixels }
 procedure TgiGR.DecodeToPixels(Destination: Pointer; PitchBytes, Width, Height: Integer; Keep16BitPixels: Boolean);
 var Plane, PalettePlane: PgiPlaneGR; Y: Integer;
 begin
@@ -530,14 +538,14 @@ begin
     Ex_OKGR_F6_DrawRGBA(Destination, PitchBytes, AddPointerOffset(Data, Plane.DataOffset));
   end;
 end;
-{ @end $477DFC }
+{ @end $4774A4 }
 
-{ @routine $478314 TgiGR_CreateFromGraphBuf }
+{ @routine $4778AC TgiGR_CreateFromGraphBuf }
 procedure TgiGR.CreateFromGraphBuf(GraphBuf: TGraphBufGR; StorageMode: Integer);
 var Plane: PgiPlaneGR; ByteCount: Cardinal;
 
-  // @nested $4782CC SwapGiSourceRedBlue
-  procedure SwapGiSourceRedBlue; // @addr $4782CC @calls "0x00478486 0x004784FC"
+  // @nested $477864 SwapGiSourceRedBlue
+  procedure SwapGiSourceRedBlue; // @addr $477864 @calls "0x004779BA,0x00477A1B"
   var Pixels: Pointer; Count: Integer;
   begin
     Pixels := GraphBuf.GetPixels;
@@ -570,7 +578,7 @@ begin
   Header := Data;
   FillChar(Header^, SizeOf(TgiHeaderGR), 0);
   Header.Magic[0] := 'g'; Header.Magic[1] := 'i'; Header.Version := 1;
-  Header.Bounds := Classes.Rect(0, 0, GraphBuf.Width, GraphBuf.Height);
+  Header.Bounds := Classes.Rect(0, 0, Integer(GraphBuf.Width), Integer(GraphBuf.Height));
   Header.PlaneCount := 1;
   Plane := GetPlane(0);
   Plane.DataOffset := SizeOf(TgiHeaderGR) + SizeOf(TgiPlaneGR);
@@ -591,9 +599,9 @@ begin
       end;
   end;
 end;
-{ @end $478314 }
+{ @end $4778AC }
 
-{ @routine $478508 TgiGR_CreateFormat2FromGraphBuf }
+{ @routine $477A28 TgiGR_CreateFormat2FromGraphBuf }
 procedure TgiGR.CreateFormat2FromGraphBuf(GraphBuf: TGraphBufGR; TopLeft: TPoint);
 var Plane: PgiPlaneGR; ByteCount, Offset: Integer;
 begin
@@ -606,7 +614,7 @@ begin
   Data := AllocEC(DataSize); Header := Data;
   FillChar(Header^, SizeOf(TgiHeaderGR), 0);
   Header.Magic[0] := 'g'; Header.Magic[1] := 'i'; Header.Version := 1;
-  Header.Bounds := Classes.Rect(TopLeft.X, TopLeft.Y, TopLeft.X + GraphBuf.Width, TopLeft.Y + GraphBuf.Height);
+  Header.Bounds := Classes.Rect(TopLeft.X, TopLeft.Y, TopLeft.X + Integer(GraphBuf.Width), TopLeft.Y + Integer(GraphBuf.Height));
   Header.Format := 2; Header.PlaneCount := 3;
   Header.RedMask := $F800; Header.GreenMask := $7E0; Header.BlueMask := $1F;
   Plane := GetPlane(0); Plane.DataOffset := Offset;
@@ -621,9 +629,9 @@ begin
   Plane.DataSize := Ex_OKGR_AlphaBuf_BuildFromRGBA(GraphBuf.GetPixels, GraphBuf.PitchBytes, GraphBuf.Width, GraphBuf.Height, AddPointerOffset(Data, Offset));
   Plane.Bounds := Header.Bounds;
 end;
-{ @end $478508 }
+{ @end $477A28 }
 
-{ @routine $4787B0 PrepareRawGiColorCache }
+{ @routine $477C00 PrepareRawGiColorCache }
 procedure PrepareRawGiColorCache(Data: Pointer);
 var Image: TgiGR;
 begin
@@ -632,6 +640,6 @@ begin
   Image.BuildPalettedFormat4ColorCache;
   Image.Free;
 end;
-{ @end $4787B0 }
+{ @end $477C00 }
 
 end.

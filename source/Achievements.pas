@@ -1,14 +1,10 @@
 unit Achievements;
-// Unit bracket (inferred): .text 0x00593054..0x00594CA6; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses EC_BlockPar, EC_Buf, SimpleSteamApi;
 
-
-
 type
-  // Native record RTTI at $592A1C.
   TAchievementInfo = record // @size 8
     Key: AnsiString; // @offset 0
     MaxValue: Integer; // @offset 4
@@ -100,120 +96,107 @@ const
     (Key: 'ROBBER'; MaxValue: 100),
     (Key: 'WARRIORKILLS'; MaxValue: 100),
     (Key: 'DRAIN'; MaxValue: 10000)
-  ); // @addr $87B0B4
-
+  ); // @addr $812AE0
 
 type
   TAchievementStats = class(TObject) // @size 0x30
   public
-    AsteroidsDestroyed: Integer; // @offset $04 ASTEROID: player asteroid kills in TStar.ProcessPlayerAsteroidKill ($7AFA44).
+    AsteroidsDestroyed: Integer; // @offset $04 ASTEROID: player asteroid kills in TStar.ProcessPlayerAsteroidKill ($7E0F9C).
     EnemiesDestroyedByStarHeat: Integer; // @offset $08 FRY counter.
-    SystemsDefended: Integer; // @offset $0C DEFENDER: qualifying Coalition or pirate defenses; native increments $7C30AC/$7C3137.
+    SystemsDefended: Integer; // @offset $0C DEFENDER: qualifying Coalition or pirate defenses.
     SystemsCapturedForPirates: Integer; // @offset $10 PIRATE progress, qualifying system captures.
     CompletedResearchPrograms: Byte; // @offset $14 SCIENCE counts completed Dominator research programs.
-    SuccessfulDominatorHacks: Integer; // @offset $18 HACKER: accepted programs in TfTalk.RunDominatorProgram; native increment $6E263A.
-    PrisonersBailedOut: Integer; // @offset $1C PRISONBAIL: ships released by TfGov.PayPrisonBail; native increment $6D09C9.
+    SuccessfulDominatorHacks: Integer; // @offset $18 HACKER: accepted programs in TfTalk.RunDominatorProgram.
+    PrisonersBailedOut: Integer; // @offset $1C PRISONBAIL: ships released by TfGov.PayPrisonBail.
     DrainedHullPoints: Integer; // @offset $20 Hull restored by the player's draining weapons; DRAIN progress.
     StarFuelCollected: Cardinal; // @offset $24 SUNFUEL counter for the current fuel tank.
-    StarFuelTankId: Integer; // @offset $28 Resets the counter when the installed tank changes.
+    StarFuelTankId: Cardinal; // @offset $28 Resets the counter when the installed tank changes.
     UninhabitedPlanetsVisited: Integer; // @offset 0x2C  First player landings while OwnerId=6; EXPLORER progress.
-    constructor Create; // @addr $593348
-    destructor Destroy; override; // @addr $5933E0
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr $593414 Includes the pre-version-99 counter layout.
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $593588
+    constructor Create; // @addr $78D568
+    destructor Destroy; override; // @addr $78D5D4
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr $78D5FC Includes the pre-version-99 counter layout.
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $78D708
+    procedure CheckBomberAchievement(KillsThisTurn: Integer); // @addr 0x0078D780 @note "BOMBER requires at least five kills and a current player/galaxy."
+    procedure CheckAllAwardsAchievement; // @addr $78D7BC Native award-presence buffer is left uninitialized by reversed FillChar arguments.
+    procedure CheckNoQuestVictoryAchievement; // @addr 0x0078D914
+    procedure CheckChampionVictoryAchievement(Score: Integer); // @addr 0x0078D974 @note "CHAMPION requires at least 50000 points."
+    procedure CheckNoLoadVictoryAchievement; // @addr 0x0078D9B8
+    procedure CheckNoShotsArcadeVictoryAchievement; // @addr $78D9F8 @note "Caller establishes a victory without firing; native HOLEPEACE unlock."
+    procedure CheckMoneyAchievement; // @addr $78DA30 MONEY: at least 10000000 credits.
+    procedure CheckMasterAchievement; // @addr $78DA70 MASTER: at least six player wingmen.
+    procedure CheckNodesAchievement; // @addr $78DAB4
+    procedure CheckLongGameVictoryAchievement(Score: Integer; FinishedTurn: Integer); // @addr 0x0078DAF4 @note "DOLGOZHID requires at least 20000 points and turn 36800."
+    procedure CheckPacifistVictoryAchievement; // @addr 0x0078DB38
+    procedure CheckAllPirateSystemsAchievement; // @addr $78DB80 PIRATESYSTEMS: every registered star is pirate-controlled.
+    procedure CheckFirstPlaceRatingAchievement; // @addr 0x0078DBEC @note "Requires PlaceInRating=1 and CurrentTurn>=300."
     // These checks use global player/galaxy state. Victory and score eligibility
     // are checked by the caller; the instance counters are not used here.
-    procedure CheckAllSkillsAchievement; // @addr $593BBC SKILL: all six player base skills are at least level six.
-    procedure CheckMoneyAchievement; // @addr $593954 MONEY: at least 10000000 credits.
-    procedure CheckMasterAchievement; // @addr $59399C MASTER: at least six player wingmen.
-    procedure CheckAllDiseasesAchievement; // @addr $594038 ILL: the player has experienced every one of the twelve diseases.
-    procedure CheckNoShotsArcadeVictoryAchievement; // @addr $593914 @note "Caller establishes a victory without firing; native HOLEPEACE unlock."
-    procedure CheckScratchDamageAchievement(HitsReceived: Integer); // @addr $5940FC SCRATCHDAMAGE: twenty one-point hits on the same target.
-    procedure CheckStarFuelAchievement; // @addr $594150 SUNFUEL threshold: 40 units in one fuel tank.
-    procedure CheckSpeedAchievement; // @addr $593C24 Native SPEED threshold: calculated speed 2300.
-    procedure CheckBestEquipmentAchievement; // @addr $593E98 Native BEST check: all direct slots and five weapons have nonstandard stats.
-    procedure CheckBaronAchievement; // @addr $593D18 Requires player pirate rank 7.
-    procedure CheckAllAwardsAchievement; // @addr $59367C Native award-presence buffer is left uninitialized by reversed FillChar arguments.
-    procedure CheckHaterAchievement; // @addr 0x593DB0 @note "HATER requires at least one inhabited planet in Coalition-controlled systems and hostile relations with every such planet."
-    procedure CheckNoQuestVictoryAchievement; // @addr 0x593800
-    procedure CheckChampionVictoryAchievement(Score: Integer); // @addr 0x59387C @note "CHAMPION requires at least 50000 points."
-    procedure CheckNoLoadVictoryAchievement; // @addr 0x5938CC
-    procedure CheckLongGameVictoryAchievement(Score, FinishedTurn: Integer); // @addr 0x593A30 @note "DOLGOZHID requires at least 20000 points and turn 36800."
-    procedure CheckPacifistVictoryAchievement; // @addr 0x593A80
-    procedure CheckFirstPlaceRatingAchievement; // @addr 0x593B60 @note "Requires PlaceInRating=1 and CurrentTurn>=300."
-    procedure CheckNodesAchievement; // @addr $5939E8
-    procedure CheckCommanderAchievement; // @addr $593D60
-    procedure CheckAllDrugsAchievement; // @addr $594094
-    procedure CheckMapBuilderAchievement; // @addr $594194
-    procedure CheckInvestorAchievement(Amount: Integer); // @addr $59427C
-    procedure CheckScienceAchievement; // @addr $593CD4
-    procedure CheckFastVictoryAchievement; // @addr 0x593C6C @note "SPRINTER requires fewer than seven elapsed years after turn 300."
-    procedure CheckAllPirateSystemsAchievement; // @addr $593AD4 PIRATESYSTEMS: every registered star is pirate-controlled.
-    procedure CheckBomberAchievement(KillsThisTurn: Integer); // @addr 0x593634 @note "BOMBER requires at least five kills and a current player/galaxy."
-    procedure CheckTranclucatorFleetAchievement; // @addr 0x5942CC @note "TRANCLUCATORS requires ten live, normal-space Tranclucators owned by the player in the current star."
+    procedure CheckAllSkillsAchievement; // @addr $78DC40 SKILL: all six player base skills are at least level six.
+    procedure CheckSpeedAchievement; // @addr $78DC98 Native SPEED threshold: calculated speed 2300.
+    procedure CheckFastVictoryAchievement; // @addr 0x0078DCD8 @note "SPRINTER requires fewer than seven elapsed years after turn 300."
+    procedure CheckScienceAchievement; // @addr $78DD38
+    procedure CheckBaronAchievement; // @addr $78DD74 Requires player pirate rank 7.
+    procedure CheckCommanderAchievement; // @addr $78DDB0
+    procedure CheckHaterAchievement; // @addr 0x0078DDF4 @note "HATER requires at least one inhabited planet in Coalition-controlled systems and hostile relations with every such planet."
+    procedure CheckBestEquipmentAchievement; // @addr $78DEC0 Native BEST check: all direct slots and five weapons have nonstandard stats.
+    procedure CheckAllDiseasesAchievement; // @addr $78E048 ILL: the player has experienced every one of the twelve diseases.
+    procedure CheckAllDrugsAchievement; // @addr $78E094
+    procedure CheckScratchDamageAchievement(HitsReceived: Integer); // @addr $78E0EC SCRATCHDAMAGE: twenty one-point hits on the same target.
+    procedure CheckStarFuelAchievement; // @addr $78E134 SUNFUEL threshold: 40 units in one fuel tank.
+    procedure CheckMapBuilderAchievement; // @addr $78E170
+    procedure CheckInvestorAchievement(Amount: Integer); // @addr $78E244
+    procedure CheckTranclucatorFleetAchievement; // @addr 0x0078E288 @note "TRANCLUCATORS requires ten live, normal-space Tranclucators owned by the player in the current star."
   end;
-
-function GetCurrentAchievementProgress(Key: WideString; StoredValue: Integer): Integer; // @addr $5930B4
-
-type
   TAchievementBackend = (
-    achSteam = 1, // API reports achievement definitions.
-    achSteamWithoutAchievements = 2, // Initialized without achievement definitions; recording disabled.
-    achLocal = 3 // Local achievement storage.
+    achievement_steam = 1, // API reports achievement definitions.
+    achievement_steam_empty = 2, // Initialized without achievement definitions; recording disabled.
+    achievement_local = 3 // Local achievement storage.
   ); // @size $01
 
-function GetAchievementBackend: TAchievementBackend; // @addr $59457C
-
-function GetAvailableAchievementCount: Integer; // @addr $5945B0 Capped at 82.
-function CreateAchievementData: PAchievementData; // @addr $594BEC Allocates three 255-character caller-owned string buffers.
-procedure FreeAchievementData(Data: PAchievementData); // @addr $594C6C Nil-safe; releases all three string cells and the record.
-function GetAchievementData(Key: WideString): PAchievementData; // @addr $594AF4 Caller owns the result; nil for an unknown key.
-
-function TryUnlockAchievement(Key: WideString): Boolean; // @addr 0x594610 @note "Checks availability, unlock budget and per-save duplicates; records successful unlocks in the current player's AwardedAchievementKeys."
-
-function TrySetAchievementProgress(Key: WideString; Value: Integer): Boolean; // @addr $594918 @note "Raises progress to the supplied value, capped at the target; never reduces existing progress."
-
-function TryAddAchievementProgress(Key: WideString; Amount: Integer): Boolean; // @addr 0x594764 @note "Caps the increment at the configured achievement target; checks platform availability and per-save completion."
-
-
 var
-  AchievementDefinitions: TBlockParEC = nil; // @addr $87B34C
+  AchievementDefinitions: TBlockParEC = nil; // @addr $812D78
+function GetCurrentAchievementProgress(Key: WideString; StoredValue: Integer): Integer; // @addr $78D31C
+procedure InitializeAchievementDefinitions; // @addr $78E354
+function GetAchievementBackend: TAchievementBackend; // @addr $78E504
 
-procedure InitializeAchievementDefinitions; // @addr $5943B4
+function GetAvailableAchievementCount: Integer; // @addr $78E528 Capped at 82.
+function TryUnlockAchievement(Key: WideString): Boolean; // @addr 0x0078E55C @note "Checks availability, unlock budget and per-save duplicates; records successful unlocks in the current player's AwardedAchievementKeys."
+function TryAddAchievementProgress(Key: WideString; Amount: Integer): Boolean; // @addr 0x0078E6A0 @note "Caps the increment at the configured achievement target; checks platform availability and per-save completion."
+function TrySetAchievementProgress(Key: WideString; Value: Integer): Boolean; // @addr $78E834 @note "Raises progress to the supplied value, capped at the target; never reduces existing progress."
+function GetAchievementData(Key: WideString): PAchievementData; // @addr $78E9E0 Caller owns the result; nil for an unknown key.
+function CreateAchievementData: PAchievementData; // @addr $78EAC4 Allocates three 255-character caller-owned string buffers.
+procedure FreeAchievementData(Data: PAchievementData); // @addr $78EB20 Nil-safe; releases all three string cells and the record.
 
 implementation
 
-// @unit-initialization $8778A8
-// @unit-finalization $594CA8
+// @unit-initialization $8079C0
+// @unit-finalization $78EB4C
 
 uses aRanger, aShip, aTranclucator, SysUtils, Math, WStringUtils, NoSteamAchievemens, GlobalsV, aPlayer, aGalaxy, aPlanet, aGalaxyStruct, GR_Main;
 
-{ @routine $5930B4 GetCurrentAchievementProgress }
+{ @routine $78D31C GetCurrentAchievementProgress }
 function GetCurrentAchievementProgress(Key: WideString; StoredValue: Integer): Integer;
 var
   Stats: TAchievementStats;
 begin
   Result := 0;
-  if (Galaxy <> nil) and not Galaxy.Destroying and (GetPlayer <> nil) then
-  begin
-    Stats := GetPlayer.AchievementStats;
-    if Key = 'ASTEROID' then Result := Stats.AsteroidsDestroyed
-    else if Key = 'FRY' then Result := Stats.EnemiesDestroyedByStarHeat
-    else if Key = 'DEFENDER' then Result := Stats.SystemsDefended
-    else if Key = 'PIRATE' then Result := Stats.SystemsCapturedForPirates
-    else if Key = 'SCIENCE' then Result := Integer(Stats.CompletedResearchPrograms)
-    else if Key = 'HACKER' then Result := Stats.SuccessfulDominatorHacks
-    else if Key = 'PRISONBAIL' then Result := Stats.PrisonersBailedOut
-    else if Key = 'DRAIN' then Result := Stats.DrainedHullPoints
-    else if Key = 'BERTORSLAYER' then Result := GetPlayer.DominatorKillsByType[ktBertor]
-    else if Key = 'SIDECHANGER' then Result := GetPlayer.SideChangeCount
-    ;
-    if Result = StoredValue then Result := 0;
-  end;
+  if (Galaxy = nil) or Galaxy.Destroying or (GetPlayer = nil) then Exit;
+  Stats := GetPlayer.AchievementStats;
+  if Key = 'ASTEROID' then Result := Stats.AsteroidsDestroyed
+  else if Key = 'FRY' then Result := Stats.EnemiesDestroyedByStarHeat
+  else if Key = 'DEFENDER' then Result := Stats.SystemsDefended
+  else if Key = 'PIRATE' then Result := Stats.SystemsCapturedForPirates
+  else if Key = 'SCIENCE' then Result := Stats.CompletedResearchPrograms
+  else if Key = 'HACKER' then Result := Stats.SuccessfulDominatorHacks
+  else if Key = 'PRISONBAIL' then Result := Stats.PrisonersBailedOut
+  else if Key = 'DRAIN' then Result := Stats.DrainedHullPoints
+  else if Key = 'BERTORSLAYER' then Result := GetPlayer.DominatorKillsByType[dominator_bertor]
+  else if Key = 'SIDECHANGER' then Result := GetPlayer.SideChangeCount;
+  if Result = StoredValue then Result := 0;
 end;
-{ @end $5930B4 }
+{ @end $78D31C }
 
-{ @routine $593348 TAchievementStats_Create }
+{ @routine $78D568 TAchievementStats_Create }
 constructor TAchievementStats.Create;
 begin
   inherited Create;
@@ -229,16 +212,16 @@ begin
   StarFuelTankId := 0;
   UninhabitedPlanetsVisited := 0;
 end;
-{ @end $593348 }
+{ @end $78D568 }
 
-{ @routine $5933E0 TAchievementStats_Destroy }
+{ @routine $78D5D4 TAchievementStats_Destroy }
 destructor TAchievementStats.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5933E0 }
+{ @end $78D5D4 }
 
-{ @routine $593414 TAchievementStats_LoadFromBuffer }
+{ @routine $78D5FC TAchievementStats_LoadFromBuffer }
 procedure TAchievementStats.LoadFromBuffer(Buffer: TBufEC);
 begin
   if LoadedSaveVersion >= 99 then
@@ -254,33 +237,31 @@ begin
     StarFuelCollected := Buffer.GetUInt32;
     StarFuelTankId := Buffer.GetUInt32;
     UninhabitedPlanetsVisited := Buffer.GetUInt32;
-  end
-  else
-  begin
-    AsteroidsDestroyed := Buffer.GetUInt32;
-    Buffer.GetUInt32;
-    Buffer.GetUInt32;
-    Buffer.GetUInt32;
-    EnemiesDestroyedByStarHeat := Buffer.GetUInt32;
-    Buffer.GetUInt32;
-    Buffer.GetUInt32;
-    SystemsDefended := Buffer.GetUInt32;
-    SystemsCapturedForPirates := Buffer.GetUInt32;
-    CompletedResearchPrograms := Buffer.GetByte;
-    Buffer.GetUInt32;
-    Buffer.GetUInt32;
-    Buffer.GetUInt32;
-    SuccessfulDominatorHacks := 0;
-    PrisonersBailedOut := 0;
-    DrainedHullPoints := 0;
-    StarFuelCollected := 0;
-    StarFuelTankId := 0;
-    UninhabitedPlanetsVisited := 0;
+    Exit;
   end;
+  AsteroidsDestroyed := Buffer.GetUInt32;
+  Buffer.GetUInt32;
+  Buffer.GetUInt32;
+  Buffer.GetUInt32;
+  EnemiesDestroyedByStarHeat := Buffer.GetUInt32;
+  Buffer.GetUInt32;
+  Buffer.GetUInt32;
+  SystemsDefended := Buffer.GetUInt32;
+  SystemsCapturedForPirates := Buffer.GetUInt32;
+  CompletedResearchPrograms := Buffer.GetByte;
+  Buffer.GetUInt32;
+  Buffer.GetUInt32;
+  Buffer.GetUInt32;
+  SuccessfulDominatorHacks := 0;
+  PrisonersBailedOut := 0;
+  DrainedHullPoints := 0;
+  StarFuelCollected := 0;
+  StarFuelTankId := 0;
+  UninhabitedPlanetsVisited := 0;
 end;
-{ @end $593414 }
+{ @end $78D5FC }
 
-{ @routine $593588 TAchievementStats_SaveToBuffer }
+{ @routine $78D708 TAchievementStats_SaveToBuffer }
 procedure TAchievementStats.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddDWord(AsteroidsDestroyed);
@@ -295,43 +276,41 @@ begin
   Buffer.AddDWord(StarFuelTankId);
   Buffer.AddDWord(UninhabitedPlanetsVisited);
 end;
-{ @end $593588 }
+{ @end $78D708 }
 
-{ @routine $593634 TAchievementStats_CheckBomberAchievement }
+{ @routine $78D780 TAchievementStats_CheckBomberAchievement }
 procedure TAchievementStats.CheckBomberAchievement(KillsThisTurn: Integer);
 begin
   if GetPlayer = nil then Exit;
   if Galaxy = nil then Exit;
   if KillsThisTurn >= 5 then TryUnlockAchievement('BOMBER');
 end;
-{ @end $593634 }
+{ @end $78D780 }
 
-{ @routine $59367C TAchievementStats_CheckAllAwardsAchievement }
+{ @routine $78D7BC TAchievementStats_CheckAllAwardsAchievement }
 procedure TAchievementStats.CheckAllAwardsAchievement;
 var
   I, LastAward: Integer;
   AllPresent: Boolean;
   AwardId: Byte;
-  Present: array[0..255] of Boolean;
+  Present: array[Byte] of Boolean;
 begin
   { Native argument order is reversed: count zero leaves this buffer uninitialized. }
   FillChar(Present, 0, SizeOf(Present));
   LastAward := StrToInt(LookupLocalizedTextByKey('Reward.Count')) - 1;
   AllPresent := True;
-  if (GetPlayer <> nil) and (GetPlayer.AwardIds <> nil) then
+  if (GetPlayer = nil) or (GetPlayer.AwardIds = nil) then Exit;
+  for I := 0 to GetPlayer.AwardIds.Count - 1 do
   begin
-    for I := 0 to GetPlayer.AwardIds.Count - 1 do
-    begin
-      AwardId := Byte(GetPlayer.AwardIds[I]);
-      Present[AwardId] := True;
-    end;
-    for I := 0 to LastAward do AllPresent := AllPresent and Present[I];
-    if AllPresent then TryUnlockAchievement('BREZHNEV');
+    AwardId := Byte(GetPlayer.AwardIds[I]);
+    Present[AwardId] := True;
   end;
+  for I := 0 to LastAward do AllPresent := AllPresent and Present[I];
+  if AllPresent then TryUnlockAchievement('BREZHNEV');
 end;
-{ @end $59367C }
+{ @end $78D7BC }
 
-{ @routine $593800 TAchievementStats_CheckNoQuestVictoryAchievement }
+{ @routine $78D914 TAchievementStats_CheckNoQuestVictoryAchievement }
 procedure TAchievementStats.CheckNoQuestVictoryAchievement;
 var I: Integer; Quest: PPlayerOldQuest;
 begin
@@ -344,66 +323,87 @@ begin
       end;
   TryUnlockAchievement('BUMMER');
 end;
-{ @end $593800 }
+{ @end $78D914 }
 
-{ @routine $59387C TAchievementStats_CheckChampionVictoryAchievement }
+{ @routine $78D974 TAchievementStats_CheckChampionVictoryAchievement }
 procedure TAchievementStats.CheckChampionVictoryAchievement(Score: Integer);
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (Score >= 50000) then TryUnlockAchievement('CHAMPION');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if Score < 50000 then Exit;
+  TryUnlockAchievement('CHAMPION');
 end;
-{ @end $59387C }
+{ @end $78D974 }
 
-{ @routine $5938CC TAchievementStats_CheckNoLoadVictoryAchievement }
+{ @routine $78D9B8 TAchievementStats_CheckNoLoadVictoryAchievement }
 procedure TAchievementStats.CheckNoLoadVictoryAchievement;
 begin
-  if (Galaxy <> nil) and (Galaxy.LoadCount = 0) then TryUnlockAchievement('KIBERMAN');
+  if Galaxy = nil then Exit;
+  if Galaxy.LoadCount <> 0 then Exit;
+  TryUnlockAchievement('KIBERMAN');
 end;
-{ @end $5938CC }
+{ @end $78D9B8 }
 
-{ @routine $593914 TAchievementStats_CheckNoShotsArcadeVictoryAchievement }
+{ @routine $78D9F8 TAchievementStats_CheckNoShotsArcadeVictoryAchievement }
 procedure TAchievementStats.CheckNoShotsArcadeVictoryAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) then TryUnlockAchievement('HOLEPEACE');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  TryUnlockAchievement('HOLEPEACE');
 end;
-{ @end $593914 }
+{ @end $78D9F8 }
 
-{ @routine $593954 TAchievementStats_CheckMoneyAchievement }
+{ @routine $78DA30 TAchievementStats_CheckMoneyAchievement }
 procedure TAchievementStats.CheckMoneyAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (GetPlayer.Money >= 10000000) then
-    TryUnlockAchievement('MONEY');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if GetPlayer.Money < 10000000 then Exit;
+  TryUnlockAchievement('MONEY');
 end;
-{ @end $593954 }
+{ @end $78DA30 }
 
-{ @routine $59399C TAchievementStats_CheckMasterAchievement }
+{ @routine $78DA70 TAchievementStats_CheckMasterAchievement }
 procedure TAchievementStats.CheckMasterAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (GetPlayer.CountWingmen >= 6) then TryUnlockAchievement('MASTER');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if GetPlayer.CountWingmen < 6 then Exit;
+  TryUnlockAchievement('MASTER');
 end;
-{ @end $59399C }
+{ @end $78DA70 }
 
-{ @routine $5939E8 TAchievementStats_CheckNodesAchievement }
+{ @routine $78DAB4 TAchievementStats_CheckNodesAchievement }
 procedure TAchievementStats.CheckNodesAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (GetPlayer.BaseNodes >= 25000) then TryUnlockAchievement('NODES');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if GetPlayer.BaseNodes < 25000 then Exit;
+  TryUnlockAchievement('NODES');
 end;
-{ @end $5939E8 }
+{ @end $78DAB4 }
 
-{ @routine $593A30 TAchievementStats_CheckLongGameVictoryAchievement }
+{ @routine $78DAF4 TAchievementStats_CheckLongGameVictoryAchievement }
 procedure TAchievementStats.CheckLongGameVictoryAchievement(Score, FinishedTurn: Integer);
 begin
-  if (GetPlayer <> nil) and (Score >= 20000) and (FinishedTurn >= 36800) then TryUnlockAchievement('DOLGOZHID');
+  if GetPlayer = nil then Exit;
+  if Score < 20000 then Exit;
+  if FinishedTurn < 36800 then Exit;
+  TryUnlockAchievement('DOLGOZHID');
 end;
-{ @end $593A30 }
+{ @end $78DAF4 }
 
-{ @routine $593A80 TAchievementStats_CheckPacifistVictoryAchievement }
+{ @routine $78DB38 TAchievementStats_CheckPacifistVictoryAchievement }
 procedure TAchievementStats.CheckPacifistVictoryAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (GetPlayer.TotalShipKillCount = 0) then TryUnlockAchievement('PEACELOVER');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if GetPlayer.TotalShipKillCount <> 0 then Exit;
+  TryUnlockAchievement('PEACELOVER');
 end;
-{ @end $593A80 }
+{ @end $78DB38 }
 
-{ @routine $593AD4 TAchievementStats_CheckAllPirateSystemsAchievement }
+{ @routine $78DB80 TAchievementStats_CheckAllPirateSystemsAchievement }
 procedure TAchievementStats.CheckAllPirateSystemsAchievement;
 var Index: Integer; Star: TStar; AllPirateSystems: Boolean;
 begin
@@ -411,7 +411,7 @@ begin
   for Index := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[Index];
-    if Star.ControlFaction <> sfPirates then
+    if Star.ControlFaction <> faction_pirates then
     begin
       AllPirateSystems := False;
       Break;
@@ -419,71 +419,81 @@ begin
   end;
   if AllPirateSystems then TryUnlockAchievement('PIRATESYSTEMS');
 end;
-{ @end $593AD4 }
+{ @end $78DB80 }
 
-{ @routine $593B60 TAchievementStats_CheckFirstPlaceRatingAchievement }
+{ @routine $78DBEC TAchievementStats_CheckFirstPlaceRatingAchievement }
 procedure TAchievementStats.CheckFirstPlaceRatingAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (Galaxy.CurrentTurn >= GalaxyWarmupTurns) and
-     (GetPlayer.PlaceInRating = 1) then TryUnlockAchievement('RATING');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if Galaxy.CurrentTurn < GalaxyWarmupTurns then Exit;
+  if GetPlayer.PlaceInRating <> 1 then Exit;
+  TryUnlockAchievement('RATING');
 end;
-{ @end $593B60 }
+{ @end $78DBEC }
 
-{ @routine $593BBC TAchievementStats_CheckAllSkillsAchievement }
+{ @routine $78DC40 TAchievementStats_CheckAllSkillsAchievement }
 procedure TAchievementStats.CheckAllSkillsAchievement;
 var Skill: TPilotSkill; Complete: Boolean;
 begin
   Complete := True;
-  if (GetPlayer <> nil) and (Galaxy <> nil) then begin
-    for Skill := Low(TPilotSkill) to High(TPilotSkill) do
-      if GetPlayer.GetBaseSkillLevel(Skill) < 6 then Complete := False;
-    if Complete then TryUnlockAchievement('SKILL');
-  end;
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  for Skill := Low(TPilotSkill) to High(TPilotSkill) do
+    if GetPlayer.GetBaseSkillLevel(Skill) < High(TPilotSkillLevel) then Complete := False;
+  if Complete then TryUnlockAchievement('SKILL');
 end;
-{ @end $593BBC }
+{ @end $78DC40 }
 
-{ @routine $593C24 TAchievementStats_CheckSpeedAchievement }
+{ @routine $78DC98 TAchievementStats_CheckSpeedAchievement }
 procedure TAchievementStats.CheckSpeedAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (GetPlayer.CalculateSpeed >= 2300) then TryUnlockAchievement('SPEED');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if GetPlayer.CalculateSpeed < 2300 then Exit;
+  TryUnlockAchievement('SPEED');
 end;
-{ @end $593C24 }
+{ @end $78DC98 }
 
-{ @routine $593C6C TAchievementStats_CheckFastVictoryAchievement }
+{ @routine $78DCD8 TAchievementStats_CheckFastVictoryAchievement }
 procedure TAchievementStats.CheckFastVictoryAchievement;
-var Elapsed: Integer;
 begin
-  if Galaxy <> nil then
-  begin
-    Elapsed := Galaxy.CurrentTurn - GalaxyWarmupTurns;
-    if Elapsed / 365.0 < 7.0 then TryUnlockAchievement('SPRINTER');
-  end;
+  if Galaxy = nil then Exit;
+  if (Galaxy.CurrentTurn - GalaxyWarmupTurns) / 365.0 < 7.0 then TryUnlockAchievement('SPRINTER');
 end;
-{ @end $593C6C }
+{ @end $78DCD8 }
 
-{ @routine $593CD4 TAchievementStats_CheckScienceAchievement }
+{ @routine $78DD38 TAchievementStats_CheckScienceAchievement }
 procedure TAchievementStats.CheckScienceAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (CompletedResearchPrograms >= 3) then TryUnlockAchievement('SCIENCE');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if CompletedResearchPrograms < 3 then Exit;
+  TryUnlockAchievement('SCIENCE');
 end;
-{ @end $593CD4 }
+{ @end $78DD38 }
 
-{ @routine $593D18 TAchievementStats_CheckBaronAchievement }
+{ @routine $78DD74 TAchievementStats_CheckBaronAchievement }
 procedure TAchievementStats.CheckBaronAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (GetPlayer.PirateRank = 7) then
-    TryUnlockAchievement('BARON');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if GetPlayer.PirateRank <> High(TShipRank) then Exit;
+  TryUnlockAchievement('BARON');
 end;
-{ @end $593D18 }
+{ @end $78DD74 }
 
-{ @routine $593D60 TAchievementStats_CheckCommanderAchievement }
+{ @routine $78DDB0 TAchievementStats_CheckCommanderAchievement }
 procedure TAchievementStats.CheckCommanderAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (GetPlayer.Rank = 7) then TryUnlockAchievement('COMMANDOR');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if GetPlayer.Rank <> High(TShipRank) then Exit;
+  TryUnlockAchievement('COMMANDOR');
 end;
-{ @end $593D60 }
+{ @end $78DDB0 }
 
-{ @routine $593DB0 TAchievementStats_CheckHaterAchievement }
+{ @routine $78DDF4 TAchievementStats_CheckHaterAchievement }
 procedure TAchievementStats.CheckHaterAchievement;
 var
   I, J, Count: Integer;
@@ -495,22 +505,20 @@ begin
   for I := 0 to Galaxy.Stars.Count - 1 do
   begin
     Star := Galaxy.Stars[I];
-    if Star.ControlFaction = sfCoalition then
+    if Star.ControlFaction = faction_coalition then
       for J := 0 to Star.Planets.Count - 1 do
       begin
         Planet := Star.Planets[J];
-        if Planet.OwnerId <> oiUninhabited then
-        begin
-          Inc(Count);
-          if Planet.GetRelationLevelToShip(GetPlayer) > rlHostile then Exit;
-        end;
+        if Planet.OwnerId = owner_uninhabited then Continue;
+        Inc(Count);
+        if Planet.GetRelationLevelToShip(GetPlayer) > relation_level_hostile then Exit;
       end;
   end;
   if Count > 0 then TryUnlockAchievement('HATER');
 end;
-{ @end $593DB0 }
+{ @end $78DDF4 }
 
-{ @routine $593E98 TAchievementStats_CheckBestEquipmentAchievement }
+{ @routine $78DEC0 TAchievementStats_CheckBestEquipmentAchievement }
 procedure TAchievementStats.CheckBestEquipmentAchievement;
 var
   I: Integer;
@@ -525,79 +533,94 @@ begin
   if (GetPlayer.GetCargoHook = nil) or GetPlayer.GetCargoHook.HasStandardStats then Exit;
   if (GetPlayer.GetDefGenerator = nil) or GetPlayer.GetDefGenerator.HasStandardStats then Exit;
   if GetPlayer.CountEquippedWeapons < 5 then Exit;
-  for I := 1 to 5 do if GetPlayer.Weapons[I].HasStandardStats then Exit;
+  for I := Low(GetPlayer.Weapons) to High(GetPlayer.Weapons) do
+    if GetPlayer.Weapons[I].HasStandardStats then Exit;
   TryUnlockAchievement('BEST');
 end;
-{ @end $593E98 }
+{ @end $78DEC0 }
 
-{ @routine $594038 TAchievementStats_CheckAllDiseasesAchievement }
+{ @routine $78E048 TAchievementStats_CheckAllDiseasesAchievement }
 procedure TAchievementStats.CheckAllDiseasesAchievement;
 var I: TCaptainHealthEffect;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) then
-  begin
-    for I := Low(TCaptainDisease) to High(TCaptainDisease) do
-      if GetPlayer.CaptainHealth[I].ApplicationCount = 0 then Exit;
-    TryUnlockAchievement('ILL');
-  end;
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  for I := Low(TCaptainDisease) to High(TCaptainDisease) do
+    if GetPlayer.CaptainHealth[I].ApplicationCount = 0 then Exit;
+  TryUnlockAchievement('ILL');
 end;
-{ @end $594038 }
+{ @end $78E048 }
 
-{ @routine $594094 TAchievementStats_CheckAllDrugsAchievement }
+{ @routine $78E094 TAchievementStats_CheckAllDrugsAchievement }
 procedure TAchievementStats.CheckAllDrugsAchievement;
 var I: TCaptainHealthEffect;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) then begin
-    for I := Low(TCaptainStimulant) to High(TCaptainStimulant) do
-      if GetPlayer.CaptainHealth[I].ApplicationCount = 0 then Exit;
-    TryUnlockAchievement('NARKOMAN');
-  end;
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  for I := Low(TCaptainStimulant) to High(TCaptainStimulant) do
+    if GetPlayer.CaptainHealth[I].ApplicationCount = 0 then Exit;
+  TryUnlockAchievement('NARKOMAN');
 end;
-{ @end $594094 }
+{ @end $78E094 }
 
-{ @routine $5940FC TAchievementStats_CheckScratchDamageAchievement }
+{ @routine $78E0EC TAchievementStats_CheckScratchDamageAchievement }
 procedure TAchievementStats.CheckScratchDamageAchievement(HitsReceived: Integer);
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (HitsReceived >= 20) then
-    TryUnlockAchievement('SCRATCHDAMAGE');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if HitsReceived < 20 then Exit;
+  TryUnlockAchievement('SCRATCHDAMAGE');
 end;
-{ @end $5940FC }
+{ @end $78E0EC }
 
-{ @routine $594150 TAchievementStats_CheckStarFuelAchievement }
+{ @routine $78E134 TAchievementStats_CheckStarFuelAchievement }
 procedure TAchievementStats.CheckStarFuelAchievement;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (StarFuelCollected >= 40) then
-    TryUnlockAchievement('SUNFUEL');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if StarFuelCollected < 40 then Exit;
+  TryUnlockAchievement('SUNFUEL');
 end;
-{ @end $594150 }
+{ @end $78E134 }
 
-{ @routine $594194 TAchievementStats_CheckMapBuilderAchievement }
+{ @routine $78E170 TAchievementStats_CheckMapBuilderAchievement }
 procedure TAchievementStats.CheckMapBuilderAchievement;
-var I: Integer; Constellation: TConstellation; Year, Month, Day: Word;
+var
+  I: Integer;
+  Constellation: TConstellation;
+  Year, Month, Day: Word;
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) then begin
+  if (GetPlayer <> nil) and (Galaxy <> nil) then
+  begin
     DecodeDate(GameTurnToDateTime(Galaxy.CurrentTurn - GalaxyWarmupTurns), Year, Month, Day);
     if Year > 3304 then Exit;
     if (Year = 3304) and ((Month > 1) or (Day > 1)) then Exit;
-    for I := 0 to Galaxy.Constellations.Count - 1 do begin
-      Constellation := TConstellation(Galaxy.Constellations[I]);
+    for I := 0 to Galaxy.Constellations.Count - 1 do
+    begin
+      Constellation := Galaxy.Constellations[I];
       if (not Constellation.Visible) and (Constellation.Id <> 20) then Exit;
     end;
     TryUnlockAchievement('MAPBUILDER');
   end;
 end;
-{ @end $594194 }
+{ @end $78E170 }
 
-{ @routine $59427C TAchievementStats_CheckInvestorAchievement }
+{ @routine $78E244 TAchievementStats_CheckInvestorAchievement }
 procedure TAchievementStats.CheckInvestorAchievement(Amount: Integer);
 begin
-  if (GetPlayer <> nil) and (Galaxy <> nil) and (Amount >= 300000) then TryUnlockAchievement('INVESTOR');
+  if GetPlayer = nil then Exit;
+  if Galaxy = nil then Exit;
+  if Amount < 300000 then Exit;
+  TryUnlockAchievement('INVESTOR');
 end;
-{ @end $59427C }
+{ @end $78E244 }
 
-{ @routine $5942CC TAchievementStats_CheckTranclucatorFleetAchievement }
+{ @routine $78E288 TAchievementStats_CheckTranclucatorFleetAchievement }
 procedure TAchievementStats.CheckTranclucatorFleetAchievement;
-var I, Count: Integer; Ship: TShip; Star: TStar;
+var
+  I, Count: Integer;
+  Ship: TShip;
+  Star: TStar;
 begin
   if GetPlayer = nil then Exit;
   if Galaxy = nil then Exit;
@@ -606,14 +629,15 @@ begin
   for I := 0 to Star.Ships.Count - 1 do
   begin
     Ship := Star.Ships[I];
-    if Ship.InNormalSpace and not Ship.IsHullDestroyed and (Ship is TTranclucator) and
-       ((Ship as TTranclucator).OwnerShip = GetPlayer) then Inc(Count);
+    if not (Ship.InNormalSpace and not Ship.IsHullDestroyed and
+      (Ship is TTranclucator)) then Continue;
+    if (Ship as TTranclucator).OwnerShip = GetPlayer then Inc(Count);
   end;
   if Count >= 10 then TryUnlockAchievement('TRANCLUCATORS');
 end;
-{ @end $5942CC }
+{ @end $78E288 }
 
-{ @routine $5943B4 InitializeAchievementDefinitions }
+{ @routine $78E354 InitializeAchievementDefinitions }
 procedure InitializeAchievementDefinitions;
 var
   Index: Integer;
@@ -621,44 +645,44 @@ var
 begin
   AchievementDefinitions := TBlockParEC.Create;
   // Entry zero is the native NONE sentinel and is not registered.
-  for Index := 1 to 82 do
+  for Index := 1 to High(AchievementDefinitionTable) do
   begin
-    Block := AchievementDefinitions.AddChildBlock(WideString(AchievementDefinitionTable[Index].Key));
-    Block.AddParam('Id', WideString(AchievementDefinitionTable[Index].Key));
-    Block.AddParam('Num', WideString(IntToStr(Index - 1)));
-    Block.AddParam('MaxValue', WideString(IntToStr(AchievementDefinitionTable[Index].MaxValue)));
+    Block := AchievementDefinitions.AddChildBlock(AchievementDefinitionTable[Index].Key);
+    Block.AddParam('Id', AchievementDefinitionTable[Index].Key);
+    Block.AddParam('Num', IntToStr(Index - 1));
+    Block.AddParam('MaxValue', IntToStr(AchievementDefinitionTable[Index].MaxValue));
     Block.AddParam('Value', '0');
     Block.AddParam('Achieved', 'No');
     Block.AddParam('Date', '0');
   end;
 end;
-{ @end $5943B4 }
+{ @end $78E354 }
 
-{ @routine $59457C GetAchievementBackend }
+{ @routine $78E504 GetAchievementBackend }
 function GetAchievementBackend: TAchievementBackend;
 begin
   if SteamInitialized then
   begin
-    if SteamAchievementsCount > 0 then Result := achSteam
-    else Result := achSteamWithoutAchievements;
+    if SteamAchievementsCount > 0 then Result := achievement_steam
+    else Result := achievement_steam_empty;
   end
-  else Result := achLocal;
+  else Result := achievement_local;
 end;
-{ @end $59457C }
+{ @end $78E504 }
 
-{ @routine $5945B0 GetAvailableAchievementCount }
+{ @routine $78E528 GetAvailableAchievementCount }
 function GetAvailableAchievementCount: Integer;
 begin
   case GetAchievementBackend of
-    achSteam: Result := Min(82, SteamAchievementsCount);
-    achLocal: Result := 82;
-    achSteamWithoutAchievements: Result := 0;
+    achievement_steam: Result := Min(High(AchievementDefinitionTable), SteamAchievementsCount);
+    achievement_local: Result := High(AchievementDefinitionTable);
+    achievement_steam_empty: Result := 0;
   else Result := 0;
   end;
 end;
-{ @end $5945B0 }
+{ @end $78E528 }
 
-{ @routine $594610 TryUnlockAchievement }
+{ @routine $78E55C TryUnlockAchievement }
 function TryUnlockAchievement(Key: WideString): Boolean;
 var Block: TBlockParEC;
 begin
@@ -670,16 +694,16 @@ begin
   Block := AchievementDefinitions.FindBlock(Key);
   if Block = nil then Exit;
   case GetAchievementBackend of
-    achSteam: Result := SteamUnlockAchievement(StrToInt(AnsiString(Block.GetParam('Num'))));
-    achLocal: Result := UnlockLocalAchievement(Block);
-    achSteamWithoutAchievements: Result := False;
+    achievement_steam: Result := SteamUnlockAchievement(StrToInt(AnsiString(Block.Params['Num'])));
+    achievement_local: Result := UnlockLocalAchievement(Block);
+    achievement_steam_empty: Result := False;
   else Result := False;
   end;
   if Result and (GetPlayer <> nil) then GetPlayer.AwardedAchievementKeys.AddChildBlock(Key);
 end;
-{ @end $594610 }
+{ @end $78E55C }
 
-{ @routine $594764 TryAddAchievementProgress }
+{ @routine $78E6A0 TryAddAchievementProgress }
 function TryAddAchievementProgress(Key: WideString; Amount: Integer): Boolean;
 var Data: PAchievementData; Increment: Integer; Block: TBlockParEC;
 begin
@@ -694,9 +718,9 @@ begin
   if Amount + Data.Value <= Data.MaxValue then Increment := Amount
   else Increment := Data.MaxValue - Data.Value;
   case GetAchievementBackend of
-    achSteam: Result := SteamIncreaseStat(StrToInt(AnsiString(Block.GetParam('Num'))), Increment);
-    achLocal: Result := IncreaseLocalAchievementProgress(Block, Increment);
-    achSteamWithoutAchievements: Result := False;
+    achievement_steam: Result := SteamIncreaseStat(StrToInt(AnsiString(Block.Params['Num'])), Increment);
+    achievement_local: Result := IncreaseLocalAchievementProgress(Block, Increment);
+    achievement_steam_empty: Result := False;
   else Result := False;
   end;
   FreeAchievementData(Data);
@@ -704,9 +728,9 @@ begin
   if (GetPlayer <> nil) and Data.Achieved then GetPlayer.AwardedAchievementKeys.AddChildBlock(Key);
   FreeAchievementData(Data);
 end;
-{ @end $594764 }
+{ @end $78E6A0 }
 
-{ @routine $594918 TrySetAchievementProgress }
+{ @routine $78E834 TrySetAchievementProgress }
 function TrySetAchievementProgress(Key: WideString; Value: Integer): Boolean;
 var Data: PAchievementData; Increment: Integer; Block: TBlockParEC;
 begin
@@ -726,9 +750,9 @@ begin
     Exit;
   end;
   case GetAchievementBackend of
-    achSteam: Result := SteamIncreaseStat(StrToInt(AnsiString(Block.GetParam('Num'))), Increment);
-    achLocal: Result := IncreaseLocalAchievementProgress(Block, Increment);
-    achSteamWithoutAchievements: Result := False;
+    achievement_steam: Result := SteamIncreaseStat(StrToInt(AnsiString(Block.Params['Num'])), Increment);
+    achievement_local: Result := IncreaseLocalAchievementProgress(Block, Increment);
+    achievement_steam_empty: Result := False;
   else Result := False;
   end;
   FreeAchievementData(Data);
@@ -736,29 +760,27 @@ begin
   if (GetPlayer <> nil) and Data.Achieved then GetPlayer.AwardedAchievementKeys.AddChildBlock(Key);
   FreeAchievementData(Data);
 end;
-{ @end $594918 }
+{ @end $78E834 }
 
-{ @routine $594AF4 GetAchievementData }
+{ @routine $78E9E0 GetAchievementData }
 function GetAchievementData(Key: WideString): PAchievementData;
 var Block: TBlockParEC;
 begin
   Result := nil;
   Block := AchievementDefinitions.FindBlock(Key);
-  if Block <> nil then
-  begin
-    Result := CreateAchievementData;
-    case GetAchievementBackend of
-      achSteam: SteamAchievementData(StrToInt(AnsiString(Block.GetParam('Num'))), Result);
-      achLocal: GetLocalAchievementData(Key, Result);
-    end;
-    TruncateStartupWideString(Result.Name);
-    TruncateStartupWideString(Result.Description);
-    TruncateStartupWideString(Result.IconPath);
+  if Block = nil then Exit;
+  Result := CreateAchievementData;
+  case GetAchievementBackend of
+    achievement_steam: SteamAchievementData(StrToInt(AnsiString(Block.Params['Num'])), Result);
+    achievement_local: GetLocalAchievementData(Key, Result);
   end;
+  TruncateStartupWideString(Result.Name);
+  TruncateStartupWideString(Result.Description);
+  TruncateStartupWideString(Result.IconPath);
 end;
-{ @end $594AF4 }
+{ @end $78E9E0 }
 
-{ @routine $594BEC CreateAchievementData }
+{ @routine $78EAC4 CreateAchievementData }
 function CreateAchievementData: PAchievementData;
 begin
   New(Result);
@@ -772,19 +794,17 @@ begin
   Result.IconPath := AllocateStartupWideString(255);
   Result.Date := 0;
 end;
-{ @end $594BEC }
+{ @end $78EAC4 }
 
-{ @routine $594C6C FreeAchievementData }
+{ @routine $78EB20 FreeAchievementData }
 procedure FreeAchievementData(Data: PAchievementData);
 begin
-  if Data <> nil then
-  begin
-    FreeStartupWideString(Data.Name);
-    FreeStartupWideString(Data.Description);
-    FreeStartupWideString(Data.IconPath);
-    Dispose(Data);
-  end;
+  if Data = nil then Exit;
+  FreeStartupWideString(Data.Name);
+  FreeStartupWideString(Data.Description);
+  FreeStartupWideString(Data.IconPath);
+  Dispose(Data);
 end;
-{ @end $594C6C }
+{ @end $78EB20 }
 
 end.

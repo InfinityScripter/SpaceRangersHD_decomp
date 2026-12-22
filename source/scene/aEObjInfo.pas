@@ -1,25 +1,23 @@
 unit aEObjInfo;
-// Unit bracket (inferred): .text 0x006A2054..0x006A489F; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses EC_Struct, EC_Buf, aGalaxy, aGalaxyStruct;
+uses aConst, EC_Struct, EC_Buf, aGalaxy, aGalaxyStruct;
 
 type
-  PEPlanetInfo = ^TEOTPlanet;
   TEObjInfo = class;
-
-  // Native record RTTI at $6A1F00.
+  PEAsteroidInfo = ^TEOTAsteroid;
+  PECustomSystemInfo = ^TEOTCustomStarInfo;
+  PEItemInfo = ^TEOTItem;
+  PEMissileInfo = ^TEOTMissile;
+  PEPlanetInfo = ^TEOTPlanet;
+  PEShipInfo = ^TEOTShip;
   TEOTCustomStarInfo = record // @size $10
     Name: WideString; // @offset $00
     ImagePath: WideString; // @offset $04
     Text: WideString; // @offset $08
     Distance: Integer; // @offset $0C
   end;
-  TEPlanetInfos = array of TEOTPlanet;
-
-  PEShipInfo = ^TEOTShip;
-  // Native record RTTI at $6A1F38.
   TEOTPlanet = record // @size $28
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
@@ -35,10 +33,6 @@ type
     TreasureHint: WideString; // @offset $20
     Faction: WideString; // @offset $24
   end;
-  TEShipInfos = array of TEOTShip;
-
-  PEItemInfo = ^TEOTItem;
-  // Native record RTTI at $6A1F68.
   TEOTShip = record // @size $50
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
@@ -62,10 +56,6 @@ type
     CombatStatusText: WideString; // @offset $48
     Faction: WideString; // @offset $4C
   end;
-  TEItemInfos = array of TEOTItem;
-
-  PEAsteroidInfo = ^TEOTAsteroid;
-  // Native record RTTI at $6A1FC0.
   TEOTItem = record // @size $38
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
@@ -80,25 +70,16 @@ type
     DominatorSeries: TDominatorSeries; // @offset $30
     Faction: WideString; // @offset $34
   end;
-  TEAsteroidInfos = array of TEOTAsteroid;
-
-  PEMissileInfo = ^TEOTMissile;
-  // Native record RTTI at $6A1FF8.
   TEOTAsteroid = record // @size $0C
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     InfoText: WideString; // @offset $08
   end;
-  TEMissileInfos = array of TEOTMissile;
-
-  PECustomSystemInfo = ^TEOTCustomStarInfo;
-  // Native record RTTI at $6A2024.
   TEOTMissile = record // @size $0C
     Id: Cardinal; // @offset $00
     Name: WideString; // @offset $04
     InfoText: WideString; // @offset $08
   end;
-  TECustomSystemInfos = array of TEOTCustomStarInfo;
 
   TEObjInfo = class(TObjectEx) // @size 0x24
   public
@@ -111,39 +92,49 @@ type
     Missiles: array of TEOTMissile; // @offset $1C
     CustomSystemInfos: array of TEOTCustomStarInfo; // @offset $20
 
-    constructor Create; // @addr $6A21C0
-    destructor Destroy; override; // @addr $6A2204
-    procedure Clear; // @addr $6A2240
-    procedure LoadFromStar(Star: TStar); // @addr $6A22C4
-    function FindPlanet(ObjectId: Cardinal): PEPlanetInfo; // @addr $6A3624 Borrowed pointer into the snapshot array.
-    function FindShip(ObjectId: Cardinal): PEShipInfo; // @addr $6A3688 Borrowed pointer into the snapshot array.
-    function FindItem(ObjectId: Cardinal): PEItemInfo; // @addr $6A36F0 Borrowed pointer into the snapshot array.
-    function FindAsteroid(ObjectId: Cardinal): PEAsteroidInfo; // @addr $6A375C Borrowed pointer into the snapshot array.
-    function FindMissile(ObjectId: Cardinal): PEMissileInfo; // @addr $6A37C0 Borrowed pointer into the snapshot array.
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr $6A3824 Appends the current snapshot; doubles are serialized as singles.
-    procedure LoadFromBuffer(Buffer: TBufEC; Version: Integer); // @addr $6A3F44 Legacy versions omit scanner, repair, faction or custom-system fields.
+    constructor Create; // @addr $4F1D48
+    destructor Destroy; override; // @addr $4F1D80
+    procedure Clear; // @addr $4F1DAC
+    procedure LoadFromStar(Star: TStar); // @addr $4F1E14
+    function FindPlanet(ObjectId: Cardinal): PEPlanetInfo; // @addr $4F2ED4 Borrowed pointer into the snapshot array.
+    function FindShip(ObjectId: Cardinal): PEShipInfo; // @addr $4F2F0C Borrowed pointer into the snapshot array.
+    function FindItem(ObjectId: Cardinal): PEItemInfo; // @addr $4F2F48 Borrowed pointer into the snapshot array.
+    function FindAsteroid(ObjectId: Cardinal): PEAsteroidInfo; // @addr $4F2F84 Borrowed pointer into the snapshot array.
+    function FindMissile(ObjectId: Cardinal): PEMissileInfo; // @addr $4F2FBC Borrowed pointer into the snapshot array.
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr $4F2FF4 Appends the current snapshot; doubles are serialized as singles.
+    procedure LoadFromBuffer(Buffer: TBufEC; Version: Integer); // @addr $4F3468 Legacy versions omit scanner, repair, faction or custom-system fields.
   end;
+
+{$IFDEF DECOMP_METADATA}
+type
+  TEPlanetInfos = array of TEOTPlanet;
+  TEShipInfos = array of TEOTShip;
+  TEItemInfos = array of TEOTItem;
+  TEAsteroidInfos = array of TEOTAsteroid;
+  TEMissileInfos = array of TEOTMissile;
+  TECustomSystemInfos = array of TEOTCustomStarInfo;
+{$ENDIF}
 
 implementation
 
-uses Classes, SysUtils, aPlanet, aShip, aItem, aAsteroid, aMissile, aPlayer, aConst, aMyFunction, aKling, aRanger, aRuins, GR_Main;
+uses Classes, SysUtils, aPlanet, aShip, aItem, aAsteroid, aMissile, aPlayer, aMyFunction, aKling, aRanger, aRuins, GR_Main;
 
-{ @routine $6A21C0 TEObjInfo_Create }
+{ @routine $4F1D48 TEObjInfo_Create }
 constructor TEObjInfo.Create;
 begin
   inherited Create;
 end;
-{ @end $6A21C0 }
+{ @end $4F1D48 }
 
-{ @routine $6A2204 TEObjInfo_Destroy }
+{ @routine $4F1D80 TEObjInfo_Destroy }
 destructor TEObjInfo.Destroy;
 begin
   Clear;
   inherited Destroy;
 end;
-{ @end $6A2204 }
+{ @end $4F1D80 }
 
-{ @routine $6A2240 TEObjInfo_Clear }
+{ @routine $4F1DAC TEObjInfo_Clear }
 procedure TEObjInfo.Clear;
 begin
   StarName := '';
@@ -155,13 +146,12 @@ begin
   Missiles := nil;
   CustomSystemInfos := nil;
 end;
-{ @end $6A2240 }
+{ @end $4F1DAC }
 
-{ @routine $6A22C4 TEObjInfo_LoadFromStar }
+{ @routine $4F1E14 TEObjInfo_LoadFromStar }
 procedure TEObjInfo.LoadFromStar(Star: TStar);
 const
-  NoDamageFlags = [dkEnergy..dkDroidBlock] - [dkEnergy..dkDroidBlock];
-  WearableItemTypes = [0..79] - [0..7,9,23..25,35..38,42,69..72,74..79];
+  WearableItemTypes = [Low(TItemType)..High(TItemType)] - [item_food..item_narcotics, item_custom_artefact_no_wear, artefact_transmitter..artefact_tranclucator, artefact_black_hole..artefact_artefactor, item_hull, item_nodes..item_fuel_container, item_treasure_map..item_stackable_misc];
 var
   Index, StatusCount: Integer;
   Planet: TPlanet;
@@ -209,12 +199,13 @@ begin
       begin
         Stage := 21;
         Ships[Index].FullName := WrapTextInColor(Ship.GetFullName(' '), InfoNameColorTag);
-        if (Ship <> nil) and (GetPlayer = Ship.PartnerShip) then
-          Ships[Index].FullName := Ships[Index].FullName + #13#10 + WrapTextInColor(LookupLocalizedTextByKey('FormInfo.Partner'), TextHighlightColorTag);
-        if (Ship is TKling) and ((Ship as TKling).ActiveProgramAppliedTurn > 0) and
-          ((Ship as TKling).ActiveProgramId in [prgShipwreck..prgDisconnection]) then
-          Ships[Index].FullName := Ships[Index].FullName + #13#10 + WrapTextInColor(
-            LocalizedText('Programms.' + ProgramNames[(Ship as TKling).ActiveProgramId] + '.AddToShipInfo'), RedColorTag);
+        if (Ship <> nil) then
+          if (GetPlayer = Ship.PartnerShip) then
+            Ships[Index].FullName := Ships[Index].FullName + #13#10 + WrapTextInColor(LookupLocalizedTextByKey('FormInfo.Partner'), TextHighlightColorTag);
+        if (Ship is TKling) then
+          if ((Ship as TKling).ActiveProgramAppliedTurn > 0) and ((Ship as TKling).ActiveProgramId in [program_shipwreck..program_disconnection]) then
+            Ships[Index].FullName := Ships[Index].FullName + #13#10 + WrapTextInColor(
+              LocalizedText('Programms.' + ProgramNames[(Ship as TKling).ActiveProgramId] + '.AddToShipInfo'), RedColorTag);
       end
       else
       begin
@@ -223,13 +214,13 @@ begin
       end;
       Stage := 23;
       Ships[Index].OwnerId := Ship.OwnerId;
-      if Ships[Index].OwnerId = oiDominator then Ships[Index].DominatorSeries := (Ship as TKling).DominatorSeries;
+      if Ships[Index].OwnerId = owner_dominator then Ships[Index].DominatorSeries := (Ship as TKling).DominatorSeries;
       if Ship is TRanger then Ships[Index].TypeName := (Ship as TRanger).GetCharacterName
       else Ships[Index].TypeName := Ship.GetLocalizedTypeName;
       Ships[Index].Speed := Ship.CalculateSpeed;
       Ships[Index].HullCapacity := Ship.GetHull.Weight;
       Ships[Index].HullPoints := Ship.GetHull.HullPoints;
-      Ships[Index].HullFragility := Ship.GetHull.GetFragilityFactor(NoDamageFlags);
+      Ships[Index].HullFragility := Ship.GetHull.GetFragilityFactor([]);
       if GetPlayer.CanResolveObjectWithScanner(Ship) or (GetPlayer = Ship) then Ships[Index].ScannerResolved := True
       else Ships[Index].ScannerResolved := False;
       Stage := 24;
@@ -237,7 +228,7 @@ begin
       Ships[Index].DamageText := WrapTextInColor('???', '');
       Ships[Index].DefenseText := IntToStr(Ship.GetDefensePercent) + '%';
       if GetPlayer.CanResolveObjectWithScanner(Ship) or (GetPlayer = Ship) or
-        (GetPlayer = Ship.PartnerShip) or (Ship.TypeId = stTranclucator) then
+        (GetPlayer = Ship.PartnerShip) or (Ship.TypeId = ship_tranclucator) then
       begin
         Stage := 25;
         Ships[Index].DefenseText := Ships[Index].DefenseText + ' + ' + WrapTextInColor(IntToStr(Ship.GetArmor), '');
@@ -253,16 +244,14 @@ begin
       Stage := 26;
       Relation := Ship.GetRelationLevelToShip(GetPlayer);
       Ships[Index].Relation := Relation;
-      if Relation <> rlHostile then
-        if Ship is TRuins then
-          if Ship.RangerRelations <> nil then
-            if Ship.RangerRelations.Count > 0 then
-            begin
-              Relation := RelationValueToLevel(Byte(Ship.RangerRelations[Galaxy.Rangers.IndexOf(GetPlayer)]));
-              if Relation <> rlHostile then Ships[Index].Relation := Relation;
-            end;
+      if (Relation <> relation_level_hostile) and (Ship is TRuins) and
+        (Ship.RangerRelations <> nil) and (Ship.RangerRelations.Count > 0) then
+      begin
+        Relation := RelationValueToLevel(Byte(Ship.RangerRelations[Galaxy.Rangers.IndexOf(GetPlayer)]));
+        if Relation <> relation_level_hostile then Ships[Index].Relation := Relation;
+      end;
       Stage := 27;
-      if (GetPlayer <> Ship) and not (Ship is TRuins) and (GetPlayer.CountActiveArtefacts(t_ArtefactAnalyzer) > 0) and
+      if (GetPlayer <> Ship) and not (Ship is TRuins) and (GetPlayer.CountActiveArtefacts(artefact_analyzer) > 0) and
         GetPlayer.CanResolveObjectWithScanner(Ship) then
         Ships[Index].WinChance := GetPlayer.GetWinChancePercent(Ship)
       else Ships[Index].WinChance := -1;
@@ -285,10 +274,10 @@ begin
       Items[Index].ItemType := Item.ItemType;
       Items[Index].Weight := Item.Weight;
       Items[Index].Cost := Item.Cost;
-      if Byte(Item.ItemType) in WearableItemTypes then
+      if Item.ItemType in WearableItemTypes then
       begin
         Items[Index].ConditionPercent := (Item as TEquipment).ConditionPercent;
-        Items[Index].Fragility := (Item as TEquipment).GetFragilityFactor(NoDamageFlags);
+        Items[Index].Fragility := (Item as TEquipment).GetFragilityFactor([]);
       end
       else
       begin
@@ -299,9 +288,9 @@ begin
       begin
         Stage := 31;
         Items[Index].ImagePath := 'GI,' + GetItemTypeBitmapPath(Item.ItemType);
-        Items[Index].Name := WrapTextInColor(GoodsMarket[Byte(Item.ItemType)].DisplayName, InfoNameColorTag);
-        Items[Index].InfoText := LocalizedText('Items.Goods.Text.' + IntToStr(Byte(Item.ItemType) + 1));
-        Items[Index].OwnerId := oiUninhabited;
+        Items[Index].Name := WrapTextInColor(GoodsMarket[Ord(Item.ItemType)].DisplayName, InfoNameColorTag);
+        Items[Index].InfoText := LocalizedText('Items.Goods.Text.' + IntToStr(Ord(Item.ItemType) + 1));
+        Items[Index].OwnerId := owner_uninhabited;
       end
       else
       begin
@@ -340,7 +329,7 @@ begin
     SetLength(CustomSystemInfos, Star.CustomSystemInfos.Count);
     for Index := 0 to Star.CustomSystemInfos.Count - 1 do
     begin
-      CustomInfo := TCustomSystemInfo(Star.CustomSystemInfos[Index]);
+      CustomInfo := Star.CustomSystemInfos[Index];
       CustomSystemInfos[Index].Name := CustomInfo.Name;
       CustomSystemInfos[Index].ImagePath := CustomInfo.Icon;
       CustomSystemInfos[Index].Text := CustomInfo.Info;
@@ -354,9 +343,9 @@ begin
     end;
   end;
 end;
-{ @end $6A22C4 }
+{ @end $4F1E14 }
 
-{ @routine $6A3624 TEObjInfo_FindPlanet }
+{ @routine $4F2ED4 TEObjInfo_FindPlanet }
 function TEObjInfo.FindPlanet(ObjectId: Cardinal): PEPlanetInfo;
 var
   Index: Integer;
@@ -369,9 +358,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $6A3624 }
+{ @end $4F2ED4 }
 
-{ @routine $6A3688 TEObjInfo_FindShip }
+{ @routine $4F2F0C TEObjInfo_FindShip }
 function TEObjInfo.FindShip(ObjectId: Cardinal): PEShipInfo;
 var
   Index: Integer;
@@ -384,9 +373,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $6A3688 }
+{ @end $4F2F0C }
 
-{ @routine $6A36F0 TEObjInfo_FindItem }
+{ @routine $4F2F48 TEObjInfo_FindItem }
 function TEObjInfo.FindItem(ObjectId: Cardinal): PEItemInfo;
 var
   Index: Integer;
@@ -399,9 +388,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $6A36F0 }
+{ @end $4F2F48 }
 
-{ @routine $6A375C TEObjInfo_FindAsteroid }
+{ @routine $4F2F84 TEObjInfo_FindAsteroid }
 function TEObjInfo.FindAsteroid(ObjectId: Cardinal): PEAsteroidInfo;
 var
   Index: Integer;
@@ -414,9 +403,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $6A375C }
+{ @end $4F2F84 }
 
-{ @routine $6A37C0 TEObjInfo_FindMissile }
+{ @routine $4F2FBC TEObjInfo_FindMissile }
 function TEObjInfo.FindMissile(ObjectId: Cardinal): PEMissileInfo;
 var
   Index: Integer;
@@ -429,9 +418,9 @@ begin
     end;
   Result := nil;
 end;
-{ @end $6A37C0 }
+{ @end $4F2FBC }
 
-{ @routine $6A3824 TEObjInfo_SaveToBuffer }
+{ @routine $4F2FF4 TEObjInfo_SaveToBuffer }
 procedure TEObjInfo.SaveToBuffer(Buffer: TBufEC);
 var
   Index: Integer;
@@ -518,9 +507,9 @@ begin
     Buffer.AddIntegerValue(CustomSystemInfos[Index].Distance);
   end;
 end;
-{ @end $6A3824 }
+{ @end $4F2FF4 }
 
-{ @routine $6A3F44 TEObjInfo_LoadFromBuffer }
+{ @routine $4F3468 TEObjInfo_LoadFromBuffer }
 procedure TEObjInfo.LoadFromBuffer(Buffer: TBufEC; Version: Integer);
 var
   Count, Index: Integer;
@@ -625,6 +614,6 @@ begin
   end
   else CustomSystemInfos := nil;
 end;
-{ @end $6A3F44 }
+{ @end $4F3468 }
 
 end.

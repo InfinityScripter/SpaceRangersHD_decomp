@@ -1,5 +1,4 @@
 unit GI_Label;
-// Unit bracket (inferred): .text 0x00488920..0x0048C7D7; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -8,7 +7,6 @@ uses Classes, EC_BlockPar, EC_CacheFont, EC_Str, GI_Image, GI_Main, GI_MessageLo
 type
   TLabelGI = class;
   TCreateLabelControlEventGI = function(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI of object;
-
   TLabelGI = class(TObjectGI) // @size 0x16C
   public
     FontCache: TCFontControlEC; // @offset 0x120
@@ -31,55 +29,56 @@ type
     CreateEmbeddedControl: TCreateLabelControlEventGI; // @offset $160
     TextTexture: TTextureGR; // @offset 0x168
 
-    constructor Create(Owner: TObjectGI); // @addr 0x488A40
-    destructor Destroy; override; // @addr 0x488B74
-    procedure Clear; override; // @addr 0x488BFC
-    procedure SetFontName(const FontName: WideString); // @addr 0x488CEC
-    procedure SetTextBorderWidth(Value: Integer); // @addr 0x488D40
-    procedure SetTextBorderColor(Value: Cardinal); // @addr 0x488D90
-    procedure SetShadowOffset(Value: Integer); // @addr 0x488DE0
-    procedure SetShadowColor(Value: Cardinal); // @addr 0x488E38
-    procedure SetText(const Text: WideString); // @addr 0x488E70
-    procedure LoadTextLinesFromBlockParam(Block: TBlockParEC; const ParamName: WideString); // @addr 0x488F20
-    function GetText: WideString; // @addr 0x489114
-    procedure SetTextAlignX(Value: TTextAlignXGI); // @addr 0x489138
-    procedure SetTextAlignY(Value: TTextAlignYGI); // @addr 0x489198
-    procedure SetWordWrapEnabled(Value: Boolean); // @addr 0x4891F8
-    procedure SetAutoHeightPadding(Value: Integer); // @addr 0x489258
-    procedure SetEmbeddedImagePath(const ImagePath: WideString); // @addr 0x4892B8 @note "An empty path frees the embedded child."
-    procedure SetEmbeddedImageKindX(Value: TImageKindXGI); // @addr 0x489378
-    procedure SetEmbeddedImageKindY(Value: TImageKindYGI); // @addr 0x4893A8
-    procedure SetEmbeddedImageHalfAlpha(Value: Boolean); // @addr 0x4893D8
-    procedure SetTextColor(Value: Cardinal); // @addr 0x489408
-    procedure SetBorderLightColor(Value: Cardinal); // @addr 0x48945C
-    procedure SetBorderDarkColor(Value: Cardinal); // @addr 0x489494
-    function MeasureContentSize(TopAdjustment: PInteger): TPoint; // @addr 0x4894CC @note "TopAdjustment is optional; includes text outline/shadow padding."
-    function GetLineHeight: Integer; // @addr 0x489848
-    function GetRenderedLineCount: Integer; // @addr 0x4898B0 @note "Includes word wrapping when enabled."
-    procedure UpdateHitTestBounds; override; // @addr 0x4899EC @note "May resize the control to fit its text."
-    procedure SetSize(Size: TPoint); override; // @addr 0x489BC4
-    procedure UpdateEmbeddedControls(Font: TCFontEC); // @addr 0x489C04 @note "Missing embedded controls are requested through the creation callback."
-    procedure RemoveUnusedEmbeddedControls(Font: TCFontEC); // @addr 0x489D6C
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x489EF8
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x48A30C
-    procedure Draw(ClipRect: TRect); override; // @addr 0x48A8D0
-    procedure OnMouseEnter; override; // @addr $489DF0
-    procedure OnMouseLeave; override; // @addr $489E50
-    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $489EA0
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $489ECC
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x48C140
-  end;
+    constructor Create(Owner: TObjectGI); // @addr 0x0048E464
+    destructor Destroy; override; // @addr 0x0048E564
+    procedure Clear; override; // @addr 0x0048E5C8
+    procedure SetFontName(const FontName: WideString); // @addr 0x0048E678
+    procedure SetTextBorderWidth(Value: Integer); // @addr 0x0048E6B4
+    procedure SetTextBorderColor(Value: Cardinal); // @addr 0x0048E6E0
+    procedure SetShadowOffset(Value: Integer); // @addr 0x0048E70C
+    procedure SetShadowColor(Value: Cardinal); // @addr 0x0048E740
+    procedure SetText(const Text: WideString); // @addr 0x0048E760
+    procedure LoadTextLinesFromBlockParam(Block: TBlockParEC; const ParamName: WideString); // @addr 0x0048E7F4
+    function GetText: WideString; // @addr 0x0048E9B0
+    procedure SetTextAlignX(Value: TTextAlignXGI); // @addr 0x0048E9C8
+    procedure SetTextAlignY(Value: TTextAlignYGI); // @addr 0x0048EA04
+    procedure SetWordWrapEnabled(Value: Boolean); // @addr 0x0048EA40
+    procedure SetAutoHeightPadding(Value: Integer); // @addr 0x0048EA7C
+    procedure SetEmbeddedImagePath(const ImagePath: WideString); // @addr 0x0048EAB8 @note "An empty path frees the embedded child."
+    procedure SetEmbeddedImageKindX(Value: TImageKindXGI); // @addr 0x0048EB48
+    procedure SetEmbeddedImageKindY(Value: TImageKindYGI); // @addr 0x0048EB5C
+    procedure SetEmbeddedImageHalfAlpha(Value: Boolean); // @addr 0x0048EB70
+    procedure SetTextColor(Value: Cardinal); // @addr 0x0048EB84
+    procedure SetBorderLightColor(Value: Cardinal); // @addr 0x0048EBB4
+    procedure SetBorderDarkColor(Value: Cardinal); // @addr 0x0048EBD4
+    function MeasureContentSize(TopAdjustment: PInteger): TPoint; // @addr 0x0048EBF4 @note "TopAdjustment is optional; includes text outline/shadow padding."
+    function GetLineHeight: Integer; // @addr 0x0048EF00
+    function GetRenderedLineCount: Integer; // @addr 0x0048EF64 @note "Includes word wrapping when enabled."
+    procedure UpdateHitTestBounds; override; // @addr 0x0048F098 @note "May resize the control to fit its text."
+    procedure SetSize(Size: TPoint); override; // @addr 0x0048F1E4
+    procedure UpdateEmbeddedControls(Font: TCFontEC); // @addr 0x0048F218 @note "Missing embedded controls are requested through the creation callback."
+    procedure RemoveUnusedEmbeddedControls(Font: TCFontEC); // @addr 0x0048F344
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x0048F440
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x0048F828
+    procedure Draw(ClipRect: TRect); override; // @addr 0x0048FDAC
+    procedure OnMouseEnter; override; // @addr $48F394
+    procedure OnMouseLeave; override; // @addr $48F3D8
+    procedure ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint); override; // @addr $48F410
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $48F428
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x004913F0
 
-function MeasureLabelTextBounds(const Text, FontName: WideString): TRect; // @addr $48C164 Includes the native right/bottom padding.
-function MeasureWrappedLabelBounds(Width: Integer; TextLines: TStringsEC; Font: TCFontEC): TRect; // @addr $48C230
-procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width, X, Y: Integer; TextLines: TStringsEC; Font: TCFontEC); // @addr $48C3DC
-procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width, BorderWidth, ShadowOffset: Integer; const Text, FontName: WideString; TextColor, BorderColor, ShadowColor: Cardinal); // @addr $48C574
+    property Text: WideString read GetText write SetText;
+  end;
+function MeasureLabelTextBounds(const Text: WideString; const FontName: WideString): TRect; // @addr $4913FC Includes the native right/bottom padding.
+function MeasureWrappedLabelBounds(Width: Integer; TextLines: TStringsEC; Font: TCFontEC): TRect; // @addr $4914C8
+procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width: Integer; X: Integer; Y: Integer; TextLines: TStringsEC; Font: TCFontEC); // @addr $491650
+procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width: Integer; BorderWidth: Integer; ShadowOffset: Integer; const Text: WideString; const FontName: WideString; TextColor: Cardinal; BorderColor: Cardinal; ShadowColor: Cardinal); // @addr $4917CC
 
 implementation
 
 uses EC_Cache, GR_Main, Math, Windows, SysUtils, GlobalsV, Direct3D9;
 
-{ @routine $488A40 TLabelGI_Create }
+{ @routine $48E464 TLabelGI_Create }
 constructor TLabelGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
@@ -93,14 +92,14 @@ begin
   TextBorderWidth := 0;
   TextBorderColor := 0;
   BorderEnabled := False;
-  TextAlignX := taxCenter;
-  TextAlignY := tayCenter;
+  TextAlignX := text_x_center;
+  TextAlignY := text_y_center;
   AutoHeightPadding := 4;
   TextTexture := nil;
 end;
-{ @end $488A40 }
+{ @end $48E464 }
 
-{ @routine $488B74 TLabelGI_Destroy }
+{ @routine $48E564 TLabelGI_Destroy }
 destructor TLabelGI.Destroy;
 begin
   FontCache.Free;
@@ -114,9 +113,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $488B74 }
+{ @end $48E564 }
 
-{ @routine $488BFC TLabelGI_Clear }
+{ @routine $48E5C8 TLabelGI_Clear }
 procedure TLabelGI.Clear;
 begin
   inherited Clear;
@@ -124,8 +123,8 @@ begin
   BorderLightColor := CurrentPixelFormat.PackRgbBytes(255, 255, 255);
   BorderDarkColor := CurrentPixelFormat.PackRgbBytes(55, 55, 55);
   BorderEnabled := False;
-  TextAlignX := taxCenter;
-  TextAlignY := tayCenter;
+  TextAlignX := text_x_center;
+  TextAlignY := text_y_center;
   if TextLines <> nil then TextLines.Clear;
   if EmbeddedImage <> nil then
   begin
@@ -138,9 +137,9 @@ begin
     TextTexture := nil;
   end;
 end;
-{ @end $488BFC }
+{ @end $48E5C8 }
 
-{ @routine $488CEC TLabelGI_SetFontName }
+{ @routine $48E678 TLabelGI_SetFontName }
 procedure TLabelGI.SetFontName(const FontName: WideString);
 begin
   Invalidate;
@@ -148,71 +147,61 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $488CEC }
+{ @end $48E678 }
 
-{ @routine $488D40 TLabelGI_SetTextBorderWidth }
+{ @routine $48E6B4 TLabelGI_SetTextBorderWidth }
 procedure TLabelGI.SetTextBorderWidth(Value: Integer);
 begin
-  if Value <> TextBorderWidth then
-  begin
-    TextBorderWidth := Value;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.ReleaseSurfaces;
-  end;
+  if Value = TextBorderWidth then Exit;
+  TextBorderWidth := Value;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $488D40 }
+{ @end $48E6B4 }
 
-{ @routine $488D90 TLabelGI_SetTextBorderColor }
+{ @routine $48E6E0 TLabelGI_SetTextBorderColor }
 procedure TLabelGI.SetTextBorderColor(Value: Cardinal);
 begin
-  if Value <> TextBorderColor then
-  begin
-    TextBorderColor := Value;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.ReleaseSurfaces;
-  end;
+  if Value = TextBorderColor then Exit;
+  TextBorderColor := Value;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $488D90 }
+{ @end $48E6E0 }
 
-{ @routine $488DE0 TLabelGI_SetShadowOffset }
+{ @routine $48E70C TLabelGI_SetShadowOffset }
 procedure TLabelGI.SetShadowOffset(Value: Integer);
 begin
-  if Value <> TextShadowOffset then
-  begin
-    TextShadowOffset := Value;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.SetSurface(nil, 1);
-  end;
+  if Value = TextShadowOffset then Exit;
+  TextShadowOffset := Value;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.SetSurface(nil, 1);
 end;
-{ @end $488DE0 }
+{ @end $48E70C }
 
-{ @routine $488E38 TLabelGI_SetShadowColor }
+{ @routine $48E740 TLabelGI_SetShadowColor }
 procedure TLabelGI.SetShadowColor(Value: Cardinal);
 begin
-  if Value <> TextShadowColor then
-  begin
-    TextShadowColor := Value;
-    Invalidate;
-  end;
+  if Value = TextShadowColor then Exit;
+  TextShadowColor := Value;
+  Invalidate;
 end;
-{ @end $488E38 }
+{ @end $48E740 }
 
-{ @routine $488E70 TLabelGI_SetText }
+{ @routine $48E760 TLabelGI_SetText }
 procedure TLabelGI.SetText(const Text: WideString);
 begin
-  if TextLines.GetText <> Text then
-  begin
-    Invalidate;
-    TextLines.SetText(Text);
-    UpdateAbsolutePosition;
-    UpdateSubtreeHitBounds;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.ReleaseSurfaces;
-  end;
+  if TextLines.Text = Text then Exit;
+  Invalidate;
+  TextLines.Text := Text;
+  UpdateAbsolutePosition;
+  UpdateSubtreeHitBounds;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $488E70 }
+{ @end $48E760 }
 
-{ @routine $488F20 TLabelGI_LoadTextLinesFromBlockParam }
+{ @routine $48E7F4 TLabelGI_LoadTextLinesFromBlockParam }
 procedure TLabelGI.LoadTextLinesFromBlockParam(Block: TBlockParEC; const ParamName: WideString);
 var Index, Count: Integer; Key: WideString;
 begin
@@ -222,7 +211,7 @@ begin
     TextLines.Add(Block.GetParamByPath(ParamName + ':' + IntToStr(Index)));
   if Count > 0 then
   begin
-    Key := TrimWideString(TextLines.GetText);
+    Key := TrimWideString(TextLines.Text);
     Count := LanguageDataConfig.CountParamsByPath(Key);
     if Count > 0 then
     begin
@@ -236,72 +225,64 @@ begin
   Invalidate;
   if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $488F20 }
+{ @end $48E7F4 }
 
-{ @routine $489114 TLabelGI_GetText }
+{ @routine $48E9B0 TLabelGI_GetText }
 function TLabelGI.GetText: WideString;
 begin
-  Result := TextLines.GetText;
+  Result := TextLines.Text;
 end;
-{ @end $489114 }
+{ @end $48E9B0 }
 
-{ @routine $489138 TLabelGI_SetTextAlignX }
+{ @routine $48E9C8 TLabelGI_SetTextAlignX }
 procedure TLabelGI.SetTextAlignX(Value: TTextAlignXGI);
 begin
-  if TextAlignX <> Value then
-  begin
-    TextAlignX := Value;
-    UpdateAbsolutePosition;
-    UpdateSubtreeHitBounds;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.ReleaseSurfaces;
-  end;
+  if TextAlignX = Value then Exit;
+  TextAlignX := Value;
+  UpdateAbsolutePosition;
+  UpdateSubtreeHitBounds;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $489138 }
+{ @end $48E9C8 }
 
-{ @routine $489198 TLabelGI_SetTextAlignY }
+{ @routine $48EA04 TLabelGI_SetTextAlignY }
 procedure TLabelGI.SetTextAlignY(Value: TTextAlignYGI);
 begin
-  if TextAlignY <> Value then
-  begin
-    TextAlignY := Value;
-    UpdateAbsolutePosition;
-    UpdateSubtreeHitBounds;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.ReleaseSurfaces;
-  end;
+  if TextAlignY = Value then Exit;
+  TextAlignY := Value;
+  UpdateAbsolutePosition;
+  UpdateSubtreeHitBounds;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $489198 }
+{ @end $48EA04 }
 
-{ @routine $4891F8 TLabelGI_SetWordWrapEnabled }
+{ @routine $48EA40 TLabelGI_SetWordWrapEnabled }
 procedure TLabelGI.SetWordWrapEnabled(Value: Boolean);
 begin
-  if WordWrapEnabled <> Value then
-  begin
-    WordWrapEnabled := Value;
-    UpdateAbsolutePosition;
-    UpdateSubtreeHitBounds;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.ReleaseSurfaces;
-  end;
+  if WordWrapEnabled = Value then Exit;
+  WordWrapEnabled := Value;
+  UpdateAbsolutePosition;
+  UpdateSubtreeHitBounds;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $4891F8 }
+{ @end $48EA40 }
 
-{ @routine $489258 TLabelGI_SetAutoHeightPadding }
+{ @routine $48EA7C TLabelGI_SetAutoHeightPadding }
 procedure TLabelGI.SetAutoHeightPadding(Value: Integer);
 begin
-  if AutoHeightPadding <> Value then
-  begin
-    AutoHeightPadding := Value;
-    UpdateAbsolutePosition;
-    UpdateSubtreeHitBounds;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.ReleaseSurfaces;
-  end;
+  if AutoHeightPadding = Value then Exit;
+  AutoHeightPadding := Value;
+  UpdateAbsolutePosition;
+  UpdateSubtreeHitBounds;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.ReleaseSurfaces;
 end;
-{ @end $489258 }
+{ @end $48EA7C }
 
-{ @routine $4892B8 TLabelGI_SetEmbeddedImagePath }
+{ @routine $48EAB8 TLabelGI_SetEmbeddedImagePath }
 procedure TLabelGI.SetEmbeddedImagePath(const ImagePath: WideString);
 begin
   Invalidate;
@@ -316,70 +297,64 @@ begin
   else
   begin
     if EmbeddedImage = nil then EmbeddedImage := TImageGI.Create(Self);
-    EmbeddedImage.SetImagePath(ImagePath);
-    EmbeddedImage.SetImageKindX(ikxLeftFill);
-    EmbeddedImage.SetImageKindY(ikyTopFill);
-    EmbeddedImage.SetSize(ClientSize);
+    EmbeddedImage.ImageSourcePath := ImagePath;
+    EmbeddedImage.KindX := image_x_tile_left;
+    EmbeddedImage.KindY := image_y_tile_top;
+    EmbeddedImage.ObjectSize := ClientSize;
   end;
 end;
-{ @end $4892B8 }
+{ @end $48EAB8 }
 
-{ @routine $489378 TLabelGI_SetEmbeddedImageKindX }
+{ @routine $48EB48 TLabelGI_SetEmbeddedImageKindX }
 procedure TLabelGI.SetEmbeddedImageKindX(Value: TImageKindXGI);
 begin
-  if EmbeddedImage <> nil then EmbeddedImage.SetImageKindX(Value);
+  if EmbeddedImage <> nil then EmbeddedImage.KindX := Value;
 end;
-{ @end $489378 }
+{ @end $48EB48 }
 
-{ @routine $4893A8 TLabelGI_SetEmbeddedImageKindY }
+{ @routine $48EB5C TLabelGI_SetEmbeddedImageKindY }
 procedure TLabelGI.SetEmbeddedImageKindY(Value: TImageKindYGI);
 begin
-  if EmbeddedImage <> nil then EmbeddedImage.SetImageKindY(Value);
+  if EmbeddedImage <> nil then EmbeddedImage.KindY := Value;
 end;
-{ @end $4893A8 }
+{ @end $48EB5C }
 
-{ @routine $4893D8 TLabelGI_SetEmbeddedImageHalfAlpha }
+{ @routine $48EB70 TLabelGI_SetEmbeddedImageHalfAlpha }
 procedure TLabelGI.SetEmbeddedImageHalfAlpha(Value: Boolean);
 begin
-  if EmbeddedImage <> nil then EmbeddedImage.SetHalfAlpha(Value);
+  if EmbeddedImage <> nil then EmbeddedImage.HalfAlpha := Value;
 end;
-{ @end $4893D8 }
+{ @end $48EB70 }
 
-{ @routine $489408 TLabelGI_SetTextColor }
+{ @routine $48EB84 TLabelGI_SetTextColor }
 procedure TLabelGI.SetTextColor(Value: Cardinal);
 begin
-  if TextColor <> Value then
-  begin
-    TextColor := Value;
-    Invalidate;
-    if TextTexture <> nil then TextTexture.SetSurface(nil, 0);
-  end;
+  if TextColor = Value then Exit;
+  TextColor := Value;
+  Invalidate;
+  if TextTexture <> nil then TextTexture.SetSurface(nil, 0);
 end;
-{ @end $489408 }
+{ @end $48EB84 }
 
-{ @routine $48945C TLabelGI_SetBorderLightColor }
+{ @routine $48EBB4 TLabelGI_SetBorderLightColor }
 procedure TLabelGI.SetBorderLightColor(Value: Cardinal);
 begin
-  if BorderLightColor <> Value then
-  begin
-    BorderLightColor := Value;
-    Invalidate;
-  end;
+  if BorderLightColor = Value then Exit;
+  BorderLightColor := Value;
+  Invalidate;
 end;
-{ @end $48945C }
+{ @end $48EBB4 }
 
-{ @routine $489494 TLabelGI_SetBorderDarkColor }
+{ @routine $48EBD4 TLabelGI_SetBorderDarkColor }
 procedure TLabelGI.SetBorderDarkColor(Value: Cardinal);
 begin
-  if BorderDarkColor <> Value then
-  begin
-    BorderDarkColor := Value;
-    Invalidate;
-  end;
+  if BorderDarkColor = Value then Exit;
+  BorderDarkColor := Value;
+  Invalidate;
 end;
-{ @end $489494 }
+{ @end $48EBD4 }
 
-{ @routine $4894CC TLabelGI_MeasureContentSize }
+{ @routine $48EBF4 TLabelGI_MeasureContentSize }
 function TLabelGI.MeasureContentSize(TopAdjustment: PInteger): TPoint;
 var Font: TCFontEC; Y: Integer; Lines: TStringsEC; FirstLine: Boolean; Padding: Integer; Bounds, LineBounds: TRect;
 begin
@@ -400,13 +375,13 @@ begin
       begin
         if not TextLines.IsAtEnd then
         begin
-          Bounds := Font.MeasureTaggedTextBounds(TextLines.GetCurrentText, 0, Y, TopAdjustment);
+          Bounds := Font.MeasureTaggedTextBounds(TextLines.CurrentText, 0, Y, TopAdjustment);
           Inc(Y, Font.GetLineHeight);
           TextLines.Next;
         end;
         while not TextLines.IsAtEnd do
         begin
-          LineBounds := Font.MeasureTaggedTextBounds(TextLines.GetCurrentText, 0, Y, nil);
+          LineBounds := Font.MeasureTaggedTextBounds(TextLines.CurrentText, 0, Y, nil);
           UnionRect(Bounds, Bounds, LineBounds);
           Inc(Y, Font.GetLineHeight);
           TextLines.Next;
@@ -418,20 +393,20 @@ begin
         FirstLine := True;
         while not TextLines.IsAtEnd do
         begin
-          Font.WrapTaggedTextIntoLines(Lines, TextLines.GetCurrentText, ClientSize.X - 4);
+          Font.WrapTaggedTextIntoLines(Lines, TextLines.CurrentText, ClientSize.X - 4);
           if not Lines.IsEmpty then
           begin
             Lines.First;
             if FirstLine then
             begin
-              Bounds := Font.MeasureTaggedTextBounds(Lines.GetCurrentText, 0, Y, TopAdjustment);
+              Bounds := Font.MeasureTaggedTextBounds(Lines.CurrentText, 0, Y, TopAdjustment);
               FirstLine := False;
               Inc(Y, Font.GetLineHeight);
               Lines.Next;
             end;
             while not Lines.IsAtEnd do
             begin
-              LineBounds := Font.MeasureTaggedTextBounds(Lines.GetCurrentText, 0, Y, nil);
+              LineBounds := Font.MeasureTaggedTextBounds(Lines.CurrentText, 0, Y, nil);
               UnionRect(Bounds, Bounds, LineBounds);
               Inc(Y, Font.GetLineHeight);
               Lines.Next;
@@ -450,9 +425,9 @@ begin
   Result := Classes.Point(Bounds.Right - Bounds.Left + TextBorderWidth + Max(TextBorderWidth, TextShadowOffset),
     Padding + Bounds.Bottom - Bounds.Top + TextBorderWidth + Max(TextBorderWidth, TextShadowOffset));
 end;
-{ @end $4894CC }
+{ @end $48EBF4 }
 
-{ @routine $489848 TLabelGI_GetLineHeight }
+{ @routine $48EF00 TLabelGI_GetLineHeight }
 function TLabelGI.GetLineHeight: Integer;
 var Font: TCFontEC;
 begin
@@ -464,9 +439,9 @@ begin
     FontCache.Release;
   end;
 end;
-{ @end $489848 }
+{ @end $48EF00 }
 
-{ @routine $4898B0 TLabelGI_GetRenderedLineCount }
+{ @routine $48EF64 TLabelGI_GetRenderedLineCount }
 function TLabelGI.GetRenderedLineCount: Integer;
 var Font: TCFontEC; Lines: TStringsEC;
 begin
@@ -476,15 +451,15 @@ begin
   begin
     try
       Font := AcquireCachedFont(FontCache);
-      if not WordWrapEnabled then Result := TextLines.GetCount
+      if not WordWrapEnabled then Result := TextLines.Count
       else
       begin
         Lines := TStringsEC.Create;
         TextLines.First;
         while not TextLines.IsAtEnd do
         begin
-          Font.WrapTaggedTextIntoLines(Lines, TextLines.GetCurrentText, ClientSize.X - 4);
-          Inc(Result, Lines.GetCount);
+          Font.WrapTaggedTextIntoLines(Lines, TextLines.CurrentText, ClientSize.X - 4);
+          Inc(Result, Lines.Count);
           TextLines.Next;
         end;
         Lines.Free;
@@ -494,43 +469,43 @@ begin
     end;
   end;
 end;
-{ @end $4898B0 }
+{ @end $48EF64 }
 
-{ @routine $4899EC TLabelGI_UpdateHitTestBounds }
+{ @routine $48F098 TLabelGI_UpdateHitTestBounds }
 procedure TLabelGI.UpdateHitTestBounds;
 var Size: TPoint; TopAdjustment: Integer;
 begin
   Size := MeasureContentSize(@TopAdjustment);
-  if (TextAlignX = taxLeft) or (WordWrapEnabled = True) then TextLeft := AbsolutePosition.X + 2
-  else if TextAlignX = taxRight then TextLeft := AbsolutePosition.X + ClientSize.X - Size.X - 2
-  else if TextAlignX = taxCenter then TextLeft := ClientSize.X div 2 + AbsolutePosition.X - Size.X div 2
-  else if TextAlignX = taxAuto then
+  if (TextAlignX = text_x_left) or (WordWrapEnabled = True) then TextLeft := AbsolutePosition.X + 2
+  else if TextAlignX = text_x_right then TextLeft := AbsolutePosition.X + ClientSize.X - Size.X - 2
+  else if TextAlignX = text_x_center then TextLeft := ClientSize.X div 2 + AbsolutePosition.X - Size.X div 2
+  else if TextAlignX = text_x_fit_or_justify then
   begin
     TextLeft := AbsolutePosition.X + 2;
     ClientSize.X := Size.X + 4;
   end;
-  if TextAlignY = tayTop then TextTop := AbsolutePosition.Y + 2 + TopAdjustment
-  else if TextAlignY = tayBottom then TextTop := AbsolutePosition.Y + ClientSize.Y - Size.Y - 2 + TopAdjustment
-  else if TextAlignY = tayCenter then TextTop := ClientSize.Y div 2 + AbsolutePosition.Y - Size.Y div 2 + TopAdjustment
-  else if TextAlignY = tayCenterEx then TextTop := ClientSize.Y div 2 + AbsolutePosition.Y - Size.Y div 2 + TopAdjustment
-  else if TextAlignY = tayAuto then
+  if TextAlignY = text_y_top then TextTop := AbsolutePosition.Y + 2 + TopAdjustment
+  else if TextAlignY = text_y_bottom then TextTop := AbsolutePosition.Y + ClientSize.Y - Size.Y - 2 + TopAdjustment
+  else if TextAlignY = text_y_center then TextTop := ClientSize.Y div 2 + AbsolutePosition.Y - Size.Y div 2 + TopAdjustment
+  else if TextAlignY = text_y_font_center then TextTop := ClientSize.Y div 2 + AbsolutePosition.Y - Size.Y div 2 + TopAdjustment
+  else if TextAlignY = text_y_fit_height then
   begin
     TextTop := AbsolutePosition.Y + 2 + TopAdjustment;
     ClientSize.Y := Size.Y + AutoHeightPadding;
   end;
   inherited UpdateHitTestBounds;
 end;
-{ @end $4899EC }
+{ @end $48F098 }
 
-{ @routine $489BC4 TLabelGI_SetSize }
+{ @routine $48F1E4 TLabelGI_SetSize }
 procedure TLabelGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
-  if EmbeddedImage <> nil then EmbeddedImage.SetSize(Size);
+  if EmbeddedImage <> nil then EmbeddedImage.ObjectSize := Size;
 end;
-{ @end $489BC4 }
+{ @end $48F1E4 }
 
-{ @routine $489C04 TLabelGI_UpdateEmbeddedControls }
+{ @routine $48F218 TLabelGI_UpdateEmbeddedControls }
 procedure TLabelGI.UpdateEmbeddedControls(Font: TCFontEC);
 var Index: Integer; Child: TObjectGI; Item: PFontObjectEC; Position: TPoint;
 begin
@@ -542,10 +517,10 @@ begin
     Child := FirstChild;
     while Child <> nil do
     begin
-      if (Child.UserValue = Item.ObjectId) and (Child.UserIndex = Index) then
+      if (Child.UserValue = Item.ObjectId) and (Child.UserIndex = Cardinal(Index)) then
       begin
-        Child.SetPosition(Position);
-        Child.SetSize(Classes.Point(Item.Width, Item.Height));
+        Child.Pos := Position;
+        Child.ObjectSize := Classes.Point(Item.Width, Item.Height);
         Break;
       end;
       Child := Child.NextSibling;
@@ -557,15 +532,15 @@ begin
       begin
         Child.UserValue := Item.ObjectId;
         Child.UserIndex := Index;
-        Child.SetPosition(Position);
-        Child.SetSize(Classes.Point(Item.Width, Item.Height));
+        Child.Pos := Position;
+        Child.ObjectSize := Classes.Point(Item.Width, Item.Height);
       end;
     end;
   end;
 end;
-{ @end $489C04 }
+{ @end $48F218 }
 
-{ @routine $489D6C TLabelGI_RemoveUnusedEmbeddedControls }
+{ @routine $48F344 TLabelGI_RemoveUnusedEmbeddedControls }
 procedure TLabelGI.RemoveUnusedEmbeddedControls(Font: TCFontEC);
 var Index: Integer; Child, Previous: TObjectGI;
 begin
@@ -575,7 +550,7 @@ begin
     Index := 0;
     while Index < Font.ObjectCount do
     begin
-      if (Child.UserIndex = Index) and (Child.UserValue = Font.GetEmbeddedObject(Index).ObjectId) then Break;
+      if (Child.UserIndex = Cardinal(Index)) and (Child.UserValue = Font.GetEmbeddedObject(Index).ObjectId) then Break;
       Inc(Index);
     end;
     Previous := Child;
@@ -583,9 +558,9 @@ begin
     if Index >= Font.ObjectCount then Previous.Free;
   end;
 end;
-{ @end $489D6C }
+{ @end $48F344 }
 
-{ @routine $489DF0 TLabelGI_OnMouseEnter }
+{ @routine $48F394 TLabelGI_OnMouseEnter }
 procedure TLabelGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
@@ -595,9 +570,9 @@ begin
     if Assigned(HelpCallback) then HelpCallback(Self, True);
   end;
 end;
-{ @end $489DF0 }
+{ @end $48F394 }
 
-{ @routine $489E50 TLabelGI_OnMouseLeave }
+{ @routine $48F3D8 TLabelGI_OnMouseLeave }
 procedure TLabelGI.OnMouseLeave;
 begin
   if MessageLoop.HoveredControl = Self then
@@ -607,23 +582,23 @@ begin
   end;
   inherited OnMouseLeave;
 end;
-{ @end $489E50 }
+{ @end $48F3D8 }
 
-{ @routine $489EA0 TLabelGI_ProcessLeftButtonDown }
+{ @routine $48F410 TLabelGI_ProcessLeftButtonDown }
 procedure TLabelGI.ProcessLeftButtonDown(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonDown(KeyState, Point);
 end;
-{ @end $489EA0 }
+{ @end $48F410 }
 
-{ @routine $489ECC TLabelGI_ProcessLeftButtonUp }
+{ @routine $48F428 TLabelGI_ProcessLeftButtonUp }
 procedure TLabelGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonUp(KeyState, Point);
 end;
-{ @end $489ECC }
+{ @end $48F428 }
 
-{ @routine $489EF8 TLabelGI_LoadFromConfigPath }
+{ @routine $48F440 TLabelGI_LoadFromConfigPath }
 procedure TLabelGI.LoadFromConfigPath(const Path: WideString);
 var Block: TBlockParEC; Alignment: WideString;
 begin
@@ -658,9 +633,9 @@ begin
     SetTextAlignX(ParseTextAlignXName(Alignment));
   end;
 end;
-{ @end $489EF8 }
+{ @end $48F440 }
 
-{ @routine $48A30C TLabelGI_LoadFromBlock }
+{ @routine $48F828 TLabelGI_LoadFromBlock }
 procedure TLabelGI.LoadFromBlock(Block: TBlockParEC);
 var Alignment: WideString;
 begin
@@ -698,14 +673,14 @@ begin
   if Block.CountParams('TextBorder') > 0 then SetTextBorderWidth(ExtractDigitsToIntW(Block.GetParam('TextBorder')));
   if Block.CountParams('TextShadow') > 0 then SetShadowOffset(ExtractDigitsToIntW(Block.GetParam('TextShadow')));
 end;
-{ @end $48A30C }
+{ @end $48F828 }
 
-{ @routine $48A8D0 TLabelGI_Draw }
+{ @routine $48FDAC TLabelGI_Draw }
 procedure TLabelGI.Draw(ClipRect: TRect);
 var Font: TCFontEC; Y: Integer; Lines: TStringsEC; Color: Cardinal; Texture: IDirect3DTexture9; Bounds: TRect;
 
-  // @nested $48A85C SwitchLabelDrawFont
-  procedure SwitchLabelDrawFont(FontName: WideString); // @addr 0x48A85C @calls "0x48A943,0x48A971,0x48A99F,0x48A9D1,0x48A9FF,0x48AA2A,0x48AA55,0x48AA80" @note "Nested Draw helper; caller removes the parent-frame argument."
+  // @nested $48FD40 SwitchLabelDrawFont
+  procedure SwitchLabelDrawFont(FontName: WideString); // @addr 0x0048FD40 @calls "0x0048FE1C,0x0048FE4A,0x0048FE78,0x0048FEAA,0x0048FECF,0x0048FEFA,0x0048FF25,0x0048FF50" @note "Nested Draw helper; caller removes the parent-frame argument."
   begin
     FontCache.SetCacheKey(FontName);
     if TextTexture <> nil then TextTexture.ReleaseSurfaces;
@@ -740,7 +715,7 @@ begin
         begin
           Font.ColorTagsEnabled := False;
           Font.DefaultColor := $FFFFFFFF;
-          Font.RenderTaggedTextToTexture(TextLines.GetText, ClientSize.X, ClientSize.Y, Ord(TextAlignX), Ord(TextAlignY), WordWrapEnabled, nil, Texture);
+          Font.RenderTaggedTextToTexture(TextLines.Text, ClientSize.X, ClientSize.Y, Ord(TextAlignX), Ord(TextAlignY), WordWrapEnabled, nil, Texture);
           TextTexture.SetSurface(Texture, 1);
         end;
         if TextShadowOffset > 0 then
@@ -759,7 +734,7 @@ begin
         begin
           Font.ColorTagsEnabled := True;
           Font.DefaultColor := Color565ToArgb(TextColor);
-          Font.RenderTaggedTextToTexture(TextLines.GetText, ClientSize.X, ClientSize.Y, Ord(TextAlignX), Ord(TextAlignY), WordWrapEnabled, nil, Texture);
+          Font.RenderTaggedTextToTexture(TextLines.Text, ClientSize.X, ClientSize.Y, Ord(TextAlignX), Ord(TextAlignY), WordWrapEnabled, nil, Texture);
           UpdateEmbeddedControls(Font);
           RemoveUnusedEmbeddedControls(Font);
           TextTexture.SetSurface(Texture, 0);
@@ -779,8 +754,8 @@ begin
       begin
         if not WordWrapEnabled then
         begin
-          if TextAlignY = tayCenterEx then
-            Y := HitTestBounds.Top + ClientSize.Y div 2 - (Font.GetLineHeight * (TextLines.GetCount - 1) + Font.GetCenteringHeight) div 2 + Font.GetCenteringHeight
+          if TextAlignY = text_y_font_center then
+            Y := HitTestBounds.Top + ClientSize.Y div 2 - (Font.GetLineHeight * (TextLines.Count - 1) + Font.GetCenteringHeight) div 2 + Font.GetCenteringHeight
           else Y := TextTop + Font.AboveBaseline - 2;
           TextLines.First;
           while not TextLines.IsAtEnd do
@@ -789,19 +764,19 @@ begin
             if TextShadowOffset > 0 then
             begin
               Font.DefaultColor := TextShadowColor;
-              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, TextLines.GetCurrentText, ClipRect);
+              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, TextLines.CurrentText, ClipRect);
             end;
             if TextBorderWidth > 0 then
             begin
               Font.DefaultColor := TextBorderColor;
-              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, TextLines.GetCurrentText, ClipRect);
-              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, TextLines.GetCurrentText, ClipRect);
-              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, TextLines.GetCurrentText, ClipRect);
-              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, TextLines.GetCurrentText, ClipRect);
+              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, TextLines.CurrentText, ClipRect);
+              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, TextLines.CurrentText, ClipRect);
+              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, TextLines.CurrentText, ClipRect);
+              Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, TextLines.CurrentText, ClipRect);
             end;
             Font.ColorTagsEnabled := True;
             Font.DefaultColor := TextColor;
-            Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, TextLines.GetCurrentText, ClipRect);
+            Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, TextLines.CurrentText, ClipRect);
             Inc(Y, Font.GetLineHeight);
             TextLines.Next;
           end;
@@ -813,91 +788,91 @@ begin
           TextLines.First;
           while not TextLines.IsAtEnd do
           begin
-            Font.WrapTaggedTextIntoLines(Lines, TextLines.GetCurrentText, ClientSize.X - 4);
+            Font.WrapTaggedTextIntoLines(Lines, TextLines.CurrentText, ClientSize.X - 4);
             Lines.First;
             while not Lines.IsAtEnd do
             begin
-              if TextAlignX = taxLeft then
+              if TextAlignX = text_x_left then
               begin
                 Font.ColorTagsEnabled := False;
                 if TextShadowOffset > 0 then
                 begin
                   Font.DefaultColor := TextShadowColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, Lines.CurrentText, ClipRect);
                 end;
                 if TextBorderWidth > 0 then
                 begin
                   Font.DefaultColor := TextBorderColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
                 end;
                 Font.ColorTagsEnabled := True;
                 Font.DefaultColor := TextColor;
-                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, Lines.GetCurrentText, ClipRect);
+                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, Lines.CurrentText, ClipRect);
               end
-              else if TextAlignX = taxRight then
+              else if TextAlignX = text_x_right then
               begin
                 Font.ColorTagsEnabled := False;
-                Bounds := Font.MeasureTaggedTextBounds(Lines.GetCurrentText, 0, 0, nil);
+                Bounds := Font.MeasureTaggedTextBounds(Lines.CurrentText, 0, 0, nil);
                 if TextShadowOffset > 0 then
                 begin
                   Font.DefaultColor := TextShadowColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 + TextShadowOffset, Y + TextShadowOffset, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 + TextShadowOffset, Y + TextShadowOffset, Lines.CurrentText, ClipRect);
                 end;
                 if TextBorderWidth > 0 then
                 begin
                   Font.DefaultColor := TextBorderColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 - TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 + TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 - TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 + TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 - TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 + TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 - TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2 + TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
                 end;
                 Font.ColorTagsEnabled := True;
                 Font.DefaultColor := TextColor;
-                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2, Y, Lines.GetCurrentText, ClipRect);
+                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, HitTestBounds.Right - (Bounds.Right - Bounds.Left) - 2, Y, Lines.CurrentText, ClipRect);
               end
-              else if TextAlignX = taxCenter then
+              else if TextAlignX = text_x_center then
               begin
                 Font.ColorTagsEnabled := False;
-                Bounds := Font.MeasureTaggedTextBounds(Lines.GetCurrentText, 0, 0, nil);
+                Bounds := Font.MeasureTaggedTextBounds(Lines.CurrentText, 0, 0, nil);
                 if TextShadowOffset > 0 then
                 begin
                   Font.DefaultColor := TextShadowColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 + TextShadowOffset, Y + TextShadowOffset, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 + TextShadowOffset, Y + TextShadowOffset, Lines.CurrentText, ClipRect);
                 end;
                 if TextBorderWidth > 0 then
                 begin
                   Font.DefaultColor := TextBorderColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 - TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 + TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 - TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 + TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 - TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 + TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 - TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2 + TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
                 end;
                 Font.ColorTagsEnabled := True;
                 Font.DefaultColor := TextColor;
-                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2, Y, Lines.GetCurrentText, ClipRect);
+                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - (Bounds.Right - Bounds.Left) div 2, Y, Lines.CurrentText, ClipRect);
               end
-              else if (TextAlignX = taxAuto) and (not Lines.IsAtLast) then
+              else if (TextAlignX = text_x_fit_or_justify) and (not Lines.IsAtLast) then
               begin
                 Font.ColorTagsEnabled := False;
                 if TextShadowOffset > 0 then
                 begin
                   Font.DefaultColor := TextShadowColor;
-                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, Lines.GetCurrentText, ClientSize.X - 4, ClipRect);
+                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, Lines.CurrentText, ClientSize.X - 4, ClipRect);
                 end;
                 if TextBorderWidth > 0 then
                 begin
                   Font.DefaultColor := TextBorderColor;
-                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClientSize.X - 4, ClipRect);
-                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClientSize.X - 4, ClipRect);
-                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClientSize.X - 4, ClipRect);
-                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClientSize.X - 4, ClipRect);
+                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClientSize.X - 4, ClipRect);
+                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClientSize.X - 4, ClipRect);
+                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClientSize.X - 4, ClipRect);
+                  Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClientSize.X - 4, ClipRect);
                 end;
                 Font.ColorTagsEnabled := True;
                 Font.DefaultColor := TextColor;
-                Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, Lines.GetCurrentText, ClientSize.X - 4, ClipRect);
+                Font.DrawJustifiedTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, Lines.CurrentText, ClientSize.X - 4, ClipRect);
               end
               else
               begin
@@ -905,19 +880,19 @@ begin
                 if TextShadowOffset > 0 then
                 begin
                   Font.DefaultColor := TextShadowColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextShadowOffset, Y + TextShadowOffset, Lines.CurrentText, ClipRect);
                 end;
                 if TextBorderWidth > 0 then
                 begin
                   Font.DefaultColor := TextBorderColor;
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
-                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, Lines.GetCurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y - TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft - TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
+                  Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft + TextBorderWidth, Y + TextBorderWidth, Lines.CurrentText, ClipRect);
                 end;
                 Font.ColorTagsEnabled := True;
                 Font.DefaultColor := TextColor;
-                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, Lines.GetCurrentText, ClipRect);
+                Font.DrawTaggedText16(ScreenRenderBuffer.GetPixels, ScreenRenderBuffer.PitchBytes, TextLeft, Y, Lines.CurrentText, ClipRect);
               end;
               Inc(Y, Font.GetLineHeight);
               Lines.Next;
@@ -942,16 +917,16 @@ begin
   end;
   inherited Draw(ClipRect);
 end;
-{ @end $48A8D0 }
+{ @end $48FDAC }
 
-{ @routine $48C140 TLabelGI_QueueImageLoad }
+{ @routine $4913F0 TLabelGI_QueueImageLoad }
 procedure TLabelGI.QueueImageLoad(PendingLoads: TList);
 begin
   FontCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $48C140 }
+{ @end $4913F0 }
 
-{ @routine $48C164 MeasureLabelTextBounds }
+{ @routine $4913FC MeasureLabelTextBounds }
 function MeasureLabelTextBounds(const Text, FontName: WideString): TRect;
 var
   Control: TCFontControlEC;
@@ -975,9 +950,9 @@ begin
   Inc(Result.Bottom, 2);
   Inc(Result.Right, 4);
 end;
-{ @end $48C164 }
+{ @end $4913FC }
 
-{ @routine $48C230 MeasureWrappedLabelBounds }
+{ @routine $4914C8 MeasureWrappedLabelBounds }
 function MeasureWrappedLabelBounds(Width: Integer; TextLines: TStringsEC; Font: TCFontEC): TRect;
 var
   Lines: TStringsEC;
@@ -996,14 +971,14 @@ begin
   while not TextLines.IsAtEnd do
   begin
     Font.ResetTextMeasureState;
-    Font.WrapTaggedTextIntoLines(Lines, TextLines.GetCurrentText, Width - 4);
+    Font.WrapTaggedTextIntoLines(Lines, TextLines.CurrentText, Width - 4);
     if not Lines.IsEmpty then
     begin
       Lines.First;
       if FirstLine then
       begin
         Font.ResetTextMeasureState;
-        Bounds := Font.MeasureTaggedTextBounds(Lines.GetCurrentText, 0, Y, nil);
+        Bounds := Font.MeasureTaggedTextBounds(Lines.CurrentText, 0, Y, nil);
         FirstLine := False;
         Inc(Y, Font.GetLineHeight);
         Lines.Next;
@@ -1011,7 +986,7 @@ begin
       while not Lines.IsAtEnd do
       begin
         Font.ResetTextMeasureState;
-        LineBounds := Font.MeasureTaggedTextBounds(Lines.GetCurrentText, 0, Y, nil);
+        LineBounds := Font.MeasureTaggedTextBounds(Lines.CurrentText, 0, Y, nil);
         UnionRect(Bounds, Bounds, LineBounds);
         Inc(Y, Font.GetLineHeight);
         Lines.Next;
@@ -1024,9 +999,9 @@ begin
   Inc(Bounds.Right, 4);
   Result := Bounds;
 end;
-{ @end $48C230 }
+{ @end $4914C8 }
 
-{ @routine $48C3DC DrawWrappedLabelLines }
+{ @routine $491650 DrawWrappedLabelLines }
 procedure DrawWrappedLabelLines(Buffer: TGraphBufGR; Width, X, Y: Integer; TextLines: TStringsEC; Font: TCFontEC);
 var
   Lines: TStringsEC;
@@ -1040,15 +1015,15 @@ begin
   while not TextLines.IsAtEnd do
   begin
     Font.ResetTextMeasureState;
-    Font.WrapTaggedTextIntoLines(Lines, TextLines.GetCurrentText, Width - 4);
+    Font.WrapTaggedTextIntoLines(Lines, TextLines.CurrentText, Width - 4);
     Lines.First;
     while not Lines.IsAtEnd do
     begin
       Font.ResetTextMeasureState;
       if not Lines.IsAtLast then
-        Font.DrawJustifiedTaggedText32(Buffer.GetPixels, Buffer.PitchBytes, X, CurrentY, Lines.GetCurrentText, Width - 4, ClipRect)
+        Font.DrawJustifiedTaggedText32(Buffer.GetPixels, Buffer.PitchBytes, X, CurrentY, Lines.CurrentText, Width - 4, ClipRect)
       else
-        Font.DrawTaggedText32(Buffer.GetPixels, Buffer.PitchBytes, X, CurrentY, Lines.GetCurrentText, ClipRect);
+        Font.DrawTaggedText32(Buffer.GetPixels, Buffer.PitchBytes, X, CurrentY, Lines.CurrentText, ClipRect);
       Inc(CurrentY, Font.GetLineHeight);
       Lines.Next;
     end;
@@ -1056,9 +1031,9 @@ begin
   end;
   Lines.Free;
 end;
-{ @end $48C3DC }
+{ @end $491650 }
 
-{ @routine $48C574 RenderLabelTextToBuffer }
+{ @routine $4917CC RenderLabelTextToBuffer }
 procedure RenderLabelTextToBuffer(Buffer: TGraphBufGR; Width, BorderWidth, ShadowOffset: Integer; const Text, FontName: WideString; TextColor, BorderColor, ShadowColor: Cardinal);
 var
   Control: TCFontControlEC;
@@ -1071,7 +1046,7 @@ begin
   Lines := nil;
   try
     Lines := TStringsEC.Create;
-    Lines.SetText(Text);
+    Lines.Text := Text;
     Control := TCFontControlEC.Create;
     GlobalCache.ResetControl(Control);
     Control.SetCacheKey(FontName);
@@ -1113,6 +1088,6 @@ begin
     if Lines <> nil then Lines.Free;
   end;
 end;
-{ @end $48C574 }
+{ @end $4917CC }
 
 end.

@@ -1,5 +1,4 @@
 unit GI_GI;
-// Unit bracket (inferred): .text 0x0047B4D4..0x0047C67E; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -13,83 +12,80 @@ type
     ImageKindY: TImageKindYGI; // @offset 0x125
     Alpha: Byte; // @offset 0x126
     HardwareMirrorHorizontal: Boolean; // @offset $127  Passed to the hardware texture draw only.
-
-    constructor Create(Owner: TObjectGI); // @addr 0x47B5F0
-    destructor Destroy; override; // @addr 0x47B680
-    procedure Clear; override; // @addr 0x47B6CC @note "Preserves alpha and the cache key."
-    procedure SetImagePath(const ImagePath: WideString); // @addr 0x47B6F4
-    function GetImagePath: WideString; // @addr 0x47B738
-    function GetContentSize: TPoint; // @addr 0x47B75C
-    function GetContentOrigin: TPoint; // @addr 0x47B7BC
-    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x47B82C
-    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x47B864
-    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $47C1A4
-    procedure SetAlpha(Value: Byte); // @addr 0x47B89C
-    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x47B8D4 @note "Black pixels do not count as hits."
-    function GetVisualCenter: TPoint; // @addr 0x47BBF4 @note "Returns the mean coordinates of nonzero rendered pixels, or (0,0) when none exist."
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x47BFBC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x47BFF0
-    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x47C018
-    procedure Draw(ClipRect: TRect); override; // @addr 0x47C1C0
-    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x47C5D4
+    procedure Clear; override; // @addr 0x00484230 @note "Preserves alpha and the cache key."
+    procedure QueueImageLoad(PendingLoads: TList); override; // @addr 0x00484EB8
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr 0x00484978
+    procedure Draw(ClipRect: TRect); override; // @addr 0x00484B44
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr 0x004849A4
+    constructor Create(Owner: TObjectGI); // @addr 0x00484180
+    destructor Destroy; override; // @addr 0x004841F8
+    procedure SetImagePath(const ImagePath: WideString); // @addr 0x00484244
+    function GetImagePath: WideString; // @addr 0x00484278
+    function GetContentSize: TPoint; // @addr 0x00484294
+    function GetContentOrigin: TPoint; // @addr 0x004842F0
+    procedure SetImageKindX(Value: TImageKindXGI); // @addr 0x0048435C
+    procedure SetImageKindY(Value: TImageKindYGI); // @addr 0x0048437C
+    procedure SetAlpha(Value: Byte); // @addr 0x0048439C
+    function HitTestPixel(Point: TPoint): Boolean; // @addr 0x004843BC @note "Black pixels do not count as hits."
+    function GetVisualCenter: TPoint; // @addr 0x0048464C @note "Returns the mean coordinates of nonzero rendered pixels, or (0,0) when none exist."
+    procedure LoadImageProperties(Block: TBlockParEC); // @addr 0x004849C0
+    procedure SetHardwareMirrorHorizontal(Value: Boolean); // @addr $484B3C
   end;
 
-procedure LoadGiByPathIntoGraphBuf(const GiPath: WideString; Destination: TGraphBufGR); // @addr 0x47C5F8
+procedure LoadGiByPathIntoGraphBuf(const GiPath: WideString; Destination: TGraphBufGR); // @addr 0x00484EC4
 
 implementation
 
 uses EC_Cache, EC_Mem, GR_Main, GR_DX, GlobalsV;
 
 
-{ @routine $47B5F0 TgiGI_Create }
+{ @routine $484180 TgiGI_Create }
 constructor TgiGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   ImageCache := TCGiControlEC.Create;
   GlobalCache.ResetControl(ImageCache);
-  ImageKindX := ikxCenter;
-  ImageKindY := ikyCenter;
+  ImageKindX := image_x_center;
+  ImageKindY := image_y_center;
   Alpha := 255;
 end;
-{ @end $47B5F0 }
+{ @end $484180 }
 
-{ @routine $47B680 TgiGI_Destroy }
+{ @routine $4841F8 TgiGI_Destroy }
 destructor TgiGI.Destroy;
 begin
   ImageCache.Free;
   ImageCache := nil;
   inherited Destroy;
 end;
-{ @end $47B680 }
+{ @end $4841F8 }
 
-{ @routine $47B6CC TgiGI_Clear }
+{ @routine $484230 TgiGI_Clear }
 procedure TgiGI.Clear;
 begin
-  ImageKindX := ikxCenter;
-  ImageKindY := ikyCenter;
+  ImageKindX := image_x_center;
+  ImageKindY := image_y_center;
   inherited Clear;
 end;
-{ @end $47B6CC }
+{ @end $484230 }
 
-{ @routine $47B6F4 TgiGI_SetImagePath }
+{ @routine $484244 TgiGI_SetImagePath }
 procedure TgiGI.SetImagePath(const ImagePath: WideString);
 begin
-  if ImageCache.CacheKey <> ImagePath then
-  begin
-    Invalidate;
-    ImageCache.SetCacheKey(ImagePath);
-  end;
+  if ImageCache.CacheKey = ImagePath then Exit;
+  Invalidate;
+  ImageCache.SetCacheKey(ImagePath);
 end;
-{ @end $47B6F4 }
+{ @end $484244 }
 
-{ @routine $47B738 TgiGI_GetImagePath }
+{ @routine $484278 TgiGI_GetImagePath }
 function TgiGI.GetImagePath: WideString;
 begin
   Result := ImageCache.CacheKey;
 end;
-{ @end $47B738 }
+{ @end $484278 }
 
-{ @routine $47B75C TgiGI_GetContentSize }
+{ @routine $484294 TgiGI_GetContentSize }
 function TgiGI.GetContentSize: TPoint;
 var Image: TCGiEC;
 begin
@@ -100,9 +96,9 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $47B75C }
+{ @end $484294 }
 
-{ @routine $47B7BC TgiGI_GetContentOrigin }
+{ @routine $4842F0 TgiGI_GetContentOrigin }
 function TgiGI.GetContentOrigin: TPoint;
 var Image: TCGiEC; Bounds: TRect;
 begin
@@ -114,42 +110,36 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $47B7BC }
+{ @end $4842F0 }
 
-{ @routine $47B82C TgiGI_SetImageKindX }
+{ @routine $48435C TgiGI_SetImageKindX }
 procedure TgiGI.SetImageKindX(Value: TImageKindXGI);
 begin
-  if ImageKindX <> Value then
-  begin
-    ImageKindX := Value;
-    Invalidate;
-  end;
+  if ImageKindX = Value then Exit;
+  ImageKindX := Value;
+  Invalidate;
 end;
-{ @end $47B82C }
+{ @end $48435C }
 
-{ @routine $47B864 TgiGI_SetImageKindY }
+{ @routine $48437C TgiGI_SetImageKindY }
 procedure TgiGI.SetImageKindY(Value: TImageKindYGI);
 begin
-  if ImageKindY <> Value then
-  begin
-    ImageKindY := Value;
-    Invalidate;
-  end;
+  if ImageKindY = Value then Exit;
+  ImageKindY := Value;
+  Invalidate;
 end;
-{ @end $47B864 }
+{ @end $48437C }
 
-{ @routine $47B89C TgiGI_SetAlpha }
+{ @routine $48439C TgiGI_SetAlpha }
 procedure TgiGI.SetAlpha(Value: Byte);
 begin
-  if Alpha <> Value then
-  begin
-    Alpha := Value;
-    Invalidate;
-  end;
+  if Alpha = Value then Exit;
+  Alpha := Value;
+  Invalidate;
 end;
-{ @end $47B89C }
+{ @end $48439C }
 
-{ @routine $47B8D4 TgiGI_HitTestPixel }
+{ @routine $4843BC TgiGI_HitTestPixel }
 function TgiGI.HitTestPixel(Point: TPoint): Boolean;
 var Image: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y: Integer; Pixel: Cardinal; Pixels: Pointer; Buffer: TGraphBufGR; Clip: TRect;
 begin
@@ -163,55 +153,55 @@ begin
   try
   Width := Image.Image.GetContentSize.X;
   Height := Image.Image.GetContentSize.Y;
-  if ImageKindX = ikxLeftFill then
+  if ImageKindX = image_x_tile_left then
   begin
     Left := HitTestBounds.Left;
     Right := HitTestBounds.Right;
   end
-  else if ImageKindX = ikxRightFill then
+  else if ImageKindX = image_x_tile_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right;
     while Left > Clip.Left do Dec(Left, Width);
   end
-  else if ImageKindX = ikxLeft then
+  else if ImageKindX = image_x_left then
   begin
     Left := HitTestBounds.Left;
     Right := Left + Width;
   end
-  else if ImageKindX = ikxRight then
+  else if ImageKindX = image_x_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right - Width;
   end
-  else if ImageKindX = ikxCenter then
+  else if ImageKindX = image_x_center then
   begin
     Left := (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - Width div 2;
     Right := Left + Width;
   end
   else begin Exit; end;
-  if ImageKindY = ikyTopFill then
+  if ImageKindY = image_y_tile_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := HitTestBounds.Bottom;
   end
-  else if ImageKindY = ikyBottomFill then
+  else if ImageKindY = image_y_tile_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom;
     while Top > Clip.Top do Dec(Top, Height);
   end
-  else if ImageKindY = ikyTop then
+  else if ImageKindY = image_y_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := Top + Height;
   end
-  else if ImageKindY = ikyBottom then
+  else if ImageKindY = image_y_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom - Height;
   end
-  else if ImageKindY = ikyCenter then
+  else if ImageKindY = image_y_center then
   begin
     Top := (HitTestBounds.Bottom - HitTestBounds.Top) div 2 + HitTestBounds.Top - Height div 2;
     Bottom := Top + Height;
@@ -237,9 +227,9 @@ begin
   end;
   Result := Pixel <> 0;
 end;
-{ @end $47B8D4 }
+{ @end $4843BC }
 
-{ @routine $47BBF4 TgiGI_GetVisualCenter }
+{ @routine $48464C TgiGI_GetVisualCenter }
 function TgiGI.GetVisualCenter: TPoint;
 var Buffer: TGraphBufGR; Image: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y, Count: Integer; SavedBounds, Clip: TRect;
 begin
@@ -255,55 +245,55 @@ begin
   try
   Width := Image.Image.GetContentSize.X;
   Height := Image.Image.GetContentSize.Y;
-  if ImageKindX = ikxLeftFill then
+  if ImageKindX = image_x_tile_left then
   begin
     Left := HitTestBounds.Left;
     Right := HitTestBounds.Right;
   end
-  else if ImageKindX = ikxRightFill then
+  else if ImageKindX = image_x_tile_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right;
     while Left > Clip.Left do Dec(Left, Width);
   end
-  else if ImageKindX = ikxLeft then
+  else if ImageKindX = image_x_left then
   begin
     Left := HitTestBounds.Left;
     Right := Left + Width;
   end
-  else if ImageKindX = ikxRight then
+  else if ImageKindX = image_x_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right - Width;
   end
-  else if ImageKindX = ikxCenter then
+  else if ImageKindX = image_x_center then
   begin
     Left := (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - Width div 2;
     Right := Left + Width;
   end
   else begin Exit; end;
-  if ImageKindY = ikyTopFill then
+  if ImageKindY = image_y_tile_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := HitTestBounds.Bottom;
   end
-  else if ImageKindY = ikyBottomFill then
+  else if ImageKindY = image_y_tile_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom;
     while Top > Clip.Top do Dec(Top, Height);
   end
-  else if ImageKindY = ikyTop then
+  else if ImageKindY = image_y_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := Top + Height;
   end
-  else if ImageKindY = ikyBottom then
+  else if ImageKindY = image_y_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom - Height;
   end
-  else if ImageKindY = ikyCenter then
+  else if ImageKindY = image_y_center then
   begin
     Top := (HitTestBounds.Bottom - HitTestBounds.Top) div 2 + HitTestBounds.Top - Height div 2;
     Bottom := Top + Height;
@@ -340,25 +330,25 @@ begin
   if Count < 1 then Result := Classes.Point(0, 0)
   else Result := Classes.Point(Result.X div Count, Result.Y div Count);
 end;
-{ @end $47BBF4 }
+{ @end $48464C }
 
-{ @routine $47BFBC TgiGI_LoadFromConfigPath }
+{ @routine $484978 TgiGI_LoadFromConfigPath }
 procedure TgiGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadImageProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $47BFBC }
+{ @end $484978 }
 
-{ @routine $47BFF0 TgiGI_LoadFromBlock }
+{ @routine $4849A4 TgiGI_LoadFromBlock }
 procedure TgiGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadImageProperties(Block);
 end;
-{ @end $47BFF0 }
+{ @end $4849A4 }
 
-{ @routine $47C018 TgiGI_LoadImageProperties }
+{ @routine $4849C0 TgiGI_LoadImageProperties }
 procedure TgiGI.LoadImageProperties(Block: TBlockParEC);
 begin
   ImageCache.SetCacheKey(Block.GetParam('Image'));
@@ -367,16 +357,16 @@ begin
   if Block.CountParams('AlignX') > 0 then SetImageKindX(ParseImageKindXName(Block.GetParam('AlignX')));
   if Block.CountParams('AlignY') > 0 then SetImageKindY(ParseImageKindYName(Block.GetParam('AlignY')));
 end;
-{ @end $47C018 }
+{ @end $4849C0 }
 
-{ @routine $47C1A4 TgiGI_SetHardwareMirrorHorizontal }
+{ @routine $484B3C TgiGI_SetHardwareMirrorHorizontal }
 procedure TgiGI.SetHardwareMirrorHorizontal(Value: Boolean);
 begin
   HardwareMirrorHorizontal := Value;
 end;
-{ @end $47C1A4 }
+{ @end $484B3C }
 
-{ @routine $47C1C0 TgiGI_Draw }
+{ @routine $484B44 TgiGI_Draw }
 procedure TgiGI.Draw(ClipRect: TRect);
 var Image: TCGiEC; Width, Height, Left, Right, X, Top, Bottom, Y, TileIndex: Integer; TileOrigin: TPoint;
 begin
@@ -384,55 +374,55 @@ begin
   try
   Width := Image.Image.GetContentSize.X;
   Height := Image.Image.GetContentSize.Y;
-  if ImageKindX = ikxLeftFill then
+  if ImageKindX = image_x_tile_left then
   begin
     Left := HitTestBounds.Left;
     Right := HitTestBounds.Right;
   end
-  else if ImageKindX = ikxRightFill then
+  else if ImageKindX = image_x_tile_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right;
     while Left > ClipRect.Left do Dec(Left, Width);
   end
-  else if ImageKindX = ikxLeft then
+  else if ImageKindX = image_x_left then
   begin
     Left := HitTestBounds.Left;
     Right := Left + Width;
   end
-  else if ImageKindX = ikxRight then
+  else if ImageKindX = image_x_right then
   begin
     Right := HitTestBounds.Right;
     Left := Right - Width;
   end
-  else if ImageKindX = ikxCenter then
+  else if ImageKindX = image_x_center then
   begin
     Left := (HitTestBounds.Right - HitTestBounds.Left) div 2 + HitTestBounds.Left - Width div 2;
     Right := Left + Width;
   end
   else begin Exit; end;
-  if ImageKindY = ikyTopFill then
+  if ImageKindY = image_y_tile_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := HitTestBounds.Bottom;
   end
-  else if ImageKindY = ikyBottomFill then
+  else if ImageKindY = image_y_tile_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom;
     while Top > ClipRect.Top do Dec(Top, Height);
   end
-  else if ImageKindY = ikyTop then
+  else if ImageKindY = image_y_top then
   begin
     Top := HitTestBounds.Top;
     Bottom := Top + Height;
   end
-  else if ImageKindY = ikyBottom then
+  else if ImageKindY = image_y_bottom then
   begin
     Bottom := HitTestBounds.Bottom;
     Top := Bottom - Height;
   end
-  else if ImageKindY = ikyCenter then
+  else if ImageKindY = image_y_center then
   begin
     Top := (HitTestBounds.Bottom - HitTestBounds.Top) div 2 + HitTestBounds.Top - Height div 2;
     Bottom := Top + Height;
@@ -492,16 +482,16 @@ begin
     ImageCache.Release;
   end;
 end;
-{ @end $47C1C0 }
+{ @end $484B44 }
 
-{ @routine $47C5D4 TgiGI_QueueImageLoad }
+{ @routine $484EB8 TgiGI_QueueImageLoad }
 procedure TgiGI.QueueImageLoad(PendingLoads: TList);
 begin
   ImageCache.QueueLoadIfMissing(PendingLoads);
 end;
-{ @end $47C5D4 }
+{ @end $484EB8 }
 
-{ @routine $47C5F8 LoadGiByPathIntoGraphBuf }
+{ @routine $484EC4 LoadGiByPathIntoGraphBuf }
 procedure LoadGiByPathIntoGraphBuf(const GiPath: WideString; Destination: TGraphBufGR);
 var Control: TCacheControlEC; Image: TCGiEC;
 begin
@@ -516,6 +506,6 @@ begin
   end;
   Control.Free;
 end;
-{ @end $47C5F8 }
+{ @end $484EC4 }
 
 end.

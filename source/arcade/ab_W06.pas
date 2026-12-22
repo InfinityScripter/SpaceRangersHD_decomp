@@ -1,6 +1,4 @@
 unit ab_W06;
-// Unit bracket (inferred): .text 0x004F5DA0..0x004F62CD; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native TabW06 projectile family: $4F5E08..$4F62CE.
 
 interface
 
@@ -14,19 +12,18 @@ type
     Exploding: Boolean; // @offset $B8
     ExpireTick: Integer; // @offset $BC
     TurnSpeed: Single; // @offset $C0
-    constructor Create; // @addr $4F5E08
-    destructor Destroy; override; // @addr $4F5E9C
-    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $4F5EF4
-    procedure Advance; override; // @addr $4F607C
-    procedure UpdateVisuals; override; // @addr $4F62BC
+    procedure Advance; override; // @addr $542FD8
+    procedure UpdateVisuals; override; // @addr $5431A8
+    constructor Create; // @addr $542DD0
+    destructor Destroy; override; // @addr $542E48
+    procedure Launch(Owner: TabObject; Amount: Integer; Offset: Single); // @addr $542E84
   end;
-
 
 implementation
 
-uses ab_Ship, GlobalsV;
+uses aMyFunction, ab_Ship, GlobalsV;
 
-{ @routine $4F5E08 TabW06_Create }
+{ @routine $542DD0 TabW06_Create }
 constructor TabW06.Create;
 begin
   inherited Create;
@@ -37,9 +34,9 @@ begin
   Collidable := False;
   TurnSpeed := 10;
 end;
-{ @end $4F5E08 }
+{ @end $542DD0 }
 
-{ @routine $4F5E9C TabW06_Destroy }
+{ @routine $542E48 TabW06_Destroy }
 destructor TabW06.Destroy;
 begin
   if Image <> nil then
@@ -49,9 +46,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $4F5E9C }
+{ @end $542E48 }
 
-{ @routine $4F5EF4 TabW06_Launch }
+{ @routine $542E84 TabW06_Launch }
 procedure TabW06.Launch(Owner: TabObject; Amount: Integer; Offset: Single);
 var
   Heading, HeadingDelta: Double;
@@ -71,9 +68,9 @@ begin
   Image := ab_WorldImage_Create(MakeVector3D(0, 0, 0), 'GAI,Bm.AB.w06_f', 'GAI,Bm.AB.w06_s', False);
   ab_WorldImage_SetDepth(Image, HitFrontDepth, HitBackDepth);
 end;
-{ @end $4F5EF4 }
+{ @end $542E84 }
 
-{ @routine $4F607C TabW06_Advance }
+{ @routine $542FD8 TabW06_Advance }
 procedure TabW06.Advance;
 var
   Collision: TabObject;
@@ -102,8 +99,7 @@ begin
     begin
       Enemy := SourceObject as TabShip;
       Enemy := Enemy.FindNearestEnemyWithBearing(Self, Bearing);
-      if Enemy <> nil then
-        if Bearing.Distance < 400 then
+      if (Enemy <> nil) and (Bearing.Distance < 400) then
         begin
           if Bearing.BearingDeltaDegrees < -TurnSpeed then Bearing.BearingDeltaDegrees := -TurnSpeed
           else if Bearing.BearingDeltaDegrees > TurnSpeed then Bearing.BearingDeltaDegrees := TurnSpeed;
@@ -113,13 +109,13 @@ begin
   end
   else if Exploding then DeletionPending := Image.Finished;
 end;
-{ @end $4F607C }
+{ @end $542FD8 }
 
-{ @routine $4F62BC TabW06_UpdateVisuals }
+{ @routine $5431A8 TabW06_UpdateVisuals }
 procedure TabW06.UpdateVisuals;
 begin
   inherited UpdateVisuals;
 end;
-{ @end $4F62BC }
+{ @end $5431A8 }
 
 end.

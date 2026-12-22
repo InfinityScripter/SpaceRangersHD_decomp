@@ -1,16 +1,16 @@
 unit aTranclucator;
-// Unit bracket (inferred): .text 0x0065C5FC..0x0065FF2D; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses EC_Buf, aGalaxy, aGalaxyStruct, aPlanet, aShip;
+uses aConst, EC_Buf, aGalaxy, aGalaxyStruct, aPlanet, aShip;
 
 type
   TTranclucatorCollectionKind = (
-    tckOther = 0, tckArtefact = 1, tckMicroModule = 2, tckEquipment = 3,
-    tckUseless = 4, tckGoods = 5, tckCountable = 6
+    collect_other = 0, collect_artefacts = 1, collect_micromodules = 2, collect_equipment = 3,
+    collect_misc_items = 4, collect_goods = 5, collect_stackables = 6
   ); // @size 0x1
-  TTranclucatorStorageKind = (tskPlanet = 1, tskStation = 2); // @size 0x4
+  {$Z4}
+  TTranclucatorStorageKind = (storage_planet = 1, storage_station = 2); // @size 0x4
 
   TTranclucator = class(TShip) // @size 0x4EC
   public
@@ -23,79 +23,73 @@ type
     StoreOnLanding: Boolean; // @offset 0x4DF  Script.LandStorage; also applies when docked to a station.
     CollectionPermissions: array[TTranclucatorCollectionKind] of Boolean; // @offset $4E0 Script.SeekPermitNone through SeekPermitNode.
     StoragePermissions: array[TTranclucatorStorageKind] of Boolean; // @offset $4E7 Planet and station storage switches.
-
-    procedure StoreUnequippedCargoAt(Location: TObject); // @addr $65DC90
-    function UnloadCargoForPlayerOwner: Boolean; // @addr $65DE1C
-    function TryLandForStorage: Boolean; // @addr $65DEE4
-    function ConvertToStoredArtefact: Boolean; // @addr $65E0D0
-    procedure UpdateFreeFlightOrder; // @addr $65E300
-    procedure EquipEssentialInventory; // @addr $65E748
-    procedure Init(AOwnerShip: TShip; Faction: TOwnerId; BasicEquipment: Boolean); // @addr $65CA28
-    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $65CEC0 @slot 0x00
-    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $65D088 @slot 0x04
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $65D24C @slot 0x08
-    procedure ClearObjectReferences; override; // @addr $65D290 @slot 0x0C
-    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $65D94C @slot 0x30
-    function GetHomeStar: TStar; override; // @addr $65D974 @slot 0x34
-    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $65D98C @slot 0x3C
-    procedure RepairBrokenEquipmentAtLocation; override; // @addr $65DA40 @slot 0x60
-    procedure BuildReachablePlanetQueue; override; // @addr $65E468 @slot 0x64
-    procedure SelectEnemyShipInStar; override; // @addr $65EE68 @slot 0x6C
-    procedure EngageEnemyShip; override; // @addr $65EE80 @slot 0x70
-    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $65EE8C @slot 0x80
-    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $65EEB8 @slot 0x74
-    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $65EED0 @slot 0x78
-    procedure ReactToAttack(Attacker: TShip); override; // @addr $65EEE4 @slot 0x7C
-    function RecomputeFearState: Boolean; override; // @addr $65EF40 @slot 0x84
-    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $65EF54 @slot 0x88
-    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $65EF6C @slot 0x8C
-    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $65EF90 @slot 0x90
-    procedure ProcessCombatDialogue; override; // @addr $65EFB4 @slot 0xA0
-    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $65EFC0 @slot 0xA4
-    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $65EFD0 @slot 0xA8
-    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $65F028 @slot 0xAC
-    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $65F07C @slot 0xB0
-    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $65F0D4 @slot 0xB4
-    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $65F1A0 @slot 0xB8
-    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $65F1F0 @slot 0xBC
-    procedure RefreshCurrentStanding; override; // @addr $65F240 @slot 0xC4
-    procedure AssignWeaponTargetsInStar; override; // @addr $65E8A0 @slot 0x20
-    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $65F378 @slot 0x54
-
-    function GetDominantCareer: TRangerCareer; override; // @addr 0x65D960 @slot 0x38 @note "Always rcWarrior."
-    function GetName: WideString; override; // @addr 0x65D70C @slot 0x24
-    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x65D738 @slot 0x28 @calls "0x65D726"
-
-    procedure NextDayLogic; override; // @addr 0x65D318 @slot 0x1C @calls "0x65D2F0"
-    function TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean; // @addr 0x65E48C @note "Returns whether a move order is active; nearby pickups can be queued even when the result is false."
-
-    procedure NextDay; override; // @addr 0x65D2B0 @slot 0x18
-    constructor Create; // @addr 0x65C738
-    destructor Destroy; override; // @addr 0x65C7A8
-    procedure ClearCollectionPermissions; // @addr 0x65C7DC
-    procedure SetCollectionPermission(Kind: TTranclucatorCollectionKind; Enabled: Boolean); // @addr 0x65C808
-    function GetCollectionPermission(Kind: TTranclucatorCollectionKind): Boolean; // @addr 0x65C830
-    procedure ResetStoragePermissions; // @addr 0x65C858 @note "Enables planets and disables stations."
-    procedure SetStoragePermission(Kind: TTranclucatorStorageKind; Enabled: Boolean); // @addr 0x65C894
-    function GetStoragePermission(Kind: TTranclucatorStorageKind): Boolean; // @addr 0x65C8CC @note "Unknown kinds return false."
-    procedure TransferUnequippedCargo(Destination: TShip); // @addr 0x65DB34 @note "Moves unequipped inventory and artefacts plus all goods; refreshes Self and the destination player's storage bubbles."
-    function CanFollowOwnerInCurrentStar: Boolean; // @addr 0x65D9B8 @note "Checks FollowOwner, owner presence, shared star and owner hyperspace state; does not require docking."
-    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x65D9A0 @slot 0x40
-    procedure RefuelAtLocation; override; // @addr 0x65DA10 @slot 0x48 @note "Fills installed fuel tanks without charging Money."
-    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x65E474 @slot 0x68
+    procedure SaveToBuffer(Buffer: TBufEC); override; // @addr $5A8F24 @slot 0x00
+    procedure LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy); override; // @addr $5A9090 @slot 0x04
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); override; // @addr $5A9224 @slot 0x08
+    procedure ClearObjectReferences; override; // @addr $5A9258 @slot 0x0C
+    procedure NextDay; override; // @addr 0x005A9268 @slot 0x18
+    procedure NextDayLogic; override; // @addr 0x005A92BC @slot 0x1C
+    procedure AssignWeaponTargetsInStar; override; // @addr $5AA4BC @slot 0x20
+    function GetName: WideString; override; // @addr 0x005A96AC @slot 0x24
+    function GetFullName(const Separator: WideString): WideString; override; // @addr 0x005A96CC @slot 0x28
+    function GetGreetingShipCategory: TGreetingShipCategory; override; // @addr $5A98C0 @slot 0x30
+    function GetHomeStar: TStar; override; // @addr $5A98C8 @slot 0x34
+    function GetDominantCareer: TRangerCareer; override; // @addr 0x005A98C4 @slot 0x38 @note "Always career_warrior."
+    function GetStrengthScaledPirateStatus: TPercent; override; // @addr $5A98CC @slot 0x3C
+    function GetDesiredCargoFreeSpace: Integer; override; // @addr 0x005A98D0 @slot 0x40
+    procedure RefuelAtLocation; override; // @addr 0x005A990C @slot 0x48 @note "Fills installed fuel tanks without charging Money."
+    function EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single; override; // @addr $5AAD14 @slot 0x54
+    procedure RepairBrokenEquipmentAtLocation; override; // @addr $5A9934 @slot 0x60
+    procedure BuildReachablePlanetQueue; override; // @addr $5AA114 @slot 0x64
+    function CanQueueReachablePlanet(Planet: TPlanet): Boolean; override; // @addr 0x005AA118 @slot 0x68
+    procedure SelectEnemyShipInStar; override; // @addr $5AA974 @slot 0x6C
+    procedure EngageEnemyShip; override; // @addr $5AA980 @slot 0x70
+    function RelationToRanger(Ranger: Pointer): Byte; override; // @addr $5AA998 @slot 0x74
+    procedure ChangeRelationToRanger(Ranger: Pointer; Amount: Integer); override; // @addr $5AA99C @slot 0x78
+    procedure ReactToAttack(Attacker: TShip); override; // @addr $5AA9A0 @slot 0x7C
+    function RelationToNonRanger(Ship: TShip): Byte; override; // @addr $5AA984 @slot 0x80
+    function RecomputeFearState: Boolean; override; // @addr $5AA9DC @slot 0x84
+    function AcceptsRansomDemandFrom(Ship: TShip): Boolean; override; // @addr $5AA9E0 @slot 0x88
+    function TrustsAttackRequester(Ship: TShip): Boolean; override; // @addr $5AA9E4 @slot 0x8C
+    function AcceptsAppealFrom(Ship: TShip): Boolean; override; // @addr $5AA9F0 @slot 0x90
+    procedure ProcessCombatDialogue; override; // @addr $5AA9FC @slot 0xA0
+    procedure ReactToExtortionDemand(Ranger: Pointer); override; // @addr $5AAA00 @slot 0xA4
+    function BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean; override; // @addr $5AAA04 @slot 0xA8
+    function BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean; override; // @addr $5AAA50 @slot 0xAC
+    function BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean; override; // @addr $5AAA94 @slot 0xB0
+    function BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean; override; // @addr $5AAAE0 @slot 0xB4
+    function AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5AABA4 @slot 0xB8
+    function BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean; override; // @addr $5AABE8 @slot 0xBC
+    procedure RefreshCurrentStanding; override; // @addr $5AAC2C @slot 0xC4
+    constructor Create; // @addr 0x005A88BC
+    destructor Destroy; override; // @addr 0x005A8918
+    procedure ClearCollectionPermissions; // @addr 0x005A8940
+    procedure SetCollectionPermission(Kind: TTranclucatorCollectionKind; Enabled: Boolean); // @addr 0x005A8954
+    function GetCollectionPermission(Kind: TTranclucatorCollectionKind): Boolean; // @addr 0x005A8960
+    procedure ResetStoragePermissions; // @addr 0x005A896C @note "Enables planets and disables stations."
+    procedure SetStoragePermission(Kind: TTranclucatorStorageKind; Enabled: Boolean); // @addr 0x005A898C
+    function GetStoragePermission(Kind: TTranclucatorStorageKind): Boolean; // @addr 0x005A89A4 @note "Unknown kinds return false."
+    procedure Init(AOwnerShip: TShip; Faction: TOwnerId; BasicEquipment: Boolean); // @addr $5A8ACC
+    function CanFollowOwnerInCurrentStar: Boolean; // @addr 0x005A98D4 @note "Checks FollowOwner, owner presence, shared star and owner hyperspace state; does not require docking."
+    procedure TransferUnequippedCargo(Destination: TShip); // @addr 0x005A9A04 @note "Moves unequipped inventory and artefacts plus all goods; refreshes Self and the destination player's storage bubbles."
+    procedure StoreUnequippedCargoAt(Location: TObject); // @addr $5A9B10
+    function UnloadCargoForPlayerOwner: Boolean; // @addr $5A9C40
+    function TryLandForStorage: Boolean; // @addr $5A9CD4
+    function ConvertToStoredArtefact: Boolean; // @addr $5A9E84
+    procedure UpdateFreeFlightOrder; // @addr $5AA034
+    function TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean; // @addr 0x005AA11C @note "Returns whether a move order is active; nearby pickups can be queued even when the result is false."
+    procedure EquipEssentialInventory; // @addr $5AA38C
   end;
 
 var
-  TranclucatorSkillBonusWeights: array[bonSkill1..bonSkill6] of Integer = (100, 100, 80, 80, 60, 60); // @addr $87BE78
-  // The $65F3AE dispatch table confines these reads to BonusKind=13..20.
-  // Each reloads the unchanged byte at EBP-5; $87BE10 is the base biased by -13*4.
-  TranclucatorSlotBonusWeights: array[bonSlotRadar..bonSlotForsage] of Integer = (100, 100, 200, 100, 200, 75, 10, 30); // @addr $87BE90 @indexrefs "$65F731,$65F771,$65F7B1,$65F7E2,$65F83E,$65F87E,$65F8AF,$65F8DE,$65F91C,$65F94D,$65F97C,$65F9BA,$65F9EB,$65FA1A,$65FA58,$65FAB4,$65FAFE,$65FB95,$65FC0F,$65FC6B,$65FD07,$65FD37"
+  TranclucatorSkillBonusWeights: array[bonus_accuracy..bonus_leadership] of Integer = (100, 100, 80, 80, 60, 60); // @addr $80F4F0
+  TranclucatorSlotBonusWeights: array[bonus_radar_slots..bonus_afterburner_slots] of Integer = (100, 100, 200, 100, 200, 75, 10, 30); // @addr $80F508 @indexrefs "0x005AB0A9,0x005AB0E3,0x005AB11A,0x005AB146,0x005AB198,0x005AB1CF,0x005AB1FB,0x005AB225,0x005AB25A,0x005AB286,0x005AB2B0,0x005AB2E5,0x005AB311,0x005AB33B,0x005AB370,0x005AB3B5,0x005AB3E3,0x005AB454,0x005AB4A7,0x005AB4D5,0x005AB538,0x005AB563"
 
 implementation
 
-uses Classes, SysUtils, Math, GR_Main, GlobalsV, aConst, aMyFunction, aItem, aPlayer, aRuins, aScript, aAsteroid;
+uses EC_Struct, Classes, SysUtils, Math, GR_Main, GlobalsV, aMyFunction, aItem, aPlayer, aRuins, aScript, aAsteroid;
 
-{ @routine $65C738 TTranclucator_Create }
+{ @routine $5A88BC TTranclucator_Create }
 constructor TTranclucator.Create;
 begin
   inherited Create;
@@ -105,95 +99,95 @@ begin
   StoreOnLanding := False;
   ArtefactSize := 0;
 end;
-{ @end $65C738 }
+{ @end $5A88BC }
 
-{ @routine $65C7A8 TTranclucator_Destroy }
+{ @routine $5A8918 TTranclucator_Destroy }
 destructor TTranclucator.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $65C7A8 }
+{ @end $5A8918 }
 
-{ @routine $65C7DC TTranclucator_ClearCollectionPermissions }
+{ @routine $5A8940 TTranclucator_ClearCollectionPermissions }
 procedure TTranclucator.ClearCollectionPermissions;
 var Kind: TTranclucatorCollectionKind;
 begin
   for Kind := Low(TTranclucatorCollectionKind) to High(TTranclucatorCollectionKind) do
     CollectionPermissions[Kind] := False;
 end;
-{ @end $65C7DC }
+{ @end $5A8940 }
 
-{ @routine $65C808 TTranclucator_SetCollectionPermission }
+{ @routine $5A8954 TTranclucator_SetCollectionPermission }
 procedure TTranclucator.SetCollectionPermission(Kind: TTranclucatorCollectionKind; Enabled: Boolean);
 begin
   CollectionPermissions[Kind] := Enabled;
 end;
-{ @end $65C808 }
+{ @end $5A8954 }
 
-{ @routine $65C830 TTranclucator_GetCollectionPermission }
+{ @routine $5A8960 TTranclucator_GetCollectionPermission }
 function TTranclucator.GetCollectionPermission(Kind: TTranclucatorCollectionKind): Boolean;
 begin
   Result := CollectionPermissions[Kind];
 end;
-{ @end $65C830 }
+{ @end $5A8960 }
 
-{ @routine $65C858 TTranclucator_ResetStoragePermissions }
+{ @routine $5A896C TTranclucator_ResetStoragePermissions }
 procedure TTranclucator.ResetStoragePermissions;
 var Kind: TTranclucatorStorageKind;
 begin
   for Kind := Low(TTranclucatorStorageKind) to High(TTranclucatorStorageKind) do StoragePermissions[Kind] := False;
-  SetStoragePermission(tskPlanet, True);
+  SetStoragePermission(storage_planet, True);
 end;
-{ @end $65C858 }
+{ @end $5A896C }
 
-{ @routine $65C894 TTranclucator_SetStoragePermission }
+{ @routine $5A898C TTranclucator_SetStoragePermission }
 procedure TTranclucator.SetStoragePermission(Kind: TTranclucatorStorageKind; Enabled: Boolean);
 begin
   case Kind of
-    tskPlanet: StoragePermissions[tskPlanet] := Enabled;
-    tskStation: StoragePermissions[tskStation] := Enabled;
+    storage_planet: StoragePermissions[storage_planet] := Enabled;
+    storage_station: StoragePermissions[storage_station] := Enabled;
   end;
 end;
-{ @end $65C894 }
+{ @end $5A898C }
 
-{ @routine $65C8CC TTranclucator_GetStoragePermission }
+{ @routine $5A89A4 TTranclucator_GetStoragePermission }
 function TTranclucator.GetStoragePermission(Kind: TTranclucatorStorageKind): Boolean;
 begin
   Result := False;
   case Kind of
-    tskPlanet: Result := StoragePermissions[tskPlanet];
-    tskStation: Result := StoragePermissions[tskStation];
+    storage_planet: Result := StoragePermissions[storage_planet];
+    storage_station: Result := StoragePermissions[storage_station];
   end;
 end;
-{ @end $65C8CC }
+{ @end $5A89A4 }
 
-{ @routine $65CA28 TTranclucator_Init }
+{ @routine $5A8ACC TTranclucator_Init }
 procedure TTranclucator.Init(AOwnerShip: TShip; Faction: TOwnerId; BasicEquipment: Boolean);
 var
   WeaponType: TItemType;
   MaximumHullSize: Integer;
 
-  // @nested $65C908 RandomHullLevel
-  function RandomHullLevel: Integer; // @addr $65C908 @calls "0x65CC45"
+  // @nested $5A89C4 RandomHullLevel
+  function RandomHullLevel: Integer; // @addr $5A89C4 @calls "0x005A8CBF"
   begin
     Result := NextRandomIntRange(1, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 1, 8)), RandomState);
   end;
 
-  // @nested $65C974 RandomEquipmentLevel
-  function RandomEquipmentLevel: Integer; // @addr $65C974 @calls "0x65CC5E 0x65CC9C 0x65CCC4 0x65CCEC"
+  // @nested $5A8A24 RandomEquipmentLevel
+  function RandomEquipmentLevel: Integer; // @addr $5A8A24 @calls "0x005A8CD7,0x005A8D13,0x005A8D3A,0x005A8D61"
   begin
     Result := NextRandomIntRange(1, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 1, 4)), RandomState);
   end;
 
-  // @nested $65C9E0 RandomEquipmentSize
-  function RandomEquipmentSize(BaseSize: Integer): Integer; // @addr $65C9E0 @calls "0x65CB63 0x65CBB2 0x65CC6D 0x65CCAB 0x65CCD3 0x65CCFB 0x65CD49"
+  // @nested $5A8A84 RandomEquipmentSize
+  function RandomEquipmentSize(BaseSize: Integer): Integer; // @addr $5A8A84 @calls "0x005A8BE6,0x005A8C31,0x005A8CE6,0x005A8D22,0x005A8D49,0x005A8D70,0x005A8DBA"
   begin
     Result := NextRandomIntRange(Round(BaseSize * EquipmentSizeFactors[3]),
       Round(BaseSize * EquipmentSizeFactors[4]), RandomState);
   end;
 
 begin
-  TypeId := stTranclucator;
+  TypeId := ship_tranclucator;
   if AOwnerShip <> nil then
   begin
     OwnerShip := AOwnerShip;
@@ -218,7 +212,7 @@ begin
     CreateAndEquipHull(Round(NextRandomIntRange(200, 300, RandomState) * HullCapacityScale), 1, OwnerId, -1, False);
     CreateAndEquipFuelTanks(10, 1, OwnerId);
     CreateAndEquipEngine(RandomEquipmentSize(EngineBaseSize), 2, OwnerId);
-    WeaponType := TItemType(NextRandomIntRange(0, 2, RandomState) + Ord(t_IndustrialLaser));
+    WeaponType := TItemType(NextRandomIntRange(0, 2, RandomState) + Ord(item_industrial_laser));
     CreateAndEquipWeapon(WeaponType, RandomEquipmentSize(WeaponInfos[WeaponType].AverageSize), 1, OwnerId);
   end
   else
@@ -230,11 +224,11 @@ begin
     CreateAndEquipDefGenerator(RandomEquipmentSize(DefGeneratorBaseSize), RandomEquipmentLevel, OwnerId);
     CreateAndEquipRepairRobot(RandomEquipmentSize(RepairRobotBaseSize), RandomEquipmentLevel, OwnerId);
     CreateAndEquipCargoHook(RandomEquipmentSize(CargoHookBaseSize), RandomEquipmentLevel, OwnerId);
-    WeaponType := TItemType(NextRandomIntRange(0, 2, RandomState) + Ord(t_IndustrialLaser));
+    WeaponType := TItemType(NextRandomIntRange(0, 2, RandomState) + Ord(item_industrial_laser));
     CreateAndEquipWeapon(WeaponType, RandomEquipmentSize(WeaponInfos[WeaponType].AverageSize), 1, OwnerId);
-    BaseSkills[psAccuracy] := NextRandomIntRange(0, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 6)), RandomState);
-    BaseSkills[psManeuverability] := NextRandomIntRange(0, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 6)), RandomState);
-    BaseSkills[psTechnical] := NextRandomIntRange(0, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 6)), RandomState);
+    BaseSkills[skill_accuracy] := NextRandomIntRange(0, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 6)), RandomState);
+    BaseSkills[skill_maneuverability] := NextRandomIntRange(0, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 6)), RandomState);
+    BaseSkills[skill_technical] := NextRandomIntRange(0, Round(RemapClamped(Galaxy.TechLevel, 3, 8, 0, 6)), RandomState);
   end;
   TechKnowledge := 8;
   if GetCargoFreeSpace < 0 then GetHull.Weight := GetHull.Weight + Abs(GetCargoFreeSpace);
@@ -242,9 +236,9 @@ begin
   RefreshDerivedStats(True);
   RefreshCurrentStanding;
 end;
-{ @end $65CA28 }
+{ @end $5A8ACC }
 
-{ @routine $65CEC0 TTranclucator_SaveToBuffer }
+{ @routine $5A8F24 TTranclucator_SaveToBuffer }
 procedure TTranclucator.SaveToBuffer(Buffer: TBufEC);
 var Kind: TTranclucatorCollectionKind;
     StorageKind: TTranclucatorStorageKind;
@@ -266,27 +260,27 @@ begin
   for StorageKind := Low(TTranclucatorStorageKind) to High(TTranclucatorStorageKind) do Buffer.AddBoolean(StoragePermissions[StorageKind]);
   Buffer.AddBoolean(StoreOnLanding);
 end;
-{ @end $65CEC0 }
+{ @end $5A8F24 }
 
-{ @routine $65D088 TTranclucator_LoadFromBuffer }
+{ @routine $5A9090 TTranclucator_LoadFromBuffer }
 procedure TTranclucator.LoadFromBuffer(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   I, OldItemCount: Integer;
   Kind: TTranclucatorCollectionKind;
   StorageKind: TTranclucatorStorageKind;
 
-  // @nested $65CFE0 ReadOldPermission
-  procedure ReadOldPermission(ItemType: TItemType); // @addr $65CFE0 @calls "0x65D1E3"
+  // @nested $5A9000 ReadOldPermission
+  procedure ReadOldPermission(ItemType: TItemType); // @addr $5A9000 @calls "0x005A91C9"
   var Enabled: Boolean;
   begin
     Enabled := Buffer.GetBoolean;
     case ItemType of
-      t_Food: CollectionPermissions[tckGoods] := Enabled;
-      t_Artefact: CollectionPermissions[tckArtefact] := Enabled;
-      t_FuelTanks: CollectionPermissions[tckEquipment] := Enabled;
-      t_Protoplasm: CollectionPermissions[tckCountable] := Enabled;
-      t_UselessItem: CollectionPermissions[tckUseless] := Enabled;
-      t_MicroModule: CollectionPermissions[tckMicroModule] := Enabled;
+      item_food: CollectionPermissions[collect_goods] := Enabled;
+      item_custom_artefact: CollectionPermissions[collect_artefacts] := Enabled;
+      item_fuel_tanks: CollectionPermissions[collect_equipment] := Enabled;
+      item_nodes: CollectionPermissions[collect_stackables] := Enabled;
+      item_misc: CollectionPermissions[collect_misc_items] := Enabled;
+      item_micro_module: CollectionPermissions[collect_micromodules] := Enabled;
     end;
   end;
 
@@ -298,7 +292,8 @@ begin
   AutoArrange := Buffer.GetBoolean;
   ArtefactSize := Buffer.GetInt32;
   if LoadedSaveVersion < 129 then Buffer.GetByte;
-  if (LoadedSaveVersion >= 86) and Buffer.GetBoolean then ArtefactSystemName := Buffer.ReadWideString;
+  if (LoadedSaveVersion >= 86) then
+    if Buffer.GetBoolean then ArtefactSystemName := Buffer.ReadWideString;
   if LoadedSaveVersion >= 131 then
     for Kind := Low(TTranclucatorCollectionKind) to High(TTranclucatorCollectionKind) do
       CollectionPermissions[Kind] := Buffer.GetBoolean
@@ -313,25 +308,25 @@ begin
   for StorageKind := Low(TTranclucatorStorageKind) to High(TTranclucatorStorageKind) do StoragePermissions[StorageKind] := Buffer.GetBoolean;
   StoreOnLanding := Buffer.GetBoolean;
 end;
-{ @end $65D088 }
+{ @end $5A9090 }
 
-{ @routine $65D24C TTranclucator_ResolveLoadedReferences }
+{ @routine $5A9224 TTranclucator_ResolveLoadedReferences }
 procedure TTranclucator.ResolveLoadedReferences(Galaxy: TGalaxy);
 begin
-  OwnerShip := TObject(Galaxy.IdToShip(Integer(OwnerShip), True)) as TShip;
+  OwnerShip := Galaxy.IdToShip(Integer(OwnerShip), True) as TShip;
   inherited ResolveLoadedReferences(Galaxy);
 end;
-{ @end $65D24C }
+{ @end $5A9224 }
 
-{ @routine $65D290 TTranclucator_ClearObjectReferences }
+{ @routine $5A9258 TTranclucator_ClearObjectReferences }
 procedure TTranclucator.ClearObjectReferences;
 begin
   OwnerShip := nil;
   inherited ClearObjectReferences;
 end;
-{ @end $65D290 }
+{ @end $5A9258 }
 
-{ @routine $65D2B0 TTranclucator_NextDay }
+{ @routine $5A9268 TTranclucator_NextDay }
 procedure TTranclucator.NextDay;
 begin
   inherited NextDay;
@@ -343,9 +338,9 @@ begin
   NextDayLogic;
   if (ScriptShip <> nil) and not HasScriptControl then ScriptNextDay;
 end;
-{ @end $65D2B0 }
+{ @end $5A9268 }
 
-{ @routine $65D318 TTranclucator_NextDayLogic }
+{ @routine $5A92BC TTranclucator_NextDayLogic }
 procedure TTranclucator.NextDayLogic;
 var Stage: Integer;
 begin
@@ -396,7 +391,7 @@ begin
           if FollowOwner and (OwnerShip <> nil) then
           begin
             Stage := 12;
-            OrderFollowShip(OwnerShip, fmFollowNear, False);
+            OrderFollowShip(OwnerShip, follow_close, False);
           end
           else
           begin
@@ -412,83 +407,83 @@ begin
     end;
   end;
 end;
-{ @end $65D318 }
+{ @end $5A92BC }
 
-{ @routine $65D70C TTranclucator_GetName }
+{ @routine $5A96AC TTranclucator_GetName }
 function TTranclucator.GetName: WideString;
 begin
   Result := GetFullName(' ');
 end;
-{ @end $65D70C }
+{ @end $5A96AC }
 
-{ @routine $65D738 TTranclucator_GetFullName }
+{ @routine $5A96CC TTranclucator_GetFullName }
 function TTranclucator.GetFullName(const Separator: WideString): WideString;
 var Path, DisplayName, TypeName: WideString;
 begin
   if Name <> '' then DisplayName := Name
-  else DisplayName := LookupLocalizedTextByKey('Artefacts.ArtTranclucator.Name') + '-' + WideString(IntToStr(Cardinal(Id)));
+  else DisplayName := LookupLocalizedTextByKey('Artefacts.ArtTranclucator.Name') + '-' + WideString(IntToStr(Id));
   if TypeNameOverrideKey = '' then Result := DisplayName
   else
   begin
-    Path := 'ShipType.' + ShipTypeNames[stTranclucator].Name + '.' + TypeNameOverrideKey;
+    Path := 'ShipType.' + ShipTypeNames[ship_tranclucator].Name + '.' + TypeNameOverrideKey;
     if LanguageDataConfig.CountParamsByPath(Path) > 0 then TypeName := LocalizedText(Path)
     else TypeName := LocalizedText('ShipType.TypeName.' + TypeNameOverrideKey);
     if TypeName <> '' then Result := TypeName + Separator + Name
     else Result := Name;
   end;
 end;
-{ @end $65D738 }
+{ @end $5A96CC }
 
-{ @routine $65D94C TTranclucator_GetGreetingShipCategory }
+{ @routine $5A98C0 TTranclucator_GetGreetingShipCategory }
 function TTranclucator.GetGreetingShipCategory: TGreetingShipCategory;
 begin
-  Result := gscTransport; // Native default category, also used for transports.
+  Result := greeting_ship_transport; // Native default category, also used for transports.
 end;
-{ @end $65D94C }
+{ @end $5A98C0 }
 
-{ @routine $65D960 TTranclucator_GetDominantCareer }
+{ @routine $5A98C4 TTranclucator_GetDominantCareer }
 function TTranclucator.GetDominantCareer: TRangerCareer;
 begin
-  Result := rcWarrior;
+  Result := career_warrior;
 end;
-{ @end $65D960 }
+{ @end $5A98C4 }
 
-{ @routine $65D974 TTranclucator_GetHomeStar }
+{ @routine $5A98C8 TTranclucator_GetHomeStar }
 function TTranclucator.GetHomeStar: TStar;
 begin
   Result := nil;
 end;
-{ @end $65D974 }
+{ @end $5A98C8 }
 
-{ @routine $65D98C TTranclucator_GetStrengthScaledPirateStatus }
+{ @routine $5A98CC TTranclucator_GetStrengthScaledPirateStatus }
 function TTranclucator.GetStrengthScaledPirateStatus: TPercent;
 begin
   Result := 100;
 end;
-{ @end $65D98C }
+{ @end $5A98CC }
 
-{ @routine $65D9A0 TTranclucator_GetDesiredCargoFreeSpace }
+{ @routine $5A98D0 TTranclucator_GetDesiredCargoFreeSpace }
 function TTranclucator.GetDesiredCargoFreeSpace: Integer;
 begin
   Result := 0;
 end;
-{ @end $65D9A0 }
+{ @end $5A98D0 }
 
-{ @routine $65D9B8 TTranclucator_CanFollowOwnerInCurrentStar }
+{ @routine $5A98D4 TTranclucator_CanFollowOwnerInCurrentStar }
 function TTranclucator.CanFollowOwnerInCurrentStar: Boolean;
 begin
   Result := FollowOwner and (OwnerShip <> nil) and (OwnerShip.CurrentStar = CurrentStar) and not OwnerShip.InHyperspace;
 end;
-{ @end $65D9B8 }
+{ @end $5A98D4 }
 
-{ @routine $65DA10 TTranclucator_RefuelAtLocation }
+{ @routine $5A990C TTranclucator_RefuelAtLocation }
 procedure TTranclucator.RefuelAtLocation;
 begin
   if GetFuelTanks <> nil then GetFuelTanks.Fuel := GetFuelTanks.Capacity;
 end;
-{ @end $65DA10 }
+{ @end $5A990C }
 
-{ @routine $65DA40 TTranclucator_RepairBrokenEquipmentAtLocation }
+{ @routine $5A9934 TTranclucator_RepairBrokenEquipmentAtLocation }
 procedure TTranclucator.RepairBrokenEquipmentAtLocation;
 begin
   if (GetEngine <> nil) and ((GetEngine.BrokenFlag <> 0) or (GetEngine.ConditionPercent < 1)) then
@@ -502,9 +497,9 @@ begin
     GetFuelTanks.BrokenFlag := 0;
   end;
 end;
-{ @end $65DA40 }
+{ @end $5A9934 }
 
-{ @routine $65DB34 TTranclucator_TransferUnequippedCargo }
+{ @routine $5A9A04 TTranclucator_TransferUnequippedCargo }
 procedure TTranclucator.TransferUnequippedCargo(Destination: TShip);
 var
   I: Integer;
@@ -512,8 +507,8 @@ var
   Artefact: TArtefact;
   Good: Byte;
 
-  // @nested $65DAF0 AddGoods
-  procedure AddGoods(Good: Byte; Quantity, Cost: Integer); // @addr $65DAF0 @note "Nested helper; caller-popped static link, destination at ParentFrame-4."
+  // @nested $5A99D8 AddGoods
+  procedure AddGoods(Good: Byte; Quantity, Cost: Integer); // @addr $5A99D8 @note "Nested helper; caller-popped static link, destination at ParentFrame-4."
   begin
     if Quantity > 0 then
     begin
@@ -525,14 +520,14 @@ var
 begin
   for I := Inventory.Count - 1 downto 0 do
   begin
-    Item := TEquipment(Inventory[I]);
+    Item := Inventory[I];
     if Item.EquippedFlag <> 0 then Continue;
     Inventory.Delete(Inventory.IndexOf(Item));
     Destination.Inventory.Add(Item);
   end;
   for I := Artefacts.Count - 1 downto 0 do
   begin
-    Artefact := TArtefact(Artefacts[I]);
+    Artefact := Artefacts[I];
     if Artefact.EquippedFlag <> 0 then Continue;
     Artefacts.Delete(Artefacts.IndexOf(Artefact));
     Destination.Artefacts.Add(Artefact);
@@ -549,27 +544,27 @@ begin
   RefreshDerivedStats(True);
   if GetPlayer = Destination then GetPlayer.RefreshStorageBubbles;
 end;
-{ @end $65DB34 }
+{ @end $5A9A04 }
 
-{ @routine $65DC90 TTranclucator_StoreUnequippedCargoAt }
+{ @routine $5A9B10 TTranclucator_StoreUnequippedCargoAt }
 procedure TTranclucator.StoreUnequippedCargoAt(Location: TObject);
 var Good: Byte;
     I: Integer;
     Item: TEquipment;
     Artefact: TArtefact;
 begin
-  if not (Location is TPlanet) or ((Location as TPlanet).OwnerId in [oiMaloc..oiGaal, oiPirate]) then
+  if not (Location is TPlanet) or ((Location as TPlanet).OwnerId in [owner_maloc..owner_gaal, owner_pirate]) then
   begin
     for I := Inventory.Count - 1 downto 0 do
     begin
-      Item := TEquipment(Inventory[I]);
+      Item := Inventory[I];
       if Item.EquippedFlag <> 0 then Continue;
       GetPlayer.AddItemToPlayerStorage(Item, Location, -1);
       Inventory.Delete(Inventory.IndexOf(Item));
     end;
     for I := Artefacts.Count - 1 downto 0 do
     begin
-      Artefact := TArtefact(Artefacts[I]);
+      Artefact := Artefacts[I];
       if Artefact.EquippedFlag <> 0 then Continue;
       GetPlayer.AddItemToPlayerStorage(Artefact, Location, -1);
       Artefacts.Delete(Artefacts.IndexOf(Artefact));
@@ -587,9 +582,9 @@ begin
     GetPlayer.RefreshStorageBubbles;
   end;
 end;
-{ @end $65DC90 }
+{ @end $5A9B10 }
 
-{ @routine $65DE1C TTranclucator_UnloadCargoForPlayerOwner }
+{ @routine $5A9C40 TTranclucator_UnloadCargoForPlayerOwner }
 function TTranclucator.UnloadCargoForPlayerOwner: Boolean;
 begin
   Result := False;
@@ -610,9 +605,9 @@ begin
     end;
   end;
 end;
-{ @end $65DE1C }
+{ @end $5A9C40 }
 
-{ @routine $65DEE4 TTranclucator_TryLandForStorage }
+{ @routine $5A9CD4 TTranclucator_TryLandForStorage }
 function TTranclucator.TryLandForStorage: Boolean;
 var I: Integer;
     Location: TObject;
@@ -621,48 +616,45 @@ var I: Integer;
     Distance, BestDistance: Double;
 begin
   Result := False;
-  if (OwnerShip <> nil) and (GetPlayer <> nil) and (GetPlayer = OwnerShip) and HasLooseNonScriptItemsOrGoods then
-  begin
-    BestDistance := 10000;
-    Location := nil;
-    if GetStoragePermission(tskPlanet) then
-      for I := 0 to CurrentStar.Planets.Count - 1 do
-      begin
-        Planet := TPlanet(CurrentStar.Planets[I]);
-        if (Planet.OwnerId in [oiMaloc..oiGaal, oiPirate]) and (Planet.GetRelationLevelToShip(GetPlayer) >= rlNormal) then
-        begin
-          Distance := PointDistance(Position, Planet.GetPosition);
-          if BestDistance >= Distance then
-          begin
-            Location := Planet;
-            BestDistance := Distance;
-          end;
-        end;
-      end;
-    if GetStoragePermission(tskStation) then
-      for I := 0 to CurrentStar.Ships.Count - 1 do
-      begin
-        Ship := TShip(CurrentStar.Ships[I]);
-        if (Ship is TRuins) and (Ship.GetRelationLevelToShip(GetPlayer) >= rlNormal) and Ship.CanDock(Self) then
-        begin
-          Distance := PointDistance(Position, Ship.Position);
-          if BestDistance >= Distance then
-          begin
-            Location := Ship;
-            BestDistance := Distance;
-          end;
-        end;
-      end;
-    if Location <> nil then
+  if OwnerShip = nil then Exit;
+  if GetPlayer = nil then Exit;
+  if GetPlayer <> OwnerShip then Exit;
+  if not HasLooseNonScriptItemsOrGoods then Exit;
+  BestDistance := 10000;
+  Location := nil;
+  if GetStoragePermission(storage_planet) then
+    for I := 0 to CurrentStar.Planets.Count - 1 do
     begin
-      OrderLanding(Location, True);
-      Result := True;
+      Planet := CurrentStar.Planets[I];
+      if not (Planet.OwnerId in [owner_maloc..owner_gaal, owner_pirate]) or (Planet.GetRelationLevelToShip(GetPlayer) < relation_level_normal) then Continue;
+      Distance := PointDistance(Position, Planet.GetPosition);
+      if BestDistance >= Distance then
+      begin
+        Location := Planet;
+        BestDistance := Distance;
+      end;
     end;
+  if GetStoragePermission(storage_station) then
+    for I := 0 to CurrentStar.Ships.Count - 1 do
+    begin
+      Ship := CurrentStar.Ships[I];
+      if not (Ship is TRuins) or (Ship.GetRelationLevelToShip(GetPlayer) < relation_level_normal) or not Ship.CanDock(Self) then Continue;
+      Distance := PointDistance(Position, Ship.Position);
+      if BestDistance >= Distance then
+      begin
+        Location := Ship;
+        BestDistance := Distance;
+      end;
+    end;
+  if Location <> nil then
+  begin
+    OrderLanding(Location, True);
+    Result := True;
   end;
 end;
-{ @end $65DEE4 }
+{ @end $5A9CD4 }
 
-{ @routine $65E0D0 TTranclucator_ConvertToStoredArtefact }
+{ @routine $5A9E84 TTranclucator_ConvertToStoredArtefact }
 function TTranclucator.ConvertToStoredArtefact: Boolean;
 var I, Index: Integer;
     Location: TObject;
@@ -675,7 +667,7 @@ begin
   if IsOnPlanet then Location := CurrentPlanet
   else if IsDockedToShip then Location := DockedTo
   else Exit;
-  if (OwnerShip <> nil) and (not (Location is TPlanet) or ((Location as TPlanet).OwnerId in [oiMaloc..oiGaal, oiPirate])) then
+  if (OwnerShip <> nil) and (not (Location is TPlanet) or ((Location as TPlanet).OwnerId in [owner_maloc..owner_gaal, owner_pirate])) then
   begin
     EnemyShip := nil;
     TruceShip := nil;
@@ -699,45 +691,46 @@ begin
     OwnerShip.AddItemToPlayerStorage(Artefact, Location, -1);
     GetPlayer.RefreshStorageBubbles;
     OwnerShip.RefreshDerivedStats(True);
-    ScriptItemsAct(satOnTrancPacking, Artefact, Location, 0);
-    GetPlayer.ScriptItemsAct(satOnTrancPacking, Artefact, Location, 0);
+    ScriptItemsAct(event_pack_tranclucator, Artefact, Location, 0);
+    GetPlayer.ScriptItemsAct(event_pack_tranclucator, Artefact, Location, 0);
     Result := True;
   end;
 end;
-{ @end $65E0D0 }
+{ @end $5A9E84 }
 
-{ @routine $65E300 TTranclucator_UpdateFreeFlightOrder }
+{ @routine $5AA034 TTranclucator_UpdateFreeFlightOrder }
 procedure TTranclucator.UpdateFreeFlightOrder;
 begin
   if (EnemyShip <> nil) and (EnemyShip.CurrentStar = CurrentStar) and EnemyShip.InNormalSpace then
-    OrderFollowShip(EnemyShip, fmMinWeaponRange, False)
+    OrderFollowShip(EnemyShip, follow_min_weapon_range, False)
   else if (OwnerShip <> nil) and (OwnerShip.CurrentStar = CurrentStar) and OwnerShip.InNormalSpace then
   begin
-    if (OwnerShip.Order = soFollowShip) and (OwnerShip.EnemyShip = OwnerShip.OrderTarget) and (OwnerShip.EnemyShip <> Self) then
-      OrderFollowShip(OwnerShip.EnemyShip, fmMinWeaponRange, False)
-    else OrderFollowShip(OwnerShip, fmFollowNear, False);
+    with OwnerShip do
+      if (Order = order_follow_ship) and (EnemyShip = OrderTarget) and (EnemyShip <> Self) then
+        Self.OrderFollowShip(EnemyShip, follow_min_weapon_range, False)
+      else Self.OrderFollowShip(Self.OwnerShip, follow_close, False);
   end
   else if (OwnerShip <> nil) and (OwnerShip.CurrentStar = CurrentStar) and (OwnerShip.CurrentPlanet <> nil) then
     OrderMove(OwnerShip.CurrentPlanet.GetPosition, False)
   else OrderRandomFreeFlightMove;
 end;
-{ @end $65E300 }
+{ @end $5AA034 }
 
-{ @routine $65E468 TTranclucator_BuildReachablePlanetQueue }
+{ @routine $5AA114 TTranclucator_BuildReachablePlanetQueue }
 procedure TTranclucator.BuildReachablePlanetQueue;
 begin
 
 end;
-{ @end $65E468 }
+{ @end $5AA114 }
 
-{ @routine $65E474 TTranclucator_CanQueueReachablePlanet }
+{ @routine $5AA118 TTranclucator_CanQueueReachablePlanet }
 function TTranclucator.CanQueueReachablePlanet(Planet: TPlanet): Boolean;
 begin
   Result := False;
 end;
-{ @end $65E474 }
+{ @end $5AA118 }
 
-{ @routine $65E48C TTranclucator_TryCollectPreferredFloatingLoot }
+{ @routine $5AA11C TTranclucator_TryCollectPreferredFloatingLoot }
 function TTranclucator.TryCollectPreferredFloatingLoot(MaxTravelDays: Integer): Boolean;
 var I: Integer;
     Item, TargetItem: TItem;
@@ -752,36 +745,36 @@ begin
     BestDistance := 10000;
     for I := 0 to CurrentStar.Items.Count - 1 do
     begin
-      Item := TItem(CurrentStar.Items[I]);
+      Item := CurrentStar.Items[I];
       if (CalculateCargoHookPower(GetCargoHook) >= Item.Weight) and
         ((Item.ScriptItem = nil) or (TScriptItem(Item.ScriptItem).Name = '')) and
         not (Item is TArtefactTranclucator) then
       begin
         if Item is TGoods then
         begin
-          if not CollectionPermissions[tckGoods] then Continue;
+          if not CollectionPermissions[collect_goods] then Continue;
         end
         else if Item is TArtefact then
         begin
-          if not CollectionPermissions[tckArtefact] then Continue;
+          if not CollectionPermissions[collect_artefacts] then Continue;
         end
         else if Item is TMicroModule then
         begin
-          if not CollectionPermissions[tckMicroModule] then Continue;
+          if not CollectionPermissions[collect_micromodules] then Continue;
         end
         else if Item is TCountableItem then
         begin
-          if not CollectionPermissions[tckCountable] then Continue;
+          if not CollectionPermissions[collect_stackables] then Continue;
         end
         else if Item is TUselessItem then
         begin
-          if not CollectionPermissions[tckUseless] then Continue;
+          if not CollectionPermissions[collect_misc_items] then Continue;
         end
-        else if Item.ItemType in [t_FuelTanks..t_CustomWeapon] then
+        else if Item.ItemType in [item_fuel_tanks..item_custom_weapon] then
         begin
-          if not CollectionPermissions[tckEquipment] then Continue;
+          if not CollectionPermissions[collect_equipment] then Continue;
         end
-        else if not CollectionPermissions[tckOther] then Continue;
+        else if not CollectionPermissions[collect_other] then Continue;
         if (CountOtherShipsTargetingItem(Item) <= 0) and (CargoFreeSpace - GetReservedPickupWeight >= Item.Weight) then
         begin
           if IsItemInPickupRange(Item) then AddPickupTarget(Item, False)
@@ -799,29 +792,29 @@ begin
       end;
     end;
     if TargetItem <> nil then OrderMove(GetPickupApproachPosition(TargetItem.Position), True);
-    if not HaveTarget and (Order = soMove) then OrderNone(False);
-    if Order = soMove then Result := True;
+    if not HaveTarget and (Order = order_move) then OrderNone(False);
+    if Order = order_move then Result := True;
   end;
 end;
-{ @end $65E48C }
+{ @end $5AA11C }
 
-{ @routine $65E748 TTranclucator_EquipEssentialInventory }
+{ @routine $5AA38C TTranclucator_EquipEssentialInventory }
 procedure TTranclucator.EquipEssentialInventory;
 var I: Integer;
     Item: TItem;
 begin
   for I := 1 to Inventory.Count - 1 do
   begin
-    Item := TItem(Inventory[I]);
-    case Byte(Item.ItemType) of
-      Ord(t_FuelTanks):
+    Item := Inventory[I];
+    case Item.ItemType of
+      item_fuel_tanks:
         if GetFuelTanks = nil then EquipItem(Item as TFuelTanks)
         else if GetFuelTanks.Weight > Item.Weight then
         begin
           UnequipSlot(GetFuelTanks.ItemType, 0);
           EquipItem(Item as TFuelTanks);
         end;
-      Ord(t_Engine):
+      item_engine:
         if GetEngine = nil then EquipItem(Item as TEngine)
         else if CalculateItemEffectiveness(Item) > CalculateItemEffectiveness(GetEngine) then
         begin
@@ -832,9 +825,9 @@ begin
   end;
   RefreshDerivedStats(True);
 end;
-{ @end $65E748 }
+{ @end $5AA38C }
 
-{ @routine $65E8A0 TTranclucator_AssignWeaponTargetsInStar }
+{ @routine $5AA4BC TTranclucator_AssignWeaponTargetsInStar }
 procedure TTranclucator.AssignWeaponTargetsInStar;
 var I, J, AssignedCount: Integer;
     Ship: TShip;
@@ -879,8 +872,8 @@ begin
     if CurrentStar.Battle <> 0 then
       for I := 0 to CurrentStar.Ships.Count - 1 do
       begin
-        Ship := TShip(CurrentStar.Ships[I]);
-        if (Ship.OwnerId = oiDominator) and Ship.InNormalSpace then
+        Ship := CurrentStar.Ships[I];
+        if (Ship.OwnerId = owner_dominator) and Ship.InNormalSpace then
         begin
           Distance := PointDistance(Position, Ship.Position);
           for J := 1 to WeaponCount do
@@ -897,10 +890,13 @@ begin
       end;
     for I := 0 to CurrentStar.Ships.Count - 1 do
     begin
-      Ship := TShip(CurrentStar.Ships[I]);
-      if Ship.InNormalSpace and (Ship <> Self) and (Ship <> OwnerShip) and
-        ((RelationToShip(Ship) < RelationBadMin) or (Ship = EnemyShip) or (Ship.EnemyShip = Self)) then
-        for J := 1 to WeaponCount do
+      Ship := CurrentStar.Ships[I];
+      if not Ship.InNormalSpace then Continue;
+      if Ship = Self then Continue;
+      if Ship = OwnerShip then Continue;
+      if RelationToShip(Ship) >= RelationBadMin then
+        if (Ship <> EnemyShip) and (Ship.EnemyShip <> Self) then Continue;
+      for J := 1 to WeaponCount do
         begin
           Weapon := Weapons[J];
           if (Weapon.Target = nil) and IsEquipmentUsable(Weapon) and
@@ -912,16 +908,16 @@ begin
           end;
         end;
     end;
-    if GetPlayer.CurrentStar = CurrentStar then
+    if CurrentStar = GetPlayer.CurrentStar then
       for I := 0 to CurrentStar.Asteroids.Count - 1 do
       begin
-        Asteroid := TAsteroid(CurrentStar.Asteroids[I]);
+        Asteroid := CurrentStar.Asteroids[I];
         Distance := PointDistanceSquared(Position, Asteroid.Position);
         if Distance <= AsteroidTargetRangeSquared then
           for J := 1 to WeaponCount do
           begin
             Weapon := Weapons[J];
-            if not (Weapon.GetWeaponInfo^.ShotType in [wstAreaDamage..wstRocket]) and
+            if not (Weapon.GetWeaponInfo^.ShotType in [shot_area_damage..shot_rocket]) and
               (Weapon.Target = nil) and IsEquipmentUsable(Weapon) and (Sqr(GetWeaponRange(Weapon)) >= Distance) then
             begin
               Weapon.Target := Asteroid;
@@ -933,118 +929,121 @@ begin
       end;
   end;
 end;
-{ @end $65E8A0 }
+{ @end $5AA4BC }
 
-{ @routine $65EE68 TTranclucator_SelectEnemyShipInStar }
+{ @routine $5AA974 TTranclucator_SelectEnemyShipInStar }
 procedure TTranclucator.SelectEnemyShipInStar;
 begin
   EnemyShip := nil;
 end;
-{ @end $65EE68 }
+{ @end $5AA974 }
 
-{ @routine $65EE80 TTranclucator_EngageEnemyShip }
+{ @routine $5AA980 TTranclucator_EngageEnemyShip }
 procedure TTranclucator.EngageEnemyShip;
 begin
 
 end;
-{ @end $65EE80 }
+{ @end $5AA980 }
 
-{ @routine $65EE8C TTranclucator_RelationToNonRanger }
+{ @routine $5AA984 TTranclucator_RelationToNonRanger }
 function TTranclucator.RelationToNonRanger(Ship: TShip): Byte;
 begin
-  if Ship.TypeId in [stKling, stTranclucator] then Result := 50 else Result := 100;
+  if Ship.TypeId in [ship_dominator, ship_tranclucator] then Result := 50 else Result := 100;
 end;
-{ @end $65EE8C }
+{ @end $5AA984 }
 
-{ @routine $65EEB8 TTranclucator_RelationToRanger }
+{ @routine $5AA998 TTranclucator_RelationToRanger }
 function TTranclucator.RelationToRanger(Ranger: Pointer): Byte;
 begin
   Result := 100;
 end;
-{ @end $65EEB8 }
+{ @end $5AA998 }
 
-{ @routine $65EED0 TTranclucator_ChangeRelationToRanger }
+{ @routine $5AA99C TTranclucator_ChangeRelationToRanger }
 procedure TTranclucator.ChangeRelationToRanger(Ranger: Pointer; Amount: Integer);
 begin
 
 end;
-{ @end $65EED0 }
+{ @end $5AA99C }
 
-{ @routine $65EEE4 TTranclucator_ReactToAttack }
+{ @routine $5AA9A0 TTranclucator_ReactToAttack }
 procedure TTranclucator.ReactToAttack(Attacker: TShip);
 begin
-  if (OwnerShip = nil) or ((OwnerShip <> Attacker) and
-    (not (Attacker is TTranclucator) or (TTranclucator(Attacker).OwnerShip <> OwnerShip))) then EnemyShip := Attacker;
+  if OwnerShip <> nil then begin
+    if OwnerShip = Attacker then Exit;
+    if (Attacker is TTranclucator) and (TTranclucator(Attacker).OwnerShip = OwnerShip) then Exit;
+  end;
+  EnemyShip := Attacker;
 end;
-{ @end $65EEE4 }
+{ @end $5AA9A0 }
 
-{ @routine $65EF40 TTranclucator_RecomputeFearState }
+{ @routine $5AA9DC TTranclucator_RecomputeFearState }
 function TTranclucator.RecomputeFearState: Boolean;
 begin
   Result := False;
 end;
-{ @end $65EF40 }
+{ @end $5AA9DC }
 
-{ @routine $65EF54 TTranclucator_AcceptsRansomDemandFrom }
+{ @routine $5AA9E0 TTranclucator_AcceptsRansomDemandFrom }
 function TTranclucator.AcceptsRansomDemandFrom(Ship: TShip): Boolean;
 begin
   Result := False;
 end;
-{ @end $65EF54 }
+{ @end $5AA9E0 }
 
-{ @routine $65EF6C TTranclucator_TrustsAttackRequester }
+{ @routine $5AA9E4 TTranclucator_TrustsAttackRequester }
 function TTranclucator.TrustsAttackRequester(Ship: TShip): Boolean;
 begin
   Result := Ship = OwnerShip;
 end;
-{ @end $65EF6C }
+{ @end $5AA9E4 }
 
-{ @routine $65EF90 TTranclucator_AcceptsAppealFrom }
+{ @routine $5AA9F0 TTranclucator_AcceptsAppealFrom }
 function TTranclucator.AcceptsAppealFrom(Ship: TShip): Boolean;
 begin
   Result := Ship = OwnerShip;
 end;
-{ @end $65EF90 }
+{ @end $5AA9F0 }
 
-{ @routine $65EFB4 TTranclucator_ProcessCombatDialogue }
+{ @routine $5AA9FC TTranclucator_ProcessCombatDialogue }
 procedure TTranclucator.ProcessCombatDialogue;
 begin
 
 end;
-{ @end $65EFB4 }
+{ @end $5AA9FC }
 
-{ @routine $65EFC0 TTranclucator_ReactToExtortionDemand }
+{ @routine $5AAA00 TTranclucator_ReactToExtortionDemand }
 procedure TTranclucator.ReactToExtortionDemand(Ranger: Pointer);
 begin
 
 end;
-{ @end $65EFC0 }
+{ @end $5AAA00 }
 
-{ @routine $65EFD0 TTranclucator_BuildMoneyExtortionResponse }
+{ @routine $5AAA04 TTranclucator_BuildMoneyExtortionResponse }
 function TTranclucator.BuildMoneyExtortionResponse(OtherShip: TShip; var Response: WideString; DemandedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $65EFD0 }
+{ @end $5AAA04 }
 
-{ @routine $65F028 TTranclucator_BuildCargoExtortionResponse }
+{ @routine $5AAA50 TTranclucator_BuildCargoExtortionResponse }
 function TTranclucator.BuildCargoExtortionResponse(OtherShip: TShip; var Response: WideString): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $65F028 }
+{ @end $5AAA50 }
 
-{ @routine $65F07C TTranclucator_BuildTrucePaymentResponse }
+{ @routine $5AAA94 TTranclucator_BuildTrucePaymentResponse }
 function TTranclucator.BuildTrucePaymentResponse(OtherShip: TShip; var Response: WideString; OfferedAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Talk not supporting';
 end;
-{ @end $65F07C }
+{ @end $5AAA94 }
 
-{ @routine $65F0D4 TTranclucator_BuildAttackRequestResponse }
+{ @routine $5AAAE0 TTranclucator_BuildAttackRequestResponse }
 function TTranclucator.BuildAttackRequestResponse(Requester: TShip; var Response: WideString; Target: TShip): Boolean;
 begin
   Result := True;
@@ -1053,144 +1052,152 @@ begin
   FollowOwner := False;
   SeekItems := False;
 end;
-{ @end $65F0D4 }
+{ @end $5AAAE0 }
 
-{ @routine $65F1A0 TTranclucator_AcceptPartnershipOffer }
+{ @routine $5AABA4 TTranclucator_AcceptPartnershipOffer }
 function TTranclucator.AcceptPartnershipOffer(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $65F1A0 }
+{ @end $5AABA4 }
 
-{ @routine $65F1F0 TTranclucator_BuildPartnershipOfferResponse }
+{ @routine $5AABE8 TTranclucator_BuildPartnershipOfferResponse }
 function TTranclucator.BuildPartnershipOfferResponse(OtherShip: TShip; var Response: WideString; PaymentAmount: Integer): Boolean;
 begin
   Result := False;
   Response := 'Not supporting';
 end;
-{ @end $65F1F0 }
+{ @end $5AABE8 }
 
-{ @routine $65F240 TTranclucator_RefreshCurrentStanding }
+{ @routine $5AAC2C TTranclucator_RefreshCurrentStanding }
 procedure TTranclucator.RefreshCurrentStanding;
-var StandingMode: TScriptStandingOverrideMode;
+var StandingMode: TStandingOverride;
 begin
   StandingMode := GetScriptStandingOverrideMode;
-  if StandingMode = ssmCustomFaction then CurrentStanding := ssCustom
-  else if StandingMode <> ssmFixed then
+  if StandingMode = override_custom_faction then
   begin
-    if OwnerShip = nil then CurrentStanding := ssUnaligned
-    else
-    begin
-      OwnerShip.RefreshCurrentStanding;
-      if (OwnerShip.CurrentStar = CurrentStar) or (OwnerShip.CurrentStanding in [ssCoalitionMilitary, ssPirateMilitary]) then
-        CurrentStanding := OwnerShip.CurrentStanding
-      else if OwnerShip.CurrentStanding in [ssCoalitionActive, ssCoalitionPassive] then
-      begin
-        if CurrentStar.ControlFaction in [sfCoalition, sfDominators] then CurrentStanding := ssCoalitionActive else CurrentStanding := ssNeutral;
-      end
-      else if OwnerShip.CurrentStanding in [ssPiratePassive, ssPirateActive] then
-      begin
-        if CurrentStar.ControlFaction in [sfDominators, sfPirates] then CurrentStanding := ssPirateActive else CurrentStanding := ssNeutral;
-      end
-      else CurrentStanding := OwnerShip.CurrentStanding;
-    end;
+    CurrentStanding := standing_custom;
+    Exit;
   end;
+  if StandingMode = override_fixed then Exit;
+  if OwnerShip = nil then
+  begin
+    CurrentStanding := standing_unaligned;
+    Exit;
+  end;
+  OwnerShip.RefreshCurrentStanding;
+  if (OwnerShip.CurrentStar = CurrentStar) or (OwnerShip.CurrentStanding in [standing_coalition_military, standing_pirate_military]) then
+  begin
+    CurrentStanding := OwnerShip.CurrentStanding;
+    Exit;
+  end;
+  if OwnerShip.CurrentStanding in [standing_coalition_active, standing_coalition_passive] then
+  begin
+    if CurrentStar.ControlFaction in [faction_coalition, faction_dominators] then CurrentStanding := standing_coalition_active else CurrentStanding := standing_neutral;
+    Exit;
+  end;
+  if OwnerShip.CurrentStanding in [standing_pirate_passive, standing_pirate_active] then
+  begin
+    if CurrentStar.ControlFaction in [faction_dominators, faction_pirates] then CurrentStanding := standing_pirate_active else CurrentStanding := standing_neutral;
+    Exit;
+  end;
+  CurrentStanding := OwnerShip.CurrentStanding;
 end;
-{ @end $65F240 }
+{ @end $5AAC2C }
 
-{ @routine $65F378 TTranclucator_EvaluateStatBonus }
+{ @routine $5AAD14 TTranclucator_EvaluateStatBonus }
 function TTranclucator.EvaluateStatBonus(BonusKind: TEquipmentBonusKind; Value: Integer): Single;
-const ScannableDamageFlags = [dkScanBonus..dkDroidBlock];
+const ScannableDamageFlags = [damage_flag_scanner_bonus..damage_flag_droid_block];
 begin
   Result := 0;
   if Value = 0 then Exit;
   case BonusKind of
-    bonHull: Result := Value * 200;
-    bonFuel: Result := 0;
-    bonSpeed: Result := Value;
-    bonJump: Result := 0;
-    bonRadar: Result := 0;
-    bonScan: Result := Value * 20 * CountWeaponsByDamageFlags(ScannableDamageFlags);
-    bonDroid: Result := Value * 10 / Math.Max(0.1, GetHull.GetFragilityFactor([]));
-    bonHook: Result := (Value * 0.1 + Math.Min(Value, HullBaseSize * EquipmentSizeFactors[5])) * 1.0;
-    bonDef: Result := Value * 5 * 100 / Math.Max(5, 100 - Value) * 45 / Math.Max(5, 45 - Value);
-    bonWEnergy: Result := Value * 10;
-    bonWSplinter: Result := Value * 10;
-    bonWMissile: Result := (Ord(GetRadarRange > 0) * 0.9 + 0.1) * (Value * 10);
-    bonWRadius: Result := Sqr(Math.Max(100, SmoothedEnemySpeed) / Math.Max(100, SmoothedSpeed)) * Value;
-    bonHookRadius: Result := Value * 0.1;
-    bonMass: Result := RemapClamped(Value, HullMassEvaluationStart, HullMassEvaluationEnd, 1, 0.333) * 5000;
-    bonSlotRadar:
-      if (GetSlotCount(sskRadar) = 0) and (Value > 0) then
+    bonus_armor: Result := Value * 200;
+    bonus_fuel_capacity: Result := 0;
+    bonus_speed: Result := Value;
+    bonus_jump_range: Result := 0;
+    bonus_radar_range: Result := 0;
+    bonus_scanner_power: Result := Value * 20 * CountWeaponsByDamageFlags(ScannableDamageFlags);
+    bonus_repair_points: Result := Value * 10 / Math.Max(0.1, GetHull.GetFragilityFactor([]));
+    bonus_hook_power: Result := (Value * 0.1 + Math.Min(Value, HullBaseSize * EquipmentSizeFactors[5])) * 1.0;
+    bonus_defense: Result := Value * 5 * 100 / Math.Max(5, 100 - Value) * 45 / Math.Max(5, 45 - Value);
+    bonus_energy_damage: Result := Value * 10;
+    bonus_splinter_damage: Result := Value * 10;
+    bonus_missile_damage: Result := (Ord(GetRadarRange > 0) * 0.9 + 0.1) * (Value * 10);
+    bonus_weapon_range: Result := Sqr(Math.Max(100, SmoothedEnemySpeed) / Math.Max(100, SmoothedSpeed)) * Value;
+    bonus_hook_range: Result := Value * 0.1;
+    bonus_mass: Result := RemapClamped(Value, HullMassEvaluationStart, HullMassEvaluationEnd, 1, 0.333) * 5000;
+    bonus_radar_slots:
+      if (GetSlotCount(slot_radar) = 0) and (Value > 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * 0.3
       else if (GetRadar <> nil) and (Value < 0) then
-        Result := -TranclucatorSlotBonusWeights[BonusKind] - TranclucatorSlotBonusWeights[bonSlotWeapon] * CountMissileWeapons
-      else if (GetSlotCount(sskRadar) = 1) and (Value < 0) then
+        Result := -TranclucatorSlotBonusWeights[BonusKind] - TranclucatorSlotBonusWeights[bonus_weapon_slots] * CountMissileWeapons
+      else if (GetSlotCount(slot_radar) = 1) and (Value < 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * -0.3;
-    bonSlotScaner:
-      if (GetSlotCount(sskScanner) = 0) and (Value > 0) then
+    bonus_scanner_slots:
+      if (GetSlotCount(slot_scanner) = 0) and (Value > 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * 0.3
       else if (GetScanner <> nil) and (Value < 0) then
-        Result := -TranclucatorSlotBonusWeights[BonusKind] - CountWeaponsByDamageFlags(ScannableDamageFlags) * 0.1 * TranclucatorSlotBonusWeights[bonSlotWeapon]
-      else if (GetSlotCount(sskScanner) = 1) and (Value < 0) then
+        Result := -TranclucatorSlotBonusWeights[BonusKind] - CountWeaponsByDamageFlags(ScannableDamageFlags) * 0.1 * TranclucatorSlotBonusWeights[bonus_weapon_slots]
+      else if (GetSlotCount(slot_scanner) = 1) and (Value < 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * -0.3;
-    bonSlotDroid:
-      if (GetSlotCount(sskRepairRobot) = 0) and (Value > 0) then
+    bonus_repair_robot_slots:
+      if (GetSlotCount(slot_repair_robot) = 0) and (Value > 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * 0.3
       else if (GetRepairRobot <> nil) and (Value < 0) then
         Result := -TranclucatorSlotBonusWeights[BonusKind]
-      else if (GetSlotCount(sskRepairRobot) = 1) and (Value < 0) then
+      else if (GetSlotCount(slot_repair_robot) = 1) and (Value < 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * -0.3;
-    bonSlotHook:
-      if (GetSlotCount(sskCargoHook) = 0) and (Value > 0) then
+    bonus_cargo_hook_slots:
+      if (GetSlotCount(slot_cargo_hook) = 0) and (Value > 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * 0.3
       else if (GetCargoHook <> nil) and (Value < 0) then
         Result := -TranclucatorSlotBonusWeights[BonusKind]
-      else if (GetSlotCount(sskCargoHook) = 1) and (Value < 0) then
+      else if (GetSlotCount(slot_cargo_hook) = 1) and (Value < 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * -0.3;
-    bonSlotDef:
-      if (GetSlotCount(sskDefGenerator) = 0) and (Value > 0) then
+    bonus_defense_slots:
+      if (GetSlotCount(slot_defense_generator) = 0) and (Value > 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * 0.3
       else if (GetDefGenerator <> nil) and (Value < 0) then
         Result := -TranclucatorSlotBonusWeights[BonusKind]
-      else if (GetSlotCount(sskDefGenerator) = 1) and (Value < 0) then
+      else if (GetSlotCount(slot_defense_generator) = 1) and (Value < 0) then
         Result := TranclucatorSlotBonusWeights[BonusKind] * -0.3;
-    bonSlotWeapon:
+    bonus_weapon_slots:
       begin
-        if (GetSlotCount(sskWeapon) < 5) and (Value > 0) then
-          Result := Math.Min(Value, 5 - GetSlotCount(sskWeapon)) * TranclucatorSlotBonusWeights[BonusKind];
+        if (GetSlotCount(slot_weapon) < 5) and (Value > 0) then
+          Result := Math.Min(Value, 5 - GetSlotCount(slot_weapon)) * TranclucatorSlotBonusWeights[BonusKind];
         if Value < 0 then
-          Result := Math.Max(Value, -GetSlotCount(sskWeapon)) * TranclucatorSlotBonusWeights[BonusKind];
-        if CountEquippedWeapons > Math.Max(Value + GetSlotCount(sskWeapon), 1) then
-          Result := Result - (CountEquippedWeapons - Math.Max(1, Value + GetSlotCount(sskWeapon))) * (TranclucatorSlotBonusWeights[BonusKind] * 0.6);
+          Result := Math.Max(Value, -GetSlotCount(slot_weapon)) * TranclucatorSlotBonusWeights[BonusKind];
+        if CountEquippedWeapons > Math.Max(Value + GetSlotCount(slot_weapon), 1) then
+          Result := Result - (CountEquippedWeapons - Math.Max(1, Value + GetSlotCount(slot_weapon))) * (TranclucatorSlotBonusWeights[BonusKind] * 0.6);
       end;
-    bonSlotArt:
+    bonus_artefact_slots:
       begin
-        if (GetSlotCount(sskArtefact) < DefaultHullSlotCounts[sskArtefact]) and (Value > 0) then
-          Result := Math.Min(Value, DefaultHullSlotCounts[sskArtefact] - GetSlotCount(sskArtefact)) * TranclucatorSlotBonusWeights[BonusKind];
+        if (GetSlotCount(slot_artefact) < DefaultHullSlotCounts[slot_artefact]) and (Value > 0) then
+          Result := Math.Min(Value, DefaultHullSlotCounts[slot_artefact] - GetSlotCount(slot_artefact)) * TranclucatorSlotBonusWeights[BonusKind];
         if Value < 0 then
-          Result := Math.Max(Value, -GetSlotCount(sskArtefact)) * TranclucatorSlotBonusWeights[BonusKind];
-        if (Artefacts <> nil) and (Artefacts.Count > Math.Max(Value + GetSlotCount(sskArtefact), 0)) then Result := -1000;
+          Result := Math.Max(Value, -GetSlotCount(slot_artefact)) * TranclucatorSlotBonusWeights[BonusKind];
+        if (Artefacts <> nil) and (Artefacts.Count > Math.Max(Value + GetSlotCount(slot_artefact), 0)) then Result := -1000;
       end;
-    bonSlotForsage:
-      if (GetSlotCount(sskAfterburner) = 0) and (Value > 0) then Result := TranclucatorSlotBonusWeights[BonusKind]
-      else if (GetSlotCount(sskAfterburner) = 1) and (Value < 0) then Result := -TranclucatorSlotBonusWeights[BonusKind];
-    bonSkill1..bonSkill6:
+    bonus_afterburner_slots:
+      if (GetSlotCount(slot_afterburner) = 0) and (Value > 0) then Result := TranclucatorSlotBonusWeights[BonusKind]
+      else if (GetSlotCount(slot_afterburner) = 1) and (Value < 0) then Result := -TranclucatorSlotBonusWeights[BonusKind];
+    bonus_accuracy..bonus_leadership:
       begin
         if Value > 0 then
-          Result := Math.Min(6 - GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]), Value) * TranclucatorSkillBonusWeights[BonusKind];
-        if (Value > 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]) > 6) then
-          Result := (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]) - 6) * (TranclucatorSkillBonusWeights[BonusKind] * 0.05) + Result;
+          Result := Math.Min(6 - GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]), Value) * TranclucatorSkillBonusWeights[BonusKind];
+        if (Value > 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]) > 6) then
+          Result := (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]) - 6) * (TranclucatorSkillBonusWeights[BonusKind] * 0.05) + Result;
         if Value < 0 then
-          Result := Math.Min(GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]), -Value) * -TranclucatorSkillBonusWeights[BonusKind];
-        if (Value < 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)]) < 0) then
-          Result := (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[Ord(BonusKind) - Ord(bonSkill1)])) * (TranclucatorSkillBonusWeights[BonusKind] * 0.03) + Result;
+          Result := Math.Min(GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]), -Value) * -TranclucatorSkillBonusWeights[BonusKind];
+        if (Value < 0) and (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind]) < 0) then
+          Result := (Value + GetEffectiveSkillLevel(EquipmentBonusSkills[BonusKind])) * (TranclucatorSkillBonusWeights[BonusKind] * 0.03) + Result;
       end;
   else
     Result := 0;
   end;
 end;
-{ @end $65F378 }
+{ @end $5AAD14 }
 
 end.

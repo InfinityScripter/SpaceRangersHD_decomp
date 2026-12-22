@@ -3,7 +3,9 @@ unit aVector;
 // used by galaxy geometry; native PACKAGEINFO visits aVector in the model graph.
 interface
 uses Classes, EC_Struct, Types;
+
 type
+  PPolygonEdge = ^TPolygonEdge;
   TRectF = record // @size 0x10
     Left: Single; // @offset $00
     Top: Single; // @offset $04
@@ -15,8 +17,8 @@ type
     First: TPointF; // @offset $00
     Last: TPointF; // @offset $08
     // The remaining twelve bytes are not initialized by edge extraction.
+    Gap10: array[0..11] of Byte; { @offset 16 }
   end;
-  PPolygonEdge = ^TPolygonEdge;
 
   TPolygon2D = class(TObject) // @size 0x3C
   public
@@ -29,88 +31,101 @@ type
     CachedArea: Single; // @offset $20
     AreaValid: Boolean; // @offset $24
     Bounds: TRectF; // @offset $28
+    Gap38: array[0..0] of Byte; { @offset 56 }
     Flag39: Boolean; // @offset $39  Cleared on geometry changes; other meaning unresolved.
-    constructor Create; // @addr 0x4D9E9C
-    constructor CreateTriangle(A, B, C: TPointF); // @addr $4D9F5C
-    destructor Destroy; override; // @addr $4DA048
-    procedure Clear; // @addr $4DA094
-    procedure SetRectangle(Rect: TRect); // @addr $4DA14C
-    procedure TakePoints(NewPoints: TList); // @addr $4DA2B0 @note "Takes ownership of the list and its PPointF entries."
-    procedure SetTriangle(A, B, C: TPointF); // @addr $4DA2F4
-    procedure RecalculateBounds; // @addr $4DA3C0
-    procedure InsertAfter(Polygon: TPolygon2D); // @addr $4DA558
-    procedure SplitChainByLine(A, B, C: Single); // @addr $4DA59C
-    procedure SplitChainByPoints(First, Last: TPointF); // @addr $4DA92C
-    function ExtractFollowingGroup(Id: Integer): TPolygon2D; // @addr $4DA974
-    function ContainsPoint(Point: TPointF): Boolean; // @addr $4DAA3C
-    function ChainContainsPoint(Point: TPointF): Boolean; // @addr $4DAB34
-    function FindContainingPolygon(Point: TPointF): TPolygon2D; // @addr $4DAB84
-    function AssignGroupAtPoint(Point: TPointF; Id: Integer): Boolean; // @addr $4DABD0
-    function ExtractBoundaryEdges: TList; // @addr $4DAC2C
-    function MergeUnsharedEdges(First, Second: TList): TList; // @addr $4DAC88 @note "Consumes both lists and frees their edge records."
-    function ExtractEdges: TList; // @addr $4DAEC8 @note "Caller owns the list and its PPolygonEdge entries."
-    procedure ResetChainGroups; // @addr $4DAF94
-    function GetChainItem(Index: Integer): TPolygon2D; // @addr $4DB004
-    function GetArea: Single; // @addr $4DB044 @note "The first uncached call fills CachedArea but returns zero; later calls return the cache."
-    function GetChainArea: Single; // @addr $4DB1D4
-    function IntersectsPolygon(Polygon: TPolygon2D): Boolean; // @addr $4DB214
-    function IntersectsEdge(Edge: PPolygonEdge): Boolean; // @addr $4DB2AC
-    function IntersectsSegment(First, Last: TPointF): Boolean; // @addr $4DB378
-    function ChainSelfIntersects: Boolean; // @addr $4DB3C0
-    function IntersectsChain(Polygon: TPolygon2D): Boolean; // @addr $4DB42C
-    procedure Append(Polygon: TPolygon2D); // @addr 0x4DA504 @note "Appends at the tail and sets Polygon.Previous; requires nonnil Polygon."
-    function CountChain: Integer; // @addr 0x4DAFD0 @note "Includes Self; nil returns zero."
+    constructor Create; // @addr 0x007CED1C
+    constructor CreateTriangle(A: TPointF; B: TPointF; C: TPointF); // @addr $7CEDBC
+    destructor Destroy; override; // @addr $7CEE88
+    procedure Clear; // @addr $7CEEBC
+    procedure SetRectangle(Rect: TRect); // @addr $7CEF48
+    procedure TakePoints(NewPoints: TList); // @addr $7CF070 @note "Takes ownership of the list and its PPointF entries."
+    procedure SetTriangle(A: TPointF; B: TPointF; C: TPointF); // @addr $7CF09C
+    procedure RecalculateBounds; // @addr $7CF13C
+    procedure Append(Polygon: TPolygon2D); // @addr 0x007CF214 @note "Appends at the tail and sets Polygon.Previous; requires nonnil Polygon."
+    procedure InsertAfter(Polygon: TPolygon2D); // @addr $7CF230
+    procedure SplitChainByLine(A: Single; B: Single; C: Single); // @addr $7CF248
+    procedure SplitChainByPoints(First: TPointF; Last: TPointF); // @addr $7CF550
+    function ExtractFollowingGroup(Id: Integer): TPolygon2D; // @addr $7CF59C
+    function ContainsPoint(Point: TPointF): Boolean; // @addr $7CF608
+    function ChainContainsPoint(Point: TPointF): Boolean; // @addr $7CF6D0
+    function FindContainingPolygon(Point: TPointF): TPolygon2D; // @addr $7CF704
+    function AssignGroupAtPoint(Point: TPointF; Id: Integer): Boolean; // @addr $7CF734
+    function ExtractBoundaryEdges: TList; // @addr $7CF76C
+    function MergeUnsharedEdges(First: TList; Second: TList): TList; // @addr $7CF7AC @note "Consumes both lists and frees their edge records."
+    function ExtractEdges: TList; // @addr $7CF9BC @note "Caller owns the list and its PPolygonEdge entries."
+    procedure ResetChainGroups; // @addr $7CFA54
+    function CountChain: Integer; // @addr 0x007CFA70 @note "Includes Self; nil returns zero."
+    function GetChainItem(Index: Integer): TPolygon2D; // @addr $7CFA84
+    function GetArea: Single; // @addr $7CFA98 @note "The first uncached call fills CachedArea but returns zero; later calls return the cache."
+    function GetChainArea: Single; // @addr $7CFC14
+    function IntersectsPolygon(Polygon: TPolygon2D): Boolean; // @addr $7CFC3C
+    function IntersectsEdge(Edge: PPolygonEdge): Boolean; // @addr $7CFCAC
+    function IntersectsSegment(First: TPointF; Last: TPointF): Boolean; // @addr $7CFD48
+    function ChainSelfIntersects: Boolean; // @addr $7CFD8C
+    function IntersectsChain(Polygon: TPolygon2D): Boolean; // @addr $7CFDC8
   end;
 
-function PerpendicularVector(Point: TPointF): TPointF; // @addr $4D94E8
-function DotProductF(Left, Right: TPointF): Single; // @addr $4D9514
-function VectorLengthF(Point: TPointF): Single; // @addr $4D9548
-function IsRightOfDirectedLine(Point, Origin, Direction: TPointF): Boolean; // @addr $4D957C
-function IsLeftOfDirectedLine(Point, Origin, Direction: TPointF): Boolean; // @addr $4D95F4
-function MakeVectorF(X, Y: Single): TPointF; // @addr $4D966C @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
-function VectorBetweenPoints(First, Last: TPointF): TPointF; // @addr $4D968C
-procedure GetLineEquation(First, Last: TPointF; var A, B, C: Single); // @addr $4D96C4
-function IntersectLinesF(First1, Last1, First2, Last2: TPointF): TPointF; // @addr $4D9780
-function IntersectSegmentWithLine(First, Last: TPointF; A, B, C: Single; var Intersection: TPointF): Boolean; // @addr $4D9874 @ida "bool __userpurge $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Intersection@<ecx>, float A@<^8>, float B@<^4>, float C@<^0>);"
-function IntersectSegmentWithDirectedLine(First, Last, LineFirst, LineLast: TPointF; var Intersection: TPointF): Boolean; // @addr $4D999C
-function IntersectSegmentsF(First1, Last1, First2, Last2: TPointF; var Intersection: TPointF): Boolean; // @addr $4D9A2C
-function MakeRectF(Left, Top, Right, Bottom: Single): TRectF; // @addr $4D9A98 @ida "void __userpurge $name(TRectF *Result@<eax>, float Left@<^12>, float Top@<^8>, float Right@<^4>, float Bottom@<^0>);"
-function RectFromPointsF(First, Last: TPointF): TRectF; // @addr $4D9AC8
-function PointsNearlyEqualF(First, Last: TPointF): Boolean; // @addr $4D9B0C
-function SegmentsNearlyEqualF(First1, Last1, First2, Last2: TPointF): Boolean; // @addr $4D9B70
-function ScalarsNearlyEqualF(First, Last: Single): Boolean; // @addr $4D9BE8
-function PointDistanceF(First, Last: TPointF): Single; // @addr $4D9C20
-function PointSegmentDistanceF(First, Last, Point: TPointF): Single; // @addr $4D9C5C
-function ClassifyPointToSegment(First, Last, Point: TPointF): Integer; // @addr $4D9D20
+const
+  point_relation_left = 1;
+  point_relation_right = 2;
+  point_relation_before_first = 3;
+  point_relation_after_last = 4;
+  point_relation_interior = 5;
+  point_relation_first_endpoint = 6;
+  point_relation_last_endpoint = 7;
+function PerpendicularVector(Point: TPointF): TPointF; // @addr $7CE3C8
+function DotProductF(Left: TPointF; Right: TPointF): Single; // @addr $7CE3E8
+function VectorLengthF(Point: TPointF): Single; // @addr $7CE41C
+function IsRightOfDirectedLine(Point: TPointF; Origin: TPointF; Direction: TPointF): Boolean; // @addr $7CE44C
+function IsLeftOfDirectedLine(Point: TPointF; Origin: TPointF; Direction: TPointF): Boolean; // @addr $7CE4C4
+function MakeVectorF(X: Single; Y: Single): TPointF; // @addr $7CE53C @ida "void __userpurge $name(TPointF *Result@<eax>, float X@<^4>, float Y@<^0>);"
+function VectorBetweenPoints(First: TPointF; Last: TPointF): TPointF; // @addr $7CE550
+procedure GetLineEquation(First: TPointF; Last: TPointF; var A: Single; var B: Single; var C: Single); // @addr $7CE580
+function IntersectLinesF(First1: TPointF; Last1: TPointF; First2: TPointF; Last2: TPointF): TPointF; // @addr $7CE620
+function IntersectSegmentWithLine(First: TPointF; Last: TPointF; A: Single; B: Single; C: Single; var Intersection: TPointF): Boolean; // @addr $7CE70C @ida "bool __userpurge $name@<al>(TPointF *First@<eax>, TPointF *Last@<edx>, TPointF *Intersection@<ecx>, float A@<^8>, float B@<^4>, float C@<^0>);"
+function IntersectSegmentWithDirectedLine(First: TPointF; Last: TPointF; LineFirst: TPointF; LineLast: TPointF; var Intersection: TPointF): Boolean; // @addr $7CE82C
+function IntersectSegmentsF(First1: TPointF; Last1: TPointF; First2: TPointF; Last2: TPointF; var Intersection: TPointF): Boolean; // @addr $7CE8B8
+function MakeRectF(Left: Single; Top: Single; Right: Single; Bottom: Single): TRectF; // @addr $7CE920 @ida "void __userpurge $name(TRectF *Result@<eax>, float Left@<^12>, float Top@<^8>, float Right@<^4>, float Bottom@<^0>);"
+function RectFromPointsF(First: TPointF; Last: TPointF): TRectF; // @addr $7CE940
+function PointsNearlyEqualF(First: TPointF; Last: TPointF): Boolean; // @addr $7CE974
+function SegmentsNearlyEqualF(First1: TPointF; Last1: TPointF; First2: TPointF; Last2: TPointF): Boolean; // @addr $7CE9D0
+function ScalarsNearlyEqualF(First: Single; Last: Single): Boolean; // @addr $7CEA40
+function PointDistanceF(First: TPointF; Last: TPointF): Single; // @addr $7CEA70
+function PointSegmentDistanceF(First: TPointF; Last: TPointF; Point: TPointF): Single; // @addr $7CEAAC
+function ClassifyPointToSegment(First: TPointF; Last: TPointF; Point: TPointF): Integer; // @addr $7CEB8C
 
 implementation
 
 uses SysUtils;
 
+const
+  PointEqualityTolerance = 0.1;
+  LineCoefficientTolerance = 0.0001;
+  NoIntersectionCoordinate = 1e20;
 
-{ @routine $4D94E8 PerpendicularVector }
+{ @routine $7CE3C8 PerpendicularVector }
 function PerpendicularVector(Point: TPointF): TPointF;
 begin
   Result.X := -Point.Y;
   Result.Y := Point.X;
 end;
-{ @end $4D94E8 }
+{ @end $7CE3C8 }
 
-{ @routine $4D9514 DotProductF }
+{ @routine $7CE3E8 DotProductF }
 function DotProductF(Left, Right: TPointF): Single;
 begin
   Result := Left.X * Right.X + Left.Y * Right.Y;
 end;
-{ @end $4D9514 }
+{ @end $7CE3E8 }
 
-{ @routine $4D9548 VectorLengthF }
+{ @routine $7CE41C VectorLengthF }
 function VectorLengthF(Point: TPointF): Single;
 begin
   Result := Sqrt(DotProductF(Point, Point));
 end;
-{ @end $4D9548 }
+{ @end $7CE41C }
 
-{ @routine $4D957C IsRightOfDirectedLine }
+{ @routine $7CE44C IsRightOfDirectedLine }
 function IsRightOfDirectedLine(Point, Origin, Direction: TPointF): Boolean;
 var Normal, Offset: TPointF;
 begin
@@ -119,9 +134,9 @@ begin
   if DotProductF(Offset, Normal) < 0 then Result := True
   else Result := False;
 end;
-{ @end $4D957C }
+{ @end $7CE44C }
 
-{ @routine $4D95F4 IsLeftOfDirectedLine }
+{ @routine $7CE4C4 IsLeftOfDirectedLine }
 function IsLeftOfDirectedLine(Point, Origin, Direction: TPointF): Boolean;
 var Normal, Offset: TPointF;
 begin
@@ -130,25 +145,25 @@ begin
   if DotProductF(Offset, Normal) > 0 then Result := True
   else Result := False;
 end;
-{ @end $4D95F4 }
+{ @end $7CE4C4 }
 
-{ @routine $4D966C MakeVectorF }
+{ @routine $7CE53C MakeVectorF }
 function MakeVectorF(X, Y: Single): TPointF;
 begin
   Result.X := X;
   Result.Y := Y;
 end;
-{ @end $4D966C }
+{ @end $7CE53C }
 
-{ @routine $4D968C VectorBetweenPoints }
+{ @routine $7CE550 VectorBetweenPoints }
 function VectorBetweenPoints(First, Last: TPointF): TPointF;
 begin
   Result.X := Last.X - First.X;
   Result.Y := Last.Y - First.Y;
 end;
-{ @end $4D968C }
+{ @end $7CE550 }
 
-{ @routine $4D96C4 GetLineEquation }
+{ @routine $7CE580 GetLineEquation }
 procedure GetLineEquation(First, Last: TPointF; var A, B, C: Single);
 begin
   if Abs(First.X - Last.X) < Abs(First.Y - Last.Y) then
@@ -164,28 +179,28 @@ begin
     C := -A * First.X - B * First.Y;
   end;
 end;
-{ @end $4D96C4 }
+{ @end $7CE580 }
 
-{ @routine $4D9780 IntersectLinesF }
+{ @routine $7CE620 IntersectLinesF }
 function IntersectLinesF(First1, Last1, First2, Last2: TPointF): TPointF;
 var A1, B1, C1, A2, B2, C2: Single;
 begin
   GetLineEquation(First1, Last1, A1, B1, C1);
   GetLineEquation(First2, Last2, A2, B2, C2);
-  if A2 * B1 - A1 * B2 = 0 then Result.X := 1e20
+  if A2 * B1 - A1 * B2 = 0 then Result.X := NoIntersectionCoordinate
   else Result.X := (B2 * C1 - B1 * C2) / (A2 * B1 - A1 * B2);
-  if A1 * B2 - A2 * B1 = 0 then Result.Y := 1e20
+  if A1 * B2 - A2 * B1 = 0 then Result.Y := NoIntersectionCoordinate
   else Result.Y := (A2 * C1 - A1 * C2) / (A1 * B2 - A2 * B1);
 end;
-{ @end $4D9780 }
+{ @end $7CE620 }
 
-{ @routine $4D9874 IntersectSegmentWithLine }
+{ @routine $7CE70C IntersectSegmentWithLine }
 function IntersectSegmentWithLine(First, Last: TPointF; A, B, C: Single; var Intersection: TPointF): Boolean;
 var LineA, LineB, LineC: Single; Point: TPointF;
 begin
   GetLineEquation(First, Last, LineA, LineB, LineC);
   Result := False;
-  if (Abs(LineA - A) < 0.0001) and (Abs(LineB - B) < 0.0001) then Exit;
+  if (Abs(LineA - A) < LineCoefficientTolerance) and (Abs(LineB - B) < LineCoefficientTolerance) then Exit;
   Point.X := (B * LineC - LineB * C) / (A * LineB - LineA * B);
   Point.Y := (A * LineC - LineA * C) / (LineA * B - A * LineB);
   if (DotProductF(VectorBetweenPoints(Point, First), VectorBetweenPoints(Point, Last)) < 0)
@@ -195,9 +210,9 @@ begin
     Intersection := Point;
   end;
 end;
-{ @end $4D9874 }
+{ @end $7CE70C }
 
-{ @routine $4D999C IntersectSegmentWithDirectedLine }
+{ @routine $7CE82C IntersectSegmentWithDirectedLine }
 function IntersectSegmentWithDirectedLine(First, Last, LineFirst, LineLast: TPointF; var Intersection: TPointF): Boolean;
 var Direction: TPointF;
 begin
@@ -209,18 +224,18 @@ begin
   end
   else Result := False;
 end;
-{ @end $4D999C }
+{ @end $7CE82C }
 
-{ @routine $4D9A2C IntersectSegmentsF }
+{ @routine $7CE8B8 IntersectSegmentsF }
 function IntersectSegmentsF(First1, Last1, First2, Last2: TPointF; var Intersection: TPointF): Boolean;
 begin
   Result := True;
   if not IntersectSegmentWithDirectedLine(First1, Last1, First2, Last2, Intersection)
     or not IntersectSegmentWithDirectedLine(First2, Last2, First1, Last1, Intersection) then Result := False;
 end;
-{ @end $4D9A2C }
+{ @end $7CE8B8 }
 
-{ @routine $4D9A98 MakeRectF }
+{ @routine $7CE920 MakeRectF }
 function MakeRectF(Left, Top, Right, Bottom: Single): TRectF;
 begin
   Result.Left := Left;
@@ -228,9 +243,9 @@ begin
   Result.Right := Right;
   Result.Bottom := Bottom;
 end;
-{ @end $4D9A98 }
+{ @end $7CE920 }
 
-{ @routine $4D9AC8 RectFromPointsF }
+{ @routine $7CE940 RectFromPointsF }
 function RectFromPointsF(First, Last: TPointF): TRectF;
 begin
   Result.Left := First.X;
@@ -238,41 +253,41 @@ begin
   Result.Right := Last.X;
   Result.Bottom := Last.Y;
 end;
-{ @end $4D9AC8 }
+{ @end $7CE940 }
 
-{ @routine $4D9B0C PointsNearlyEqualF }
+{ @routine $7CE974 PointsNearlyEqualF }
 function PointsNearlyEqualF(First, Last: TPointF): Boolean;
 begin
-  if (Abs(First.X - Last.X) < 0.1) and (Abs(First.Y - Last.Y) < 0.1) then Result := True
+  if (Abs(First.X - Last.X) < PointEqualityTolerance) and (Abs(First.Y - Last.Y) < PointEqualityTolerance) then Result := True
   else Result := False;
 end;
-{ @end $4D9B0C }
+{ @end $7CE974 }
 
-{ @routine $4D9B70 SegmentsNearlyEqualF }
+{ @routine $7CE9D0 SegmentsNearlyEqualF }
 function SegmentsNearlyEqualF(First1, Last1, First2, Last2: TPointF): Boolean;
 begin
   if (PointsNearlyEqualF(First1, First2) and PointsNearlyEqualF(Last1, Last2))
     or (PointsNearlyEqualF(First1, Last2) and PointsNearlyEqualF(Last1, First2)) then Result := True
   else Result := False;
 end;
-{ @end $4D9B70 }
+{ @end $7CE9D0 }
 
-{ @routine $4D9BE8 ScalarsNearlyEqualF }
+{ @routine $7CEA40 ScalarsNearlyEqualF }
 function ScalarsNearlyEqualF(First, Last: Single): Boolean;
 begin
-  if Abs(First - Last) < 0.1 then Result := True
+  if Abs(First - Last) < PointEqualityTolerance then Result := True
   else Result := False;
 end;
-{ @end $4D9BE8 }
+{ @end $7CEA40 }
 
-{ @routine $4D9C20 PointDistanceF }
+{ @routine $7CEA70 PointDistanceF }
 function PointDistanceF(First, Last: TPointF): Single;
 begin
   Result := VectorLengthF(VectorBetweenPoints(First, Last));
 end;
-{ @end $4D9C20 }
+{ @end $7CEA70 }
 
-{ @routine $4D9C5C PointSegmentDistanceF }
+{ @routine $7CEAAC PointSegmentDistanceF }
 function PointSegmentDistanceF(First, Last, Point: TPointF): Single;
 var Normal, Intersection: TPointF; FirstDistance, LastDistance: Single;
 begin
@@ -287,26 +302,26 @@ begin
     else Result := FirstDistance;
   end;
 end;
-{ @end $4D9C5C }
+{ @end $7CEAAC }
 
-{ @routine $4D9D20 ClassifyPointToSegment }
+{ @routine $7CEB8C ClassifyPointToSegment }
 function ClassifyPointToSegment(First, Last, Point: TPointF): Integer;
 var Direction, Offset: TPointF; Cross: Single;
 begin
   Direction := MakePointF(Last.X - First.X, Last.Y - First.Y);
   Offset := MakePointF(Point.X - First.X, Point.Y - First.Y);
   Cross := Direction.X * Offset.Y - Direction.Y * Offset.X;
-  if Cross > 0 then Result := 1
-  else if Cross < 0 then Result := 2
-  else if (Direction.X * Offset.X < 0) or (Direction.Y * Offset.Y < 0) then Result := 3
-  else if Sqrt(Direction.X * Direction.X + Direction.Y * Direction.Y) < Sqrt(Offset.X * Offset.X + Offset.Y * Offset.Y) then Result := 4
-  else if (First.X = Point.X) and (First.Y = Point.Y) then Result := 6
-  else if (Last.X = Point.X) and (Last.Y = Point.Y) then Result := 7
-  else Result := 5;
+  if Cross > 0 then Result := point_relation_left
+  else if Cross < 0 then Result := point_relation_right
+  else if (Direction.X * Offset.X < 0) or (Direction.Y * Offset.Y < 0) then Result := point_relation_before_first
+  else if Sqrt(Direction.X * Direction.X + Direction.Y * Direction.Y) < Sqrt(Offset.X * Offset.X + Offset.Y * Offset.Y) then Result := point_relation_after_last
+  else if (First.X = Point.X) and (First.Y = Point.Y) then Result := point_relation_first_endpoint
+  else if (Last.X = Point.X) and (Last.Y = Point.Y) then Result := point_relation_last_endpoint
+  else Result := point_relation_interior;
 end;
-{ @end $4D9D20 }
+{ @end $7CEB8C }
 
-{ @routine $4D9E9C TPolygon2D_Create }
+{ @routine $7CED1C TPolygon2D_Create }
 constructor TPolygon2D.Create;
 begin
   Next := nil;
@@ -320,9 +335,9 @@ begin
   Extent := MakePointF(0, 0);
   Bounds := MakeRectF(0, 0, 0, 0);
 end;
-{ @end $4D9E9C }
+{ @end $7CED1C }
 
-{ @routine $4D9F5C TPolygon2D_CreateTriangle }
+{ @routine $7CEDBC TPolygon2D_CreateTriangle }
 constructor TPolygon2D.CreateTriangle(A, B, C: TPointF);
 begin
   Next := nil;
@@ -337,18 +352,18 @@ begin
   Bounds := MakeRectF(0, 0, 0, 0);
   SetTriangle(A, B, C);
 end;
-{ @end $4D9F5C }
+{ @end $7CEDBC }
 
-{ @routine $4DA048 TPolygon2D_Destroy }
+{ @routine $7CEE88 TPolygon2D_Destroy }
 destructor TPolygon2D.Destroy;
 begin
   Clear;
   Points.Free;
   if Next <> nil then Next.Free;
 end;
-{ @end $4DA048 }
+{ @end $7CEE88 }
 
-{ @routine $4DA094 TPolygon2D_Clear }
+{ @routine $7CEEBC TPolygon2D_Clear }
 procedure TPolygon2D.Clear;
 var Index: Integer; Point: PPointF;
 begin
@@ -365,9 +380,9 @@ begin
   AreaValid := False;
   Flag39 := False;
 end;
-{ @end $4DA094 }
+{ @end $7CEEBC }
 
-{ @routine $4DA14C TPolygon2D_SetRectangle }
+{ @routine $7CEF48 TPolygon2D_SetRectangle }
 procedure TPolygon2D.SetRectangle(Rect: TRect);
 var Point: PPointF;
 begin
@@ -393,9 +408,9 @@ begin
   AreaValid := False;
   Flag39 := False;
 end;
-{ @end $4DA14C }
+{ @end $7CEF48 }
 
-{ @routine $4DA2B0 TPolygon2D_TakePoints }
+{ @routine $7CF070 TPolygon2D_TakePoints }
 procedure TPolygon2D.TakePoints(NewPoints: TList);
 begin
   Clear;
@@ -405,9 +420,9 @@ begin
   Flag39 := False;
   RecalculateBounds;
 end;
-{ @end $4DA2B0 }
+{ @end $7CF070 }
 
-{ @routine $4DA2F4 TPolygon2D_SetTriangle }
+{ @routine $7CF09C TPolygon2D_SetTriangle }
 procedure TPolygon2D.SetTriangle(A, B, C: TPointF);
 var Point: PPointF;
 begin
@@ -428,9 +443,9 @@ begin
   Flag39 := False;
   RecalculateBounds;
 end;
-{ @end $4DA2F4 }
+{ @end $7CF09C }
 
-{ @routine $4DA3C0 TPolygon2D_RecalculateBounds }
+{ @routine $7CF13C TPolygon2D_RecalculateBounds }
 procedure TPolygon2D.RecalculateBounds;
 var Index: Integer; Point: PPointF;
 begin
@@ -448,9 +463,9 @@ begin
   Extent := MakePointF(Bounds.Right - Bounds.Left, Bounds.Bottom - Bounds.Top);
   GetArea;
 end;
-{ @end $4DA3C0 }
+{ @end $7CF13C }
 
-{ @routine $4DA504 TPolygon2D_Append }
+{ @routine $7CF214 TPolygon2D_Append }
 procedure TPolygon2D.Append(Polygon: TPolygon2D);
 var Tail: TPolygon2D;
 begin
@@ -458,17 +473,15 @@ begin
   begin
     Next := Polygon;
     Polygon.Previous := Self;
-  end
-  else
-  begin
-    Tail := Self;
-    while Tail.Next <> nil do Tail := Tail.Next;
-    Tail.Append(Polygon);
+    Exit;
   end;
+  Tail := Self;
+  while Tail.Next <> nil do Tail := Tail.Next;
+  Tail.Append(Polygon);
 end;
-{ @end $4DA504 }
+{ @end $7CF214 }
 
-{ @routine $4DA558 TPolygon2D_InsertAfter }
+{ @routine $7CF230 TPolygon2D_InsertAfter }
 procedure TPolygon2D.InsertAfter(Polygon: TPolygon2D);
 begin
   Polygon.Previous := Self;
@@ -476,9 +489,9 @@ begin
   if Next <> nil then Next.Previous := Polygon;
   Next := Polygon;
 end;
-{ @end $4DA558 }
+{ @end $7CF230 }
 
-{ @routine $4DA59C TPolygon2D_SplitChainByLine }
+{ @routine $7CF248 TPolygon2D_SplitChainByLine }
 procedure TPolygon2D.SplitChainByLine(A, B, C: Single);
 var
   Index: Integer;
@@ -513,7 +526,6 @@ begin
           LastIntersection := Intersection;
         end
         else
-          // Native $4DA8FC is this ANSI literal, not the former IDA nullsub_13.
           raise Exception.Create('Глюк! Линия пересекает полигон в трех точках');
       end;
     end;
@@ -576,18 +588,18 @@ begin
     else Current := Current.Next;
   end;
 end;
-{ @end $4DA59C }
+{ @end $7CF248 }
 
-{ @routine $4DA92C TPolygon2D_SplitChainByPoints }
+{ @routine $7CF550 TPolygon2D_SplitChainByPoints }
 procedure TPolygon2D.SplitChainByPoints(First, Last: TPointF);
 var A, B, C: Single;
 begin
   GetLineEquation(First, Last, A, B, C);
   SplitChainByLine(A, B, C);
 end;
-{ @end $4DA92C }
+{ @end $7CF550 }
 
-{ @routine $4DA974 TPolygon2D_ExtractFollowingGroup }
+{ @routine $7CF59C TPolygon2D_ExtractFollowingGroup }
 function TPolygon2D.ExtractFollowingGroup(Id: Integer): TPolygon2D;
 var Head, Current, Removed: TPolygon2D;
 begin
@@ -612,29 +624,27 @@ begin
   end;
   Result := Head;
 end;
-{ @end $4DA974 }
+{ @end $7CF59C }
 
-{ @routine $4DAA3C TPolygon2D_ContainsPoint }
+{ @routine $7CF608 TPolygon2D_ContainsPoint }
 function TPolygon2D.ContainsPoint(Point: TPointF): Boolean;
 var Index: Integer; First, Last: PPointF;
 begin
   Result := False;
-  if (Point.X >= Bounds.Left) and (Point.X <= Bounds.Right)
-    and (Point.Y >= Bounds.Top) and (Point.Y <= Bounds.Bottom) then
+  if not ((Point.X >= Bounds.Left) and (Point.X <= Bounds.Right)
+    and (Point.Y >= Bounds.Top) and (Point.Y <= Bounds.Bottom)) then Exit;
+  for Index := 0 to Points.Count - 1 do
   begin
-    for Index := 0 to Points.Count - 1 do
-    begin
-      First := Points[Index];
-      if Index = Points.Count - 1 then Last := Points[0]
-      else Last := Points[Index + 1];
-      if IsRightOfDirectedLine(Point, First^, VectorBetweenPoints(First^, Last^)) then Exit;
-    end;
-    Result := True;
+    First := Points[Index];
+    if Index = Points.Count - 1 then Last := Points[0]
+    else Last := Points[Index + 1];
+    if IsRightOfDirectedLine(Point, First^, VectorBetweenPoints(First^, Last^)) then Exit;
   end;
+  Result := True;
 end;
-{ @end $4DAA3C }
+{ @end $7CF608 }
 
-{ @routine $4DAB34 TPolygon2D_ChainContainsPoint }
+{ @routine $7CF6D0 TPolygon2D_ChainContainsPoint }
 function TPolygon2D.ChainContainsPoint(Point: TPointF): Boolean;
 var Polygon: TPolygon2D;
 begin
@@ -647,9 +657,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $4DAB34 }
+{ @end $7CF6D0 }
 
-{ @routine $4DAB84 TPolygon2D_FindContainingPolygon }
+{ @routine $7CF704 TPolygon2D_FindContainingPolygon }
 function TPolygon2D.FindContainingPolygon(Point: TPointF): TPolygon2D;
 var Polygon: TPolygon2D;
 begin
@@ -661,27 +671,25 @@ begin
   end;
   Result := Polygon;
 end;
-{ @end $4DAB84 }
+{ @end $7CF704 }
 
-{ @routine $4DABD0 TPolygon2D_AssignGroupAtPoint }
+{ @routine $7CF734 TPolygon2D_AssignGroupAtPoint }
 function TPolygon2D.AssignGroupAtPoint(Point: TPointF; Id: Integer): Boolean;
 var Polygon: TPolygon2D;
 begin
   Result := False;
   Polygon := FindContainingPolygon(Point);
-  if Polygon <> nil then
+  if Polygon = nil then Exit;
+  if Polygon.GroupId = Id then Result := True;
+  if Polygon.GroupId = -1 then
   begin
-    if Polygon.GroupId = Id then Result := True;
-    if Polygon.GroupId = -1 then
-    begin
-      Result := True;
-      Polygon.GroupId := Id;
-    end;
+    Result := True;
+    Polygon.GroupId := Id;
   end;
 end;
-{ @end $4DABD0 }
+{ @end $7CF734 }
 
-{ @routine $4DAC2C TPolygon2D_ExtractBoundaryEdges }
+{ @routine $7CF76C TPolygon2D_ExtractBoundaryEdges }
 function TPolygon2D.ExtractBoundaryEdges: TList;
 var Edges, Boundary: TList; Polygon: TPolygon2D;
 begin
@@ -695,9 +703,9 @@ begin
   end;
   Result := Boundary;
 end;
-{ @end $4DAC2C }
+{ @end $7CF76C }
 
-{ @routine $4DAC88 TPolygon2D_MergeUnsharedEdges }
+{ @routine $7CF7AC TPolygon2D_MergeUnsharedEdges }
 function TPolygon2D.MergeUnsharedEdges(First, Second: TList): TList;
 var Index, OtherIndex: Integer; Source, Edge: PPolygonEdge; Edges: TList; Found: Boolean;
 begin
@@ -758,9 +766,9 @@ begin
   Second.Free;
   Result := Edges;
 end;
-{ @end $4DAC88 }
+{ @end $7CF7AC }
 
-{ @routine $4DAEC8 TPolygon2D_ExtractEdges }
+{ @routine $7CF9BC TPolygon2D_ExtractEdges }
 function TPolygon2D.ExtractEdges: TList;
 var Edges: TList; Edge: PPolygonEdge; First, Last: PPointF; Index: Integer;
 begin
@@ -777,9 +785,9 @@ begin
   end;
   Result := Edges;
 end;
-{ @end $4DAEC8 }
+{ @end $7CF9BC }
 
-{ @routine $4DAF94 TPolygon2D_ResetChainGroups }
+{ @routine $7CFA54 TPolygon2D_ResetChainGroups }
 procedure TPolygon2D.ResetChainGroups;
 var Polygon: TPolygon2D;
 begin
@@ -791,9 +799,9 @@ begin
     Polygon := Polygon.Next;
   end;
 end;
-{ @end $4DAF94 }
+{ @end $7CFA54 }
 
-{ @routine $4DAFD0 TPolygon2D_CountChain }
+{ @routine $7CFA70 TPolygon2D_CountChain }
 function TPolygon2D.CountChain: Integer;
 var Polygon: TPolygon2D;
 begin
@@ -805,9 +813,9 @@ begin
     Polygon := Polygon.Next;
   end;
 end;
-{ @end $4DAFD0 }
+{ @end $7CFA70 }
 
-{ @routine $4DB004 TPolygon2D_GetChainItem }
+{ @routine $7CFA84 TPolygon2D_GetChainItem }
 function TPolygon2D.GetChainItem(Index: Integer): TPolygon2D;
 var Polygon: TPolygon2D;
 begin
@@ -820,39 +828,41 @@ begin
   end;
   Result := Polygon;
 end;
-{ @end $4DB004 }
+{ @end $7CFA84 }
 
-{ @routine $4DB044 TPolygon2D_GetArea }
+{ @routine $7CFA98 TPolygon2D_GetArea }
 function TPolygon2D.GetArea: Single;
 var Index: Integer; TriangleFirst, Middle, Last: PPointF; A, B, C, Height, Square: Single;
 begin
-  if AreaValid then begin Result := CachedArea; Exit; end;
+  if AreaValid then
+  begin
+    Result := CachedArea;
+    Exit;
+  end;
   Result := 0;
   CachedArea := 0;
-  if Points.Count >= 3 then
+  if Points.Count < 3 then Exit;
+  TriangleFirst := Points[0];
+  for Index := 1 to Points.Count - 2 do
   begin
-    TriangleFirst := Points[0];
-    for Index := 1 to Points.Count - 2 do
-    begin
-      Middle := Points[Index];
-      Last := Points[Index + 1];
-      A := PointDistanceF(TriangleFirst^, Middle^);
-      B := PointDistanceF(TriangleFirst^, Last^);
-      C := PointDistanceF(Middle^, Last^);
-      if A = 0 then A := 1;
-      Square := A * A + B * B - C * C;
-      if Square < 0 then Square := 0.01;
-      Square := B * B - Sqr(Square) / (4 * A * A);
-      if Square < 0 then Square := 0.01;
-      Height := Sqrt(Square);
-      CachedArea := 0.5 * Height * A + CachedArea;
-    end;
-    AreaValid := True;
+    Middle := Points[Index];
+    Last := Points[Index + 1];
+    A := PointDistanceF(TriangleFirst^, Middle^);
+    B := PointDistanceF(TriangleFirst^, Last^);
+    C := PointDistanceF(Middle^, Last^);
+    if A = 0 then A := 1;
+    Square := A * A + B * B - C * C;
+    if Square < 0 then Square := 0.01;
+    Square := B * B - Sqr(Square) / (4 * A * A);
+    if Square < 0 then Square := 0.01;
+    Height := Sqrt(Square);
+    CachedArea := 0.5 * Height * A + CachedArea;
   end;
+  AreaValid := True;
 end;
-{ @end $4DB044 }
+{ @end $7CFA98 }
 
-{ @routine $4DB1D4 TPolygon2D_GetChainArea }
+{ @routine $7CFC14 TPolygon2D_GetChainArea }
 function TPolygon2D.GetChainArea: Single;
 var Polygon: TPolygon2D;
 begin
@@ -864,9 +874,9 @@ begin
     Polygon := Polygon.Next;
   end;
 end;
-{ @end $4DB1D4 }
+{ @end $7CFC14 }
 
-{ @routine $4DB214 TPolygon2D_IntersectsPolygon }
+{ @routine $7CFC3C TPolygon2D_IntersectsPolygon }
 function TPolygon2D.IntersectsPolygon(Polygon: TPolygon2D): Boolean;
 var Index: Integer; First, Last: PPointF;
 begin
@@ -883,9 +893,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $4DB214 }
+{ @end $7CFC3C }
 
-{ @routine $4DB2AC TPolygon2D_IntersectsEdge }
+{ @routine $7CFCAC TPolygon2D_IntersectsEdge }
 function TPolygon2D.IntersectsEdge(Edge: PPolygonEdge): Boolean;
 var Index: Integer; First, Last: PPointF; Intersection: TPointF;
 begin
@@ -903,9 +913,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $4DB2AC }
+{ @end $7CFCAC }
 
-{ @routine $4DB378 TPolygon2D_IntersectsSegment }
+{ @routine $7CFD48 TPolygon2D_IntersectsSegment }
 function TPolygon2D.IntersectsSegment(First, Last: TPointF): Boolean;
 var Edge: TPolygonEdge;
 begin
@@ -913,9 +923,9 @@ begin
   Edge.Last := Last;
   Result := IntersectsEdge(@Edge);
 end;
-{ @end $4DB378 }
+{ @end $7CFD48 }
 
-{ @routine $4DB3C0 TPolygon2D_ChainSelfIntersects }
+{ @routine $7CFD8C TPolygon2D_ChainSelfIntersects }
 function TPolygon2D.ChainSelfIntersects: Boolean;
 var First, Last: TPolygon2D;
 begin
@@ -936,9 +946,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $4DB3C0 }
+{ @end $7CFD8C }
 
-{ @routine $4DB42C TPolygon2D_IntersectsChain }
+{ @routine $7CFDC8 TPolygon2D_IntersectsChain }
 function TPolygon2D.IntersectsChain(Polygon: TPolygon2D): Boolean;
 var First, Last: TPolygon2D;
 begin
@@ -959,6 +969,6 @@ begin
   end;
   Result := False;
 end;
-{ @end $4DB42C }
+{ @end $7CFDC8 }
 
 end.

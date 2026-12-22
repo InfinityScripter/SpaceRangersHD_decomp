@@ -1,82 +1,85 @@
 unit ThreadCalc;
-// Unit bracket (inferred): .text 0x007E4874..0x007E50BF; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses EC_Thread;
 
 type
-  TTurnCalculationJob = (tcjGalaxy = 1, tcjPlayerStar = 2, tcjPreparePlayerStar = 3); // @size 0x4
+  {$Z4}
+  TTurnCalculationJob = (
+    turn_job_galaxy = 1, turn_job_player_star = 2, turn_job_prepare_player_star = 3,
+    // Hover guards exclude 5; Execute falls back to player-star preparation.
+    // No assignment of 5 is recovered, so its distinct historical purpose is unknown.
+    turn_job_unknown_5 = 5
+  ); // @size 0x4
   TTurnCalculationPhase = (
-    tcpIdle = 0, // Zero-initialized phase; accepted by the native debug-key callback.
-    tcpGalaxyRunning = 1, tcpGalaxyFinished = 2,
-    tcpPlayerStarRunning = 3, tcpPlayerStarFinished = 4,
-    tcpPlayerStarPreparationRunning = 5, tcpPlayerStarPrepared = 6,
-    tcpNotStarted = $FFFFFFFF
+    turn_idle = 0, // Zero-initialized phase; accepted by the native debug-key callback.
+    turn_galaxy_running = 1, turn_galaxy_finished = 2,
+    turn_player_star_running = 3, turn_player_star_finished = 4,
+    turn_player_star_preparing = 5, turn_player_star_prepared = 6,
+    turn_not_started = $FFFFFFFF
   ); // @size 0x4
 
   TThreadCalc = class(TThreadEC) // @size 0x30
   public
     Job: TTurnCalculationJob; // @offset 0x2C
-    procedure Execute; override; // @addr 0x7E4BC4
+    procedure Execute; override; // @addr 0x006E4388
   end;
 
-procedure StartGalaxyTurnCalculation; // @addr 0x7E48D0
-procedure StartPlayerStarTurnCalculation; // @addr 0x7E48EC
-procedure StartPlayerStarPreparation; // @addr 0x7E4908
-function IsTurnCalculationRunning: Boolean; // @addr 0x7E4924
-procedure WaitForTurnCalculation; // @addr 0x7E4950 @note "Requires an initialized calculation thread."
-procedure ProcessPlayerStarTurn; // @addr 0x7E4970
-
-
 var
-  AdaptiveBeginCalcNextTurn: Single = 0.5; // @addr $87CD24 Smoothed film-progress threshold derived from measured galaxy-turn duration.
-  LastGalaxyTurnDuration: Integer; // @addr $88B108 Measured milliseconds; native smoothing uses signed arithmetic.
+  AdaptiveBeginCalcNextTurn: Single = 0.5; // @addr $80FF24 Smoothed film-progress threshold derived from measured galaxy-turn duration.
+  LastGalaxyTurnDuration: Integer; // @addr $81B8A8 Measured milliseconds; native smoothing uses signed arithmetic.
+procedure StartGalaxyTurnCalculation; // @addr 0x006E40B0
+procedure StartPlayerStarTurnCalculation; // @addr 0x006E40CC
+procedure StartPlayerStarPreparation; // @addr 0x006E40E8
+function IsTurnCalculationRunning: Boolean; // @addr 0x006E4104
+procedure WaitForTurnCalculation; // @addr 0x006E4120 @note "Requires an initialized calculation thread."
+procedure ProcessPlayerStarTurn; // @addr 0x006E4140
 
 implementation
 
-uses Windows, MMSystem, SysUtils, Math, Globals, GlobalsV, GR_Main, aGalaxy, aPlayer, aShip, aGalaxyStruct;
+uses GI_MessageLoop, aCalc, Windows, MMSystem, SysUtils, Math, Globals, GlobalsV, GR_Main, aGalaxy, aPlayer, aShip, aGalaxyStruct;
 
-{ @routine $7E48D0 StartGalaxyTurnCalculation }
+{ @routine $6E40B0 StartGalaxyTurnCalculation }
 procedure StartGalaxyTurnCalculation;
 begin
-  TurnCalculationThread.Job := tcjGalaxy;
+  TurnCalculationThread.Job := turn_job_galaxy;
   TurnCalculationThread.Start;
 end;
-{ @end $7E48D0 }
+{ @end $6E40B0 }
 
-{ @routine $7E48EC StartPlayerStarTurnCalculation }
+{ @routine $6E40CC StartPlayerStarTurnCalculation }
 procedure StartPlayerStarTurnCalculation;
 begin
-  TurnCalculationThread.Job := tcjPlayerStar;
+  TurnCalculationThread.Job := turn_job_player_star;
   TurnCalculationThread.Start;
 end;
-{ @end $7E48EC }
+{ @end $6E40CC }
 
-{ @routine $7E4908 StartPlayerStarPreparation }
+{ @routine $6E40E8 StartPlayerStarPreparation }
 procedure StartPlayerStarPreparation;
 begin
-  TurnCalculationThread.Job := tcjPreparePlayerStar;
+  TurnCalculationThread.Job := turn_job_prepare_player_star;
   TurnCalculationThread.Start;
 end;
-{ @end $7E4908 }
+{ @end $6E40E8 }
 
-{ @routine $7E4924 IsTurnCalculationRunning }
+{ @routine $6E4104 IsTurnCalculationRunning }
 function IsTurnCalculationRunning: Boolean;
 begin
   if TurnCalculationThread = nil then Result := False
   else Result := TurnCalculationThread.IsRunning;
 end;
-{ @end $7E4924 }
+{ @end $6E4104 }
 
-{ @routine $7E4950 WaitForTurnCalculation }
+{ @routine $6E4120 WaitForTurnCalculation }
 procedure WaitForTurnCalculation;
 begin
   if TurnCalculationThread.IsRunning then TurnCalculationThread.WaitForIdle(INFINITE);
 end;
-{ @end $7E4950 }
+{ @end $6E4120 }
 
-{ @routine $7E4970 ProcessPlayerStarTurn }
+{ @routine $6E4140 ProcessPlayerStarTurn }
 procedure ProcessPlayerStarTurn;
 var RecordFilm: Boolean;
     Stage: Integer;
@@ -86,7 +89,7 @@ begin
     if not PlayerStarDayPrepared then PrimaryFilm.Clear;
     Stage := 1;
     RecordFilm := GetPlayer.InNormalSpace or
-      ((GetPlayer.Order = soTakeoff) and ((GetPlayer.CurrentPlanet <> nil) or (GetPlayer.DockedTo <> nil))) or
+      ((GetPlayer.Order = order_takeoff) and ((GetPlayer.CurrentPlanet <> nil) or (GetPlayer.DockedTo <> nil))) or
       (GetPlayer.InHyperspace and (Cardinal(GetPlayer.OrderStateData and $FFFF) <= 1));
     PlayerStar.NextDay(RecordFilm);
     Stage := 2;
@@ -99,16 +102,16 @@ begin
     on E: Exception do
     begin
       AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
-      RequestedScreenId := screenNone;
+      RequestedScreenId := screen_none;
       TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
       ExitScreenLoop := True;
       raise Exception.Create('Error in procedure ThCa label = ' + IntToStr(Stage));
     end;
   end;
 end;
-{ @end $7E4970 }
+{ @end $6E4140 }
 
-{ @routine $7E4BC4 TThreadCalc_Execute }
+{ @routine $6E4388 TThreadCalc_Execute }
 procedure TThreadCalc.Execute;
 var ControlWord: Word;
     StartTick, EndTick: Cardinal;
@@ -121,9 +124,9 @@ begin
     and ControlWord, $FCFF
     fldcw ControlWord
   end;
-  if Job = tcjGalaxy then
+  if Job = turn_job_galaxy then
   begin
-    TurnCalculationPhase := tcpGalaxyRunning;
+    TurnCalculationPhase := turn_galaxy_running;
     if Galaxy.StasisModEnabled <> 1 then
     try
       if (GetPlayer <> nil) and GetPlayer.InNormalSpace then
@@ -151,11 +154,11 @@ begin
         raise;
       end;
     end;
-    TurnCalculationPhase := tcpGalaxyFinished;
+    TurnCalculationPhase := turn_galaxy_finished;
   end
-  else if Job = tcjPlayerStar then
+  else if Job = turn_job_player_star then
   begin
-    TurnCalculationPhase := tcpPlayerStarRunning;
+    TurnCalculationPhase := turn_player_star_running;
     try
       ProcessPlayerStarTurn;
     except
@@ -169,11 +172,11 @@ begin
         raise;
       end;
     end;
-    TurnCalculationPhase := tcpPlayerStarFinished;
+    TurnCalculationPhase := turn_player_star_finished;
   end
   else
   begin
-    TurnCalculationPhase := tcpPlayerStarPreparationRunning;
+    TurnCalculationPhase := turn_player_star_preparing;
     PlayerStarDayPrepared := True;
     try
       PrimaryFilm.Clear;
@@ -189,9 +192,9 @@ begin
         raise;
       end;
     end;
-    TurnCalculationPhase := tcpPlayerStarPrepared;
+    TurnCalculationPhase := turn_player_star_prepared;
   end;
 end;
-{ @end $7E4BC4 }
+{ @end $6E4388 }
 
 end.

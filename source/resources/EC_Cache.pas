@@ -1,5 +1,4 @@
 unit EC_Cache;
-// Unit bracket (inferred): .text 0x0083E084..0x0083F756; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -16,22 +15,20 @@ type
     BoundData: TCacheDataEC; // @offset 0x0C
     CacheKey: WideString; // @offset 0x10
     RetainCount: Integer; // @offset 0x14
-
-    constructor Create; // @addr 0x83E1D8
-    destructor Destroy; override; // @addr 0x83E21C
-    procedure Reset; virtual; // @addr 0x83E254 @slot 0x00 @note "Drops all retains and the data binding."
-    procedure SetCacheKey(const NewKey: WideString); virtual; // @addr 0x83E2B0 @slot 0x04 @calls "0x47C62A 0x47D9F6" @note "Drops existing retains and the data binding; may apply configured key substitutions."
-    function HasEmptyCacheKey: Boolean; // @addr 0x83E380
-    procedure QueueLoadIfMissing(PendingLoads: TList); virtual; // @addr 0x83E3A8 @slot 0x08 @calls "0x4744F2 0x47690E 0x48C15A 0x483186"
-    function CreateData: TCacheDataEC; virtual; // @addr 0x83E3B8 @slot 0x0C @note "Base implementation returns nil."
-    function AcquireData: TCacheDataEC; virtual; // @addr 0x83E974 @slot 0x10 @note "Base implementation returns nil."
-    procedure Release; virtual; // @addr 0x83E98C @slot 0x14 @calls "0x47C668 0x47DA87" @note "Saturates at zero; the data remains bound."
-
+    procedure Reset; virtual; // @addr 0x004C3628 @slot 0x00 @note "Drops all retains and the data binding."
+    procedure SetCacheKey(const NewKey: WideString); virtual; // @addr 0x004C3670 @slot 0x04 @note "Drops existing retains and the data binding; may apply configured key substitutions."
+    procedure QueueLoadIfMissing(PendingLoads: TList); virtual; // @addr 0x004C373C @slot 0x08
+    function CreateData: TCacheDataEC; virtual; // @addr 0x004C3740 @slot 0x0C @note "Base implementation returns nil."
+    function AcquireData: TCacheDataEC; virtual; // @addr 0x004C3CC4 @slot 0x10 @note "Base implementation returns nil."
+    procedure Release; virtual; // @addr 0x004C3CC8 @slot 0x14 @note "Saturates at zero; the data remains bound."
+    constructor Create; // @addr 0x004C35C4
+    destructor Destroy; override; // @addr 0x004C35FC
+    function HasEmptyCacheKey: Boolean; // @addr 0x004C3724
     // Acquisitions may block on pending loads and evict other cache entries.
     // Nested acquisitions reuse BoundData; the class argument selects existing entries.
-    function AcquireDataFromConfig(CacheDataClass: TCacheDataClass): TCacheDataEC; // @addr 0x83E3D0
-    function AcquireDataFromDirectKey(CacheDataClass: TCacheDataClass): TCacheDataEC; // @addr 0x83E6F4
-    procedure EvictData(CacheDataClass: TCacheDataClass); // @addr 0x83E9B0 @note "Only checks this control's RetainCount; frees the shared entry and detaches all its controls."
+    function AcquireDataFromConfig(CacheDataClass: TCacheDataClass): TCacheDataEC; // @addr 0x004C3744
+    function AcquireDataFromDirectKey(CacheDataClass: TCacheDataClass): TCacheDataEC; // @addr 0x004C3A50
+    procedure EvictData(CacheDataClass: TCacheDataClass); // @addr 0x004C3CD8 @note "Only checks this control's RetainCount; frees the shared entry and detaches all its controls."
   end;
 
   TCacheDataEC = class(TObjectEx) // @size 0x20
@@ -44,14 +41,13 @@ type
     ResidentBytes: Integer; // @offset 0x18
     // Win32 event handle; zero after loading has completed.
     LoadCompleteEvent: Cardinal; // @offset 0x1C
-
-    constructor Create; // @addr 0x83EA44
-    destructor Destroy; override; // @addr 0x83EA88 @note "Detaches all controls without freeing them."
-    procedure AppendControl(Control: TCacheControlEC); // @addr 0x83EAD4 @note "Caller must set Control.BoundData."
-    procedure UnlinkControl(Control: TCacheControlEC); // @addr 0x83EB28 @note "Clears BoundData but preserves RetainCount."
     // Base load hooks are empty in the native implementation.
-    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); virtual; // @addr 0x83EBB0 @slot 0x00
-    procedure LoadFromKey(const Key: WideString); virtual; // @addr 0x83EBC4 @slot 0x04
+    procedure LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString); virtual; // @addr 0x004C3E20 @slot 0x00
+    procedure LoadFromKey(const Key: WideString); virtual; // @addr 0x004C3E24 @slot 0x04
+    constructor Create; // @addr 0x004C3D48
+    destructor Destroy; override; // @addr 0x004C3D80 @note "Detaches all controls without freeing them."
+    procedure AppendControl(Control: TCacheControlEC); // @addr 0x004C3DB8 @note "Caller must set Control.BoundData."
+    procedure UnlinkControl(Control: TCacheControlEC); // @addr 0x004C3DDC @note "Clears BoundData but preserves RetainCount."
   end;
 
   TCacheEC = class(TObjectEx) // @size 0x1C
@@ -63,46 +59,46 @@ type
     ResidentBytes: Integer; // @offset 0x14
     ResidentByteLimit: Integer; // @offset 0x18
 
-    constructor Create; // @addr 0x83EBD4
-    destructor Destroy; override; // @addr 0x83EC28
-    procedure Clear; // @addr 0x83EC6C @note "Invalidates all entries, including retained ones."
-    procedure SetDataRoot(Root: TDataEC); // @addr 0x83EC98 @note "Root is borrowed; invalidates existing cached entries."
-    procedure ResetControl(Control: TCacheControlEC); // @addr 0x83ECBC
+    constructor Create; // @addr 0x004C3E28
+    destructor Destroy; override; // @addr 0x004C3E6C
+    procedure Clear; // @addr 0x004C3EA0 @note "Invalidates all entries, including retained ones."
+    procedure SetDataRoot(Root: TDataEC); // @addr 0x004C3EBC @note "Root is borrowed; invalidates existing cached entries."
+    procedure ResetControl(Control: TCacheControlEC); // @addr 0x004C3ED0
     // List and lookup helpers below do not acquire CacheLock.
-    procedure AddDataToLruHead(Data: TCacheDataEC); // @addr 0x83ECD4
-    procedure RemoveAndFreeData(Data: TCacheDataEC); // @addr 0x83ED28 @note "Does not adjust ResidentBytes. Accepts nil."
-    function FindDataByKeyAndClass(const Key: WideString; CacheDataClass: TCacheDataClass): TCacheDataEC; // @addr 0x83EDA4 @note "Case-sensitive key and exact class match; returns nil when absent."
-    procedure TouchData(Data: TCacheDataEC); // @addr 0x83EE04
-    function OpenDataBuffer(const Path: WideString): TBufEC; // @addr 0x83EE88 @note "Caller owns the returned buffer."
-    procedure TrimToBudget(BudgetBytes: Integer); // @addr 0x83EEC4 @note "Retained entries can prevent reaching the budget."
-    procedure QueueNamedLoadIfMissing(PendingLoads: TList; const CacheKind, Key: WideString); // @addr 0x83EF88 @note "PendingLoads owns added controls; duplicate pending entries are possible."
+    procedure AddDataToLruHead(Data: TCacheDataEC); // @addr 0x004C3ED8
+    procedure RemoveAndFreeData(Data: TCacheDataEC); // @addr 0x004C3EFC @note "Does not adjust ResidentBytes. Accepts nil."
+    function FindDataByKeyAndClass(const Key: WideString; CacheDataClass: TCacheDataClass): TCacheDataEC; // @addr 0x004C3F3C @note "Case-sensitive key and exact class match; returns nil when absent."
+    procedure TouchData(Data: TCacheDataEC); // @addr 0x004C3F78
+    function OpenDataBuffer(const Path: WideString): TBufEC; // @addr 0x004C3FB8 @note "Caller owns the returned buffer."
+    procedure TrimToBudget(BudgetBytes: Integer); // @addr 0x004C3FE0 @note "Retained entries can prevent reaching the budget."
+    procedure QueueNamedLoadIfMissing(PendingLoads: TList; const CacheKind: WideString; const Key: WideString); // @addr 0x004C406C @note "PendingLoads owns added controls; duplicate pending entries are possible."
   end;
 
-procedure EvictMainMenuShipCachesWhenAddressSpaceHigh; // @addr 0x83F294 @note "The threshold is 0x30000000 bytes of used virtual address space."
-procedure EvictRuinsAndGovernmentCaches; // @addr $83F564
-procedure EvictStarAndBackgroundCaches; // @addr $83F5E4
-procedure EvictBlockChildrenFromCache(BlockPath: WideString; CacheDataClass: TCacheDataClass); // @addr 0x83F630 @note "Requires an exact cache-data class match."
+procedure EvictMainMenuShipCachesWhenAddressSpaceHigh; // @addr 0x004C433C @note "The threshold is 0x30000000 bytes of used virtual address space."
+procedure EvictRuinsAndGovernmentCaches; // @addr $4C45E8
+procedure EvictStarAndBackgroundCaches; // @addr $4C4668
+procedure EvictBlockChildrenFromCache(BlockPath: WideString; CacheDataClass: TCacheDataClass); // @addr 0x004C46B4 @note "Requires an exact cache-data class match."
 
 implementation
 
 uses EC_CacheSound, EC_CacheBitmap, EC_CacheTBitmap, EC_CacheAlphaBitmap, EC_CacheGAI, EC_CacheGI, EC_CachePlanetTempl, GR_DX, GR_Main, EC_Str, GlobalsV, SysUtils, Windows;
 
-{ @routine $83E1D8 TCacheControlEC_Create }
+{ @routine $4C35C4 TCacheControlEC_Create }
 constructor TCacheControlEC.Create;
 begin
   inherited Create;
 end;
-{ @end $83E1D8 }
+{ @end $4C35C4 }
 
-{ @routine $83E21C TCacheControlEC_Destroy }
+{ @routine $4C35FC TCacheControlEC_Destroy }
 destructor TCacheControlEC.Destroy;
 begin
   Reset;
   inherited Destroy;
 end;
-{ @end $83E21C }
+{ @end $4C35FC }
 
-{ @routine $83E254 TCacheControlEC_Reset }
+{ @routine $4C3628 TCacheControlEC_Reset }
 procedure TCacheControlEC.Reset;
 begin
   RetainCount := 0;
@@ -115,24 +111,22 @@ begin
   end;
   CacheKey := '';
 end;
-{ @end $83E254 }
+{ @end $4C3628 }
 
-{ @routine $83E2B0 TCacheControlEC_SetCacheKey }
+{ @routine $4C3670 TCacheControlEC_SetCacheKey }
 procedure TCacheControlEC.SetCacheKey(const NewKey: WideString);
 begin
   Reset;
   CacheKey := NewKey;
-  if FontSmoothingEnabled then
-  begin
-    if NewKey = SmallFontName then CacheKey := SmoothSmallFontName
-    else if NewKey = SmallBoldFontName then CacheKey := SmoothSmallBoldFontName
-    else if NewKey = NormalFontName then CacheKey := SmoothNormalFontName
-    else if NewKey = NormalBoldFontName then CacheKey := SmoothNormalBoldFontName;
-  end;
+  if not FontSmoothingEnabled then Exit;
+  if NewKey = SmallFontName then CacheKey := SmoothSmallFontName
+  else if NewKey = SmallBoldFontName then CacheKey := SmoothSmallBoldFontName
+  else if NewKey = NormalFontName then CacheKey := SmoothNormalFontName
+  else if NewKey = NormalBoldFontName then CacheKey := SmoothNormalBoldFontName;
 end;
-{ @end $83E2B0 }
+{ @end $4C3670 }
 
-{ @routine $83E380 TCacheControlEC_HasEmptyCacheKey }
+{ @routine $4C3724 TCacheControlEC_HasEmptyCacheKey }
 function TCacheControlEC.HasEmptyCacheKey: Boolean;
 begin
   if Length(CacheKey) < 1 then
@@ -140,22 +134,22 @@ begin
   else
     Result := False;
 end;
-{ @end $83E380 }
+{ @end $4C3724 }
 
-{ @routine $83E3A8 TCacheControlEC_QueueLoadIfMissing }
+{ @routine $4C373C TCacheControlEC_QueueLoadIfMissing }
 procedure TCacheControlEC.QueueLoadIfMissing(PendingLoads: TList);
 begin
 end;
-{ @end $83E3A8 }
+{ @end $4C373C }
 
-{ @routine $83E3B8 TCacheControlEC_CreateData }
+{ @routine $4C3740 TCacheControlEC_CreateData }
 function TCacheControlEC.CreateData: TCacheDataEC;
 begin
   Result := nil;
 end;
-{ @end $83E3B8 }
+{ @end $4C3740 }
 
-{ @routine $83E3D0 TCacheControlEC_AcquireDataFromConfig }
+{ @routine $4C3744 TCacheControlEC_AcquireDataFromConfig }
 function TCacheControlEC.AcquireDataFromConfig(CacheDataClass: TCacheDataClass): TCacheDataEC;
 var
   Data: TCacheDataEC;
@@ -228,9 +222,9 @@ begin
   Result := BoundData;
   GlobalCache.TrimToBudget(GlobalCache.ResidentByteLimit);
 end;
-{ @end $83E3D0 }
+{ @end $4C3744 }
 
-{ @routine $83E6F4 TCacheControlEC_AcquireDataFromDirectKey }
+{ @routine $4C3A50 TCacheControlEC_AcquireDataFromDirectKey }
 function TCacheControlEC.AcquireDataFromDirectKey(CacheDataClass: TCacheDataClass): TCacheDataEC;
 var
   Data: TCacheDataEC;
@@ -287,16 +281,16 @@ begin
   Result := BoundData;
   GlobalCache.TrimToBudget(GlobalCache.ResidentByteLimit);
 end;
-{ @end $83E6F4 }
+{ @end $4C3A50 }
 
-{ @routine $83E974 TCacheControlEC_AcquireData }
+{ @routine $4C3CC4 TCacheControlEC_AcquireData }
 function TCacheControlEC.AcquireData: TCacheDataEC;
 begin
   Result := nil;
 end;
-{ @end $83E974 }
+{ @end $4C3CC4 }
 
-{ @routine $83E98C TCacheControlEC_Release }
+{ @routine $4C3CC8 TCacheControlEC_Release }
 procedure TCacheControlEC.Release;
 begin
   if RetainCount > 0 then
@@ -304,9 +298,9 @@ begin
   else
     RetainCount := 0;
 end;
-{ @end $83E98C }
+{ @end $4C3CC8 }
 
-{ @routine $83E9B0 TCacheControlEC_EvictData }
+{ @routine $4C3CD8 TCacheControlEC_EvictData }
 procedure TCacheControlEC.EvictData(CacheDataClass: TCacheDataClass);
 begin
   if RetainCount > 0 then Exit;
@@ -321,25 +315,25 @@ begin
   end;
   GlobalCache.CacheLock.Leave;
 end;
-{ @end $83E9B0 }
+{ @end $4C3CD8 }
 
-{ @routine $83EA44 TCacheDataEC_Create }
+{ @routine $4C3D48 TCacheDataEC_Create }
 constructor TCacheDataEC.Create;
 begin
   inherited Create;
 end;
-{ @end $83EA44 }
+{ @end $4C3D48 }
 
-{ @routine $83EA88 TCacheDataEC_Destroy }
+{ @routine $4C3D80 TCacheDataEC_Destroy }
 destructor TCacheDataEC.Destroy;
 begin
   while FirstBoundControl <> nil do
     UnlinkControl(LastBoundControl);
   inherited Destroy;
 end;
-{ @end $83EA88 }
+{ @end $4C3D80 }
 
-{ @routine $83EAD4 TCacheDataEC_AppendControl }
+{ @routine $4C3DB8 TCacheDataEC_AppendControl }
 procedure TCacheDataEC.AppendControl(Control: TCacheControlEC);
 begin
   if (LastBoundControl <> nil) then
@@ -354,9 +348,9 @@ begin
     FirstBoundControl := Control;
   end;
 end;
-{ @end $83EAD4 }
+{ @end $4C3DB8 }
 
-{ @routine $83EB28 TCacheDataEC_UnlinkControl }
+{ @routine $4C3DDC TCacheDataEC_UnlinkControl }
 procedure TCacheDataEC.UnlinkControl(Control: TCacheControlEC);
 begin
   if (Control.PrevBoundControl <> nil) then
@@ -379,38 +373,38 @@ begin
   Control.NextBoundControl := nil;
   Control.BoundData := nil;
 end;
-{ @end $83EB28 }
+{ @end $4C3DDC }
 
-{ @routine $83EBB0 TCacheDataEC_LoadFromConfigBuffer }
+{ @routine $4C3E20 TCacheDataEC_LoadFromConfigBuffer }
 procedure TCacheDataEC.LoadFromConfigBuffer(SourceBuffer: TBufEC; const LoadOption: WideString);
 begin
 end;
-{ @end $83EBB0 }
+{ @end $4C3E20 }
 
-{ @routine $83EBC4 TCacheDataEC_LoadFromKey }
+{ @routine $4C3E24 TCacheDataEC_LoadFromKey }
 procedure TCacheDataEC.LoadFromKey(const Key: WideString);
 begin
 end;
-{ @end $83EBC4 }
+{ @end $4C3E24 }
 
-{ @routine $83EBD4 TCacheEC_Create }
+{ @routine $4C3E28 TCacheEC_Create }
 constructor TCacheEC.Create;
 begin
   inherited Create;
   CacheLock := TCriticalSection.Create;
 end;
-{ @end $83EBD4 }
+{ @end $4C3E28 }
 
-{ @routine $83EC28 TCacheEC_Destroy }
+{ @routine $4C3E6C TCacheEC_Destroy }
 destructor TCacheEC.Destroy;
 begin
   Clear;
   CacheLock.Free;
   inherited Destroy;
 end;
-{ @end $83EC28 }
+{ @end $4C3E6C }
 
-{ @routine $83EC6C TCacheEC_Clear }
+{ @routine $4C3EA0 TCacheEC_Clear }
 procedure TCacheEC.Clear;
 begin
   while (MostRecentData <> nil) do
@@ -419,24 +413,24 @@ begin
   end;
   ResidentBytes := 0;
 end;
-{ @end $83EC6C }
+{ @end $4C3EA0 }
 
-{ @routine $83EC98 TCacheEC_SetDataRoot }
+{ @routine $4C3EBC TCacheEC_SetDataRoot }
 procedure TCacheEC.SetDataRoot(Root: TDataEC);
 begin
   Clear;
   DataRoot := Root;
 end;
-{ @end $83EC98 }
+{ @end $4C3EBC }
 
-{ @routine $83ECBC TCacheEC_ResetControl }
+{ @routine $4C3ED0 TCacheEC_ResetControl }
 procedure TCacheEC.ResetControl(Control: TCacheControlEC);
 begin
   Control.Reset;
 end;
-{ @end $83ECBC }
+{ @end $4C3ED0 }
 
-{ @routine $83ECD4 TCacheEC_AddDataToLruHead }
+{ @routine $4C3ED8 TCacheEC_AddDataToLruHead }
 procedure TCacheEC.AddDataToLruHead(Data: TCacheDataEC);
 begin
   if (MostRecentData <> nil) then
@@ -451,35 +445,33 @@ begin
     LeastRecentData := Data;
   end;
 end;
-{ @end $83ECD4 }
+{ @end $4C3ED8 }
 
-{ @routine $83ED28 TCacheEC_RemoveAndFreeData }
+{ @routine $4C3EFC TCacheEC_RemoveAndFreeData }
 procedure TCacheEC.RemoveAndFreeData(Data: TCacheDataEC);
 begin
-  if (Data <> nil) then
+  if Data = nil then Exit;
+  if (Data.PrevData <> nil) then
   begin
-    if (Data.PrevData <> nil) then
-    begin
-      Data.PrevData.NextData := Data.NextData;
-    end;
-    if (Data.NextData <> nil) then
-    begin
-      Data.NextData.PrevData := Data.PrevData;
-    end;
-    if (LeastRecentData = Data) then
-    begin
-      LeastRecentData := Data.PrevData;
-    end;
-    if (MostRecentData = Data) then
-    begin
-      MostRecentData := Data.NextData;
-    end;
-    Data.Free;
+    Data.PrevData.NextData := Data.NextData;
   end;
+  if (Data.NextData <> nil) then
+  begin
+    Data.NextData.PrevData := Data.PrevData;
+  end;
+  if (LeastRecentData = Data) then
+  begin
+    LeastRecentData := Data.PrevData;
+  end;
+  if (MostRecentData = Data) then
+  begin
+    MostRecentData := Data.NextData;
+  end;
+  Data.Free;
 end;
-{ @end $83ED28 }
+{ @end $4C3EFC }
 
-{ @routine $83EDA4 TCacheEC_FindDataByKeyAndClass }
+{ @routine $4C3F3C TCacheEC_FindDataByKeyAndClass }
 function TCacheEC.FindDataByKeyAndClass(const Key: WideString; CacheDataClass: TCacheDataClass): TCacheDataEC;
 var
   Data: TCacheDataEC;
@@ -487,8 +479,7 @@ begin
   Data := MostRecentData;
   while Data <> nil do
   begin
-    if Data.ClassType = CacheDataClass then
-      if Data.CacheKey = Key then
+    if (Data.ClassType = CacheDataClass) and (Data.CacheKey = Key) then
       begin
         Result := Data;
         Exit;
@@ -497,35 +488,33 @@ begin
   end;
   Result := nil;
 end;
-{ @end $83EDA4 }
+{ @end $4C3F3C }
 
-{ @routine $83EE04 TCacheEC_TouchData }
+{ @routine $4C3F78 TCacheEC_TouchData }
 procedure TCacheEC.TouchData(Data: TCacheDataEC);
 begin
-  if (Data <> MostRecentData) then
+  if Data = MostRecentData then Exit;
+  if (Data.PrevData <> nil) then
   begin
-    if (Data.PrevData <> nil) then
-    begin
-      Data.PrevData.NextData := Data.NextData;
-    end;
-    if (Data.NextData <> nil) then
-    begin
-      Data.NextData.PrevData := Data.PrevData;
-    end;
-    if (LeastRecentData = Data) then
-    begin
-      LeastRecentData := Data.PrevData;
-    end;
-    if (MostRecentData = Data) then
-    begin
-      MostRecentData := Data.NextData;
-    end;
-    AddDataToLruHead(Data);
+    Data.PrevData.NextData := Data.NextData;
   end;
+  if (Data.NextData <> nil) then
+  begin
+    Data.NextData.PrevData := Data.PrevData;
+  end;
+  if (LeastRecentData = Data) then
+  begin
+    LeastRecentData := Data.PrevData;
+  end;
+  if (MostRecentData = Data) then
+  begin
+    MostRecentData := Data.NextData;
+  end;
+  AddDataToLruHead(Data);
 end;
-{ @end $83EE04 }
+{ @end $4C3F78 }
 
-{ @routine $83EE88 TCacheEC_OpenDataBuffer }
+{ @routine $4C3FB8 TCacheEC_OpenDataBuffer }
 function TCacheEC.OpenDataBuffer(const Path: WideString): TBufEC;
 var
   Buffer: TBufEC;
@@ -534,9 +523,9 @@ begin
   DataRoot.ReadBufferByPath(Path, Buffer);
   Result := Buffer;
 end;
-{ @end $83EE88 }
+{ @end $4C3FB8 }
 
-{ @routine $83EEC4 TCacheEC_TrimToBudget }
+{ @routine $4C3FE0 TCacheEC_TrimToBudget }
 procedure TCacheEC.TrimToBudget(BudgetBytes: Integer);
 var
   Data, Removed: TCacheDataEC;
@@ -571,9 +560,9 @@ begin
   end;
   CacheLock.Leave;
 end;
-{ @end $83EEC4 }
+{ @end $4C3FE0 }
 
-{ @routine $83EF88 TCacheEC_QueueNamedLoadIfMissing }
+{ @routine $4C406C TCacheEC_QueueNamedLoadIfMissing }
 procedure TCacheEC.QueueNamedLoadIfMissing(PendingLoads: TList; const CacheKind: WideString; const Key: WideString);
 var
   AlphaBitmap: TCAlphaBitmapControlEC;
@@ -655,9 +644,9 @@ begin
     end;
   end;
 end;
-{ @end $83EF88 }
+{ @end $4C406C }
 
-{ @routine $83F294 EvictMainMenuShipCachesWhenAddressSpaceHigh }
+{ @routine $4C433C EvictMainMenuShipCachesWhenAddressSpaceHigh }
 procedure EvictMainMenuShipCachesWhenAddressSpaceHigh;
 var
   i: Integer;
@@ -666,55 +655,53 @@ var
 begin
   Status.Length := SizeOf(Status);
   GlobalMemoryStatusEx(Status);
-  if (Status.TotalVirtual - Status.AvailVirtual) >= $30000000 then
+  if Status.TotalVirtual - Status.AvailVirtual < $30000000 then Exit;
+  Control := TCacheControlEC.Create;
+  GlobalCache.ResetControl(Control);
+  for i := 1 to 3 do
   begin
-    Control := TCacheControlEC.Create;
-    GlobalCache.ResetControl(Control);
-    for i := 1 to 3 do
-    begin
-      Control.SetCacheKey('Bm.FormMain3.2ShipA' + IntToStr(i));
-      Control.EvictData(TCGaiEC);
-    end;
-    for i := 1 to 3 do
-    begin
-      Control.SetCacheKey('Bm.FormMain3.2Ship' + IntToStr(i));
-      Control.EvictData(TCGiEC);
-    end;
-    for i := 1 to 3 do
-    begin
-      Control.SetCacheKey('Bm.FormMain3.AnimGaalShip0' + IntToStr(i) + 'A');
-      Control.EvictData(TCGaiEC);
-    end;
-    for i := 1 to 3 do
-    begin
-      Control.SetCacheKey('Bm.FormMain3.AnimGaalShip0' + IntToStr(i));
-      Control.EvictData(TCGiEC);
-    end;
-    Control.SetCacheKey('Bm.FormMain3.2BG');
-    Control.EvictData(TCGiEC);
-    Control.Free;
+    Control.SetCacheKey('Bm.FormMain3.2ShipA' + IntToStr(i));
+    Control.EvictData(TCGaiEC);
   end;
+  for i := 1 to 3 do
+  begin
+    Control.SetCacheKey('Bm.FormMain3.2Ship' + IntToStr(i));
+    Control.EvictData(TCGiEC);
+  end;
+  for i := 1 to 3 do
+  begin
+    Control.SetCacheKey('Bm.FormMain3.AnimGaalShip0' + IntToStr(i) + 'A');
+    Control.EvictData(TCGaiEC);
+  end;
+  for i := 1 to 3 do
+  begin
+    Control.SetCacheKey('Bm.FormMain3.AnimGaalShip0' + IntToStr(i));
+    Control.EvictData(TCGiEC);
+  end;
+  Control.SetCacheKey('Bm.FormMain3.2BG');
+  Control.EvictData(TCGiEC);
+  Control.Free;
 end;
-{ @end $83F294 }
+{ @end $4C433C }
 
-{ @routine $83F564 EvictRuinsAndGovernmentCaches }
+{ @routine $4C45E8 EvictRuinsAndGovernmentCaches }
 procedure EvictRuinsAndGovernmentCaches;
 begin
   EvictBlockChildrenFromCache('Bm.FormRuins', TCGaiEC);
   EvictBlockChildrenFromCache('Bm.GovHD', TCGaiEC);
   EvictBlockChildrenFromCache('Bm.Gov', TCGaiEC);
 end;
-{ @end $83F564 }
+{ @end $4C45E8 }
 
-{ @routine $83F5E4 EvictStarAndBackgroundCaches }
+{ @routine $4C4668 EvictStarAndBackgroundCaches }
 procedure EvictStarAndBackgroundCaches;
 begin
   EvictBlockChildrenFromCache('Bm.Star', TCGaiEC);
   EvictBlockChildrenFromCache('Bm.BGO', TCGaiEC);
 end;
-{ @end $83F5E4 }
+{ @end $4C4668 }
 
-{ @routine $83F630 EvictBlockChildrenFromCache }
+{ @routine $4C46B4 EvictBlockChildrenFromCache }
 procedure EvictBlockChildrenFromCache(BlockPath: WideString; CacheDataClass: TCacheDataClass);
 var
   i: Integer;
@@ -733,6 +720,6 @@ begin
   end;
   Control.Free;
 end;
-{ @end $83F630 }
+{ @end $4C46B4 }
 
 end.

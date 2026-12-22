@@ -1,5 +1,4 @@
 unit CPVarClass;
-// Unit bracket (inferred): .text 0x004DF774..0x004DFC92; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -10,42 +9,42 @@ const
   QuestNumericLimit = 2000000000;
 
 type
-  TCPValueKind = (cpvkRange = 0, cpvkFloat = 1,
-    cpvkInteger = 2); // @size 0x01
+  TQuestNumberKind = (number_ranges = 0, number_float = 1,
+    number_integer = 2); // @size 0x01
 
   TCPVariant = class(TObjectEx) // @size 0x1C
   public
     Range: TCPDiapazone; // @offset 0x04  Owned for every ValueKind.
     FloatValue: Extended; // @offset 0x08
     IntValue: Integer; // @offset 0x14
-    ValueKind: TCPValueKind; // @offset 0x18
+    ValueKind: TQuestNumberKind; // @offset 0x18
 
-    constructor Create; // @addr 0x4DF7CC
-    destructor Destroy; override; // @addr 0x4DF828
-    procedure Reset; // @addr 0x4DF874 @note "Resets to integer zero; retains the range object."
-    procedure Assign(Source: TCPVariant; FreeSource: Boolean); // @addr 0x4DF8A8 @note "Deep-copies the range."
-    function TryLoadFromText(Text: WideString): Boolean; // @addr 0x4DF90C @note "Comma decimals use Single precision; uppercase E is ignored. Ranges require h, not '..'. Failure preserves the value; empty text becomes zero."
-    function HasNumericChars(var Text: WideString; TextLength: Integer): Boolean; // @addr 0x4DFAA8 @note "Permits digits, comma and uppercase E; not a syntax check."
-    function HasIntegerChars(var Text: WideString; TextLength: Integer): Boolean; // @addr 0x4DFB20 @note "Permits digits and uppercase E; not a syntax check."
+    constructor Create; // @addr 0x004CCB38
+    destructor Destroy; override; // @addr 0x004CCB84
+    procedure Reset; // @addr 0x004CCBC0 @note "Resets to integer zero; retains the range object."
+    procedure Assign(Source: TCPVariant; FreeSource: Boolean); // @addr 0x004CCBE4 @note "Deep-copies the range."
+    function TryLoadFromText(Text: WideString): Boolean; // @addr 0x004CCC28 @note "Comma decimals use Single precision; uppercase E is ignored. Ranges require h, not '..'. Failure preserves the value; empty text becomes zero."
+    function HasNumericChars(var Text: WideString; TextLength: Integer): Boolean; // @addr 0x004CCD80 @note "Permits digits, comma and uppercase E; not a syntax check."
+    function HasIntegerChars(var Text: WideString; TextLength: Integer): Boolean; // @addr 0x004CCDBC @note "Permits digits and uppercase E; not a syntax check."
     // Numeric conversions resample ranges; unknown tags return zero.
-    function AsExtended: Extended; // @addr 0x4DFB88
-    function AsInteger: Integer; // @addr 0x4DFBFC @note "Float conversion clamps at +/-2000000000; within bounds, uses System.Round(value + 1E-11)."
+    function AsExtended: Extended; // @addr 0x004CCDF4
+    function AsInteger: Integer; // @addr 0x004CCE58 @note "Float conversion clamps at +/-2000000000; within bounds, uses System.Round(value + 1E-11)."
   end;
 
 implementation
 
 uses EC_Str;
 
-{ @routine $4DF7CC TCPVariant_Create }
+{ @routine $4CCB38 TCPVariant_Create }
 constructor TCPVariant.Create;
 begin
   inherited Create;
   Range := TCPDiapazone.Create;
   Reset;
 end;
-{ @end $4DF7CC }
+{ @end $4CCB38 }
 
-{ @routine $4DF828 TCPVariant_Destroy }
+{ @routine $4CCB84 TCPVariant_Destroy }
 destructor TCPVariant.Destroy;
 begin
   Reset;
@@ -53,19 +52,19 @@ begin
   Range := nil;
   inherited Destroy;
 end;
-{ @end $4DF828 }
+{ @end $4CCB84 }
 
-{ @routine $4DF874 TCPVariant_Reset }
+{ @routine $4CCBC0 TCPVariant_Reset }
 procedure TCPVariant.Reset;
 begin
   FloatValue := 0;
   IntValue := 0;
   Range.Clear;
-  ValueKind := cpvkInteger;
+  ValueKind := number_integer;
 end;
-{ @end $4DF874 }
+{ @end $4CCBC0 }
 
-{ @routine $4DF8A8 TCPVariant_Assign }
+{ @routine $4CCBE4 TCPVariant_Assign }
 procedure TCPVariant.Assign(Source: TCPVariant; FreeSource: Boolean);
 begin
   Range.Assign(Source.Range);
@@ -74,9 +73,9 @@ begin
   ValueKind := Source.ValueKind;
   if FreeSource then Source.Free;
 end;
-{ @end $4DF8A8 }
+{ @end $4CCBE4 }
 
-{ @routine $4DF90C TCPVariant_TryLoadFromText }
+{ @routine $4CCC28 TCPVariant_TryLoadFromText }
 function TCPVariant.TryLoadFromText(Text: WideString): Boolean;
 var
   i, Count: Integer;
@@ -88,7 +87,7 @@ begin
   begin
     if HasIntegerChars(Text, Count) then
     begin
-      ValueKind := cpvkInteger;
+      ValueKind := number_integer;
       Range.Clear;
       IntValue := ExtractDigitsToIntW(Text);
       FloatValue := 0;
@@ -96,7 +95,7 @@ begin
     end
     else
     begin
-      ValueKind := cpvkFloat;
+      ValueKind := number_float;
       Range.Clear;
       FloatValue := ExtractDecimalToSingleW(Text);
       IntValue := 0;
@@ -110,16 +109,16 @@ begin
         '0'..'9', '[', ']', 'h', ';', '-': ;
       else Exit;
       end;
-    ValueKind := cpvkRange;
+    ValueKind := number_ranges;
     Range.LoadFromText(Text);
     FloatValue := 0;
     IntValue := 0;
     Result := True;
   end;
 end;
-{ @end $4DF90C }
+{ @end $4CCC28 }
 
-{ @routine $4DFAA8 TCPVariant_HasNumericChars }
+{ @routine $4CCD80 TCPVariant_HasNumericChars }
 function TCPVariant.HasNumericChars(var Text: WideString; TextLength: Integer): Boolean;
 var
   i: Integer;
@@ -129,9 +128,9 @@ begin
     if ((Text[i] < '0') or (Text[i] > '9')) and (Text[i] <> ',') and (Text[i] <> 'E') then Exit;
   Result := True;
 end;
-{ @end $4DFAA8 }
+{ @end $4CCD80 }
 
-{ @routine $4DFB20 TCPVariant_HasIntegerChars }
+{ @routine $4CCDBC TCPVariant_HasIntegerChars }
 function TCPVariant.HasIntegerChars(var Text: WideString; TextLength: Integer): Boolean;
 var
   i: Integer;
@@ -141,31 +140,31 @@ begin
     if ((Text[i] < '0') or (Text[i] > '9')) and (Text[i] <> 'E') then Exit;
   Result := True;
 end;
-{ @end $4DFB20 }
+{ @end $4CCDBC }
 
-{ @routine $4DFB88 TCPVariant_AsExtended }
+{ @routine $4CCDF4 TCPVariant_AsExtended }
 function TCPVariant.AsExtended: Extended;
 begin
   Result := 0;
-  if ValueKind = cpvkRange then Result := Range.GetRandomValue
-  else if ValueKind = cpvkFloat then Result := FloatValue
-  else if ValueKind = cpvkInteger then Result := IntValue;
+  if ValueKind = number_ranges then Result := Range.GetRandomValue
+  else if ValueKind = number_float then Result := FloatValue
+  else if ValueKind = number_integer then Result := IntValue;
 end;
-{ @end $4DFB88 }
+{ @end $4CCDF4 }
 
-{ @routine $4DFBFC TCPVariant_AsInteger }
+{ @routine $4CCE58 TCPVariant_AsInteger }
 function TCPVariant.AsInteger: Integer;
 begin
   Result := 0;
-  if ValueKind = cpvkRange then Result := Range.GetRandomValue
-  else if ValueKind = cpvkFloat then
+  if ValueKind = number_ranges then Result := Range.GetRandomValue
+  else if ValueKind = number_float then
   begin
     if FloatValue < -QuestNumericLimit then Result := -QuestNumericLimit
     else if FloatValue > QuestNumericLimit then Result := QuestNumericLimit
     else Result := System.Round(FloatValue + 1E-11);
   end
-  else if ValueKind = cpvkInteger then Result := IntValue;
+  else if ValueKind = number_integer then Result := IntValue;
 end;
-{ @end $4DFBFC }
+{ @end $4CCE58 }
 
 end.

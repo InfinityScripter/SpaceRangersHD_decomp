@@ -1,5 +1,4 @@
 unit aSaveLoad;
-// Unit bracket (inferred): .text 0x00523D18..0x00526281; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -15,47 +14,43 @@ type
     GameStateBuffer: TBufEC; // @offset 0x3C
     FilmBuffer: TBufEC; // @offset 0x40
 
-    procedure Execute; override; // @addr 0x523D84 @note "Owns and frees all five buffers. Writes Save.tmp before replacing the destination; shares SaveLoadLock with the loader."
-    procedure QueueSave(AFileName: WideString; Header, Preview, SecondaryPreview, GameState, Films: TBufEC); // @addr 0x524440 @note "Waits for the preceding job, then takes ownership of all five buffers."
+    procedure Execute; override; // @addr 0x005D586C @note "Owns and frees all five buffers. Writes Save.tmp before replacing the destination; shares SaveLoadLock with the loader."
+    procedure QueueSave(AFileName: WideString; Header: TBufEC; Preview: TBufEC; SecondaryPreview: TBufEC; GameState: TBufEC; Films: TBufEC); // @addr 0x005D5EE8 @note "Waits for the preceding job, then takes ownership of all five buffers."
   end;
 
+var
+  MemorySnapshotBuffer: TBufEC = nil; // @addr 0x0080F5E4
+  SaveLoadLock: TCriticalSection = nil; // @addr 0x0080F5E8
+  SaveWriter: TSaver = nil; // @addr 0x0080F5EC
+  MemorySnapshotXorSeed: Integer; // @addr 0x0081B7BC
+  MemorySnapshotGalaxyToken: Cardinal; // @addr 0x0081B7C0 @note "Detached galaxy address plus 0x17557455, modulo 2^32."
+// Disk header: eight NUL-terminated UTF-16 strings: RSG, v<version>,
+// description, turn, money, pilot name, race/emblem name, EZ.
+// Each preview has a four-byte byte count. The trailing film block runs to EOF.
+function SaveGameToFile(FileName: WideString; Description: WideString): Boolean; // @addr 0x005D5F74 @note "Queues the write; true does not mean the background writer has finished."
+procedure LoadGameFromSaveBuffer(Buffer: TBufEC); // @addr 0x005D66A0 @note "Requires an existing galaxy object and a decoded buffer positioned at the player-hold section."
+function LoadGameFromFile(FileName: WideString): Boolean; // @addr 0x005D6754 @note "Replaces the current galaxy."
+procedure SaveGameToMemorySnapshot; // @addr 0x005D6F4C @note "Requires a live galaxy/player and no outstanding snapshot. Obfuscates and detaches the live galaxy until restoration; does not increment the persistent save count."
+procedure RestoreGameFromMemorySnapshot; // @addr 0x005D7244 @note "Consumes the snapshot, destroys the detached galaxy and rebuilds it. Preserves the persistent load count and restores UI references by object ID."
+procedure InitializeSaveWriter; // @addr 0x005D7B00
+procedure FinalizeSaveWriter; // @addr 0x005D7B14 @note "Waits for a pending write before freeing the worker."
+
+{$IFDEF DECOMP_METADATA}
+type
   // Immediately precedes the encrypted game-state payload, after both previews.
   TSaveStateEnvelope = packed record // @size 0x0C
     CompressedCrc32: Cardinal; // @offset 0x00
     XorSeed: Integer; // @offset 0x04
     PayloadSize: Integer; // @offset 0x08
   end;
-
-// Disk header: eight NUL-terminated UTF-16 strings: RSG, v<version>,
-// description, turn, money, pilot name, race/emblem name, EZ.
-// Each preview has a four-byte byte count. The trailing film block runs to EOF.
-
-function SaveGameToFile(FileName, Description: WideString): Boolean; // @addr 0x5244E4 @note "Queues the write; true does not mean the background writer has finished."
-function LoadGameFromFile(FileName: WideString): Boolean; // @addr 0x524D3C @note "Replaces the current galaxy."
-procedure LoadGameFromSaveBuffer(Buffer: TBufEC); // @addr 0x524C58 @note "Requires an existing galaxy object and a decoded buffer positioned at the player-hold section."
-procedure SaveGameToMemorySnapshot; // @addr 0x525558 @note "Requires a live galaxy/player and no outstanding snapshot. Obfuscates and detaches the live galaxy until restoration; does not increment the persistent save count."
-procedure RestoreGameFromMemorySnapshot; // @addr 0x5258B4 @note "Consumes the snapshot, destroys the detached galaxy and rebuilds it. Preserves the persistent load count and restores UI references by object ID."
-procedure InitializeSaveWriter; // @addr 0x526238
-procedure FinalizeSaveWriter; // @addr 0x52624C @note "Waits for a pending write before freeing the worker."
-
-var
-  MemorySnapshotBuffer: TBufEC = nil; // @addr 0x87AD88
-  SaveLoadLock: TCriticalSection = nil; // @addr 0x87AD8C
-  SaveWriter: TSaver = nil; // @addr 0x87AD90
-  MemorySnapshotXorSeed: Integer; // @addr 0x88A420
-  MemorySnapshotGalaxyToken: Cardinal; // @addr 0x88A424 @note "Detached galaxy address plus 0x17557455, modulo 2^32."
+{$ENDIF}
 
 implementation
 
 
-uses aGalaxyStruct, aKling, Windows, SysUtils, EC_File, EC_Str, EC_BlockPar, aGalaxy, aConst,
-  aPlayer, GR_Main, Globals, GlobalsV, fSaveManager, fShip2, fStarMap, fFilmFile, GI_Main, GI_MessageBox,
-  EC_Struct, Types, aShip, aRuins, GI_MessageLoop, fGov, fEquipmentShop,
-  fCount2, fRating2, fJournal, fSelectFace, fScaner, fGalaxy2, fGameMenu,
-  fRewards, fChameleon, fTalk, ab_MainForm, fLoad, fGameLoad, fHangar,
-  fPlanet, fPlanetNO, fPlanetQuest, fGoodsShop2, fRuinsTalk, fInfo, fJump;
+uses aMyFunction, aPlanet, aGalaxyStruct, aKling, Windows, SysUtils, EC_File, EC_Str, EC_BlockPar, aGalaxy, aConst, aPlayer, GR_Main, Globals, GlobalsV, fSaveManager, fShip2, fStarMap, fFilmFile, GI_Main, GI_MessageBox, EC_Struct, Types, aShip, aRuins, GI_MessageLoop, fGov, fEquipmentShop, fCount2, fRating2, fJournal, fSelectFace, fScaner, fGalaxy2, fGameMenu, fRewards, fChameleon, fTalk, ab_MainForm, fLoad, fGameLoad, fHangar, fPlanet, fPlanetNO, fPlanetQuest, fGoodsShop2, fRuinsTalk, fInfo, fJump;
 
-{ @routine $523D84 TSaver_Execute }
+{ @routine $5D586C TSaver_Execute }
 procedure TSaver.Execute;
 var
   F: TFileEC;
@@ -133,9 +128,9 @@ begin
   FilmBuffer := nil;
   SaveLoadLock.Leave;
 end;
-{ @end $523D84 }
+{ @end $5D586C }
 
-{ @routine $524440 TSaver_QueueSave }
+{ @routine $5D5EE8 TSaver_QueueSave }
 procedure TSaver.QueueSave(AFileName: WideString; Header, Preview, SecondaryPreview, GameState, Films: TBufEC);
 begin
   if IsRunning then WaitForIdle(INFINITE);
@@ -147,9 +142,9 @@ begin
   FilmBuffer := Films;
   Start;
 end;
-{ @end $524440 }
+{ @end $5D5EE8 }
 
-{ @routine $5244E4 SaveGameToFile }
+{ @routine $5D5F74 SaveGameToFile }
 function SaveGameToFile(FileName, Description: WideString): Boolean;
 var Header, Preview, SecondaryPreview, GameState, Films, FilmEntry: TBufEC;
   Size, I, Count: Integer; Message: TMessagePlayer; Entry: TPlayerHoldUnit;
@@ -170,8 +165,8 @@ begin
       Header.AddWideStringZ(IntToStr(Galaxy.CurrentTurn));
       Header.AddWideStringZ(IntToStr(GetPlayer.Money));
       Header.AddWideStringZ(GetPlayer.Name);
-      if GetPlayer.OwnerId = oiPirate then
-        Header.AddWideStringZ(OwnerInfo[oiPirate].InternalName + OwnerInfo[RaceToOwner(GetPlayer.PilotRace)].InternalName)
+      if GetPlayer.OwnerId = owner_pirate then
+        Header.AddWideStringZ(OwnerInfo[owner_pirate].InternalName + OwnerInfo[RaceToOwner(GetPlayer.PilotRace)].InternalName)
       else Header.AddWideStringZ(OwnerInfo[GetPlayer.OwnerId].InternalName);
       Header.AddWideStringZ('EZ');
       Preview := TBufEC.Create;
@@ -222,14 +217,14 @@ begin
         if Size > 0 then Films.AddBytes(FilmEntry.Data, Size);
       end;
       SaveWriter.QueueSave(FileName, Header, Preview, SecondaryPreview, GameState, Films);
-      if Galaxy.CampaignFlag183 <> 0 then begin
+      if Galaxy.EditableSaveDumpRequested <> 0 then begin
         EditableSaveFileName := SaveManagerScreen.GetSaveConfigPath(FileName);
         if (UserSettingsConfig.CountParams('UnicodeDump') > 0) and
           ParseEnabledNameGI(TrimWideString(UserSettingsConfig.GetParamByPathOrMarker('UnicodeDump'))) then
           EditableSaveBlock.SaveTextFile(PWideChar(EditableSaveFileName), False, False)
         else EditableSaveBlock.SaveTextFile(PWideChar(EditableSaveFileName), True, False);
         EditableSaveBlock.Clear;
-        Galaxy.CampaignFlag183 := 0;
+        Galaxy.EditableSaveDumpRequested := 0;
       end;
       Result := True;
     except
@@ -244,9 +239,9 @@ begin
     if Result = True then FreeSavePreviewBuffers;
   end;
 end;
-{ @end $5244E4 }
+{ @end $5D5F74 }
 
-{ @routine $524C58 LoadGameFromSaveBuffer }
+{ @routine $5D66A0 LoadGameFromSaveBuffer }
 procedure LoadGameFromSaveBuffer(Buffer: TBufEC);
 var I, Count: Integer; Entry: TPlayerHoldUnit; LoadingGalaxy: TGalaxy;
 begin
@@ -269,9 +264,9 @@ begin
   end;
   Galaxy.RunConfigOnLoadHandlers;
 end;
-{ @end $524C58 }
+{ @end $5D66A0 }
 
-{ @routine $524D3C LoadGameFromFile }
+{ @routine $5D6754 LoadGameFromFile }
 function LoadGameFromFile(FileName: WideString): Boolean;
 var
   F: TFileEC;
@@ -316,7 +311,7 @@ begin
       try
         F.ReadBuffer(Buffer.Data, Size);
       except
-        ShowMessageBoxGI(nil, 'Compressed galaxy read fail', mbgOK);
+        ShowMessageBoxGI(nil, 'Compressed galaxy read fail', messagebox_ok);
       end;
     end;
     Buffer.ApplyDatXorCipher(Seed);
@@ -393,24 +388,24 @@ begin
   if F <> nil then F.Free;
   SaveLoadLock.Leave;
 end;
-{ @end $524D3C }
+{ @end $5D6754 }
 
-{ @routine $525558 SaveGameToMemorySnapshot }
+{ @routine $5D6F4C SaveGameToMemorySnapshot }
 procedure SaveGameToMemorySnapshot;
 var I, Count: Integer; Message: TMessagePlayer; Entry: TPlayerHoldUnit; Loop: TMessageLoopGI;
 begin
   MemorySnapshotBuffer := TBufEC.Create;
   Galaxy.ClearIntegrityStatus;
-  if (CurrentScreenId <> screenPlanetQuest) and
-    ((CurrentScreenId <> screenGovernment) or (GovernmentScreen.PendingTransition = 0)) and
-    ((CurrentScreenId <> screenStarMap) or (StarMapScreen.PlanetBattleState = 0)) then
-    (TObject(RegisteredScreens[CurrentScreenId]) as TMessageLoopGI).OnClose;
+  if (CurrentScreenId <> screen_text_quest) and
+    ((CurrentScreenId <> screen_government) or (GovernmentScreen.PendingTransition = 0)) and
+    ((CurrentScreenId <> screen_star_map) or (StarMapScreen.PlanetBattleState = 0)) then
+    (RegisteredScreens[CurrentScreenId] as TMessageLoopGI).OnClose;
   for I := MessageLoopStack.Count - 1 downto 0 do begin
     Loop := MessageLoopStack[I];
     if Loop is TfShip2 then (Loop as TfShip2).ReturnSelectedHoldEntry;
   end;
   Galaxy.ClearIntegrityStatus;
-  if (GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId <> oiUninhabited)) or
+  if (GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId <> owner_uninhabited)) or
     (GetPlayer.IsDockedToShip and (GetPlayer.DockedTo is TRuins)) then RestoreTemporaryShopStock;
   Count := CountPersistentPlayerMessages;
   MemorySnapshotBuffer.AddIntegerValue(Count);
@@ -449,9 +444,9 @@ begin
   TerronShip := nil;
   MemorySnapshotActive := True;
 end;
-{ @end $525558 }
+{ @end $5D6F4C }
 
-{ @routine $5258B4 RestoreGameFromMemorySnapshot }
+{ @routine $5D7244 RestoreGameFromMemorySnapshot }
 procedure RestoreGameFromMemorySnapshot;
 var ReopenScreen: Boolean; I, Count: Integer; Entry: TPlayerHoldUnit; Message: TMessagePlayer; Loop: TMessageLoopGI;
 begin
@@ -485,9 +480,9 @@ begin
   end;
   Galaxy.LoadFromBuffer(MemorySnapshotBuffer);
   Dec(Galaxy.LoadCount);
-  TalkShip := Galaxy.IdToShip(MemorySnapshotBuffer.GetUInt32, True);
-  TalkPlanet := Galaxy.IdToPlanet(MemorySnapshotBuffer.GetUInt32);
-  ShipScreen.ShipToInspect := Galaxy.IdToShip(MemorySnapshotBuffer.GetUInt32, True);
+  TalkShip := TShip(Galaxy.IdToShip(MemorySnapshotBuffer.GetUInt32, True));
+  TalkPlanet := TPlanet(Galaxy.IdToPlanet(MemorySnapshotBuffer.GetUInt32));
+  ShipScreen.ShipToInspect := TShip(Galaxy.IdToShip(MemorySnapshotBuffer.GetUInt32, True));
   for I := MessageLoopStack.Count - 1 downto 0 do begin
     Loop := MessageLoopStack[I];
     if Loop is TMessageBoxGI then Loop.RequestClose(254)
@@ -527,14 +522,14 @@ begin
       Loop.RequestClose(1);
     end
     else if Loop is TfAB then begin
-      RequestedScreenId := screenMainMenu;
+      RequestedScreenId := screen_main_menu;
       Loop.RequestClose(1);
       ReopenScreen := False;
     end
     else if Loop is TfLoad then begin
       if GetPlayer.InNormalSpace then begin
-        RequestedScreenId := screenStarMap;
-        StarMapScreen.ResumeMode := smrOrders;
+        RequestedScreenId := screen_star_map;
+        StarMapScreen.ResumeMode := map_resume_orders;
       end;
       PostLoadScreenId := RequestedScreenId;
       Loop.RequestClose(1);
@@ -547,11 +542,11 @@ begin
       ((Loop is TfHangar) or (Loop is TfPlanet) or (Loop is TfPlanetNO) or
        (Loop is TfGov) or (Loop is TfPlanetQuest) or (Loop is TfEquipmentShop) or
        (Loop is TfGoodsShop2) or (Loop is TfRuinsTalk) or (Loop is TfInfo)) then begin
-      RequestedScreenId := screenStarMap;
-      StarMapScreen.ResumeMode := smrOrders;
+      RequestedScreenId := screen_star_map;
+      StarMapScreen.ResumeMode := map_resume_orders;
       if Loop is TfGoodsShop2 then begin
         Loop.RequestClose(2);
-        TalkScreen.ModalTransition := tmtNone;
+        TalkScreen.ModalTransition := talk_transition_none;
         GoodsShopScreen.ReopenRequested := False;
         StarMapScreen.RequestClose(1);
       end
@@ -560,18 +555,18 @@ begin
     end
     else if (GetPlayer.IsOnPlanet or GetPlayer.IsDockedToShip) and (Loop is TfStarMap) then begin
       Loop.RequestClose(1);
-      if GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId = oiUninhabited) then RequestedScreenId := screenPlanetNO
-      else if GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId <> oiUninhabited) then RequestedScreenId := screenPlanet
-      else if GetPlayer.IsDockedToShip then RequestedScreenId := screenRuinsTalk;
+      if GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId = owner_uninhabited) then RequestedScreenId := screen_uninhabited_planet
+      else if GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId <> owner_uninhabited) then RequestedScreenId := screen_planet
+      else if GetPlayer.IsDockedToShip then RequestedScreenId := screen_ruins_talk;
     end
-    else if GetPlayer.InHyperspace and (GetPlayer.Order = soJumpHole) and
+    else if GetPlayer.InHyperspace and (GetPlayer.Order = order_black_hole) and
       ((Loop is TfStarMap) or (Loop is TfAB)) then begin
-      RequestedScreenId := screenMainMenu;
+      RequestedScreenId := screen_main_menu;
       Loop.RequestClose(1);
       ReopenScreen := False;
     end
-    else if GetPlayer.InHyperspace and (GetPlayer.Order = soJump) and (Loop is TfStarMap) then begin
-      RequestedScreenId := screenJump;
+    else if GetPlayer.InHyperspace and (GetPlayer.Order = order_jump) and (Loop is TfStarMap) then begin
+      RequestedScreenId := screen_jump;
       Loop.RequestClose(1);
       ReopenScreen := False;
     end
@@ -579,9 +574,9 @@ begin
     else if (Loop is TfGov) and (GovernmentScreen.PendingTransition <> 0) then ReopenScreen := False
     else if Loop is TfJump then JumpScreen.RestoreOrdersOnArrival := True;
   end;
-  if (GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId <> oiUninhabited)) or
+  if (GetPlayer.IsOnPlanet and (GetPlayer.CurrentPlanet.OwnerId <> owner_uninhabited)) or
     (GetPlayer.IsDockedToShip and (GetPlayer.DockedTo is TRuins)) then BuildTemporaryShopSlotGrid;
-  if ReopenScreen then (TObject(RegisteredScreens[CurrentScreenId]) as TMessageLoopGI).OnOpen;
+  if ReopenScreen then (RegisteredScreens[CurrentScreenId] as TMessageLoopGI).OnOpen;
   Galaxy.ClearIntegrityStatus;
   Galaxy.PrimeIntegrityChecksum(1);
   MemorySnapshotBuffer.Free;
@@ -589,14 +584,14 @@ begin
   MemorySnapshotActive := False;
   Galaxy.RunConfigOnLoadHandlers;
 end;
-{ @end $5258B4 }
+{ @end $5D7244 }
 
-{ @routine $526238 InitializeSaveWriter }
+{ @routine $5D7B00 InitializeSaveWriter }
 procedure InitializeSaveWriter;
 begin SaveWriter := TSaver.Create; end;
-{ @end $526238 }
+{ @end $5D7B00 }
 
-{ @routine $52624C FinalizeSaveWriter }
+{ @routine $5D7B14 FinalizeSaveWriter }
 procedure FinalizeSaveWriter;
 begin
   if SaveWriter <> nil then begin
@@ -605,6 +600,6 @@ begin
     SaveWriter := nil;
   end;
 end;
-{ @end $52624C }
+{ @end $5D7B14 }
 
 end.

@@ -1,5 +1,4 @@
 unit fPanelPlanet;
-// Unit bracket (inferred): .text 0x0081294C..0x008137D7; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -10,42 +9,41 @@ type
   public
     Screen: TMessageLoopGI; // @offset 0x4
 
-    constructor Create; // @addr 0x8129A8
-    destructor Destroy; override; // @addr 0x8129EC
-    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x812A20
-    procedure OnOpen; // @addr $812C28 Native no-op lifecycle hook.
-    procedure OnClose; // @addr $812C34 Native no-op lifecycle hook.
-    procedure ProcessKeyDown(Key: Integer); // @addr $8136EC
-    procedure Show; // @addr 0x812C40
-    procedure Hide; // @addr 0x812C80
-    procedure HangarClicked(Sender: TObjectGI); // @addr 0x812CC0
-    procedure EquipmentShopClicked(Sender: TObjectGI); // @addr 0x812D64
-    procedure GoodsShopClicked(Sender: TObjectGI); // @addr 0x813024
-    procedure GovernmentClicked(Sender: TObjectGI); // @addr 0x8132E4
-    procedure InformationClicked(Sender: TObjectGI); // @addr 0x813388
-    procedure PlanetClicked(Sender: TObjectGI); // @addr 0x813648
+    constructor Create; // @addr 0x0057B448
+    destructor Destroy; override; // @addr 0x0057B480
+    procedure InitializeLayout(Screen: TMessageLoopGI); // @addr 0x0057B4A8
+    procedure OnOpen; // @addr $57B678 Native no-op lifecycle hook.
+    procedure OnClose; // @addr $57B67C Native no-op lifecycle hook.
+    procedure Show; // @addr 0x0057B680
+    procedure Hide; // @addr 0x0057B6B8
+    procedure HangarClicked(Sender: TObjectGI); // @addr 0x0057B6F0
+    procedure EquipmentShopClicked(Sender: TObjectGI); // @addr 0x0057B778
+    procedure GoodsShopClicked(Sender: TObjectGI); // @addr 0x0057BA20
+    procedure GovernmentClicked(Sender: TObjectGI); // @addr 0x0057BCC8
+    procedure InformationClicked(Sender: TObjectGI); // @addr 0x0057BD50
+    procedure PlanetClicked(Sender: TObjectGI); // @addr 0x0057BFF8
+    procedure ProcessKeyDown(Key: Integer); // @addr $57C080
   end;
 
 implementation
 
-uses Classes, Windows, GR_Main, Globals, GI_GraphButton, GI_MessageBox,
-  aConst, aGalaxyStruct, aMyFunction, aPlanet, aPlayer, aScript, fGov, fPanelLoad;
+uses GlobalsV, Classes, Windows, GR_Main, Globals, GI_GraphButton, GI_MessageBox, aConst, aGalaxyStruct, aMyFunction, aPlanet, aPlayer, aScript, fGov, fPanelLoad;
 
-{ @routine $8129A8 TfPanelPlanet_Create }
+{ @routine $57B448 TfPanelPlanet_Create }
 constructor TfPanelPlanet.Create;
 begin
   inherited Create;
 end;
-{ @end $8129A8 }
+{ @end $57B448 }
 
-{ @routine $8129EC TfPanelPlanet_Destroy }
+{ @routine $57B480 TfPanelPlanet_Destroy }
 destructor TfPanelPlanet.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $8129EC }
+{ @end $57B480 }
 
-{ @routine $812A20 TfPanelPlanet_InitializeLayout }
+{ @routine $57B4A8 TfPanelPlanet_InitializeLayout }
 procedure TfPanelPlanet.InitializeLayout(Screen: TMessageLoopGI);
 var
   Panel: TObjectGI;
@@ -62,165 +60,165 @@ begin
   (Self.Screen.GetByName('PP_Gov') as TGraphButtonGI).UpCallback := GovernmentClicked;
   (Self.Screen.GetByName('PP_Info') as TGraphButtonGI).UpCallback := InformationClicked;
 end;
-{ @end $812A20 }
+{ @end $57B4A8 }
 
-{ @routine $812C28 TfPanelPlanet_OnOpen }
+{ @routine $57B678 TfPanelPlanet_OnOpen }
 procedure TfPanelPlanet.OnOpen;
 begin
 end;
-{ @end $812C28 }
+{ @end $57B678 }
 
-{ @routine $812C34 TfPanelPlanet_OnClose }
+{ @routine $57B67C TfPanelPlanet_OnClose }
 procedure TfPanelPlanet.OnClose;
 begin
 end;
-{ @end $812C34 }
+{ @end $57B67C }
 
-{ @routine $812C40 TfPanelPlanet_Show }
+{ @routine $57B680 TfPanelPlanet_Show }
 procedure TfPanelPlanet.Show;
 begin
   Screen.GetByName('PanelPlanet').SetActive(True);
 end;
-{ @end $812C40 }
+{ @end $57B680 }
 
-{ @routine $812C80 TfPanelPlanet_Hide }
+{ @routine $57B6B8 TfPanelPlanet_Hide }
 procedure TfPanelPlanet.Hide;
 begin
   Screen.GetByName('PanelPlanet').SetActive(False);
 end;
-{ @end $812C80 }
+{ @end $57B6B8 }
 
 
-{ @routine $812CC0 TfPanelPlanet_HangarClicked }
+{ @routine $57B6F0 TfPanelPlanet_HangarClicked }
 procedure TfPanelPlanet.HangarClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and
      (GovernmentScreen = Screen) then Exit;
   if (GetPlayer.PendingDockDialogue > 1) and (GovernmentScreen = Screen) then Exit;
   if HasPendingScriptRequests then Exit;
-  RequestedScreenId := screenHangar;
+  RequestedScreenId := screen_hangar;
   Screen.RequestClose(1);
 end;
-{ @end $812CC0 }
+{ @end $57B6F0 }
 
-{ @routine $812D64 TfPanelPlanet_EquipmentShopClicked }
+{ @routine $57B778 TfPanelPlanet_EquipmentShopClicked }
 procedure TfPanelPlanet.EquipmentShopClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and
      (GovernmentScreen = Screen) then Exit;
   if (GetPlayer.PendingDockDialogue > 1) and (GovernmentScreen = Screen) then Exit;
   if HasPendingScriptRequests then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) <= rlBad) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) <= relation_level_bad) and
      not GetPlayer.CurrentPlanet.IsMainPiratePlanet then
   begin
-    if GetPlayer.CurrentPlanet.OwnerId = oiPirate then
+    if GetPlayer.CurrentPlanet.OwnerId = owner_pirate then
       ShowMessageBoxGI(Screen, ReplaceColoredToken(
         LocalizedColorText('FormShip.SellOrBuyInPiratePlanetAndBadRelations'),
-        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), mbgCancel or mbgWarning)
+        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), messagebox_cancel or messagebox_warning)
     else
       ShowMessageBoxGI(Screen, ReplaceColoredToken(
         LocalizedColorText('FormShip.SellOrBuyInPlanetAndBadRelations'),
-        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), mbgCancel or mbgWarning);
+        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), messagebox_cancel or messagebox_warning);
   end
   else
   begin
-    RequestedScreenId := screenEquipmentShop;
+    RequestedScreenId := screen_equipment_shop;
     Screen.RequestClose(1);
   end;
 end;
-{ @end $812D64 }
+{ @end $57B778 }
 
-{ @routine $813024 TfPanelPlanet_GoodsShopClicked }
+{ @routine $57BA20 TfPanelPlanet_GoodsShopClicked }
 procedure TfPanelPlanet.GoodsShopClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and
      (GovernmentScreen = Screen) then Exit;
   if (GetPlayer.PendingDockDialogue > 1) and (GovernmentScreen = Screen) then Exit;
   if HasPendingScriptRequests then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) <= rlBad) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) <= relation_level_bad) and
      not GetPlayer.CurrentPlanet.IsMainPiratePlanet then
   begin
-    if GetPlayer.CurrentPlanet.OwnerId = oiPirate then
+    if GetPlayer.CurrentPlanet.OwnerId = owner_pirate then
       ShowMessageBoxGI(Screen, ReplaceColoredToken(
         LocalizedColorText('FormShip.SellOrBuyInPiratePlanetAndBadRelations'),
-        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), mbgCancel or mbgWarning)
+        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), messagebox_cancel or messagebox_warning)
     else
       ShowMessageBoxGI(Screen, ReplaceColoredToken(
         LocalizedColorText('FormShip.SellOrBuyInPlanetAndBadRelations'),
-        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), mbgCancel or mbgWarning);
+        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), messagebox_cancel or messagebox_warning);
   end
   else
   begin
-    RequestedScreenId := screenGoodsShop;
+    RequestedScreenId := screen_goods_shop;
     Screen.RequestClose(1);
   end;
 end;
-{ @end $813024 }
+{ @end $57BA20 }
 
-{ @routine $8132E4 TfPanelPlanet_GovernmentClicked }
+{ @routine $57BCC8 TfPanelPlanet_GovernmentClicked }
 procedure TfPanelPlanet.GovernmentClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and
      (GovernmentScreen = Screen) then Exit;
   if (GetPlayer.PendingDockDialogue > 1) and (GovernmentScreen = Screen) then Exit;
   if HasPendingScriptRequests then Exit;
-  RequestedScreenId := screenGovernment;
+  RequestedScreenId := screen_government;
   Screen.RequestClose(1);
 end;
-{ @end $8132E4 }
+{ @end $57BCC8 }
 
-{ @routine $813388 TfPanelPlanet_InformationClicked }
+{ @routine $57BD50 TfPanelPlanet_InformationClicked }
 procedure TfPanelPlanet.InformationClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and
      (GovernmentScreen = Screen) then Exit;
   if (GetPlayer.PendingDockDialogue > 1) and (GovernmentScreen = Screen) then Exit;
   if HasPendingScriptRequests then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) <= rlBad) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) <= relation_level_bad) and
      not GetPlayer.CurrentPlanet.IsMainPiratePlanet then
   begin
-    if GetPlayer.CurrentPlanet.OwnerId = oiPirate then
+    if GetPlayer.CurrentPlanet.OwnerId = owner_pirate then
       ShowMessageBoxGI(Screen, ReplaceColoredToken(
         LocalizedColorText('FormShip.SellOrBuyInPiratePlanetAndBadRelations'),
-        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), mbgCancel or mbgWarning)
+        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), messagebox_cancel or messagebox_warning)
     else
       ShowMessageBoxGI(Screen, ReplaceColoredToken(
         LocalizedColorText('FormShip.SellOrBuyInPlanetAndBadRelations'),
-        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), mbgCancel or mbgWarning);
+        '<Planet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag), messagebox_cancel or messagebox_warning);
   end
   else
   begin
-    RequestedScreenId := screenInfo;
+    RequestedScreenId := screen_info;
     Screen.RequestClose(1);
   end;
 end;
-{ @end $813388 }
+{ @end $57BD50 }
 
-{ @routine $813648 TfPanelPlanet_PlanetClicked }
+{ @routine $57BFF8 TfPanelPlanet_PlanetClicked }
 procedure TfPanelPlanet.PlanetClicked(Sender: TObjectGI);
 begin
   if Screen.ExitCode <> 0 then Exit;
   if (ActiveLoadPanel <> nil) and ActiveLoadPanel.IsAnimatingShutters then Exit;
-  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = rlHostile) and
+  if (GetPlayer.CurrentPlanet.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and
      (GovernmentScreen = Screen) then Exit;
   if (GetPlayer.PendingDockDialogue > 1) and (GovernmentScreen = Screen) then Exit;
   if HasPendingScriptRequests then Exit;
-  RequestedScreenId := screenPlanet;
+  RequestedScreenId := screen_planet;
   Screen.RequestClose(1);
 end;
-{ @end $813648 }
+{ @end $57BFF8 }
 
-{ @routine $8136EC TfPanelPlanet_ProcessKeyDown }
+{ @routine $57C080 TfPanelPlanet_ProcessKeyDown }
 procedure TfPanelPlanet.ProcessKeyDown(Key: Integer);
 begin
   if Screen.ExitCode <> 0 then Exit;
@@ -235,6 +233,6 @@ begin
   else if Key = Ord('I') then InformationClicked(nil)
   else if Key = Ord('P') then PlanetClicked(nil);
 end;
-{ @end $8136EC }
+{ @end $57C080 }
 
 end.

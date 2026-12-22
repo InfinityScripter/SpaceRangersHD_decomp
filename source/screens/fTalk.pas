@@ -1,5 +1,4 @@
 unit fTalk;
-// Unit bracket (inferred): .text 0x006D0EE0..0x006E69C0; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -7,7 +6,8 @@ uses EC_Struct, EC_CacheFont, GI_Label, GI_Panel, GI_MessageLoop, Types, aScript
 
 type
   // TfStarMap.RunTalkDialogs dispatches the next modal screen from this value.
-  TTalkModalTransition = (tmtNone = 0, tmtReopen = 1, tmtTrade = 2); // @size $04
+  {$Z4}
+  TTalkModalTransition = (talk_transition_none = 0, talk_transition_reopen = 1, talk_transition_open_trade = 2); // @size $04
 
   TDialogTextChoiceEvent = procedure(Text: WideString) of object;
 
@@ -16,205 +16,203 @@ type
     Reserved04: Integer; // @offset $04 No managed cleanup at this offset.
     Callback: TDialogChoiceEventGI; // @offset $08
     FallbackCallback: TDialogTextChoiceEvent; // @offset $10
-    Value: Integer; // @offset $18
+    Value: Cardinal; // @offset $18
     ExtraValue: Integer; // @offset $1C
-    FallbackText: WideString; // @offset $20 Native cleanup table $6D0F2C owns this string.
-    constructor Create; // @addr $6D0FF0
-    destructor Destroy; override; // @addr $6D1034
+    FallbackText: WideString; // @offset $20 Owned string.
+    constructor Create; // @addr $5DA51C
+    destructor Destroy; override; // @addr $5DA554
   end;
 
   TfTalk = class(TMessageLoopGI) // @size 0x134
   public
     MainPanel: TPanelGI; // @offset $D0
     DialogPanel: TPanelGI; // @offset $D4
+    DialogText: WideString; // @offset $D8
     PresentedTextLength: Integer; // @offset $DC
-    TextPresentationTimer: PCallbackTimerGI; // @offset $E0
+    TextPresentationTimer: TCallbackTimerIdGI; // @offset $E0
     ChoiceHeight: Integer; // @offset $E4
+    GapE8: array[0..7] of Byte; { @offset 232 }
     SkipShipScriptAdvance: Boolean; // @offset $F0
     ChoiceMousePressed: Boolean; // @offset $F1
     RequestedMapCenter: TObject; // @offset $F4
     CurrentMapCenter: TObject; // @offset $F8
-    MapSelectionTimer: PCallbackTimerGI; // @offset $FC
+    MapSelectionTimer: TCallbackTimerIdGI; // @offset $FC
     RequestedMapHover: TObject; // @offset $100
     CurrentFilmObjectId: Cardinal; // @offset $104
     CurrentMapHover: TObject; // @offset $108
-    MinimapRefreshTimer: PCallbackTimerGI; // @offset $10C
+    MinimapRefreshTimer: TCallbackTimerIdGI; // @offset $10C
     MinimapEnabled: Boolean; // @offset $110
     MapDragging: Boolean; // @offset $111
     MapDragPoint: TPoint; // @offset $112
-    SlideTimer: PCallbackTimerGI; // @offset $11C
+    SlideTimer: TCallbackTimerIdGI; // @offset $11C
     SlideProgress: Single; // @offset $120
     DialogPanelLeft: Integer; // @offset $124
-    SavedChoiceScroll: Integer; // @offset $130
-    procedure ShowMoneyDemand(Action: Integer); // @addr $6D94E8
-    procedure ShowTruceOffer(Action: Integer); // @addr $6D9BFC
-    procedure ShowPartnerOffer(Action: Integer); // @addr $6DBFCC
-    procedure ShowPartnerGift(Action: Integer); // @addr $6DD6B0
-    procedure ShowPiratePartnerOffer(Action: Integer); // @addr $6DFBB4
-    procedure ShowPiratePartnerGift(Action: Integer); // @addr $6E1768
-    procedure ShowMilitarySupport(Action: Integer); // @addr $6E36B8
-    procedure ShowMilitaryHullRepair(Action: Integer); // @addr $6E3C68
-    procedure AcceptMilitaryHullRepair(Action: Integer); // @addr $6E40D4
-    procedure ShowMilitaryEquipmentRepair(Action: Integer); // @addr $6E4458
-    procedure AcceptMilitaryEquipmentRepair(Action: Integer); // @addr $6E48B0
-    procedure ShowMilitaryRemains(Action: Integer); // @addr $6E4C1C
-    procedure SellAllMilitaryRemains(Action: Integer); // @addr $6E51DC
-    procedure SellIndividualMilitaryRemains(Action: Integer); // @addr $6E53E0
-    procedure AcceptMilitaryBuff(Action: Integer); // @addr $6E5CBC
-    procedure DiscussOldHull(Action: Integer); // @addr $6E5E70
-    procedure ShowMilitaryBuff(Action: Integer); // @addr $6E59A8
-    procedure BuildMilitarySupportChoices; // @addr $6E3200
-    procedure AcceptScriptedConversation(Action: Integer); // @addr $6D8C88
-    procedure RunScriptExitAnswer(Action: Integer); // @addr $6D8BC0
-    function GetShipGreeting: WideString; // @addr $6E2F3C
-    procedure ShowGreeting(Action: Integer); // @addr $6D8C20
-    procedure OpenTrade(Action: Integer); // @addr $6D93F0
-    procedure CancelTrade(Action: Integer); // @addr $6D9448
-    procedure DemandMoney(Action: Integer); // @addr $6D9AAC
-    procedure DemandCargo(Action: Integer); // @addr $6D9B98
-    procedure HalveMoneyDemand(Action: Integer); // @addr $6D9B44
-    procedure HalvePartnerOffer(Action: Integer); // @addr $6DC804
-    procedure HalvePartnerGift(Action: Integer); // @addr $6DDC4C
-    procedure HalvePiratePartnerOffer(Action: Integer); // @addr $6E0304
-    procedure HalvePiratePartnerGift(Action: Integer); // @addr $6E1D64
-    procedure DoubleMoneyDemand(Action: Integer); // @addr $6D9B70
-    procedure HalveTruceOffer(Action: Integer); // @addr $6DA2EC
-    procedure DoubleTruceOffer(Action: Integer); // @addr $6DA334
-    procedure DoublePartnerOffer(Action: Integer); // @addr $6DC830
-    procedure DoublePiratePartnerOffer(Action: Integer); // @addr $6E0330
-    procedure DoublePartnerGift(Action: Integer); // @addr $6DDC78
-    procedure DoublePiratePartnerGift(Action: Integer); // @addr $6E1D90
-    procedure AcceptPartnerOffer(Action: Integer); // @addr $6DC790
-    procedure AcceptPiratePartnerOffer(Action: Integer); // @addr $6E0278
-    procedure ExitPartnerConversation(Action: Integer); // @addr $6DDE24
-    procedure ShowDominatorGreeting(Action: Integer); // @addr $6E2808
-    procedure ShowDominatorPeace(Action: Integer); // @addr $6E28D4
-    procedure ShowDominatorGoods(Action: Integer); // @addr $6E29A8
-    procedure ShowDominatorCommand(Action: Integer); // @addr $6E2A7C
-    procedure RunInjectedAnswer(Action: Integer); // @addr $6E2FB8
-    procedure RunInjectedAnswerKeepingScroll(Action: Integer); // @addr $6E31A4
-    procedure StartScriptMessage(Script: TScript); // @addr $6E31C8
-    procedure CancelMilitarySupport(Action: Integer); // @addr $6E3A44
-    procedure DeclineMilitarySupport(Action: Integer); // @addr $6E3AFC
-    procedure RunScriptRestartAnswer(Action: Integer); // @addr $6E6900
-    procedure ShowTrade(Action: Integer); // @addr $6D8D38
-    procedure AcceptTruceOffer(Action: Integer); // @addr $6DA1D8
-    procedure GivePartnerGift(Action: Integer); // @addr $6DD9D8
-    procedure GivePiratePartnerGift(Action: Integer); // @addr $6E1A8C
-    procedure OrderPartnerFollow(Action: Integer); // @addr $6DC880
-    procedure OrderPiratePartnerFollow(Action: Integer); // @addr $6E095C
-    procedure OrderPartnerLand(Action: Integer); // @addr $6DCB34
-    procedure OrderPartnerJump(Action: Integer); // @addr $6DCEE0
-    procedure OrderPiratePartnerLand(Action: Integer); // @addr $6E0C0C
-    procedure OrderPiratePartnerJump(Action: Integer); // @addr $6E1088
-    procedure OrderPiratePartnerAttack(Action: Integer); // @addr $6E063C
-    procedure ApplyOrderToAllPartners(Action: Integer); // @addr $6DDCC4
-    procedure OrderPartnerDropCargo(Action: Integer); // @addr $6DD218
-    procedure ShowPartnerFinances(Action: Integer); // @addr $6DD454
-    procedure ShowPiratePartnerFinances(Action: Integer); // @addr $6E1514
-    procedure ShowPartnerDismissal(Action: Integer); // @addr $6E1DDC
-    procedure ShowPirateAttackTargets(Action: Integer); // @addr $6E0380
-    procedure OrderTranclucatorFollow(Action: Integer); // @addr $6DDE40
-    procedure OrderTranclucatorReturn(Action: Integer); // @addr $6DDF9C
-    procedure OrderTranclucatorSeekItems(Action: Integer); // @addr $6DE0F8
-    procedure CancelTranclucatorSeekItems(Action: Integer); // @addr $6DE260
-    procedure OrderTranclucatorDropCargo(Action: Integer); // @addr $6DF2A4
-    procedure OrderTranclucatorLand(Action: Integer); // @addr $6DF3F8
-    procedure OrderTranclucatorStoreCargo(Action: Integer); // @addr $6DF654
-    procedure AddTranclucatorGroupChoice; // @addr $6DF898
-    procedure ApplyOrderToAllTranclucators(Action: Integer); // @addr $6DF9F8
-    procedure ShowTranclucatorOptions(Action: Integer); // @addr $6DEE2C
-    procedure ShowAttackTargets(Action: Integer); // @addr $6DA568
-    procedure RequestAttackTarget(Action: Integer); // @addr $6DABA4
-    procedure AcceptJointAttack(Action: Integer); // @addr $6DAFF8
-    procedure RunDominatorProgram(Action: Integer); // @addr $6E2464
-    function AddImmediateAttackChoices: Boolean; // @addr $6E2B54
-    procedure RequestProtection(Action: Integer); // @addr $6DB26C
-    procedure RequestPreserveItems(Action: Integer); // @addr $6DBD2C
-    procedure BuildBuiltinChoices; // @addr $6D5048
-    procedure BuildStandardChoices(KeepGreeting: Boolean); // @addr $6D498C
-    procedure OnOpen; override; // @addr $6D14AC
-    procedure OnClose; override; // @addr $6D222C
-    procedure InitializeLayout; override; // @addr $6D1068
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D3074
-    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D3354
-    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D34AC
-    procedure AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr $6D3C08
-    procedure MinimapScrolled; // @addr $6D42DC
-    procedure FlushMinimapRefresh(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6D437C
-    procedure AdvanceSlide(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6D4410
-    procedure UpdateSlidePosition; // @addr $6D44A0
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $6D45BC
-    procedure ApplyMapSelection(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6D3DF0
-    DialogText: WideString; // @offset $D8
     ModalTransition: TTalkModalTransition; // @offset $128 Reopen dialogue or switch to goods trading after refreshing the star-map background.
     ReturnedFromTrade: Boolean; // @offset $12C Set after the goods-trading modal returns; reset on opening dialogue, with no retained reader.
-    procedure RememberChoiceScroll; // @addr $6D247C
-    procedure EnableCloseButton; // @addr $6D24C8
-    procedure CloseClicked(Sender: TObjectGI); // @addr $6D250C
-    procedure ClearChoices(AllowClose: Boolean); // @addr $6D2528
-    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $6D2BCC
-    procedure CenterEmbeddedObject(Sender: TObjectGI); // @addr $6D2F60
-    procedure CenterShipClicked(Sender: TObjectGI); // @addr $6D2FBC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $6D3518
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $6D3610
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $6D3630
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D3650
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $6D36D8
-    procedure RestartTextPresentation; // @addr $6D37C8
-    procedure AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer); // @addr $6D3860
-    procedure ClearDialogEffects; // @addr $6D3D30
-    procedure DialogEffectComplete(Sender: TObjectGI); // @addr $6D3D88
-    procedure ProcessCallbackTimers; override; // @addr $6D3DB0
-    procedure AddMessageClicked(Sender: TObjectGI); // @addr $6D40F8
-    procedure ReturnToMap(Action: Integer); // @addr $6D8CE0
-    procedure SelectMusic; override; // @addr $6D477C
-    procedure AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI; ExtraValue: Integer); // @addr $6D25DC ExtraValue is stored in the choice object at $1C; its wider meaning remains unresolved.
-    procedure CodeMsgOut(KeepGreeting: Boolean); // @addr $6D831C
-    procedure ShipDismissAct(Action: Integer); // @addr 0x6E20EC
-    procedure AddScriptExitChoice(Caption: WideString); // @addr $6D822C
-    procedure AddScriptRestartChoice(Caption: WideString); // @addr $6E6944
-    procedure FastExit(Answer: Integer); // @addr $6D8B58
-    procedure RunScriptAnswerKeepingScroll(Answer: Integer); // @addr $6D8B34
-    procedure RunScriptAnswer(Answer: Integer); // @addr $6D8AC0
+    SavedChoiceScroll: Integer; // @offset $130
+    procedure OnOpen; override; // @addr $5DA920
+    procedure OnClose; override; // @addr $5DB584
+    procedure ProcessCallbackTimers; override; // @addr $5DCD5C
+    procedure SelectMusic; override; // @addr $5DD568
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr $5DC648
+    procedure InitializeLayout; override; // @addr $5DA57C
+    procedure RememberChoiceScroll; // @addr $5DB760
+    procedure EnableCloseButton; // @addr $5DB7A4
+    procedure CloseClicked(Sender: TObjectGI); // @addr $5DB7D8
+    procedure ClearChoices(AllowClose: Boolean); // @addr $5DB7E0
+    procedure AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI; ExtraValue: Integer); // @addr $5DB870 ExtraValue is stored in the choice object at $1C; its wider meaning remains unresolved.
+    function CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr $5DBDF0
+    procedure CenterEmbeddedObject(Sender: TObjectGI); // @addr $5DC14C
+    procedure CenterShipClicked(Sender: TObjectGI); // @addr $5DC184
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC220
+    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC4A4
+    procedure MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC5E4
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr $5DC710
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr $5DC71C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC728
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5DC794
+    procedure RestartTextPresentation; // @addr $5DC850
+    procedure AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DC8CC
+    procedure AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer); // @addr $5DCC00
+    procedure ClearDialogEffects; // @addr $5DCD0C
+    procedure DialogEffectComplete(Sender: TObjectGI); // @addr $5DCD40
+    procedure ApplyMapSelection(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DCD88
+    procedure AddMessageClicked(Sender: TObjectGI); // @addr $5DCFEC
+    procedure MinimapScrolled; // @addr $5DD1C4
+    procedure FlushMinimapRefresh(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DD24C
+    procedure AdvanceSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5DD2BC
+    procedure UpdateSlidePosition; // @addr $5DD324
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5DD414
+    procedure BuildStandardChoices(KeepGreeting: Boolean); // @addr $5DD74C
+    procedure BuildBuiltinChoices; // @addr $5DDD84
+    procedure AddScriptExitChoice(Caption: WideString); // @addr $5E0D9C
+    procedure CodeMsgOut(KeepGreeting: Boolean); // @addr $5E0E84
+    procedure RunScriptAnswer(Answer: Cardinal); // @addr $5E1608
+    procedure RunScriptAnswerKeepingScroll(Answer: Cardinal); // @addr $5E1670
+    procedure FastExit(Answer: Cardinal); // @addr $5E168C
+    procedure RunScriptExitAnswer(Action: Cardinal); // @addr $5E16E0
+    procedure ShowGreeting(Action: Cardinal); // @addr $5E1730
+    procedure AcceptScriptedConversation(Action: Cardinal); // @addr $5E1788
+    procedure ReturnToMap(Action: Integer); // @addr $5E17D4
+    procedure ShowTrade(Action: Cardinal); // @addr $5E181C
+    procedure OpenTrade(Action: Cardinal); // @addr $5E1E34
+    procedure CancelTrade(Action: Cardinal); // @addr $5E1E7C
+    procedure ShowMoneyDemand(Action: Cardinal); // @addr $5E1F10
+    procedure DemandMoney(Action: Cardinal); // @addr $5E24AC
+    procedure HalveMoneyDemand(Action: Cardinal); // @addr $5E2534
+    procedure DoubleMoneyDemand(Action: Cardinal); // @addr $5E2554
+    procedure DemandCargo(Action: Cardinal); // @addr $5E256C
+    procedure ShowTruceOffer(Action: Cardinal); // @addr $5E25C0
+    procedure AcceptTruceOffer(Action: Cardinal); // @addr $5E2B48
+    procedure HalveTruceOffer(Action: Cardinal); // @addr $5E2C4C
+    procedure DoubleTruceOffer(Action: Cardinal); // @addr $5E2C74
+    procedure ShowAttackTargets(Action: Cardinal); // @addr $5E2E4C
+    procedure RequestAttackTarget(Action: Cardinal); // @addr $5E3470
+    procedure AcceptJointAttack(Action: Cardinal); // @addr $5E388C
+    procedure RequestProtection(Action: Cardinal); // @addr $5E3AE4
+    procedure RequestPreserveItems(Action: Cardinal); // @addr $5E4500
+    procedure ShowPartnerOffer(Action: Cardinal); // @addr $5E4788
+    procedure AcceptPartnerOffer(Action: Cardinal); // @addr $5E4EE0
+    procedure HalvePartnerOffer(Action: Cardinal); // @addr $5E4F44
+    procedure DoublePartnerOffer(Action: Cardinal); // @addr $5E4F64
+    procedure OrderPartnerFollow(Action: Cardinal); // @addr $5E4FA8
+    procedure OrderPartnerLand(Action: Cardinal); // @addr $5E5244
+    procedure OrderPartnerJump(Action: Cardinal); // @addr $5E55D4
+    procedure OrderPartnerDropCargo(Action: Cardinal); // @addr $5E58F8
+    procedure ShowPartnerFinances(Action: Cardinal); // @addr $5E5B00
+    procedure ShowPartnerGift(Action: Cardinal); // @addr $5E5D48
+    procedure GivePartnerGift(Action: Cardinal); // @addr $5E6050
+    procedure HalvePartnerGift(Action: Cardinal); // @addr $5E6284
+    procedure DoublePartnerGift(Action: Cardinal); // @addr $5E62A4
+    procedure ApplyOrderToAllPartners(Action: Cardinal); // @addr $5E62E4
+    procedure ExitPartnerConversation(Action: Cardinal); // @addr $5E6418
+    procedure OrderTranclucatorFollow(Action: Cardinal); // @addr $5E6420
+    procedure OrderTranclucatorReturn(Action: Cardinal); // @addr $5E6564
+    procedure OrderTranclucatorSeekItems(Action: Cardinal); // @addr $5E66A4
+    procedure CancelTranclucatorSeekItems(Action: Cardinal); // @addr $5E67E8
+    procedure ShowTranclucatorOptions(Action: Cardinal); // @addr $5E7350
+    procedure OrderTranclucatorDropCargo(Action: Cardinal); // @addr $5E77B8
+    procedure OrderTranclucatorLand(Action: Cardinal); // @addr $5E78F4
+    procedure OrderTranclucatorStoreCargo(Action: Cardinal); // @addr $5E7B34
+    procedure AddTranclucatorGroupChoice; // @addr $5E7D5C
+    procedure ApplyOrderToAllTranclucators(Action: Cardinal); // @addr $5E7EAC
+    procedure ShowPiratePartnerOffer(Action: Cardinal); // @addr $5E8008
+    procedure AcceptPiratePartnerOffer(Action: Cardinal); // @addr $5E8668
+    procedure HalvePiratePartnerOffer(Action: Cardinal); // @addr $5E86E4
+    procedure DoublePiratePartnerOffer(Action: Cardinal); // @addr $5E8704
+    procedure ShowPirateAttackTargets(Action: Cardinal); // @addr $5E8748
+    procedure OrderPiratePartnerAttack(Action: Cardinal); // @addr $5E89D0
+    procedure OrderPiratePartnerFollow(Action: Cardinal); // @addr $5E8CD4
+    procedure OrderPiratePartnerLand(Action: Cardinal); // @addr $5E8F68
+    procedure OrderPiratePartnerJump(Action: Cardinal); // @addr $5E93B8
+    procedure ShowPiratePartnerFinances(Action: Cardinal); // @addr $5E9828
+    procedure ShowPiratePartnerGift(Action: Cardinal); // @addr $5E9A68
+    procedure GivePiratePartnerGift(Action: Cardinal); // @addr $5E9D6C
+    procedure HalvePiratePartnerGift(Action: Cardinal); // @addr $5E9FFC
+    procedure DoublePiratePartnerGift(Action: Cardinal); // @addr $5EA01C
+    procedure ShowPartnerDismissal(Action: Cardinal); // @addr $5EA05C
+    procedure ShipDismissAct(Action: Cardinal); // @addr 0x005EA350
+    procedure RunDominatorProgram(Action: Cardinal); // @addr $5EA6B8
+    procedure ShowDominatorGreeting(Action: Cardinal); // @addr $5EAA38
+    procedure ShowDominatorPeace(Action: Cardinal); // @addr $5EAAF8
+    procedure ShowDominatorGoods(Action: Cardinal); // @addr $5EABC0
+    procedure ShowDominatorCommand(Action: Cardinal); // @addr $5EAC88
+    function AddImmediateAttackChoices: Boolean; // @addr $5EAD54
+    function GetShipGreeting: WideString; // @addr $5EB100
+    procedure RunInjectedAnswer(Action: Cardinal); // @addr $5EB16C
+    procedure RunInjectedAnswerKeepingScroll(Action: Cardinal); // @addr $5EB320
+    procedure StartScriptMessage(Script: TScript); // @addr $5EB33C
+    procedure BuildMilitarySupportChoices; // @addr $5EB364
+    procedure ShowMilitarySupport(Action: Cardinal); // @addr $5EB7F0
+    procedure CancelMilitarySupport(Action: Cardinal); // @addr $5EBB64
+    procedure DeclineMilitarySupport(Action: Cardinal); // @addr $5EBC10
+    procedure ShowMilitaryHullRepair(Action: Cardinal); // @addr $5EBD6C
+    procedure AcceptMilitaryHullRepair(Action: Cardinal); // @addr $5EC198
+    procedure ShowMilitaryEquipmentRepair(Action: Cardinal); // @addr $5EC4EC
+    procedure AcceptMilitaryEquipmentRepair(Action: Cardinal); // @addr $5EC904
+    procedure ShowMilitaryRemains(Action: Cardinal); // @addr $5ECC2C
+    procedure SellAllMilitaryRemains(Action: Cardinal); // @addr $5ED178
+    procedure SellIndividualMilitaryRemains(Action: Cardinal); // @addr $5ED358
+    procedure ShowMilitaryBuff(Action: Cardinal); // @addr $5ED8D8
+    procedure AcceptMilitaryBuff(Action: Cardinal); // @addr $5EDBD0
+    procedure DiscussOldHull(Action: Cardinal); // @addr $5EDD78
+    procedure RunScriptRestartAnswer(Action: Cardinal); // @addr $5EE7C0
+    procedure AddScriptRestartChoice(Caption: WideString); // @addr $5EE7F8
   end;
 
-function IsMilitaryProtectedQuestItem(Item: TItem): Boolean; // @addr $6E4ABC
-procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer); // @addr $6E50D0
-
-function GetMilitaryHullRepairCost: Integer; // @addr $6E3BA8
-function GetMilitaryEquipmentRepairCost: Integer; // @addr $6E4320
-
-function RunTalk(ParentLoop: TMessageLoopGI): Boolean; // @addr $6D4838 Native modal conversation wrapper.
-
 var
-  ScriptDialogBlockCallback: TDialogChoiceEventGI = nil; // @addr $87BFB4 Shared disabled-choice callback.
-  TruceOfferAmount: Integer; // @addr $88B0C8
-  ExtortionDemandAmount: Integer; // @addr $88B0CC
-  PartnerOfferAmount: Integer; // @addr $88B0D0
-  PartnerGiftAmount: Integer; // @addr $88B0D4
-  TalkDialogActive: Boolean = False; // @addr $87BFBC Set by native conversation setup at $6D14AC; cleared by cleanup at $6D222C. Suppresses recursive SF_Dialog dispatch.
-  TalkSlideCurve: array[0..15] of Single = (0, 0.033, 0.078, 0.149, 0.273, 0.44, 0.611, 0.753, 0.888, 0.963, 1.009, 1.025, 1.02, 1.012, 1.008, 1); // @addr $87BFC0
+  ScriptDialogBlockCallback: TDialogChoiceEventGI = nil; // @addr $80F624 Shared disabled-choice callback.
+  TruceOfferAmount: Integer; // @addr $81B7E8
+  ExtortionDemandAmount: Integer; // @addr $81B7EC
+  PartnerOfferAmount: Integer; // @addr $81B7F0
+  PartnerGiftAmount: Integer; // @addr $81B7F4
+  TalkDialogActive: Boolean = False; // @addr $80F62C Set by native conversation setup at $5DA920; cleared by cleanup at $5DB584. Suppresses recursive SF_Dialog dispatch.
+  TalkSlideCurve: array[0..15] of Single = (0, 0.033, 0.078, 0.149, 0.273, 0.44, 0.611, 0.753, 0.888, 0.963, 1.009, 1.025, 1.02, 1.012, 1.008, 1); // @addr $80F630
+function RunTalk(ParentLoop: TMessageLoopGI): Boolean; // @addr $5DD618 Native modal conversation wrapper.
+function GetMilitaryHullRepairCost: Integer; // @addr $5EBCB0
+function GetMilitaryEquipmentRepairCost: Integer; // @addr $5EC3E0
+function IsMilitaryProtectedQuestItem(Item: TItem): Boolean; // @addr $5ECAEC
+procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer); // @addr $5ED0B4
 
 implementation
 
-uses Globals, GlobalsV, aPlayer, aShip, aGalaxy, aConst, aMyFunction, fStarMap, GI_PanelScrollBar, GI_ScrollBar, GI_Image, GI_GraphButton, GI_Main, GI_GAI, EC_Str, SysUtils, Classes, Math, GR_Main, Windows, aPlanet, aItem, SE_Space, SE_Process, GI_GraphBuf, aRanger, aRuins, aKling, aNormalShip, aGalaxyStruct, aPirate, aTranclucator, SE_Weapon, Achievements, aWarrior;
+uses BreakMessageGIException, aGalaxyEvent, Globals, GlobalsV, aPlayer, aShip, aGalaxy, aConst, aMyFunction, fStarMap, GI_PanelScrollBar, GI_ScrollBar, GI_Image, GI_GraphButton, GI_Main, GI_GAI, EC_Str, SysUtils, Classes, Math, GR_Main, Windows, aPlanet, SE_Space, SE_Process, GI_GraphBuf, aRanger, aRuins, aKling, aNormalShip, aPirate, aTranclucator, SE_Weapon, Achievements, aWarrior;
 
-{ @routine $6D0FF0 TfTalkA_Create }
+{ @routine $5DA51C TfTalkA_Create }
 constructor TfTalkA.Create;
 begin
   inherited Create;
 end;
-{ @end $6D0FF0 }
+{ @end $5DA51C }
 
-{ @routine $6D1034 TfTalkA_Destroy }
+{ @routine $5DA554 TfTalkA_Destroy }
 destructor TfTalkA.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $6D1034 }
+{ @end $5DA554 }
 
-{ @routine $6D1068 TfTalk_InitializeLayout }
+{ @routine $5DA57C TfTalk_InitializeLayout }
 procedure TfTalk.InitializeLayout;
 var
   Panel, MapPanel, Sibling, CenterPlayer, TalkPanel: TObjectGI;
@@ -257,9 +255,9 @@ begin
   CloseButton := GetByName('Close') as TGraphButtonGI;
   CloseButton.UpCallback := CloseClicked;
 end;
-{ @end $6D1068 }
+{ @end $5DA57C }
 
-{ @routine $6D14AC TfTalk_OnOpen }
+{ @routine $5DA920 TfTalk_OnOpen }
 procedure TfTalk.OnOpen;
 var
   Position: TPoint;
@@ -274,15 +272,15 @@ begin
   TalkDialogActive := True;
   if AuxRenderBuffer.GetPixels = nil then CaptureScreenBackground(False, 0);
   (GetByName('BGBuf') as TGraphBufGI).BindExternalGraphBuf(AuxRenderBuffer);
-  if SlideTimer <> nil then
+  if SlideTimer <> 0 then
   begin
     CancelCallbackTimer(SlideTimer);
-    SlideTimer := nil;
+    SlideTimer := 0;
   end;
   SavedChoiceScroll := -1;
   MinimapEnabled := False;
   ChoiceMousePressed := False;
-  if (ModalTransition <> tmtNone) and MapDragging then
+  if (ModalTransition <> talk_transition_none) and MapDragging then
   begin
     if not IsCursorImageSelected('Scroll') then SetCursorByName('Scroll');
   end
@@ -294,7 +292,7 @@ begin
   ClearDialogEffects;
   if GetPlayer.InNormalSpace then
   begin
-    if ModalTransition = tmtNone then
+    if ModalTransition = talk_transition_none then
     begin
       if TalkShip <> nil then Position := TruncatePointF(TalkShip.Position)
       else Position := TruncatePointF(TalkPlanet.GetPosition);
@@ -315,11 +313,11 @@ begin
     end;
   end;
   RequestedMapCenter := nil;
-  if ModalTransition <> tmtNone then
+  if ModalTransition <> talk_transition_none then
   begin
     ExistingAnimation := GetByName('CaptainA') as TgaiGI;
     ExistingAnimation.RestartPlayback;
-    ModalTransition := tmtNone;
+    ModalTransition := talk_transition_none;
     MinimapEnabled := True;
     if ReturnedFromTrade then
     begin
@@ -349,27 +347,27 @@ begin
     end;
     CurrentMapCenter := nil;
     if not MusicInSpaceEnabled then MusicManager.RequestFadeOut;
-    (GetByName('TalkText') as TLabelGI).SetText('');
+    (GetByName('TalkText') as TLabelGI).Text := '';
     if TalkShip <> nil then
-      (GetByName('TalkShip') as TLabelGI).SetText(FormatText1(LocalizedText('Talk.ShipSay'), '', '<Name>', TalkShip.GetFullName(#13#10)))
+      (GetByName('TalkShip') as TLabelGI).Text := FormatText1(LocalizedText('Talk.ShipSay'), '', '<Name>', TalkShip.GetFullName(#13#10))
     else if TalkPlanet <> nil then
-      (GetByName('TalkShip') as TLabelGI).SetText(FormatText1(LocalizedText('Talk.PlanetSay'), '', '<Name>', TalkPlanet.GetFullName(#13#10)))
-    else (GetByName('TalkShip') as TLabelGI).SetText('');
-    if (TalkShip <> nil) and (TalkShip.TypeId = stRanger) then
-      (GetByName('TalkShipChar') as TLabelGI).SetText((TalkShip as TRanger).GetCharacterName)
+      (GetByName('TalkShip') as TLabelGI).Text := FormatText1(LocalizedText('Talk.PlanetSay'), '', '<Name>', TalkPlanet.GetFullName(#13#10))
+    else (GetByName('TalkShip') as TLabelGI).Text := '';
+    if (TalkShip <> nil) and (TalkShip.TypeId = ship_ranger) then
+      (GetByName('TalkShipChar') as TLabelGI).Text := (TalkShip as TRanger).GetCharacterName
     else if (TalkShip <> nil) and (TalkShip is TRuins) then
-      (GetByName('TalkShipChar') as TLabelGI).SetText(LocalizedText('ShipType.TypeName.Ruins'))
+      (GetByName('TalkShipChar') as TLabelGI).Text := LocalizedText('ShipType.TypeName.Ruins')
     else if TalkShip <> nil then
-      (GetByName('TalkShipChar') as TLabelGI).SetText(TalkShip.GetLocalizedTypeName)
+      (GetByName('TalkShipChar') as TLabelGI).Text := TalkShip.GetLocalizedTypeName
     else if TalkPlanet <> nil then
-      (GetByName('TalkShipChar') as TLabelGI).SetText(PlanetEconomyInfo[TalkPlanet.Economy].DisplayName)
-    else (GetByName('TalkShipChar') as TLabelGI).SetText('');
+      (GetByName('TalkShipChar') as TLabelGI).Text := PlanetEconomyInfo[TalkPlanet.Economy].DisplayName
+    else (GetByName('TalkShipChar') as TLabelGI).Text := '';
     Portrait := GetByName('CaptainI') as TImageGI;
     if TalkShip <> nil then Portrait.SetImagePath('GI,' + TalkShip.GetCaptainPortraitResourceBase + 'i')
     else if TalkPlanet <> nil then Portrait.SetImagePath('GI,' + TalkPlanet.GetGovernmentPortraitGraph + 'i')
     else RaiseWideMessage('talk portrait');
-    Portrait.SetImageKindX(ikxCenter);
-    Portrait.SetImageKindY(ikyCenter);
+    Portrait.SetImageKindX(image_x_center);
+    Portrait.SetImageKindY(image_y_center);
     Portrait.SetActive(True);
     Animation := GetByName('CaptainA') as TgaiGI;
     Animation.FirstFrameOnly := not AnimCaptain;
@@ -378,8 +376,8 @@ begin
     else RaiseWideMessage('talk portrait');
     Animation.SequenceIndex := 0;
     Animation.UpdateAutoGeometry;
-    Animation.SetImageKindX(ikxCenter);
-    Animation.SetImageKindY(ikyCenter);
+    Animation.SetImageKindX(image_x_center);
+    Animation.SetImageKindY(image_y_center);
     Animation.SetActive(True);
     Animation.RestartPlayback;
     TextLabel := GetByName('TalkText') as TLabelGI;
@@ -395,13 +393,13 @@ begin
     SlideTimer := ScheduleCallbackTimer(30, 30, AdvanceSlide);
     UpdateSlidePosition;
     MinimapEnabled := True;
-    ModalTransition := tmtNone;
+    ModalTransition := talk_transition_none;
     ReturnedFromTrade := False;
   end;
 end;
-{ @end $6D14AC }
+{ @end $5DA920 }
 
-{ @routine $6D222C TfTalk_OnClose }
+{ @routine $5DB584 TfTalk_OnClose }
 procedure TfTalk.OnClose;
 var
   I, Count: Integer;
@@ -411,71 +409,74 @@ begin
   if AuxRenderBuffer <> nil then AuxRenderBuffer.Clear;
   MinimapEnabled := False;
   ClearDialogEffects;
-  if MapSelectionTimer <> nil then
+  if MapSelectionTimer <> 0 then
   begin
     CancelCallbackTimer(MapSelectionTimer);
-    MapSelectionTimer := nil;
+    MapSelectionTimer := 0;
   end;
-  if TextPresentationTimer <> nil then
+  if TextPresentationTimer <> 0 then
   begin
     CancelCallbackTimer(TextPresentationTimer);
-    TextPresentationTimer := nil;
+    TextPresentationTimer := 0;
   end;
-  if MinimapRefreshTimer <> nil then
+  if MinimapRefreshTimer <> 0 then
   begin
     CancelCallbackTimer(MinimapRefreshTimer);
-    MinimapRefreshTimer := nil;
+    MinimapRefreshTimer := 0;
   end;
-  if SlideTimer <> nil then
+  if SlideTimer <> 0 then
   begin
     CancelCallbackTimer(SlideTimer);
-    SlideTimer := nil;
+    SlideTimer := 0;
   end;
-  if ModalTransition = tmtNone then
+  if ModalTransition <> talk_transition_none then Exit;
+  RequestedMapCenter := nil;
+  ClearChoices(False);
+  Count := GetPlayer.ProgramCounts[program_intercom];
+  if (TalkShip <> nil) and (TalkShip.TypeId = ship_dominator) and (Count > 0) and GetPlayer.CanResolveObjectWithScanner(TalkShip) then
   begin
-    RequestedMapCenter := nil;
-    ClearChoices(False);
-    Count := GetPlayer.ProgramCounts[prgIntercom];
-    if (TalkShip <> nil) and (TalkShip.TypeId = stKling) and (Count > 0) and GetPlayer.CanResolveObjectWithScanner(TalkShip) then
-    begin
-      Dec(Count);
-      GetPlayer.ProgramCounts[prgIntercom] := Count;
-      SysUtils.Sleep(1);
-      if (GetPlayer.ProgramCounts[prgIntercom] <> Count) and not GR_Main.CCInterface.GetTamperDetected then
-        GR_Main.CCInterface.SetTamperDetected(True);
-    end;
-    if (GetPlayer <> nil) and (TalkShip <> nil) and not TalkScripted then GetPlayer.ScriptItemsAct(satOnPlayerTalkedWithShip, TalkShip, nil, 0);
-    TalkShip := nil;
-    TalkPlanet := nil;
-    if not TalkScripted and not SkipShipScriptAdvance then
-    begin
-      I := 0;
-      Star := GetPlayer.CurrentStar;
-      while I < Star.Ships.Count do
-      begin
-        Ship := Star.Ships[I];
-        if Ship = KellerShip then Inc(I)
-        else if Ship = BlazerShip then Inc(I)
-        else
-        begin
-          if Ship.ScriptShip <> nil then Ship.ScriptNextDay;
-          Inc(I);
-        end;
-      end;
-    end;
-    TalkDialogActive := False;
+    Dec(Count);
+    GetPlayer.ProgramCounts[program_intercom] := Count;
+    SysUtils.Sleep(1);
+    if (GetPlayer.ProgramCounts[program_intercom] <> Count) and not GR_Main.CCInterface.GetTamperDetected then
+      GR_Main.CCInterface.SetTamperDetected(True);
   end;
+  if (GetPlayer <> nil) and (TalkShip <> nil) and not TalkScripted then GetPlayer.ScriptItemsAct(event_player_talked_with_ship, TalkShip, nil, 0);
+  TalkShip := nil;
+  TalkPlanet := nil;
+  if not TalkScripted and not SkipShipScriptAdvance then
+  begin
+    I := 0;
+    Star := GetPlayer.CurrentStar;
+    while I < Star.Ships.Count do
+    begin
+      Ship := Star.Ships[I];
+      if Ship = KellerShip then
+      begin
+        Inc(I);
+        Continue;
+      end;
+      if Ship = BlazerShip then
+      begin
+        Inc(I);
+        Continue;
+      end;
+      if Ship.ScriptShip <> nil then Ship.ScriptNextDay;
+      Inc(I);
+    end;
+  end;
+  TalkDialogActive := False;
 end;
-{ @end $6D222C }
+{ @end $5DB584 }
 
-{ @routine $6D247C TfTalk_RememberChoiceScroll }
+{ @routine $5DB760 TfTalk_RememberChoiceScroll }
 procedure TfTalk.RememberChoiceScroll;
 begin
   SavedChoiceScroll := (GetByName('TalkPA') as TPanelScrollBarGI).VerticalScrollBar.Position;
 end;
-{ @end $6D247C }
+{ @end $5DB760 }
 
-{ @routine $6D24C8 TfTalk_EnableCloseButton }
+{ @routine $5DB7A4 TfTalk_EnableCloseButton }
 procedure TfTalk.EnableCloseButton;
 var
   Button: TGraphButtonGI;
@@ -483,16 +484,16 @@ begin
   Button := GetByName('Close') as TGraphButtonGI;
   Button.SetDisabled(False);
 end;
-{ @end $6D24C8 }
+{ @end $5DB7A4 }
 
-{ @routine $6D250C TfTalk_CloseClicked }
+{ @routine $5DB7D8 TfTalk_CloseClicked }
 procedure TfTalk.CloseClicked(Sender: TObjectGI);
 begin
   FastExit(0);
 end;
-{ @end $6D250C }
+{ @end $5DB7D8 }
 
-{ @routine $6D2528 TfTalk_ClearChoices }
+{ @routine $5DB7E0 TfTalk_ClearChoices }
 procedure TfTalk.ClearChoices(AllowClose: Boolean);
 var
   Child, Panel: TObjectGI;
@@ -509,30 +510,29 @@ begin
   Panel.FreeOwnedChildren;
   Panel.Invalidate;
 end;
-{ @end $6D2528 }
+{ @end $5DB7E0 }
 
-{ @routine $6D25DC TfTalk_AddChoice }
-procedure TfTalk.AddChoice(Text: WideString; Value: Integer; Callback: TDialogChoiceEventGI; ExtraValue: Integer);
-var Panel: TPanelScrollBarGI; Choice: TfTalkA; I: Integer; ExitCallback: TMethod; Row: TPanelGI;
+{ @routine $5DB870 TfTalk_AddChoice }
+procedure TfTalk.AddChoice(CaptionText: WideString; Value: Cardinal; Callback: TDialogChoiceEventGI; ExtraValue: Integer);
+var Panel: TPanelScrollBarGI; Choice: TfTalkA; I: Integer; ExitCallback: TDialogChoiceEventGI; Row: TPanelGI;
   Highlight: TImageGI; BlockMode: Byte;
 begin
   BlockMode := 0;
   if ScriptDialogBlocks <> nil then
     for I := 0 to ScriptDialogBlocks.Count - 1 do
-      if FindTextOffsetW(Text, PScriptDialogBlock(ScriptDialogBlocks[I]).Text) >= 0 then
+      if FindTextOffsetW(CaptionText, PScriptDialogBlock(ScriptDialogBlocks[I]).Text) >= 0 then
         BlockMode := Max(BlockMode, PScriptDialogBlock(ScriptDialogBlocks[I]).Mode);
   if BlockMode >= 2 then Exit;
-  ExitCallback.Data := Self;
-  ExitCallback.Code := @TfTalk.FastExit;
-  if TMethod(Callback).Code = ExitCallback.Code then EnableCloseButton;
+  ExitCallback := FastExit;
+  if @Callback = @ExitCallback then EnableCloseButton;
   Panel := GetByName('TalkPA') as TPanelScrollBarGI;
   I := 0;
-  while I < Length(Text) do
+  while I < Length(CaptionText) do
   begin
-    if (Text[I + 1] <> '-') and (Text[I + 1] <> ' ') then Break;
+    if (CaptionText[I + 1] <> '-') and (CaptionText[I + 1] <> ' ') then Break;
     Inc(I);
   end;
-  if I > 0 then Text := Copy(Text, I + 1, Length(Text) - I);
+  if I > 0 then CaptionText := Copy(CaptionText, I + 1, Length(CaptionText) - I);
   Choice := TfTalkA.Create;
   Choice.Callback := Callback;
   Choice.Value := Value;
@@ -541,7 +541,7 @@ begin
   Row := TPanelGI.Create(Panel);
   Row.UserValue := Integer(Choice);
   Row.SetPosition(Point(0, ChoiceHeight));
-  Row.SetSize(Point(Panel.ClientSize.X, 20));
+  Row.ObjectSize := Point(Panel.ClientSize.X, 20);
   Row.SetPositionModeW(True);
   Row.MouseEnterCallback := ChoiceMouseEnter;
   Row.MouseLeaveCallback := ChoiceMouseLeave;
@@ -550,37 +550,37 @@ begin
   Highlight := TImageGI.Create(Row);
   Highlight.SetDepth(3);
   Highlight.SetPosition(Point(0, 0));
-  Highlight.SetSize(Point(Panel.ClientSize.X, 20));
+  Highlight.ObjectSize := Point(Panel.ClientSize.X, 20);
   Highlight.SetImagePath('GI,Bm.FormGov2.' + GiResourceSuffix + 'Line');
-  Highlight.SetImageKindX(ikxLeftFill);
-  Highlight.SetImageKindY(ikyTopFill);
+  Highlight.SetImageKindX(image_x_tile_left);
+  Highlight.SetImageKindY(image_y_tile_top);
   Highlight.SetActive(False);
   with TLabelGI.Create(Row) do
   begin
-  if FontDialog = 0 then SetFontName(NormalFontName)
-  else if FontDialog = 1 then SetFontName(SmoothBigFontName)
-  else if FontDialog = 2 then SetFontName(SmoothHugeFontName)
-  else if FontDialog >= 3 then SetFontName(SmoothIntroFontName);
-  SetSize(Point(Panel.ClientSize.X - GiScalePixels(20), 20));
-  SetPosition(Point(GiScalePixels(10), 0));
-  SetWordWrapEnabled(True);
-  SetTextAlignX(taxLeft);
-  SetTextAlignY(tayAuto);
-  if not Assigned(Callback) then Text := RemoveTextTagsW(Text);
-  SetText('<Object=0,20,14,0>' + ReplaceAllWideString(Text, TextHighlightColorTag, DialogHighlightColorTag));
-  SetTextColor(CurrentPixelFormat.PackRgbBytes(0, 0, 0));
-  if not Assigned(Choice.Callback) then SetTextColor(CurrentPixelFormat.PackRgbBytes(127, 127, 127));
-  CreateEmbeddedControl := CreateDialogObject;
-  SetTextAlignY(tayCenterEx);
-  Row.SetSize(Point(Row.ClientSize.X, ClientSize.Y + 2 * GiScalePixelsEx(2, 1)));
-  SetSize(Point(ClientSize.X, Row.ClientSize.Y));
-  Highlight.SetSize(Row.ClientSize);
-  Inc(ChoiceHeight, ClientSize.Y);
+    if FontDialog = 0 then SetFontName(NormalFontName)
+    else if FontDialog = 1 then SetFontName(SmoothBigFontName)
+    else if FontDialog = 2 then SetFontName(SmoothHugeFontName)
+    else if FontDialog >= 3 then SetFontName(SmoothIntroFontName);
+    ObjectSize := Point(Panel.ClientSize.X - GiScalePixels(20), 20);
+    SetPosition(Point(GiScalePixels(10), 0));
+    SetWordWrapEnabled(True);
+    SetTextAlignX(text_x_left);
+    SetTextAlignY(text_y_fit_height);
+    if not Assigned(Callback) then CaptionText := RemoveTextTagsW(CaptionText);
+    Text := '<Object=0,20,14,0>' + ReplaceAllWideString(CaptionText, TextHighlightColorTag, DialogHighlightColorTag);
+    SetTextColor(CurrentPixelFormat.PackRgbBytes(0, 0, 0));
+    if not Assigned(Choice.Callback) then SetTextColor(CurrentPixelFormat.PackRgbBytes(127, 127, 127));
+    CreateEmbeddedControl := CreateDialogObject;
+    SetTextAlignY(text_y_font_center);
+    Row.ObjectSize := Point(Row.ClientSize.X, ClientSize.Y + 2 * GiScalePixelsEx(2, 1));
+    ObjectSize := Point(ClientSize.X, Row.ClientSize.Y);
+    Highlight.ObjectSize := Row.ClientSize;
+    Inc(ChoiceHeight, ClientSize.Y);
   end;
 end;
-{ @end $6D25DC }
+{ @end $5DB870 }
 
-{ @routine $6D2BCC TfTalk_CreateDialogObject }
+{ @routine $5DBDF0 TfTalk_CreateDialogObject }
 function TfTalk.CreateDialogObject(LabelControl: TLabelGI; Item: PFontObjectEC): TObjectGI;
 var
   Image: TImageGI;
@@ -591,7 +591,7 @@ begin
     Result := TImageGI.Create(LabelControl);
     Image := Result as TImageGI;
     Image.SetImagePath('GI,Bm.FormGov2.' + GiResourceSuffix + 'Answer');
-    Image.SetImageKindX(ikxLeft);
+    Image.SetImageKindX(image_x_left);
   end
   else
   begin
@@ -609,86 +609,84 @@ begin
     Button.DownOffset := Point(3, 0);
     Button.MouseBlocking := True;
     Button.SetSize(Button.GetMaxStateImageSize);
-    Button.HitKind := gbhRect;
+    Button.HitKind := button_hit_bounds;
     Button.UpdateStateImagePlacement;
     Button.UpdateStateVisuals;
     Button.UpCallback := CenterEmbeddedObject;
   end;
 end;
-{ @end $6D2BCC }
+{ @end $5DBDF0 }
 
-{ @routine $6D2F60 TfTalk_CenterEmbeddedObject }
+{ @routine $5DC14C TfTalk_CenterEmbeddedObject }
 procedure TfTalk.CenterEmbeddedObject(Sender: TObjectGI);
 begin
-  if (TextPresentationTimer <> nil) or (SlideTimer <> nil) then Exit;
+  if (TextPresentationTimer <> 0) or (SlideTimer <> 0) then Exit;
   RequestedMapCenter := TObject(Sender.UserValue);
   RequestedMapHover := nil;
   CurrentMapCenter := nil;
-  ApplyMapSelection(nil, 0);
+  ApplyMapSelection(0, 0);
 end;
-{ @end $6D2F60 }
+{ @end $5DC14C }
 
-{ @routine $6D2FBC TfTalk_CenterShipClicked }
+{ @routine $5DC184 TfTalk_CenterShipClicked }
 procedure TfTalk.CenterShipClicked(Sender: TObjectGI);
 begin
-  if (TextPresentationTimer <> nil) or (SlideTimer <> nil) then Exit;
+  if (TextPresentationTimer <> 0) or (SlideTimer <> 0) then Exit;
   if GetByName('CenterPlayer') = Sender then RequestedMapCenter := GetPlayer
   else if TalkPlanet <> nil then RequestedMapCenter := TalkShip
   else RequestedMapCenter := TalkShip; // Both native branches use TalkShip, including planet conversations.
   RequestedMapHover := nil;
   CurrentMapCenter := nil;
-  ApplyMapSelection(nil, 0);
+  ApplyMapSelection(0, 0);
 end;
-{ @end $6D2FBC }
+{ @end $5DC184 }
 
-{ @routine $6D3074 TfTalk_MainPanelMouseMove }
+{ @routine $5DC220 TfTalk_MainPanelMouseMove }
 procedure TfTalk.MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Child: TObjectGI;
 begin
-  if not GetPlayer.InHyperspace and (TextPresentationTimer = nil) and (SlideTimer = nil) then
+  if GetPlayer.InHyperspace or (TextPresentationTimer <> 0) or (SlideTimer <> 0) then Exit;
+  if MapDragging then
   begin
-    if MapDragging then
+    RequestedMapCenter := nil;
+    CurrentMapCenter := nil;
+    RequestedMapHover := nil;
+    CurrentMapHover := nil;
+    StarMapScreen.ShowObjectInfo(nil);
+    StarMapScreen.ShowFilmObjectInfo(nil, 0);
+    StarMapScreen.SetMapCenter(Classes.Point(StarMapScreen.GetMapCenter.X + MapDragPoint.X - Point.X,
+      StarMapScreen.GetMapCenter.Y + MapDragPoint.Y - Point.Y));
+    MapDragPoint := Point;
+  end
+  else if (GetByName('ImageBG') as TImageGI).HitTestPixel(Point) or
+    (GetByName('ImageBGB') as TImageGI).HitTestPixel(Point) or
+    (GetByName('CaptainI') as TImageGI).ContainsPoint(Point) then
+  begin
+    RequestedMapHover := nil;
+    if MapSelectionTimer = 0 then MapSelectionTimer := ScheduleCallbackTimer(100, 100, ApplyMapSelection);
+  end
+  else
+  begin
+    Child := MainPanel.FirstChild;
+    while Child <> nil do
     begin
-      RequestedMapCenter := nil;
-      CurrentMapCenter := nil;
-      RequestedMapHover := nil;
-      CurrentMapHover := nil;
-      StarMapScreen.ShowObjectInfo(nil);
-      StarMapScreen.ShowFilmObjectInfo(nil, 0);
-      StarMapScreen.SetMapCenter(Classes.Point(StarMapScreen.GetMapCenter.X + MapDragPoint.X - Point.X,
-        StarMapScreen.GetMapCenter.Y + MapDragPoint.Y - Point.Y));
-      MapDragPoint := Point;
-    end
-    else if (GetByName('ImageBG') as TImageGI).HitTestPixel(Point) or
-      (GetByName('ImageBGB') as TImageGI).HitTestPixel(Point) or
-      (GetByName('CaptainI') as TImageGI).ContainsPoint(Point) then
-    begin
-      RequestedMapHover := nil;
-      if MapSelectionTimer = nil then MapSelectionTimer := ScheduleCallbackTimer(100, 100, ApplyMapSelection);
-    end
-    else
-    begin
-      Child := MainPanel.FirstChild;
-      while Child <> nil do
-      begin
-        if Child.UserValue = 102 then Exit;
-        Child := Child.NextSibling;
-      end;
-      StarMapScreen.CursorControl.SetPosition(GetCursorPoint);
-      RequestedMapCenter := nil;
-      if TalkScripted then RequestedMapHover := StarMapScreen.FindFilmObjectAtCursor(CurrentFilmObjectId)
-      else RequestedMapHover := StarMapScreen.FindObjectAtCursor;
-      if MapSelectionTimer = nil then MapSelectionTimer := ScheduleCallbackTimer(100, 100, ApplyMapSelection);
+      if Child.UserValue = 102 then Exit;
+      Child := Child.NextSibling;
     end;
+    StarMapScreen.CursorControl.SetPosition(GetCursorPoint);
+    RequestedMapCenter := nil;
+    if TalkScripted then RequestedMapHover := StarMapScreen.FindFilmObjectAtCursor(CurrentFilmObjectId)
+    else RequestedMapHover := StarMapScreen.FindObjectAtCursor;
+    if MapSelectionTimer = 0 then MapSelectionTimer := ScheduleCallbackTimer(100, 100, ApplyMapSelection);
   end;
 end;
-{ @end $6D3074 }
+{ @end $5DC220 }
 
-{ @routine $6D3354 TfTalk_MainPanelMouseDown }
+{ @routine $5DC4A4 TfTalk_MainPanelMouseDown }
 procedure TfTalk.MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
-  if not GetPlayer.InHyperspace and (TextPresentationTimer = nil) and (SlideTimer = nil) then
+  if not GetPlayer.InHyperspace and (TextPresentationTimer = 0) and (SlideTimer = 0) then
     if not (GetByName('ImageBG') as TImageGI).HitTestPixel(Point) and
       not (GetByName('ImageBGB') as TImageGI).HitTestPixel(Point) and
       not (GetByName('CaptainI') as TImageGI).ContainsPoint(Point) then
@@ -698,9 +696,9 @@ begin
       if not IsCursorImageSelected('Scroll') then SetCursorByName('Scroll');
     end;
 end;
-{ @end $6D3354 }
+{ @end $5DC4A4 }
 
-{ @routine $6D34AC TfTalk_MainPanelMouseUp }
+{ @routine $5DC5E4 TfTalk_MainPanelMouseUp }
 procedure TfTalk.MainPanelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if not GetPlayer.InHyperspace then
@@ -710,9 +708,9 @@ begin
     PostMouseMoveMessage;
   end;
 end;
-{ @end $6D34AC }
+{ @end $5DC5E4 }
 
-{ @routine $6D3518 TfTalk_ProcessMouseWheel }
+{ @routine $5DC648 TfTalk_ProcessMouseWheel }
 procedure TfTalk.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel: TPanelScrollBarGI;
@@ -722,33 +720,33 @@ begin
   if Delta = WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position - Panel.VerticalScrollBar.SmallChange)
   else if Delta = -WHEEL_DELTA then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position + Panel.VerticalScrollBar.SmallChange);
 end;
-{ @end $6D3518 }
+{ @end $5DC648 }
 
-{ @routine $6D3610 TfTalk_ChoiceMouseEnter }
+{ @routine $5DC710 TfTalk_ChoiceMouseEnter }
 procedure TfTalk.ChoiceMouseEnter(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(True);
 end;
-{ @end $6D3610 }
+{ @end $5DC710 }
 
-{ @routine $6D3630 TfTalk_ChoiceMouseLeave }
+{ @routine $5DC71C TfTalk_ChoiceMouseLeave }
 procedure TfTalk.ChoiceMouseLeave(Sender: TObjectGI);
 begin
   Sender.FirstChild.SetActive(False);
 end;
-{ @end $6D3630 }
+{ @end $5DC71C }
 
-{ @routine $6D3650 TfTalk_ChoiceMouseDown }
+{ @routine $5DC728 TfTalk_ChoiceMouseDown }
 procedure TfTalk.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
-     (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
+    (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
     Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(2, 0));
   ChoiceMousePressed := True;
 end;
-{ @end $6D3650 }
+{ @end $5DC728 }
 
-{ @routine $6D36D8 TfTalk_ChoiceMouseUp }
+{ @routine $5DC794 TfTalk_ChoiceMouseUp }
 procedure TfTalk.ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Choice: TfTalkA;
@@ -765,24 +763,24 @@ begin
   RestartTextPresentation;
   BreakUiMessage;
 end;
-{ @end $6D36D8 }
+{ @end $5DC794 }
 
-{ @routine $6D37C8 TfTalk_RestartTextPresentation }
+{ @routine $5DC850 TfTalk_RestartTextPresentation }
 procedure TfTalk.RestartTextPresentation;
 begin
   (GetByName('TalkPA') as TPanelScrollBarGI).SetActive(False);
   PresentedTextLength := 0;
-  if TextPresentationTimer <> nil then
+  if TextPresentationTimer <> 0 then
   begin
     CancelCallbackTimer(TextPresentationTimer);
-    TextPresentationTimer := nil;
+    TextPresentationTimer := 0;
   end;
   TextPresentationTimer := ScheduleCallbackTimer(10, 10, AdvanceTextPresentation);
 end;
-{ @end $6D37C8 }
+{ @end $5DC850 }
 
-{ @routine $6D3860 TfTalk_AdvanceTextPresentation }
-procedure TfTalk.AdvanceTextPresentation(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $5DC8CC TfTalk_AdvanceTextPresentation }
+procedure TfTalk.AdvanceTextPresentation(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Choices, TextPanel: TPanelScrollBarGI;
 begin
   if PresentedTextLength >= Length(DialogText) then
@@ -797,10 +795,10 @@ begin
     Choices.VerticalScrollBar.SetDepth(4);
     Choices.SetDragScrollingEnabled(Choices.IsVerticalScrollbarEnabled);
     Choices.UpdateScrollRanges;
-    if TextPresentationTimer <> nil then
+    if TextPresentationTimer <> 0 then
     begin
       CancelCallbackTimer(TextPresentationTimer);
-      TextPresentationTimer := nil;
+      TextPresentationTimer := 0;
     end;
     if SavedChoiceScroll >= 0 then Choices.VerticalScrollBar.SetPosition(SavedChoiceScroll);
     SavedChoiceScroll := -1;
@@ -810,7 +808,7 @@ begin
   begin
     PresentedTextLength := Length(DialogText);
     DialogText := ReplaceAllWideString(DialogText, TextHighlightColorTag, DialogHighlightColorTag);
-    (GetByName('TalkText') as TLabelGI).SetText(DialogText);
+    (GetByName('TalkText') as TLabelGI).Text := DialogText;
     TextPanel := GetByName('TextScroll') as TPanelScrollBarGI;
     TextPanel.SetScrollOffset(Point(0, 0));
     TextPanel.UpdateScrollRanges;
@@ -821,9 +819,9 @@ begin
     (GetByName('UserMsgAdd') as TGraphButtonGI).SetDisabled(False);
   end;
 end;
-{ @end $6D3860 }
+{ @end $5DC8CC }
 
-{ @routine $6D3C08 TfTalk_AddDialogEffect }
+{ @routine $5DCC00 TfTalk_AddDialogEffect }
 procedure TfTalk.AddDialogEffect(Position: TPointF; ImagePath: WideString; DelayMs: Integer);
 var
   Animation: TgaiGI;
@@ -842,9 +840,9 @@ begin
   Animation.CycleCompleteCallback := DialogEffectComplete;
   Animation.RestartPlayback;
 end;
-{ @end $6D3C08 }
+{ @end $5DCC00 }
 
-{ @routine $6D3D30 TfTalk_ClearDialogEffects }
+{ @routine $5DCD0C TfTalk_ClearDialogEffects }
 procedure TfTalk.ClearDialogEffects;
 var
   Child, Next: TObjectGI;
@@ -861,27 +859,27 @@ begin
     end;
   end;
 end;
-{ @end $6D3D30 }
+{ @end $5DCD0C }
 
-{ @routine $6D3D88 TfTalk_DialogEffectComplete }
+{ @routine $5DCD40 TfTalk_DialogEffectComplete }
 procedure TfTalk.DialogEffectComplete(Sender: TObjectGI);
 begin
   Sender.SetActive(False);
   Sender.Free;
   PostMouseMoveMessage;
 end;
-{ @end $6D3D88 }
+{ @end $5DCD40 }
 
-{ @routine $6D3DB0 TfTalk_ProcessCallbackTimers }
+{ @routine $5DCD5C TfTalk_ProcessCallbackTimers }
 procedure TfTalk.ProcessCallbackTimers;
 begin
   inherited ProcessCallbackTimers;
   if (ParentLoop <> nil) and (ParentLoop.ExitCode <> 0) and (ExitCode = 0) then RequestClose(2);
 end;
-{ @end $6D3DB0 }
+{ @end $5DCD5C }
 
-{ @routine $6D3DF0 TfTalk_ApplyMapSelection }
-procedure TfTalk.ApplyMapSelection(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $5DCD88 TfTalk_ApplyMapSelection }
+procedure TfTalk.ApplyMapSelection(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Previous: TObject;
 begin
@@ -899,16 +897,16 @@ begin
       StarMapScreen.CenterMapForTalk((CurrentMapCenter as TItem).Position);
     StarMapScreen.ShowObjectInfo(nil);
     StarMapScreen.ShowFilmObjectInfo(nil, 0);
-    if MapSelectionTimer <> nil then
+    if MapSelectionTimer <> 0 then
     begin
       CancelCallbackTimer(MapSelectionTimer);
-      MapSelectionTimer := nil;
+      MapSelectionTimer := 0;
     end;
     if Previous <> CurrentMapCenter then
     begin
-      ModalTransition := tmtReopen;
+      ModalTransition := talk_transition_reopen;
       RequestedScreenId := TalkReturnScreenId;
-      if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+      if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
       RequestClose(1);
     end;
   end
@@ -926,85 +924,85 @@ begin
       StarMapScreen.ShowFilmObjectInfo(nil, 0);
       StarMapScreen.ShowObjectInfo(CurrentMapHover);
     end;
-    if MapSelectionTimer <> nil then
+    if MapSelectionTimer <> 0 then
     begin
       CancelCallbackTimer(MapSelectionTimer);
-      MapSelectionTimer := nil;
+      MapSelectionTimer := 0;
     end;
     if Previous <> CurrentMapHover then
     begin
-      ModalTransition := tmtReopen;
+      ModalTransition := talk_transition_reopen;
       RequestedScreenId := TalkReturnScreenId;
-      if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+      if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
       RequestClose(1);
     end;
   end;
 end;
-{ @end $6D3DF0 }
+{ @end $5DCD88 }
 
-{ @routine $6D40F8 TfTalk_AddMessageClicked }
+{ @routine $5DCFEC TfTalk_AddMessageClicked }
 procedure TfTalk.AddMessageClicked(Sender: TObjectGI);
 var
   Text: WideString;
 begin
-  Text := (GetByName('TalkText') as TLabelGI).GetText;
+  Text := (GetByName('TalkText') as TLabelGI).Text;
   Text := ReplaceAllWideString(Text, DialogHighlightColorTag, TextHighlightColorTag);
   Text := RemoveMatchingTextTagsW(Text, 'object', 'OBJECT');
   (GetByName('UserMsgAdd') as TGraphButtonGI).SetDisabled(True);
   SoundManager.PlaySound('Sound.UserMsgAdd');
-  AddOrUpdatePlayerBubble(pmUserNote, Galaxy.CurrentTurn, Text, '');
+  AddOrUpdatePlayerBubble(message_user_note, Galaxy.CurrentTurn, Text, '');
   if not GetPlayer.InHyperspace then ReturnToMap(0);
 end;
-{ @end $6D40F8 }
+{ @end $5DCFEC }
 
-{ @routine $6D42DC TfTalk_MinimapScrolled }
+{ @routine $5DD1C4 TfTalk_MinimapScrolled }
 procedure TfTalk.MinimapScrolled;
 begin
-  if MinimapEnabled and (ModalTransition = tmtNone) and GetPlayer.InNormalSpace then
+  if MinimapEnabled and (ModalTransition = talk_transition_none) and GetPlayer.InNormalSpace then
   begin
     SpaceProcess.Space.DrawMinimap;
     GetByName('MapPanel').Invalidate;
-    if MinimapRefreshTimer = nil then MinimapRefreshTimer := ScheduleCallbackTimer(1, 1, FlushMinimapRefresh);
+    if MinimapRefreshTimer = 0 then MinimapRefreshTimer := ScheduleCallbackTimer(1, 1, FlushMinimapRefresh);
   end;
 end;
-{ @end $6D42DC }
+{ @end $5DD1C4 }
 
-{ @routine $6D437C TfTalk_FlushMinimapRefresh }
-procedure TfTalk.FlushMinimapRefresh(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $5DD24C TfTalk_FlushMinimapRefresh }
+procedure TfTalk.FlushMinimapRefresh(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
-  if (TextPresentationTimer = nil) and (SlideTimer = nil) then
+  if (TextPresentationTimer = 0) and (SlideTimer = 0) then
   begin
-    if MinimapRefreshTimer <> nil then
+    if MinimapRefreshTimer <> 0 then
     begin
       CancelCallbackTimer(MinimapRefreshTimer);
-      MinimapRefreshTimer := nil;
+      MinimapRefreshTimer := 0;
     end;
-    ModalTransition := tmtReopen;
+    ModalTransition := talk_transition_reopen;
     RequestedScreenId := TalkReturnScreenId;
-    if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+    if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
     RequestClose(1);
   end;
 end;
-{ @end $6D437C }
+{ @end $5DD24C }
 
-{ @routine $6D4410 TfTalk_AdvanceSlide }
-procedure TfTalk.AdvanceSlide(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $5DD2BC TfTalk_AdvanceSlide }
+procedure TfTalk.AdvanceSlide(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   SlideProgress := SlideProgress + 0.05;
   if SlideProgress >= 1 then
   begin
     SlideProgress := 1;
-    if SlideTimer <> nil then
+    if SlideTimer <> 0 then
     begin
       CancelCallbackTimer(SlideTimer);
-      SlideTimer := nil;
+      SlideTimer := 0;
     end;
   end;
   UpdateSlidePosition;
 end;
-{ @end $6D4410 }
+{ @end $5DD2BC }
 
-{ @routine $6D44A0 TfTalk_UpdateSlidePosition }
+{ @routine $5DD324 TfTalk_UpdateSlidePosition }
 procedure TfTalk.UpdateSlidePosition;
 var
   T: Single;
@@ -1021,9 +1019,9 @@ begin
   DialogPanel.SetPosition(Point(DialogPanelLeft + DialogPanel.ClientSize.X - Round(DialogPanel.ClientSize.X * T),
     DialogPanel.LocalPosition.Y));
 end;
-{ @end $6D44A0 }
+{ @end $5DD324 }
 
-{ @routine $6D45BC TfTalk_MainPanelKeyDown }
+{ @routine $5DD414 TfTalk_MainPanelKeyDown }
 procedure TfTalk.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var
   Panel: TPanelScrollBarGI;
@@ -1039,9 +1037,9 @@ begin
     else if Key = VK_NEXT then Panel.VerticalScrollBar.SetPosition(Panel.VerticalScrollBar.Position + Panel.VerticalScrollBar.LargeChange);
   end;
 end;
-{ @end $6D45BC }
+{ @end $5DD414 }
 
-{ @routine $6D477C TfTalk_SelectMusic }
+{ @routine $5DD568 TfTalk_SelectMusic }
 procedure TfTalk.SelectMusic;
 begin
   if not MusicInSpaceEnabled then
@@ -1049,22 +1047,20 @@ begin
     MusicManager.RequestFadeOut;
     Exit;
   end;
+  if (GetPlayer <> nil) and (GetPlayer.GetHull.CapitalShip = 1) and (RandomIntRange(0, 100) < 20) then
   begin
-    if (GetPlayer <> nil) and (GetPlayer.GetHull.CapitalShip = 1) and (RandomIntRange(0, 100) < 20) then
-    begin
-      StarMapScreen.BattleMusicSelected := True;
-      MusicManager.PlayCategory('Destroyer');
-    end
-    else
-    begin
-      StarMapScreen.BattleMusicSelected := False;
-      MusicManager.PlayCategory('StarMap');
-    end;
+    StarMapScreen.BattleMusicSelected := True;
+    MusicManager.PlayCategory('Destroyer');
+  end
+  else
+  begin
+    StarMapScreen.BattleMusicSelected := False;
+    MusicManager.PlayCategory('StarMap');
   end;
 end;
-{ @end $6D477C }
+{ @end $5DD568 }
 
-{ @routine $6D4838 RunTalk }
+{ @routine $5DD618 RunTalk }
 function RunTalk(ParentLoop: TMessageLoopGI): Boolean;
 var
   OtherShip: TShip;
@@ -1072,18 +1068,18 @@ var
 begin
   ParentLoop.RootUiObject.OnModalSuspend;
   ParentLoop.CaptureCursorState(@State);
-  ParentLoop.SetCursorActive(False);
+  ParentLoop.ShowCursor := False;
   ParentLoop.DrawQueuedUpdateRects;
   TalkScreen.ParentLoop := ParentLoop;
   ParentLoop.ChildLoop := TalkScreen;
   OtherShip := TalkShip;
-  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnEnteringForm, OtherShip, nil, 0);
-  if OtherShip <> nil then OtherShip.ScriptItemsAct(satOnEnteringForm, nil, nil, 0);
+  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form, OtherShip, nil, 0);
+  if OtherShip <> nil then OtherShip.ScriptItemsAct(event_enter_form, nil, nil, 0);
   if TalkScreen.Run = 1 then
   begin
     Result := True;
-    if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnLeavingForm, OtherShip, nil, 0);
-    if OtherShip <> nil then OtherShip.ScriptItemsAct(satOnLeavingForm, nil, nil, 0);
+    if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_leave_form, OtherShip, nil, 0);
+    if OtherShip <> nil then OtherShip.ScriptItemsAct(event_leave_form, nil, nil, 0);
   end
   else Result := False;
   TalkScreen.ParentLoop := nil;
@@ -1093,9 +1089,9 @@ begin
   ParentLoop.UpdateCursorPosition;
   ParentLoop.RootUiObject.OnModalResume;
 end;
-{ @end $6D4838 }
+{ @end $5DD618 }
 
-{ @routine $6D498C TfTalk_BuildStandardChoices }
+{ @routine $5DD74C TfTalk_BuildStandardChoices }
 procedure TfTalk.BuildStandardChoices(KeepGreeting: Boolean);
 var
   Binding: TScriptShip;
@@ -1208,9 +1204,9 @@ begin
     BuildBuiltinChoices;
   end;
 end;
-{ @end $6D498C }
+{ @end $5DD74C }
 
-{ @routine $6D5048 TfTalk_BuildBuiltinChoices }
+{ @routine $5DDD84 TfTalk_BuildBuiltinChoices }
 procedure TfTalk.BuildBuiltinChoices;
 var HasAttackChoice, RecognizesPlayer: Boolean; TargetName: WideString;
   Callback: TDialogChoiceEventGI; ProgramIndex: TProgramIndex; I: Integer;
@@ -1219,7 +1215,7 @@ begin
   if TalkScripted then
   begin
     case TalkType of
-      tkMoneyDemand:
+      talk_event_demand_money:
         begin
           if GetPlayer.Money >= TalkAmount then
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerOk'), 0, AcceptScriptedConversation, 0)
@@ -1228,7 +1224,7 @@ begin
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerLongDistance'), 0, FastExit, 0)
           else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerNo'), 0, FastExit, 0);
         end;
-      tkGoodsDemand:
+      talk_event_demand_goods:
         begin
           if GetPlayer.HasCargoGoods then
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Goods.PlayerOk'), 0, AcceptScriptedConversation, 0)
@@ -1237,20 +1233,20 @@ begin
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Goods.PlayerLongDistance'), 0, FastExit, 0)
           else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Goods.PlayerNo'), 0, FastExit, 0);
         end;
-      tkTruceOffer:
+      talk_event_offer_truce:
         begin
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerOk'), 0, AcceptScriptedConversation, 0);
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerNo'), 0, FastExit, 0);
         end;
-      tkAttack:
+      talk_event_attack:
         begin
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerOk'), 0, AcceptScriptedConversation, 0);
           if (TalkShip.EnemyShip <> nil) and ((TalkShip.EnemyShip.RelationToShip(GetPlayer) >= RelationExcellentMin) or
-            ((TalkShip.EnemyShip.RelationToShip(GetPlayer) >= RelationGoodMin) and (GetPlayer.GetDominantCareer <> rcPirate))) then
+            ((TalkShip.EnemyShip.RelationToShip(GetPlayer) >= RelationGoodMin) and (GetPlayer.GetDominantCareer <> career_pirate))) then
           begin
             if not (TalkShip.EnemyShip is TTranclucator) then
               AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerWeFriends'), 0, FastExit, 0)
-            else if GetPlayer = TTranclucator(TalkShip.EnemyShip).OwnerShip then
+            else if TTranclucator(TalkShip.EnemyShip).OwnerShip = GetPlayer then
               AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerItsMyTranc'), 0, FastExit, 0)
             else if TTranclucator(TalkShip.EnemyShip).OwnerShip = TalkShip then
               AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerItsYourTranc'), 0, FastExit, 0)
@@ -1260,32 +1256,32 @@ begin
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerFear'), 0, FastExit, 0)
           else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerHaveBusiness'), 0, FastExit, 0);
         end;
-      tkPartnerBreak:
+      talk_event_partnership_broken:
         begin
-          if TalkShip.TypeId = stPirate then
+          if TalkShip.TypeId = ship_pirate then
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.AnswerLiderBreak'), 0, FastExit, 0)
           else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.AnswerLiderBreak'), 0, FastExit, 0);
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
         end;
-      tkPartnerEnd:
+      talk_event_partnership_expired:
         begin
-          if TalkShip.TypeId = stPirate then
+          if TalkShip.TypeId = ship_pirate then
           begin
-            if GetPlayer.GetEffectiveSkillLevel(psLeadership) > GetPlayer.CountWingmen then
+            if GetPlayer.GetEffectiveSkillLevel(skill_leadership) > GetPlayer.CountWingmen then
               AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.AnswerLiderTheEnd'), 0, FastExit, 0)
             else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.AnswerLiderTheEndLowLeadership'), 0, FastExit, 0);
           end
           else
           begin
-            if GetPlayer.GetEffectiveSkillLevel(psLeadership) > GetPlayer.CountWingmen then
+            if GetPlayer.GetEffectiveSkillLevel(skill_leadership) > GetPlayer.CountWingmen then
               AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.AnswerLiderTheEnd'), 0, FastExit, 0)
             else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.AnswerLiderTheEndLowLeadership'), 0, FastExit, 0);
           end;
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
         end;
-      tkPartnerRiot:
+      talk_event_partner_rebellion:
         begin
-          if TalkShip.TypeId = stPirate then
+          if TalkShip.TypeId = ship_pirate then
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.AnswerLiderRiot'), 0, FastExit, 0)
           else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.AnswerLiderRiot'), 0, FastExit, 0);
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
@@ -1300,136 +1296,139 @@ begin
     ExtortionDemandAmount := (TalkShip.GetWealthScaledAmount(3) + GetPlayer.GetWealthScaledAmount(3)) div 2;
     PartnerOfferAmount := Min(GetPlayer.Money, TalkShip.Wealth div 8);
     PartnerGiftAmount := Min(GetPlayer.Money, TalkShip.Wealth div 32);
-    if ((GetPlayer <> TalkShip.PartnerShip) or not (TalkShip.TypeId in [stPirate])) and
-      ((TalkShip.TypeId in [stRanger..stWarrior]) and RecognizesPlayer) then
-    begin
-      if (TalkShip.GetRelationLevelToShip(GetPlayer) = rlHostile) and (GetPlayer <> TalkShip.PartnerShip) then
+    if (GetPlayer <> TalkShip.PartnerShip) or not (TalkShip.TypeId in [ship_pirate]) then
+      if (TalkShip.TypeId in [ship_ranger..ship_warrior]) and RecognizesPlayer then
       begin
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerSend'), 0, ShowTruceOffer, 0);
-        if GetPlayer.IsHealthEffectActive(heMysteriousLuatanza) then Callback := ScriptDialogBlockCallback
-        else Callback := ShowMoneyDemand;
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerSend'), 0, Callback, 0);
-        if GetPlayer.IsHealthEffectActive(heMysteriousLuatanza) then Callback := ScriptDialogBlockCallback
-        else Callback := DemandCargo;
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Goods.PlayerSend'), 0, Callback, 0);
-      end
-      else
-      begin
-        HasAttackChoice := AddImmediateAttackChoices;
-        if (not HasAttackChoice) and (GetPlayer <> TalkShip.PartnerShip) then
+        if (TalkShip.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and (GetPlayer <> TalkShip.PartnerShip) then
         begin
-        if GetPlayer.IsHealthEffectActive(heMysteriousLuatanza) then Callback := ScriptDialogBlockCallback
-        else Callback := ShowMoneyDemand;
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerSend'), 0, Callback, 0);
-        if GetPlayer.IsHealthEffectActive(heMysteriousLuatanza) then Callback := ScriptDialogBlockCallback
-        else Callback := DemandCargo;
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Goods.PlayerSend'), 0, Callback, 0);
-        end;
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerOffersAttack'), 0, ShowAttackTargets, 0);
-      end;
-      if (GetPlayer <> TalkShip.PartnerShip) and (TalkShip.OrderTarget is TShip) and
-        not (TalkShip.OrderTarget is TRuins) and (GetPlayer <> TalkShip.OrderTarget) and
-        ((TalkShip.OrderTarget as TShip).GetRelationLevelToShip(GetPlayer) > rlHostile) and
-        ((TalkShip.OrderTarget as TShip).OrderTarget <> TalkShip) and
-        (TalkShip.GetRelationLevelToShip(TalkShip.OrderTarget as TShip) = rlHostile) then
-        AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Protect.PlayerSend'), '', '<Target>', (TalkShip.OrderTarget as TShip).GetFullName(' ') + GetLocalObjectLink(TalkShip.OrderTarget as TShip, False)), 0, RequestProtection, 0);
-      if GetPlayer.PickupTargets <> nil then
-        for I := 1 to TalkShip.WeaponCount do
-          if (TalkShip.Weapons[I].Target <> nil) and
-            (GetPlayer.PickupTargets.IndexOf(TalkShip.Weapons[I].Target) >= 0) then
+          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerSend'), 0, ShowTruceOffer, 0);
+          if GetPlayer.IsHealthEffectActive(disease_mysterious_luatanza) then Callback := ScriptDialogBlockCallback
+          else Callback := ShowMoneyDemand;
+          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerSend'), 0, Callback, 0);
+          if GetPlayer.IsHealthEffectActive(disease_mysterious_luatanza) then Callback := ScriptDialogBlockCallback
+          else Callback := DemandCargo;
+          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Goods.PlayerSend'), 0, Callback, 0);
+        end
+        else
+        begin
+          HasAttackChoice := AddImmediateAttackChoices;
+          if (not HasAttackChoice) and (GetPlayer <> TalkShip.PartnerShip) then
           begin
-            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.PreserveItems.PlayerSend'), 0, RequestPreserveItems, 0);
-            Break;
+            if GetPlayer.IsHealthEffectActive(disease_mysterious_luatanza) then Callback := ScriptDialogBlockCallback
+            else Callback := ShowMoneyDemand;
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerSend'), 0, Callback, 0);
+            if GetPlayer.IsHealthEffectActive(disease_mysterious_luatanza) then Callback := ScriptDialogBlockCallback
+            else Callback := DemandCargo;
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Goods.PlayerSend'), 0, Callback, 0);
           end;
-    end;
+          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Attack.PlayerOffersAttack'), 0, ShowAttackTargets, 0);
+        end;
+        if (GetPlayer <> TalkShip.PartnerShip) and (TalkShip.OrderTarget is TShip) and not (TalkShip.OrderTarget is TRuins) and (GetPlayer <> TalkShip.OrderTarget) then
+          if ((TalkShip.OrderTarget as TShip).GetRelationLevelToShip(GetPlayer) > relation_level_hostile) and ((TalkShip.OrderTarget as TShip).OrderTarget <> TalkShip) and (TalkShip.GetRelationLevelToShip(TalkShip.OrderTarget as TShip) = relation_level_hostile) then
+            AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Protect.PlayerSend'), '', '<Target>', (TalkShip.OrderTarget as TShip).GetFullName(' ') + GetLocalObjectLink(TalkShip.OrderTarget as TShip, False)), 0, RequestProtection, 0);
+        if GetPlayer.PickupTargets <> nil then
+          for I := 1 to TalkShip.WeaponCount do
+            if TalkShip.Weapons[I].Target <> nil then
+              if GetPlayer.PickupTargets.IndexOf(TalkShip.Weapons[I].Target) >= 0 then
+              begin
+                AddChoice('- ' + GetPlayer.LookupTalkText('Talk.PreserveItems.PlayerSend'), 0, RequestPreserveItems, 0);
+                Break;
+              end;
+      end;
     case TalkShip.TypeId of
-      stRanger:
+      ship_ranger:
         begin
           if GetPlayer <> TalkShip.PartnerShip then
           begin
-            if RecognizesPlayer and (GetPlayer.Money > 0) and (GetPlayer.CountWingmen < 6) then
-              AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerSend'), '', '<Ranger>', TalkShip.GetName), 0, ShowPartnerOffer, 0);
+            if RecognizesPlayer then
+              if GetPlayer.Money > 0 then
+                if GetPlayer.CountWingmen < 6 then
+                  AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerSend'), '', '<Ranger>', TalkShip.GetName), 0, ShowPartnerOffer, 0);
           end
           else
           begin
-          if GetPlayer <> TalkShip.OrderTarget then
-            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FlyToMe'), 0, OrderPartnerFollow, 0);
-          case GetPlayer.Order of
-            soLand:
-              if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
+            if GetPlayer <> TalkShip.OrderTarget then
+              AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FlyToMe'), 0, OrderPartnerFollow, 0);
+            case GetPlayer.Order of
+              order_land:
+                if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
+                begin
+                  if GetPlayer.OrderTarget is TPlanet then TargetName := (GetPlayer.OrderTarget as TPlanet).Name
+                  else if GetPlayer.OrderTarget is TRuins then TargetName := (GetPlayer.OrderTarget as TRuins).GetColoredFullName('')
+                  else TargetName := '';
+                  if Length(TargetName) > 0 then
+                    AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Partner.LandingToObject'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderPartnerLand, 0);
+                end;
+              order_jump:
+                if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
+                  AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Partner.FlyToStar'), TextHighlightColorTag, '<Star>', (GetPlayer.OrderTarget as TStar).Name), 0, OrderPartnerJump, 0);
+            end;
+            if TalkShip.HasLooseNonScriptItemsOrGoods or not GetPlayer.CanResolveObjectWithScanner(TalkShip) then
+              AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerSendDropCargo'), 0, OrderPartnerDropCargo, 0);
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FinancesCheck'), 0, ShowPartnerFinances, 0);
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerDismissSend'), 0, ShowPartnerDismissal, 0);
+          end;
+          if RecognizesPlayer then
+            if GetPlayer <> TalkShip.PartnerShip then
+              AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Trade.PlayerSend'), 0, ShowTrade, 0);
+          if RecognizesPlayer then
+            if TalkShip.UsesVeteranHumanRangerAppearance then
+              if TalkShip.GetRelationLevelToShip(GetPlayer) >= relation_level_good then
               begin
-                if GetPlayer.OrderTarget is TPlanet then TargetName := (GetPlayer.OrderTarget as TPlanet).Name
-                else if GetPlayer.OrderTarget is TRuins then TargetName := (GetPlayer.OrderTarget as TRuins).GetColoredFullName('')
-                else TargetName := '';
-                if Length(TargetName) > 0 then
-                  AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Partner.LandingToObject'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderPartnerLand, 0);
+                if GetPlayer = TalkShip.PartnerShip then
+                  AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSendP'), 0, DiscussOldHull, 0)
+                else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend'), 0, DiscussOldHull, 0);
               end;
-            soJump:
-              if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
-                AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Partner.FlyToStar'), TextHighlightColorTag, '<Star>', (GetPlayer.OrderTarget as TStar).Name), 0, OrderPartnerJump, 0);
-          end;
-          if TalkShip.HasLooseNonScriptItemsOrGoods or not GetPlayer.CanResolveObjectWithScanner(TalkShip) then
-            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerSendDropCargo'), 0, OrderPartnerDropCargo, 0);
-          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FinancesCheck'), 0, ShowPartnerFinances, 0);
-          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerDismissSend'), 0, ShowPartnerDismissal, 0);
-          end;
-          if RecognizesPlayer and (GetPlayer <> TalkShip.PartnerShip) then
-            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Trade.PlayerSend'), 0, ShowTrade, 0);
-          if RecognizesPlayer and TalkShip.UsesVeteranHumanRangerAppearance and
-            (TalkShip.GetRelationLevelToShip(GetPlayer) >= rlGood) then
-          begin
-            if GetPlayer = TalkShip.PartnerShip then
-              AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSendP'), 0, DiscussOldHull, 0)
-            else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend'), 0, DiscussOldHull, 0);
-          end;
         end;
-      stTransport:
+      ship_transport:
         if RecognizesPlayer then
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Trade.PlayerSend'), 0, ShowTrade, 0);
-      stPirate:
+      ship_pirate:
         begin
           if GetPlayer <> TalkShip.PartnerShip then
           begin
-            if (TalkShip.OwnerId <> oiPirate) or (TPirate(TalkShip).PirateType = 0) then
+            if (TalkShip.OwnerId <> owner_pirate) or (TPirate(TalkShip).PirateType = 0) then
               AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerSend'), 0, ShowPiratePartnerOffer, 0);
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Trade.PlayerSend'), 0, ShowTrade, 0);
           end
           else
           begin
-          if GetPlayer <> TalkShip.OrderTarget then
-            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FlyToMe'), 0, OrderPiratePartnerFollow, 0);
-          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.Attack'), 0, ShowPirateAttackTargets, 0);
-          case GetPlayer.Order of
-            soLand:
-              if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
-              begin
-                if GetPlayer.OrderTarget is TPlanet then TargetName := (GetPlayer.OrderTarget as TPlanet).Name
-                else if GetPlayer.OrderTarget is TRuins then TargetName := (GetPlayer.OrderTarget as TRuins).GetColoredFullName('')
-                else TargetName := '';
-                if Length(TargetName) > 0 then
-                  AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Pirate.LandingToObject'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderPiratePartnerLand, 0);
-              end;
-            soJump:
-              if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
-                AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FlyToStar'), TextHighlightColorTag, '<Star>', (GetPlayer.OrderTarget as TStar).Name), 0, OrderPiratePartnerJump, 0);
-          end;
-          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FinancesCheck'), 0, ShowPiratePartnerFinances, 0);
-          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerDismissSend'), 0, ShowPartnerDismissal, 0);
+            if GetPlayer <> TalkShip.OrderTarget then
+              AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FlyToMe'), 0, OrderPiratePartnerFollow, 0);
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.Attack'), 0, ShowPirateAttackTargets, 0);
+            case GetPlayer.Order of
+              order_land:
+                if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
+                begin
+                  if GetPlayer.OrderTarget is TPlanet then TargetName := (GetPlayer.OrderTarget as TPlanet).Name
+                  else if GetPlayer.OrderTarget is TRuins then TargetName := (GetPlayer.OrderTarget as TRuins).GetColoredFullName('')
+                  else TargetName := '';
+                  if Length(TargetName) > 0 then
+                    AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Pirate.LandingToObject'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderPiratePartnerLand, 0);
+                end;
+              order_jump:
+                if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
+                  AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FlyToStar'), TextHighlightColorTag, '<Star>', (GetPlayer.OrderTarget as TStar).Name), 0, OrderPiratePartnerJump, 0);
+            end;
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FinancesCheck'), 0, ShowPiratePartnerFinances, 0);
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerDismissSend'), 0, ShowPartnerDismissal, 0);
           end;
         end;
-      stWarrior:
-        if RecognizesPlayer and (TWarrior(TalkShip).WarriorType = wtFlagship) then
-          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerAsk'), 0, ShowMilitarySupport, 0);
-      stKling:
+      ship_warrior:
+        if RecognizesPlayer then
+          if TWarrior(TalkShip).WarriorType = warrior_flagship then
+            AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerAsk'), 0, ShowMilitarySupport, 0);
+      ship_dominator:
         if (TalkShip <> BlazerShip) and (TalkShip <> KellerShip) and (TalkShip <> TerronShip) and
-          ((TalkShip as TKling).ActiveProgramAppliedTurn <= 0) and GetPlayer.HasProgram(prgIntercom) and
+          ((TalkShip as TKling).ActiveProgramAppliedTurn <= 0) and GetPlayer.HasProgram(program_intercom) and
           GetPlayer.CanResolveObjectWithScanner(TalkShip) then
         begin
           for ProgramIndex := Low(ProgramNames) to High(ProgramNames) do
-            if (GetPlayer.ProgramCounts[ProgramIndex] > 0) and (ProgramIndex in [prgShipwreck..prgDisconnection]) and
-              ((TalkShip as TKling).ActiveProgramAppliedTurn = 0) then
-              AddChoice('- ' + FormatText1(GetPlayer.LookupTalkText('Talk.Dominator.ProgrammPlayer'),
-                TextHighlightColorTag, '<Name>', GetPlayer.GetProgramName(ProgramIndex)), Ord(ProgramIndex), RunDominatorProgram, 0);
+            if GetPlayer.ProgramCounts[ProgramIndex] > 0 then
+              if (ProgramIndex in [program_shipwreck..program_disconnection]) and
+                ((TalkShip as TKling).ActiveProgramAppliedTurn = 0) then
+                AddChoice('- ' + FormatText1(GetPlayer.LookupTalkText('Talk.Dominator.ProgrammPlayer'),
+                  TextHighlightColorTag, '<Name>', GetPlayer.GetProgramName(ProgramIndex)), Ord(ProgramIndex), RunDominatorProgram, 0);
           if RecognizesPlayer or GetPlayer.ChameleonDetected[(TalkShip as TKling).DominatorSeries] or
             ((TalkShip as TKling).DominatorSeries <> GetPlayer.ChameleonSeries) then
           begin
@@ -1440,7 +1439,7 @@ begin
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Dominator.CommandPlayer'), 0, ShowDominatorCommand, 0);
           end;
         end;
-      stTranclucator:
+      ship_tranclucator:
         if (TalkShip as TTranclucator).OwnerShip = GetPlayer then
         begin
           AddImmediateAttackChoices;
@@ -1454,22 +1453,23 @@ begin
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.Options.PlayerSend'), 0, ShowTranclucatorOptions, 0);
           if TalkShip.HasLooseNonScriptItemsOrGoods then
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.DropCargo.PlayerSend'), 0, OrderTranclucatorDropCargo, 0);
-          if (GetPlayer.Order in [soLand]) and (GetPlayer.OrderTarget <> TalkShip.OrderTarget) then
-          begin
-            TargetName := '';
-            if GetPlayer.OrderTarget is TPlanet then
+          if GetPlayer.Order in [order_land] then
+            if GetPlayer.OrderTarget <> TalkShip.OrderTarget then
             begin
-              if (GetPlayer.OrderTarget as TPlanet).OwnerId in [oiMaloc..oiGaal, oiPirate] then
-                TargetName := (GetPlayer.OrderTarget as TPlanet).Name;
-            end
-            else if GetPlayer.OrderTarget is TRuins then
-              TargetName := (GetPlayer.OrderTarget as TRuins).GetColoredFullName('');
-            if Length(TargetName) > 0 then
-            begin
-              AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.LandingToObject'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderTranclucatorLand, 0);
-              AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.LandingToStorage'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderTranclucatorStoreCargo, 0);
+              TargetName := '';
+              if GetPlayer.OrderTarget is TPlanet then
+              begin
+                if (GetPlayer.OrderTarget as TPlanet).OwnerId in [owner_maloc..owner_gaal, owner_pirate] then
+                  TargetName := (GetPlayer.OrderTarget as TPlanet).Name;
+              end
+              else if GetPlayer.OrderTarget is TRuins then
+                TargetName := (GetPlayer.OrderTarget as TRuins).GetColoredFullName('');
+              if Length(TargetName) > 0 then
+              begin
+                AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.LandingToObject'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderTranclucatorLand, 0);
+                AddChoice(FormatText1('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.LandingToStorage'), TextHighlightColorTag, '<ObjectName>', TargetName), 0, OrderTranclucatorStoreCargo, 0);
+              end;
             end;
-          end;
           if GetPlayer <> TalkShip.OrderTarget then
             AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.FlyToMe.PlayerSend'), 0, OrderTranclucatorFollow, 0);
           AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.Return.PlayerSend'), 0, OrderTranclucatorReturn, 0);
@@ -1478,17 +1478,17 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6D5048 }
+{ @end $5DDD84 }
 
-{ @routine $6D822C TfTalk_AddScriptExitChoice }
+{ @routine $5E0D9C TfTalk_AddScriptExitChoice }
 procedure TfTalk.AddScriptExitChoice(Caption: WideString);
 begin
   if Caption <> '' then AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptExitAnswer, 0)
   else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), CurrentScript.CurrentAnswer, RunScriptExitAnswer, 0);
 end;
-{ @end $6D822C }
+{ @end $5E0D9C }
 
-{ @routine $6D831C TfTalk_CodeMsgOut }
+{ @routine $5E0E84 TfTalk_CodeMsgOut }
 procedure TfTalk.CodeMsgOut(KeepGreeting: Boolean);
 var
   Binding: TScriptShip;
@@ -1532,7 +1532,7 @@ begin
         try
           Binding.State.DialogCode.Run(ScriptProcess);
         except
-          on E: EBreakMessageGI do ;
+          on E: EBreakMessageGI do;
           on E: Exception do
           begin
             AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
@@ -1587,10 +1587,10 @@ begin
     BuildStandardChoices(False);
   end;
 end;
-{ @end $6D831C }
+{ @end $5E0E84 }
 
-{ @routine $6D8AC0 TfTalk_RunScriptAnswer }
-procedure TfTalk.RunScriptAnswer(Answer: Integer);
+{ @routine $5E1608 TfTalk_RunScriptAnswer }
+procedure TfTalk.RunScriptAnswer(Answer: Cardinal);
 begin
   ClearChoices(False);
   ScriptDialogIndex := -1;
@@ -1598,79 +1598,79 @@ begin
   if ScriptDialogIndex < 0 then RaiseWideMessage('I_Script');
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $6D8AC0 }
+{ @end $5E1608 }
 
-{ @routine $6D8B34 TfTalk_RunScriptAnswerKeepingScroll }
-procedure TfTalk.RunScriptAnswerKeepingScroll(Answer: Integer);
+{ @routine $5E1670 TfTalk_RunScriptAnswerKeepingScroll }
+procedure TfTalk.RunScriptAnswerKeepingScroll(Answer: Cardinal);
 begin
   RememberChoiceScroll;
   RunScriptAnswer(Answer);
 end;
-{ @end $6D8B34 }
+{ @end $5E1670 }
 
-{ @routine $6D8B58 TfTalk_FastExit }
-procedure TfTalk.FastExit(Answer: Integer);
+{ @routine $5E168C TfTalk_FastExit }
+procedure TfTalk.FastExit(Answer: Cardinal);
 begin
-  if (TextPresentationTimer = nil) and (SlideTimer = nil) then
+  if (TextPresentationTimer = 0) and (SlideTimer = 0) then
   begin
     RequestedScreenId := TalkReturnScreenId;
-    if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+    if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
     ScriptDialogIndex := -1;
     RequestClose(1);
   end;
 end;
-{ @end $6D8B58 }
+{ @end $5E168C }
 
-{ @routine $6D8BC0 TfTalk_RunScriptExitAnswer }
-procedure TfTalk.RunScriptExitAnswer(Action: Integer);
+{ @routine $5E16E0 TfTalk_RunScriptExitAnswer }
+procedure TfTalk.RunScriptExitAnswer(Action: Cardinal);
 begin
   CurrentScript.ExecuteDialogAnswer(Action);
   RequestedScreenId := TalkReturnScreenId;
-  if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+  if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
   ScriptDialogIndex := -1;
   RequestClose(1);
 end;
-{ @end $6D8BC0 }
+{ @end $5E16E0 }
 
-{ @routine $6D8C20 TfTalk_ShowGreeting }
-procedure TfTalk.ShowGreeting(Action: Integer);
+{ @routine $5E1730 TfTalk_ShowGreeting }
+procedure TfTalk.ShowGreeting(Action: Cardinal);
 begin
   DialogText := GetShipGreeting;
   BuildStandardChoices(False);
 end;
-{ @end $6D8C20 }
+{ @end $5E1730 }
 
-{ @routine $6D8C88 TfTalk_AcceptScriptedConversation }
-procedure TfTalk.AcceptScriptedConversation(Action: Integer);
+{ @routine $5E1788 TfTalk_AcceptScriptedConversation }
+procedure TfTalk.AcceptScriptedConversation(Action: Cardinal);
 begin
   TalkResponse := 1;
   RequestedScreenId := TalkReturnScreenId;
-  if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+  if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
   ScriptDialogIndex := -1;
   RequestClose(1);
 end;
-{ @end $6D8C88 }
+{ @end $5E1788 }
 
-{ @routine $6D8CE0 TfTalk_ReturnToMap }
+{ @routine $5E17D4 TfTalk_ReturnToMap }
 procedure TfTalk.ReturnToMap(Action: Integer);
 begin
-  ModalTransition := tmtReopen;
+  ModalTransition := talk_transition_reopen;
   RequestedScreenId := TalkReturnScreenId;
-  if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+  if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $6D8CE0 }
+{ @end $5E17D4 }
 
-{ @routine $6D8D38 TfTalk_ShowTrade }
-procedure TfTalk.ShowTrade(Action: Integer);
+{ @routine $5E181C TfTalk_ShowTrade }
+procedure TfTalk.ShowTrade(Action: Cardinal);
 var
   Capacity, Money: Integer;
 begin
   ClearChoices(False);
   Capacity := TalkShip.GetCargoFreeSpace - TalkShip.GetDesiredCargoFreeSpace;
   Money := TalkShip.Money;
-  if TalkShip.GetRelationLevelToShip(GetPlayer) < rlNormal then
+  if TalkShip.GetRelationLevelToShip(GetPlayer) < relation_level_normal then
     DialogText := TalkShip.LookupTalkText('Talk.Trade.AnswerBadRelations')
   else if (TalkShip.EnemyShip <> nil) and ((TalkShip.EnemyShip.OrderTarget = TalkShip) or (TalkShip.OrderTarget = TalkShip.EnemyShip)) and
     (GetPlayer <> TalkShip.PartnerShip) then
@@ -1679,43 +1679,43 @@ begin
   else if (TalkShip.GetCurrentPickupItem <> nil) and (GetPlayer <> TalkShip.PartnerShip) then
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Trade.AnswerAlreadyTakeItem'), TextHighlightColorTag, '<Item>',
       TalkShip.GetCurrentPickupItem.GetDisplayName + GetLocalObjectLink(TalkShip.GetCurrentPickupItem, False))
-  else if not TalkShip.HasCargoGoods and ((Capacity < 1) or (Money < GoodsMarket[Ord(t_Food)].AveragePrice)) then
+  else if not TalkShip.HasCargoGoods and ((Capacity < 1) or (Money < GoodsMarket[Ord(item_food)].AveragePrice)) then
     DialogText := TalkShip.LookupTalkText('Talk.Trade.AnswerNoNeedGoods')
   else if PointDistanceSquared(GetPlayer.Position, TalkShip.Position) > 250000 then
     DialogText := TalkShip.LookupTalkText('Talk.Trade.AnswerBigDist')
   else
   begin
     if Capacity > 0 then DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Trade.TradeOkMayBuyOk'),
-      TextHighlightColorTag, '<Cnt>', WideString(IntToStr(Capacity)))
+        TextHighlightColorTag, '<Cnt>', IntToStr(Capacity))
     else DialogText := TalkShip.LookupTalkText('Talk.Trade.TradeOkMayBuyNo');
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Trade.TradeGo'), 0, OpenTrade, 0);
   end;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Trade.TradeBreak'), 0, CancelTrade, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6D8D38 }
+{ @end $5E181C }
 
-{ @routine $6D93F0 TfTalk_OpenTrade }
-procedure TfTalk.OpenTrade(Action: Integer);
+{ @routine $5E1E34 TfTalk_OpenTrade }
+procedure TfTalk.OpenTrade(Action: Cardinal);
 begin
-  ModalTransition := tmtTrade;
+  ModalTransition := talk_transition_open_trade;
   RequestedScreenId := TalkReturnScreenId;
-  if TalkScripted then StarMapScreen.ResumeMode := smrWaitForTurn;
+  if TalkScripted then StarMapScreen.ResumeMode := map_resume_wait_for_turn;
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $6D93F0 }
+{ @end $5E1E34 }
 
-{ @routine $6D9448 TfTalk_CancelTrade }
-procedure TfTalk.CancelTrade(Action: Integer);
+{ @routine $5E1E7C TfTalk_CancelTrade }
+procedure TfTalk.CancelTrade(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Trade.AfterBreak');
   BuildStandardChoices(True);
 end;
-{ @end $6D9448 }
+{ @end $5E1E7C }
 
-{ @routine $6D94E8 TfTalk_ShowMoneyDemand }
-procedure TfTalk.ShowMoneyDemand(Action: Integer);
+{ @routine $5E1F10 TfTalk_ShowMoneyDemand }
+procedure TfTalk.ShowMoneyDemand(Action: Cardinal);
 var
   I: Integer;
   Partner: TShip;
@@ -1745,30 +1745,29 @@ begin
       DialogText := TalkShip.LookupTalkText('Talk.Money.' + TalkShip.GetTypeNameKey + 'No');
       TalkShip.ReactToExtortionDemand(GetPlayer);
       BuildStandardChoices(True);
-    end
-    else if (TalkShip.TypeId <> stWarrior) and TalkShip.CanEscapePursuer(GetPlayer) then
+      Exit;
+    end;
+    if (TalkShip.TypeId <> ship_warrior) and TalkShip.CanEscapePursuer(GetPlayer) then
     begin
       DialogText := TalkShip.LookupTalkText('Talk.Money.' + TalkShip.GetTypeNameKey + 'LongDistance');
       TalkShip.ReactToExtortionDemand(GetPlayer);
       BuildStandardChoices(True);
-    end
-    else
-    begin
-      DialogText := TalkShip.LookupTalkText('Talk.Money.ComputerAsk');
-      ClearChoices(False);
-      AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Money.PlayerSendSum'), '<Money>',
-        WideString(IntToStr(ExtortionDemandAmount)), TextHighlightColorTag), 0, DemandMoney, 0);
-      if ExtortionDemandAmount div 2 > 10 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerLess'), 0, HalveMoneyDemand, 0);
-      if 3 * (TalkShip.GetWealthScaledAmount(3) + GetPlayer.GetWealthScaledAmount(3)) >= 2 * ExtortionDemandAmount then
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerMore'), 0, DoubleMoneyDemand, 0);
-      AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
+      Exit;
     end;
+    DialogText := TalkShip.LookupTalkText('Talk.Money.ComputerAsk');
+    ClearChoices(False);
+    AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Money.PlayerSendSum'), '<Money>',
+      IntToStr(ExtortionDemandAmount), TextHighlightColorTag), 0, DemandMoney, 0);
+    if ExtortionDemandAmount div 2 > 10 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerLess'), 0, HalveMoneyDemand, 0);
+    if 3 * (TalkShip.GetWealthScaledAmount(3) + GetPlayer.GetWealthScaledAmount(3)) >= 2 * ExtortionDemandAmount then
+      AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Money.PlayerMore'), 0, DoubleMoneyDemand, 0);
+    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
   end;
 end;
-{ @end $6D94E8 }
+{ @end $5E1F10 }
 
-{ @routine $6D9AAC TfTalk_DemandMoney }
-procedure TfTalk.DemandMoney(Action: Integer);
+{ @routine $5E24AC TfTalk_DemandMoney }
+procedure TfTalk.DemandMoney(Action: Cardinal);
 begin
   if TalkShip.BuildMoneyExtortionResponse(GetPlayer, DialogText, ExtortionDemandAmount) then
   begin
@@ -1777,34 +1776,34 @@ begin
   end;
   BuildStandardChoices(True);
 end;
-{ @end $6D9AAC }
+{ @end $5E24AC }
 
-{ @routine $6D9B44 TfTalk_HalveMoneyDemand }
-procedure TfTalk.HalveMoneyDemand(Action: Integer);
+{ @routine $5E2534 TfTalk_HalveMoneyDemand }
+procedure TfTalk.HalveMoneyDemand(Action: Cardinal);
 begin
   ExtortionDemandAmount := ExtortionDemandAmount div 2;
   ShowMoneyDemand(0);
 end;
-{ @end $6D9B44 }
+{ @end $5E2534 }
 
-{ @routine $6D9B70 TfTalk_DoubleMoneyDemand }
-procedure TfTalk.DoubleMoneyDemand(Action: Integer);
+{ @routine $5E2554 TfTalk_DoubleMoneyDemand }
+procedure TfTalk.DoubleMoneyDemand(Action: Cardinal);
 begin
   ExtortionDemandAmount := ExtortionDemandAmount * 2;
   ShowMoneyDemand(0);
 end;
-{ @end $6D9B70 }
+{ @end $5E2554 }
 
-{ @routine $6D9B98 TfTalk_DemandCargo }
-procedure TfTalk.DemandCargo(Action: Integer);
+{ @routine $5E256C TfTalk_DemandCargo }
+procedure TfTalk.DemandCargo(Action: Cardinal);
 begin
   if TalkShip.BuildCargoExtortionResponse(GetPlayer, DialogText) then TryAddAchievementProgress('ROBBER', 1);
   BuildStandardChoices(True);
 end;
-{ @end $6D9B98 }
+{ @end $5E256C }
 
-{ @routine $6D9BFC TfTalk_ShowTruceOffer }
-procedure TfTalk.ShowTruceOffer(Action: Integer);
+{ @routine $5E25C0 TfTalk_ShowTruceOffer }
+procedure TfTalk.ShowTruceOffer(Action: Cardinal);
 var
   Response: WideString;
 begin
@@ -1813,38 +1812,38 @@ begin
     DialogText := TalkShip.LookupTalkText('Talk.Truce.WeAlreadyHavePact');
     ClearChoices(False);
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
-  end
-  else if TalkShip.RefusesFactionNegotiation(GetPlayer) then
+    Exit;
+  end;
+  if TalkShip.RefusesFactionNegotiation(GetPlayer) then
   begin
     ClearChoices(False);
     BuildStandardChoices(True);
     DialogText := TalkShip.LookupTalkText('Talk.Refuse.' + TalkShip.GetTypeNameKey);
-  end
-  else if TalkShip.BuildTrucePaymentResponse(GetPlayer, Response, 0) then
+    Exit;
+  end;
+  if TalkShip.BuildTrucePaymentResponse(GetPlayer, Response, 0) then
   begin
     DialogText := TalkShip.LookupTalkText('Talk.Truce.ComputerOkWithoutMoney');
     ClearChoices(False);
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
-  end
-  else
-  begin
-    DialogText := TalkShip.LookupTalkText('Talk.Truce.ComputerAsk');
-    ClearChoices(False);
-    if GetPlayer.Money > 0 then
-    begin
-      AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Truce.PlayerSendSum'), '<Money>',
-        WideString(IntToStr(TruceOfferAmount)), TextHighlightColorTag), 0, AcceptTruceOffer, 0);
-      if TruceOfferAmount div 2 > 100 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerLess'), 0, HalveTruceOffer, 0);
-      if GetPlayer.Money > TruceOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerMore'), 0, DoubleTruceOffer, 0);
-    end
-    else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerNotHaveMoney'), 0, ShowGreeting, 0);
-    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
+    Exit;
   end;
+  DialogText := TalkShip.LookupTalkText('Talk.Truce.ComputerAsk');
+  ClearChoices(False);
+  if GetPlayer.Money > 0 then
+  begin
+    AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Truce.PlayerSendSum'), '<Money>',
+      IntToStr(TruceOfferAmount), TextHighlightColorTag), 0, AcceptTruceOffer, 0);
+    if TruceOfferAmount div 2 > 100 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerLess'), 0, HalveTruceOffer, 0);
+    if GetPlayer.Money > TruceOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerMore'), 0, DoubleTruceOffer, 0);
+  end
+  else AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Truce.PlayerNotHaveMoney'), 0, ShowGreeting, 0);
+  AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $6D9BFC }
+{ @end $5E25C0 }
 
-{ @routine $6DA1D8 TfTalk_AcceptTruceOffer }
-procedure TfTalk.AcceptTruceOffer(Action: Integer);
+{ @routine $5E2B48 TfTalk_AcceptTruceOffer }
+procedure TfTalk.AcceptTruceOffer(Action: Cardinal);
 begin
   if TalkShip.BuildTrucePaymentResponse(GetPlayer, DialogText, TruceOfferAmount) then
   begin
@@ -1854,29 +1853,29 @@ begin
   end
   else BuildStandardChoices(True);
 end;
-{ @end $6DA1D8 }
+{ @end $5E2B48 }
 
-{ @routine $6DA2EC TfTalk_HalveTruceOffer }
-procedure TfTalk.HalveTruceOffer(Action: Integer);
+{ @routine $5E2C4C TfTalk_HalveTruceOffer }
+procedure TfTalk.HalveTruceOffer(Action: Cardinal);
 begin
   TruceOfferAmount := Max(100, TruceOfferAmount div 2);
   ShowTruceOffer(0);
 end;
-{ @end $6DA2EC }
+{ @end $5E2C4C }
 
-{ @routine $6DA334 TfTalk_DoubleTruceOffer }
-procedure TfTalk.DoubleTruceOffer(Action: Integer);
+{ @routine $5E2C74 TfTalk_DoubleTruceOffer }
+procedure TfTalk.DoubleTruceOffer(Action: Cardinal);
 begin
   TruceOfferAmount := Min(GetPlayer.Money, TruceOfferAmount * 2);
   ShowTruceOffer(0);
 end;
-{ @end $6DA334 }
+{ @end $5E2C74 }
 
-{ @routine $6DA568 TfTalk_ShowAttackTargets }
-procedure TfTalk.ShowAttackTargets(Action: Integer);
+{ @routine $5E2E4C TfTalk_ShowAttackTargets }
+procedure TfTalk.ShowAttackTargets(Action: Cardinal);
 var RadarRangeSquared: Integer; Ship: TShip; AllowTargets: Boolean; SavedText: WideString;
-  // @nested $6DA384 AddAvailableAttackTargets
-  procedure AddAvailableAttackTargets; // @addr $6DA384 @calls "0x6DA8CA"
+  // @nested $5E2CA0 AddAvailableAttackTargets
+  procedure AddAvailableAttackTargets; // @addr $5E2CA0 @calls "0x005E319B"
   var I: Integer;
   begin
     RadarRangeSquared := GetPlayer.GetRadarRange * GetPlayer.GetRadarRange;
@@ -1886,7 +1885,7 @@ var RadarRangeSquared: Integer; Ship: TShip; AllowTargets: Boolean; SavedText: W
       if (TalkShip.OrderTarget <> Ship) and (GetPlayer <> Ship) and (Ship <> TalkShip) and
         (GetPlayer <> Ship.PartnerShip) and Ship.InNormalSpace and
         (RadarRangeSquared > PointDistanceSquared(GetPlayer.Position, Ship.Position)) and
-        not (Ship.TypeId in [rstRangerCenter..rstCustomStation]) and GetPlayer.CanSelectShipTarget(Ship) and
+        not (Ship.TypeId in [station_ranger_center..station_custom]) and GetPlayer.CanSelectShipTarget(Ship) and
         not (Ship.TargetingRestriction in [1, 2]) then
         AddChoice('- ' + Ship.GetFullName(' ') + GetLocalObjectLink(Ship, False), Integer(Ship), RequestAttackTarget, Integer(Ship));
     end;
@@ -1906,7 +1905,7 @@ begin
     DialogText := TalkShip.LookupTalkText('Talk.Attack.' + TalkShip.GetTypeNameKey + 'Suspect');
     AllowTargets := False;
   end
-  else if TalkShip.HasLockedOrFollowOrder and (GetPlayer <> TalkShip.PartnerShip) and (TalkShip.TypeId <> stWarrior) then
+  else if TalkShip.HasLockedOrFollowOrder and (GetPlayer <> TalkShip.PartnerShip) and (TalkShip.TypeId <> ship_warrior) then
   begin
     DialogText := TalkShip.LookupTalkText('Talk.Attack.' + TalkShip.GetTypeNameKey + 'HaveBusiness');
     AllowTargets := False;
@@ -1914,7 +1913,7 @@ begin
   else if TalkShip.OrderTarget is TShip then
   begin
     Ship := TalkShip.OrderTarget as TShip;
-    if (TalkShip.GetRelationLevelToShip(Ship) = rlHostile) and GetPlayer.CanSelectShipTarget(Ship) and
+    if (TalkShip.GetRelationLevelToShip(Ship) = relation_level_hostile) and GetPlayer.CanSelectShipTarget(Ship) and
       not (Ship.TargetingRestriction in [1, 2]) then
     begin
       DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Attack.ComputerReadyAttack'),
@@ -1944,10 +1943,10 @@ begin
     DialogText := SavedText;
   end;
 end;
-{ @end $6DA568 }
+{ @end $5E2E4C }
 
-{ @routine $6DABA4 TfTalk_RequestAttackTarget }
-procedure TfTalk.RequestAttackTarget(Action: Integer);
+{ @routine $5E3470 TfTalk_RequestAttackTarget }
+procedure TfTalk.RequestAttackTarget(Action: Cardinal);
 var Target: TShip; Event: TGalaxyEvent; Accepted: Boolean;
 begin
   Target := TShip(Action);
@@ -1988,15 +1987,16 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6DABA4 }
+{ @end $5E3470 }
 
-{ @routine $6DAFF8 TfTalk_AcceptJointAttack }
-procedure TfTalk.AcceptJointAttack(Action: Integer);
+{ @routine $5E388C TfTalk_AcceptJointAttack }
+procedure TfTalk.AcceptJointAttack(Action: Cardinal);
 var Target: TShip;
 begin
   Target := TShip(Action);
   TalkShip.SetJointAttackTarget(GetPlayer, Target);
   if GetPlayer = TalkShip.PartnerShip then
+  begin
     if GetPlayer.CountPartnersInNormalSpace > 1 then
     begin
       DialogText := DialogText + #13#10 + TalkShip.LookupTalkText('Talk.Partner.IsOrderForAll');
@@ -2009,16 +2009,17 @@ begin
       ClearChoices(False);
       AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
     end;
+  end;
   FastExit(0);
 end;
-{ @end $6DAFF8 }
+{ @end $5E388C }
 
-{ @routine $6DB26C TfTalk_RequestProtection }
-procedure TfTalk.RequestProtection(Action: Integer);
+{ @routine $5E3AE4 TfTalk_RequestProtection }
+procedure TfTalk.RequestProtection(Action: Cardinal);
 var Target: TShip; I, Reward: Integer; Weapon: TWeapon;
   CanEscape, FearsAttacker, RecognizesPlayer: Boolean;
 begin
-  if (not TalkShip.RecomputeFearState) and (TalkShip.GetRelationLevelToShip(GetPlayer) = rlHostile) then
+  if (not TalkShip.RecomputeFearState) and (TalkShip.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) then
   begin
     DialogText := TalkShip.LookupTalkText('Talk.Protect.ComputerNotFearAndWar');
     BuildStandardChoices(True);
@@ -2030,7 +2031,7 @@ begin
   Target := TShip(TalkShip.OrderTarget);
   if TalkShip.RefusesFactionNegotiation(Target) then
   begin
-    if TalkShip.GetRelationLevelToShip(GetPlayer) = rlHostile then
+    if TalkShip.GetRelationLevelToShip(GetPlayer) = relation_level_hostile then
       DialogText := TalkShip.LookupTalkText('Talk.Protect.ComputerNotFearAndWar')
     else DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Protect.' + TalkShip.GetTypeNameKey + 'No'), TextHighlightColorTag, '<Target>', Target.GetFullName(' ') + GetLocalObjectLink(Target, False));
     BuildStandardChoices(True);
@@ -2047,16 +2048,16 @@ begin
       Galaxy.ComputeScaledSmallMoney(Target.OwnerId) * 0.5,
       Galaxy.ComputeScaledMiniMoney(Target.OwnerId) * 0.5));
     if TalkShip.EnemyShip = Target then TalkShip.EnemyShip := nil;
-    if TalkShip.TypeId = stRanger then Target.ChangeRelationToRanger(TalkShip, 15);
+    if TalkShip.TypeId = ship_ranger then Target.ChangeRelationToRanger(TalkShip, 15);
     if TalkShip = Target.EnemyShip then Target.EnemyShip := nil;
-    if Target.TypeId = stRanger then TalkShip.ChangeRelationToRanger(Target, 15);
+    if Target.TypeId = ship_ranger then TalkShip.ChangeRelationToRanger(Target, 15);
     TalkShip.TruceShip := Target;
     TalkShip.NextDay;
     if TalkShip.OrderTarget = Target then TalkShip.OrderNone(False);
-    if (TalkShip.Order = soFollowShip) and ((TalkShip.OrderTarget as TShip).TypeId in [stRanger..stPirate]) then
+    if (TalkShip.Order = order_follow_ship) and ((TalkShip.OrderTarget as TShip).TypeId in [ship_ranger..ship_pirate]) then
     begin
       TalkShip.NavigateToQueuedPlanet(False);
-      if TalkShip.Order = soFollowShip then TalkShip.OrderNone(False);
+      if TalkShip.Order = order_follow_ship then TalkShip.OrderNone(False);
     end;
     for I := 1 to Target.WeaponCount do
     begin
@@ -2070,11 +2071,11 @@ begin
     end;
     TalkShip.TruceWithShip(Target);
     Target.ChangeRelationToRanger(GetPlayer, 50);
-    if TalkShip.TypeId = stPirate then GetPlayer.AddWarriorCareerActivity(4);
-    if Target.TypeId = stPirate then GetPlayer.AddPirateCareerActivity(8);
+    if TalkShip.TypeId = ship_pirate then GetPlayer.AddWarriorCareerActivity(4);
+    if Target.TypeId = ship_pirate then GetPlayer.AddPirateCareerActivity(8);
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Protect.' + TalkShip.GetTypeNameKey + 'Ok'), TextHighlightColorTag, '<Target>', Target.GetFullName(' ') + GetLocalObjectLink(Target, False));
     RecognizesPlayer := not Target.IsPlayerChameleonEffectiveAgainstSelf;
-    if RecognizesPlayer and (Target.TypeId in [stRanger..stPirate]) then
+    if RecognizesPlayer and (Target.TypeId in [ship_ranger..ship_pirate]) then
     begin
       if not FearsAttacker then Target.ShowMessageToPlayer(Target.LookupTalkText('Talk.Protect.TargetNotFearShip'))
       else if CanEscape and (Target.GetHullIntegrityPercent > 30) then
@@ -2089,7 +2090,7 @@ begin
         Target.SetMoney(Target.Money - Reward);
         GetPlayer.SetMoney(GetPlayer.Money + Reward);
         Target.ShowMessageToPlayer(FormatText1(Target.LookupTalkText('Talk.Protect.TargetGiveMoney'),
-          TextHighlightColorTag, '<Money>', WideString(IntToStr(Reward))));
+          TextHighlightColorTag, '<Money>', IntToStr(Reward)));
       end
       else Target.ShowMessageToPlayer(Target.LookupTalkText('Talk.Protect.TargetThanks'));
     end;
@@ -2099,15 +2100,15 @@ begin
   ClearChoices(False);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DB26C }
+{ @end $5E3AE4 }
 
-{ @routine $6DBD2C TfTalk_RequestPreserveItems }
-procedure TfTalk.RequestPreserveItems(Action: Integer);
+{ @routine $5E4500 TfTalk_RequestPreserveItems }
+procedure TfTalk.RequestPreserveItems(Action: Cardinal);
 var I: Integer;
 begin
-  if (TalkShip.GetRelationLevelToShip(GetPlayer) = rlHostile) and not TalkShip.RecomputeFearState then
+  if (TalkShip.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and not TalkShip.RecomputeFearState then
     DialogText := TalkShip.LookupTalkText('Talk.PreserveItems.ComputerNotFearAndWar')
-  else if (TalkShip.GetRelationLevelToShip(GetPlayer) >= rlGood) or TalkShip.AcceptsAppealFrom(GetPlayer) then
+  else if (TalkShip.GetRelationLevelToShip(GetPlayer) >= relation_level_good) or TalkShip.AcceptsAppealFrom(GetPlayer) then
   begin
     DialogText := TalkShip.LookupTalkText('Talk.PreserveItems.' + TalkShip.GetTypeNameKey + 'Ok');
     if GetPlayer.PickupTargets <> nil then
@@ -2118,10 +2119,10 @@ begin
   else DialogText := TalkShip.LookupTalkText('Talk.PreserveItems.' + TalkShip.GetTypeNameKey + 'No');
   BuildStandardChoices(True);
 end;
-{ @end $6DBD2C }
+{ @end $5E4500 }
 
-{ @routine $6DBFCC TfTalk_ShowPartnerOffer }
-procedure TfTalk.ShowPartnerOffer(Action: Integer);
+{ @routine $5E4788 TfTalk_ShowPartnerOffer }
+procedure TfTalk.ShowPartnerOffer(Action: Cardinal);
 var
   Response: WideString;
 begin
@@ -2129,72 +2130,74 @@ begin
   begin
     DialogText := TalkShip.LookupTalkText('Talk.Partner.Suspect');
     BuildStandardChoices(True);
-  end
-  else if TalkShip.PartnerShip <> nil then
+    Exit;
+  end;
+  if TalkShip.PartnerShip <> nil then
   begin
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Partner.AlreadyHavePartner'), TextHighlightColorTag, '<Partner>', (TalkShip.PartnerShip as TRanger).Name);
     BuildStandardChoices(True);
-  end
-  else if (TalkShip as TRanger).CountWingmen > 0 then
+    Exit;
+  end;
+  if (TalkShip as TRanger).CountWingmen > 0 then
   begin
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Partner.ILeader'), TextHighlightColorTag, '<Ranger>', GetPlayer.Name);
     BuildStandardChoices(True);
-  end
-  else if GetPlayer.GetEffectiveSkillLevel(psLeadership) <= GetPlayer.CountWingmen then
+    Exit;
+  end;
+  if GetPlayer.GetEffectiveSkillLevel(skill_leadership) <= GetPlayer.CountWingmen then
   begin
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Partner.NeedLeadership'), TextHighlightColorTag, '<Ranger>', GetPlayer.Name);
     BuildStandardChoices(True);
-  end
-  else if (TalkShip as TRanger).Rank > GetPlayer.Rank then
+    Exit;
+  end;
+  if (TalkShip as TRanger).Rank > GetPlayer.Rank then
   begin
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Partner.YouNeedInMoreRank'), TextHighlightColorTag, '<Ranger>', GetPlayer.Name);
     BuildStandardChoices(True);
-  end
-  else
-  begin
-    if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
-      DialogText := FormatText2(TalkShip.LookupTalkText('Talk.Partner.ComputerSayOk'), TextHighlightColorTag,
-        '<Money>', WideString(IntToStr(PartnerOfferAmount)), '<Month>', WideString(IntToStr(TalkShip.CalculatePartnershipMonths(PartnerOfferAmount, GetPlayer))))
-    else DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Partner.ComputerSayNo'), TextHighlightColorTag, '<Money>', WideString(IntToStr(PartnerOfferAmount)));
-    ClearChoices(False);
-    if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
-      AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerOk'), 0, AcceptPartnerOffer, 0);
-    if PartnerOfferAmount div 2 > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerLess'), 0, HalvePartnerOffer, 0);
-    if GetPlayer.Money > PartnerOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerMore'), 0, DoublePartnerOffer, 0);
-    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
+    Exit;
   end;
+  if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
+    DialogText := FormatText2(TalkShip.LookupTalkText('Talk.Partner.ComputerSayOk'), TextHighlightColorTag,
+      '<Money>', IntToStr(PartnerOfferAmount), '<Month>', IntToStr(TalkShip.CalculatePartnershipMonths(PartnerOfferAmount, GetPlayer)))
+  else DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Partner.ComputerSayNo'), TextHighlightColorTag, '<Money>', IntToStr(PartnerOfferAmount));
+  ClearChoices(False);
+  if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
+    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerOk'), 0, AcceptPartnerOffer, 0);
+  if PartnerOfferAmount div 2 > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerLess'), 0, HalvePartnerOffer, 0);
+  if GetPlayer.Money > PartnerOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerMore'), 0, DoublePartnerOffer, 0);
+  AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $6DBFCC }
+{ @end $5E4788 }
 
-{ @routine $6DC790 TfTalk_AcceptPartnerOffer }
-procedure TfTalk.AcceptPartnerOffer(Action: Integer);
+{ @routine $5E4EE0 TfTalk_AcceptPartnerOffer }
+procedure TfTalk.AcceptPartnerOffer(Action: Cardinal);
 begin
   if TalkShip.AcceptPartnershipOffer(GetPlayer, DialogText, PartnerOfferAmount) then SoundManager.PlaySound('Sound.Sell');
   BuildStandardChoices(True);
 end;
-{ @end $6DC790 }
+{ @end $5E4EE0 }
 
-{ @routine $6DC804 TfTalk_HalvePartnerOffer }
-procedure TfTalk.HalvePartnerOffer(Action: Integer);
+{ @routine $5E4F44 TfTalk_HalvePartnerOffer }
+procedure TfTalk.HalvePartnerOffer(Action: Cardinal);
 begin
   PartnerOfferAmount := PartnerOfferAmount div 2;
   ShowPartnerOffer(0);
 end;
-{ @end $6DC804 }
+{ @end $5E4F44 }
 
-{ @routine $6DC830 TfTalk_DoublePartnerOffer }
-procedure TfTalk.DoublePartnerOffer(Action: Integer);
+{ @routine $5E4F64 TfTalk_DoublePartnerOffer }
+procedure TfTalk.DoublePartnerOffer(Action: Cardinal);
 begin
   if GetPlayer.Money < PartnerOfferAmount * 2 then PartnerOfferAmount := GetPlayer.Money
   else PartnerOfferAmount := PartnerOfferAmount * 2;
   ShowPartnerOffer(0);
 end;
-{ @end $6DC830 }
+{ @end $5E4F64 }
 
-{ @routine $6DC880 TfTalk_OrderPartnerFollow }
-procedure TfTalk.OrderPartnerFollow(Action: Integer);
+{ @routine $5E4FA8 TfTalk_OrderPartnerFollow }
+procedure TfTalk.OrderPartnerFollow(Action: Cardinal);
 begin
-  TalkShip.OrderFollowShip(GetPlayer, fmFollowNear, True);
+  TalkShip.OrderFollowShip(GetPlayer, follow_close, True);
   DialogText := TalkShip.LookupTalkText('Talk.Partner.ComputerAgreeFlyToMe');
   if GetPlayer.CountPartnersInNormalSpace > 1 then
   begin
@@ -2210,10 +2213,10 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6DC880 }
+{ @end $5E4FA8 }
 
-{ @routine $6DCB34 TfTalk_OrderPartnerLand }
-procedure TfTalk.OrderPartnerLand(Action: Integer);
+{ @routine $5E5244 TfTalk_OrderPartnerLand }
+procedure TfTalk.OrderPartnerLand(Action: Cardinal);
 var
   Name: WideString;
 begin
@@ -2235,10 +2238,10 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6DCB34 }
+{ @end $5E5244 }
 
-{ @routine $6DCEE0 TfTalk_OrderPartnerJump }
-procedure TfTalk.OrderPartnerJump(Action: Integer);
+{ @routine $5E55D4 TfTalk_OrderPartnerJump }
+procedure TfTalk.OrderPartnerJump(Action: Cardinal);
 begin
   TalkShip.OrderJump(GetPlayer.OrderTarget as TStar, True);
   DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Partner.ComputerAgreeFlyToStar'), TextHighlightColorTag, '<Star>',
@@ -2257,13 +2260,13 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6DCEE0 }
+{ @end $5E55D4 }
 
-{ @routine $6DD218 TfTalk_OrderPartnerDropCargo }
-procedure TfTalk.OrderPartnerDropCargo(Action: Integer);
+{ @routine $5E58F8 TfTalk_OrderPartnerDropCargo }
+procedure TfTalk.OrderPartnerDropCargo(Action: Cardinal);
 begin
   TalkShip.ChangeRelationToRanger(GetPlayer, -Round(TalkShip.NextRandomInteger(5, 15) / PlanetRaceMarket[TalkShip.PilotRace].PirateRelationFactor));
-  if TalkShip.GetRelationLevelToShip(GetPlayer) = rlHostile then TalkShip.ChangeRelationToRanger(GetPlayer, 10);
+  if TalkShip.GetRelationLevelToShip(GetPlayer) = relation_level_hostile then TalkShip.ChangeRelationToRanger(GetPlayer, 10);
   if not GetPlayer.CanResolveObjectWithScanner(TalkShip) then
   begin
     DialogText := TalkShip.LookupTalkText('Talk.Partner.ComputerDropCargoNo');
@@ -2277,37 +2280,37 @@ begin
     BuildStandardChoices(True);
   end;
 end;
-{ @end $6DD218 }
+{ @end $5E58F8 }
 
-{ @routine $6DD454 TfTalk_ShowPartnerFinances }
-procedure TfTalk.ShowPartnerFinances(Action: Integer);
+{ @routine $5E5B00 TfTalk_ShowPartnerFinances }
+procedure TfTalk.ShowPartnerFinances(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Partner.FinancesReport');
-  ReplaceTextToken(DialogText, '<Money>', WideString(IntToStr(TalkShip.Money)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Money>', IntToStr(TalkShip.Money), TextHighlightColorTag);
   ClearChoices(False);
   if GetPlayer.Money > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FinancesOfferGift'), 0, ShowPartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.FinancesConfirmed'), 0, ShowGreeting, 0);
 end;
-{ @end $6DD454 }
+{ @end $5E5B00 }
 
-{ @routine $6DD6B0 TfTalk_ShowPartnerGift }
-procedure TfTalk.ShowPartnerGift(Action: Integer);
+{ @routine $5E5D48 TfTalk_ShowPartnerGift }
+procedure TfTalk.ShowPartnerGift(Action: Cardinal);
 var
   Text: WideString;
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Partner.FinancesWaitForGift');
   ClearChoices(False);
   Text := '- ' + GetPlayer.LookupTalkText('Talk.Partner.FinancesSendGift');
-  ReplaceTextToken(Text, '<Money>', WideString(IntToStr(PartnerGiftAmount)), TextHighlightColorTag);
+  ReplaceTextToken(Text, '<Money>', IntToStr(PartnerGiftAmount), TextHighlightColorTag);
   AddChoice(Text, 0, GivePartnerGift, 0);
   if PartnerGiftAmount div 2 > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerLess'), 0, HalvePartnerGift, 0);
   if GetPlayer.Money > PartnerGiftAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Partner.PlayerMore'), 0, DoublePartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $6DD6B0 }
+{ @end $5E5D48 }
 
-{ @routine $6DD9D8 TfTalk_GivePartnerGift }
-procedure TfTalk.GivePartnerGift(Action: Integer);
+{ @routine $5E6050 TfTalk_GivePartnerGift }
+procedure TfTalk.GivePartnerGift(Action: Cardinal);
 var
   Change: Integer;
 begin
@@ -2318,30 +2321,30 @@ begin
   GetPlayer.SetMoney(Max(0, GetPlayer.Money - PartnerGiftAmount));
   TalkShip.SetMoney(TalkShip.Money + PartnerGiftAmount);
   DialogText := TalkShip.LookupTalkText('Talk.Partner.FinancesGotGift');
-  ReplaceTextToken(DialogText, '<Money>', WideString(IntToStr(TalkShip.Money)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Money>', IntToStr(TalkShip.Money), TextHighlightColorTag);
   BuildStandardChoices(True);
 end;
-{ @end $6DD9D8 }
+{ @end $5E6050 }
 
-{ @routine $6DDC4C TfTalk_HalvePartnerGift }
-procedure TfTalk.HalvePartnerGift(Action: Integer);
+{ @routine $5E6284 TfTalk_HalvePartnerGift }
+procedure TfTalk.HalvePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount div 2;
   ShowPartnerGift(0);
 end;
-{ @end $6DDC4C }
+{ @end $5E6284 }
 
-{ @routine $6DDC78 TfTalk_DoublePartnerGift }
-procedure TfTalk.DoublePartnerGift(Action: Integer);
+{ @routine $5E62A4 TfTalk_DoublePartnerGift }
+procedure TfTalk.DoublePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount * 2;
   if GetPlayer.Money < PartnerGiftAmount then PartnerGiftAmount := GetPlayer.Money;
   ShowPartnerGift(0);
 end;
-{ @end $6DDC78 }
+{ @end $5E62A4 }
 
-{ @routine $6DDCC4 TfTalk_ApplyOrderToAllPartners }
-procedure TfTalk.ApplyOrderToAllPartners(Action: Integer);
+{ @routine $5E62E4 TfTalk_ApplyOrderToAllPartners }
+procedure TfTalk.ApplyOrderToAllPartners(Action: Cardinal);
 var
   I: Integer;
   Ship: TShip;
@@ -2351,30 +2354,30 @@ begin
     Ship := GetPlayer.CurrentStar.Ships[I];
     if (GetPlayer = Ship.PartnerShip) and Ship.InNormalSpace and (GetPlayer <> Ship) and (TalkShip <> Ship) then
     begin
-      if GetPlayer = TalkShip.OrderTarget then Ship.OrderFollowShip(GetPlayer, fmFollowNear, True)
-      else if TalkShip.Order = soFollowShip then Ship.SetJointAttackTarget(Ship, TalkShip.OrderTarget as TShip)
-      else if TalkShip.Order = soLand then Ship.OrderLanding(GetPlayer.OrderTarget, True)
-      else if TalkShip.Order = soJump then Ship.OrderJump(GetPlayer.OrderTarget as TStar, True);
+      if GetPlayer = TalkShip.OrderTarget then Ship.OrderFollowShip(GetPlayer, follow_close, True)
+      else if TalkShip.Order = order_follow_ship then Ship.SetJointAttackTarget(Ship, TalkShip.OrderTarget as TShip)
+      else if TalkShip.Order = order_land then Ship.OrderLanding(GetPlayer.OrderTarget, True)
+      else if TalkShip.Order = order_jump then Ship.OrderJump(GetPlayer.OrderTarget as TStar, True);
     end;
   end;
   FastExit(0);
 end;
-{ @end $6DDCC4 }
+{ @end $5E62E4 }
 
-{ @routine $6DDE24 TfTalk_ExitPartnerConversation }
-procedure TfTalk.ExitPartnerConversation(Action: Integer);
+{ @routine $5E6418 TfTalk_ExitPartnerConversation }
+procedure TfTalk.ExitPartnerConversation(Action: Cardinal);
 begin
   FastExit(0);
 end;
-{ @end $6DDE24 }
+{ @end $5E6418 }
 
-{ @routine $6DDE40 TfTalk_OrderTranclucatorFollow }
-procedure TfTalk.OrderTranclucatorFollow(Action: Integer);
+{ @routine $5E6420 TfTalk_OrderTranclucatorFollow }
+procedure TfTalk.OrderTranclucatorFollow(Action: Cardinal);
 var
   Ship: TTranclucator;
 begin
   Ship := TalkShip as TTranclucator;
-  Ship.OrderFollowShip(GetPlayer, fmFollowNear, True);
+  Ship.OrderFollowShip(GetPlayer, follow_close, True);
   Ship.FollowOwner := False;
   Ship.SeekItems := False;
   DialogText := TalkShip.LookupTalkText('Talk.Tranclucator.FlyToMe.Ok');
@@ -2382,15 +2385,15 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DDE40 }
+{ @end $5E6420 }
 
-{ @routine $6DDF9C TfTalk_OrderTranclucatorReturn }
-procedure TfTalk.OrderTranclucatorReturn(Action: Integer);
+{ @routine $5E6564 TfTalk_OrderTranclucatorReturn }
+procedure TfTalk.OrderTranclucatorReturn(Action: Cardinal);
 var
   Ship: TTranclucator;
 begin
   Ship := TalkShip as TTranclucator;
-  Ship.OrderFollowShip(Ship.OwnerShip, fmMinWeaponRange, False);
+  Ship.OrderFollowShip(Ship.OwnerShip, follow_min_weapon_range, False);
   Ship.FollowOwner := True;
   Ship.SeekItems := False;
   DialogText := TalkShip.LookupTalkText('Talk.Tranclucator.Return.Ok');
@@ -2398,10 +2401,10 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DDF9C }
+{ @end $5E6564 }
 
-{ @routine $6DE0F8 TfTalk_OrderTranclucatorSeekItems }
-procedure TfTalk.OrderTranclucatorSeekItems(Action: Integer);
+{ @routine $5E66A4 TfTalk_OrderTranclucatorSeekItems }
+procedure TfTalk.OrderTranclucatorSeekItems(Action: Cardinal);
 var
   Ship: TTranclucator;
 begin
@@ -2414,10 +2417,10 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DE0F8 }
+{ @end $5E66A4 }
 
-{ @routine $6DE260 TfTalk_CancelTranclucatorSeekItems }
-procedure TfTalk.CancelTranclucatorSeekItems(Action: Integer);
+{ @routine $5E67E8 TfTalk_CancelTranclucatorSeekItems }
+procedure TfTalk.CancelTranclucatorSeekItems(Action: Cardinal);
 var
   Ship: TTranclucator;
 begin
@@ -2430,10 +2433,10 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DE260 }
+{ @end $5E67E8 }
 
-{ @routine $6DEE2C TfTalk_ShowTranclucatorOptions }
-procedure TfTalk.ShowTranclucatorOptions(Action: Integer);
+{ @routine $5E7350 TfTalk_ShowTranclucatorOptions }
+procedure TfTalk.ShowTranclucatorOptions(Action: Cardinal);
 var
   Ship: TTranclucator;
   Digit: Cardinal;
@@ -2441,8 +2444,8 @@ var
   Enabled: Boolean;
   Text: WideString;
 
-  // @nested $6DE3BC AddTranclucatorCollectionOption
-  procedure AddTranclucatorCollectionOption(Kind: Integer); // @addr $6DE3BC @calls "0x6DF075"
+  // @nested $5E6928 AddTranclucatorCollectionOption
+  procedure AddTranclucatorCollectionOption(Kind: Integer); // @addr $5E6928 @calls "0x005E758F"
   var
     Value: Integer;
     Caption: WideString;
@@ -2461,8 +2464,8 @@ var
       LocalizedColorText(WideString('Talk.Tranclucator.Options.Collect' + IntToStr(Kind)))), Value, ShowTranclucatorOptions, 0);
   end;
 
-  // @nested $6DE650 GetTranclucatorCollectionText
-  function GetTranclucatorCollectionText: WideString; // @addr $6DE650 @calls "0x6DEEF3"
+  // @nested $5E6BB4 GetTranclucatorCollectionText
+  function GetTranclucatorCollectionText: WideString; // @addr $5E6BB4 @calls "0x005E7418"
   var
     Kind: Integer;
   begin
@@ -2475,8 +2478,8 @@ var
       end;
   end;
 
-  // @nested $6DE768 AddTranclucatorStorageOption
-  procedure AddTranclucatorStorageOption(Kind: Integer); // @addr $6DE768 @calls "0x6DF09B"
+  // @nested $5E6CB8 AddTranclucatorStorageOption
+  procedure AddTranclucatorStorageOption(Kind: Integer); // @addr $5E6CB8 @calls "0x005E75AF"
   var
     Value: Integer;
     Caption: WideString;
@@ -2495,8 +2498,8 @@ var
       LocalizedColorText(WideString('Talk.Tranclucator.Options.Land' + IntToStr(Kind)))), Value, ShowTranclucatorOptions, 0);
   end;
 
-  // @nested $6DE9EC GetTranclucatorStorageText
-  function GetTranclucatorStorageText: WideString; // @addr $6DE9EC @calls "0x6DEF88"
+  // @nested $5E6F34 GetTranclucatorStorageText
+  function GetTranclucatorStorageText: WideString; // @addr $5E6F34 @calls "0x005E74AB"
   var
     Kind: Integer;
   begin
@@ -2509,8 +2512,8 @@ var
       end;
   end;
 
-  // @nested $6DEB00 AddTranclucatorArrangeOption
-  procedure AddTranclucatorArrangeOption; // @addr $6DEB00 @calls "0x6DF0AB"
+  // @nested $5E7034 AddTranclucatorArrangeOption
+  procedure AddTranclucatorArrangeOption; // @addr $5E7034 @calls "0x005E75BC"
   var
     Value: Integer;
     Caption: WideString;
@@ -2528,19 +2531,19 @@ var
     AddChoice('- ' + Caption, Value, ShowTranclucatorOptions, 0);
   end;
 
-  // @nested $6DECBC GetTranclucatorArrangeText
-  function GetTranclucatorArrangeText: WideString; // @addr $6DECBC @calls "0x6DF023"
+  // @nested $5E71EC GetTranclucatorArrangeText
+  function GetTranclucatorArrangeText: WideString; // @addr $5E71EC @calls "0x005E7543"
   begin
     Result := '';
     if Ship.AutoArrange then Result := Result + TalkShip.LookupTalkText('Talk.Tranclucator.Options.ArrangeText')
     else Result := Result + TalkShip.LookupTalkText('Talk.Tranclucator.Options.ArrangeBad');
   end;
 
-  // @nested $6DEDFC PopTranclucatorOptionDigit
-  procedure PopTranclucatorOptionDigit; // @addr $6DEDFC @calls "0x6DEE73 0x6DEE82 0x6DEE97 0x6DEEA6 0x6DEEBB"
+  // @nested $5E7320 PopTranclucatorOptionDigit
+  procedure PopTranclucatorOptionDigit; // @addr $5E7320 @calls "0x005E739B,0x005E73A9,0x005E73BE,0x005E73CC,0x005E73E0"
   begin
-    Digit := Cardinal(Action) mod 10;
-    Cardinal(Action) := Cardinal(Action) div 10;
+    Digit := Action mod 10;
+    Action := Action div 10;
   end;
 begin
   DialogText := '';
@@ -2581,10 +2584,10 @@ begin
   AddTranclucatorArrangeOption;
   AddChoice('- ' + LocalizedColorText('Talk.Tranclucator.Options.PlayerBack'), 0, ShowGreeting, 0);
 end;
-{ @end $6DEE2C }
+{ @end $5E7350 }
 
-{ @routine $6DF2A4 TfTalk_OrderTranclucatorDropCargo }
-procedure TfTalk.OrderTranclucatorDropCargo(Action: Integer);
+{ @routine $5E77B8 TfTalk_OrderTranclucatorDropCargo }
+procedure TfTalk.OrderTranclucatorDropCargo(Action: Cardinal);
 var
   Ship: TTranclucator;
 begin
@@ -2597,10 +2600,10 @@ begin
   ClearChoices(False);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DF2A4 }
+{ @end $5E77B8 }
 
-{ @routine $6DF3F8 TfTalk_OrderTranclucatorLand }
-procedure TfTalk.OrderTranclucatorLand(Action: Integer);
+{ @routine $5E78F4 TfTalk_OrderTranclucatorLand }
+procedure TfTalk.OrderTranclucatorLand(Action: Cardinal);
 var
   Name: WideString;
   Ship: TTranclucator;
@@ -2617,10 +2620,10 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DF3F8 }
+{ @end $5E78F4 }
 
-{ @routine $6DF654 TfTalk_OrderTranclucatorStoreCargo }
-procedure TfTalk.OrderTranclucatorStoreCargo(Action: Integer);
+{ @routine $5E7B34 TfTalk_OrderTranclucatorStoreCargo }
+procedure TfTalk.OrderTranclucatorStoreCargo(Action: Cardinal);
 var
   Name: WideString;
   Ship: TTranclucator;
@@ -2637,9 +2640,9 @@ begin
   AddTranclucatorGroupChoice;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6DF654 }
+{ @end $5E7B34 }
 
-{ @routine $6DF898 TfTalk_AddTranclucatorGroupChoice }
+{ @routine $5E7D5C TfTalk_AddTranclucatorGroupChoice }
 procedure TfTalk.AddTranclucatorGroupChoice;
 var
   Ship: TShip;
@@ -2648,17 +2651,15 @@ begin
   for I := 0 to TalkShip.CurrentStar.Ships.Count - 1 do
   begin
     Ship := TalkShip.CurrentStar.Ships[I];
-    if (Ship is TTranclucator) and (Ship <> TalkShip) and ((Ship as TTranclucator).OwnerShip = GetPlayer) and Ship.InNormalSpace then
-    begin
-      AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.OrderForAll'), 0, ApplyOrderToAllTranclucators, 0);
-      Break;
-    end;
+    if not ((Ship is TTranclucator) and (Ship <> TalkShip) and ((Ship as TTranclucator).OwnerShip = GetPlayer) and Ship.InNormalSpace) then Continue;
+    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Tranclucator.OrderForAll'), 0, ApplyOrderToAllTranclucators, 0);
+    Break;
   end;
 end;
-{ @end $6DF898 }
+{ @end $5E7D5C }
 
-{ @routine $6DF9F8 TfTalk_ApplyOrderToAllTranclucators }
-procedure TfTalk.ApplyOrderToAllTranclucators(Action: Integer);
+{ @routine $5E7EAC TfTalk_ApplyOrderToAllTranclucators }
+procedure TfTalk.ApplyOrderToAllTranclucators(Action: Cardinal);
 var
   Current, Target: TTranclucator;
   Ship: TShip;
@@ -2689,10 +2690,10 @@ begin
   end;
   FastExit(0);
 end;
-{ @end $6DF9F8 }
+{ @end $5E7EAC }
 
-{ @routine $6DFBB4 TfTalk_ShowPiratePartnerOffer }
-procedure TfTalk.ShowPiratePartnerOffer(Action: Integer);
+{ @routine $5E8008 TfTalk_ShowPiratePartnerOffer }
+procedure TfTalk.ShowPiratePartnerOffer(Action: Cardinal);
 var
   Response: WideString;
 begin
@@ -2700,37 +2701,37 @@ begin
   begin
     DialogText := TalkShip.LookupTalkText('Talk.Pirate.Suspect');
     BuildStandardChoices(True);
-  end
-  else if TalkShip.PartnerShip <> nil then
+    Exit;
+  end;
+  if TalkShip.PartnerShip <> nil then
   begin
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Pirate.AlreadyHavePartner'), TextHighlightColorTag, '<Partner>', (TalkShip.PartnerShip as TRanger).Name);
     BuildStandardChoices(True);
-  end
-  else if (GetPlayer.GetMaxPiratePartners <= GetPlayer.PiratePartners.Count) or
-    (GetPlayer.GetEffectiveSkillLevel(psLeadership) <= GetPlayer.CountWingmen) or
-    ((TalkShip is TPirate) and (TalkShip.OwnerId = oiPirate) and ((TalkShip as TPirate).PirateRank > GetPlayer.PirateRank)) then
+    Exit;
+  end;
+  if (GetPlayer.GetMaxPiratePartners <= GetPlayer.PiratePartners.Count) or
+    (GetPlayer.GetEffectiveSkillLevel(skill_leadership) <= GetPlayer.CountWingmen) or
+    ((TalkShip is TPirate) and (TalkShip.OwnerId = owner_pirate) and ((TalkShip as TPirate).PirateRank > GetPlayer.PirateRank)) then
   begin
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Pirate.NeedPirate'), TextHighlightColorTag, '<Ranger>', GetPlayer.Name);
     BuildStandardChoices(True);
-  end
-  else
-  begin
-    if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
-      DialogText := FormatText2(TalkShip.LookupTalkText('Talk.Partner.ComputerSayOk'), TextHighlightColorTag,
-        '<Money>', WideString(IntToStr(PartnerOfferAmount)), '<Month>', WideString(IntToStr(TalkShip.CalculatePartnershipMonths(PartnerOfferAmount, GetPlayer))))
-    else DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Pirate.ComputerSayNo'), TextHighlightColorTag, '<Money>', WideString(IntToStr(PartnerOfferAmount)));
-    ClearChoices(False);
-    if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
-      AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerOk'), 0, AcceptPiratePartnerOffer, 0);
-    if PartnerOfferAmount div 2 > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerLess'), 0, HalvePiratePartnerOffer, 0);
-    if GetPlayer.Money > PartnerOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerMore'), 0, DoublePiratePartnerOffer, 0);
-    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
+    Exit;
   end;
+  if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
+    DialogText := FormatText2(TalkShip.LookupTalkText('Talk.Partner.ComputerSayOk'), TextHighlightColorTag,
+      '<Money>', IntToStr(PartnerOfferAmount), '<Month>', IntToStr(TalkShip.CalculatePartnershipMonths(PartnerOfferAmount, GetPlayer)))
+  else DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Pirate.ComputerSayNo'), TextHighlightColorTag, '<Money>', IntToStr(PartnerOfferAmount));
+  ClearChoices(False);
+  if TalkShip.BuildPartnershipOfferResponse(GetPlayer, Response, PartnerOfferAmount) then
+    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerOk'), 0, AcceptPiratePartnerOffer, 0);
+  if PartnerOfferAmount div 2 > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerLess'), 0, HalvePiratePartnerOffer, 0);
+  if GetPlayer.Money > PartnerOfferAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerMore'), 0, DoublePiratePartnerOffer, 0);
+  AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $6DFBB4 }
+{ @end $5E8008 }
 
-{ @routine $6E0278 TfTalk_AcceptPiratePartnerOffer }
-procedure TfTalk.AcceptPiratePartnerOffer(Action: Integer);
+{ @routine $5E8668 TfTalk_AcceptPiratePartnerOffer }
+procedure TfTalk.AcceptPiratePartnerOffer(Action: Cardinal);
 begin
   if TalkShip.AcceptPartnershipOffer(GetPlayer, DialogText, PartnerOfferAmount) then
   begin
@@ -2739,27 +2740,27 @@ begin
   end;
   BuildStandardChoices(True);
 end;
-{ @end $6E0278 }
+{ @end $5E8668 }
 
-{ @routine $6E0304 TfTalk_HalvePiratePartnerOffer }
-procedure TfTalk.HalvePiratePartnerOffer(Action: Integer);
+{ @routine $5E86E4 TfTalk_HalvePiratePartnerOffer }
+procedure TfTalk.HalvePiratePartnerOffer(Action: Cardinal);
 begin
   PartnerOfferAmount := PartnerOfferAmount div 2;
   ShowPiratePartnerOffer(0);
 end;
-{ @end $6E0304 }
+{ @end $5E86E4 }
 
-{ @routine $6E0330 TfTalk_DoublePiratePartnerOffer }
-procedure TfTalk.DoublePiratePartnerOffer(Action: Integer);
+{ @routine $5E8704 TfTalk_DoublePiratePartnerOffer }
+procedure TfTalk.DoublePiratePartnerOffer(Action: Cardinal);
 begin
   if GetPlayer.Money < PartnerOfferAmount * 2 then PartnerOfferAmount := GetPlayer.Money
   else PartnerOfferAmount := PartnerOfferAmount * 2;
   ShowPiratePartnerOffer(0);
 end;
-{ @end $6E0330 }
+{ @end $5E8704 }
 
-{ @routine $6E0380 TfTalk_ShowPirateAttackTargets }
-procedure TfTalk.ShowPirateAttackTargets(Action: Integer);
+{ @routine $5E8748 TfTalk_ShowPirateAttackTargets }
+procedure TfTalk.ShowPirateAttackTargets(Action: Cardinal);
 var
   I: Integer;
   Ship: TShip;
@@ -2775,18 +2776,18 @@ begin
   for I := 0 to GetPlayer.CurrentStar.Ships.Count - 1 do
   begin
     Ship := GetPlayer.CurrentStar.Ships[I];
-    if ((TalkShip.OrderTarget <> Ship) or (TalkShip.Order <> soFollowShip) or (TalkShip.OrderStateData = Ord(FollowMode))) and
+    if ((TalkShip.OrderTarget <> Ship) or (TalkShip.Order <> order_follow_ship) or (TalkShip.OrderStateData = Ord(FollowMode))) and
       (GetPlayer <> Ship) and (TalkShip <> Ship) and (GetPlayer <> Ship.PartnerShip) and Ship.InNormalSpace then
-      if (RadarRangeSquared > PointDistanceSquared(GetPlayer.Position, Ship.Position)) and not (Ship.TypeId in [rstRangerCenter..rstCustomStation]) and
-        ((Ship.OwnerId <> oiDominator) or ((TalkShip.OwnerId = oiPirate) and (Galaxy.CoalitionDefeatedTurn <> 0))) then
+      if (RadarRangeSquared > PointDistanceSquared(GetPlayer.Position, Ship.Position)) and not (Ship.TypeId in [station_ranger_center..station_custom]) and
+        ((Ship.OwnerId <> owner_dominator) or ((TalkShip.OwnerId = owner_pirate) and (Galaxy.CoalitionDefeatedTurn <> 0))) then
         AddChoice('- ' + Ship.GetFullName(' ') + GetLocalObjectLink(Ship, False), Integer(Ship), OrderPiratePartnerAttack, Integer(Ship));
   end;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.Back'), 0, ShowGreeting, 0);
 end;
-{ @end $6E0380 }
+{ @end $5E8748 }
 
-{ @routine $6E063C TfTalk_OrderPiratePartnerAttack }
-procedure TfTalk.OrderPiratePartnerAttack(Action: Integer);
+{ @routine $5E89D0 TfTalk_OrderPiratePartnerAttack }
+procedure TfTalk.OrderPiratePartnerAttack(Action: Cardinal);
 var
   Target: TShip;
 begin
@@ -2806,12 +2807,12 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6E063C }
+{ @end $5E89D0 }
 
-{ @routine $6E095C TfTalk_OrderPiratePartnerFollow }
-procedure TfTalk.OrderPiratePartnerFollow(Action: Integer);
+{ @routine $5E8CD4 TfTalk_OrderPiratePartnerFollow }
+procedure TfTalk.OrderPiratePartnerFollow(Action: Cardinal);
 begin
-  TalkShip.OrderFollowShip(GetPlayer, fmFollowNear, True);
+  TalkShip.OrderFollowShip(GetPlayer, follow_close, True);
   DialogText := TalkShip.LookupTalkText('Talk.Pirate.ComputerAgreeFlyToMe');
   if GetPlayer.CountPartnersInNormalSpace > 1 then
   begin
@@ -2826,10 +2827,10 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6E095C }
+{ @end $5E8CD4 }
 
-{ @routine $6E0C0C TfTalk_OrderPiratePartnerLand }
-procedure TfTalk.OrderPiratePartnerLand(Action: Integer);
+{ @routine $5E8F68 TfTalk_OrderPiratePartnerLand }
+procedure TfTalk.OrderPiratePartnerLand(Action: Cardinal);
 var
   Name: WideString;
   Relation: Byte;
@@ -2864,13 +2865,13 @@ begin
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
   end;
 end;
-{ @end $6E0C0C }
+{ @end $5E8F68 }
 
-{ @routine $6E1088 TfTalk_OrderPiratePartnerJump }
-procedure TfTalk.OrderPiratePartnerJump(Action: Integer);
+{ @routine $5E93B8 TfTalk_OrderPiratePartnerJump }
+procedure TfTalk.OrderPiratePartnerJump(Action: Cardinal);
 begin
-  if ((GetPlayer.OrderTarget as TStar).CountPlanetsByOwner(oiDominator) > 0) and
-    ((TalkShip.OwnerId <> oiPirate) or (Galaxy.CoalitionDefeatedTurn = 0)) then
+  if ((GetPlayer.OrderTarget as TStar).CountPlanetsByOwner(owner_dominator) > 0) and
+    ((TalkShip.OwnerId <> owner_pirate) or (Galaxy.CoalitionDefeatedTurn = 0)) then
   begin
     DialogText := FormatText1(TalkShip.LookupTalkText('Talk.Pirate.ComputerDisagreeFlyToStar'), TextHighlightColorTag, '<Star>',
       (GetPlayer.OrderTarget as TStar).Name);
@@ -2896,77 +2897,77 @@ begin
     end;
   end;
 end;
-{ @end $6E1088 }
+{ @end $5E93B8 }
 
-{ @routine $6E1514 TfTalk_ShowPiratePartnerFinances }
-procedure TfTalk.ShowPiratePartnerFinances(Action: Integer);
+{ @routine $5E9828 TfTalk_ShowPiratePartnerFinances }
+procedure TfTalk.ShowPiratePartnerFinances(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Pirate.FinancesReport');
-  ReplaceTextToken(DialogText, '<Money>', WideString(IntToStr(TalkShip.Money)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Money>', IntToStr(TalkShip.Money), TextHighlightColorTag);
   ClearChoices(False);
   if GetPlayer.Money > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FinancesOfferGift'), 0, ShowPiratePartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.FinancesConfirmed'), 0, ShowGreeting, 0);
 end;
-{ @end $6E1514 }
+{ @end $5E9828 }
 
-{ @routine $6E1768 TfTalk_ShowPiratePartnerGift }
-procedure TfTalk.ShowPiratePartnerGift(Action: Integer);
+{ @routine $5E9A68 TfTalk_ShowPiratePartnerGift }
+procedure TfTalk.ShowPiratePartnerGift(Action: Cardinal);
 var
   Text: WideString;
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Pirate.FinancesWaitForGift');
   ClearChoices(False);
   Text := '- ' + GetPlayer.LookupTalkText('Talk.Pirate.FinancesSendGift');
-  ReplaceTextToken(Text, '<Money>', WideString(IntToStr(PartnerGiftAmount)), TextHighlightColorTag);
+  ReplaceTextToken(Text, '<Money>', IntToStr(PartnerGiftAmount), TextHighlightColorTag);
   AddChoice(Text, 0, GivePiratePartnerGift, 0);
   if PartnerGiftAmount div 2 > 0 then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerLess'), 0, HalvePiratePartnerGift, 0);
   if GetPlayer.Money > PartnerGiftAmount then AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Pirate.PlayerMore'), 0, DoublePiratePartnerGift, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Cancel'), 0, ShowGreeting, 0);
 end;
-{ @end $6E1768 }
+{ @end $5E9A68 }
 
-{ @routine $6E1A8C TfTalk_GivePiratePartnerGift }
-procedure TfTalk.GivePiratePartnerGift(Action: Integer);
+{ @routine $5E9D6C TfTalk_GivePiratePartnerGift }
+procedure TfTalk.GivePiratePartnerGift(Action: Cardinal);
 var
   Change: Integer;
 begin
   SoundManager.PlaySound('Sound.Sell');
   if TalkShip is TNormalShip then
-  Change := Round((150 * PartnerGiftAmount) / Max(1, TalkShip.Wealth + GetPlayer.Wealth) * PlanetRaceMarket[TalkShip.PilotRace].FriendlyRelationScale)
+    Change := Round((150 * PartnerGiftAmount) / Max(1, TalkShip.Wealth + GetPlayer.Wealth) * PlanetRaceMarket[TalkShip.PilotRace].FriendlyRelationScale)
   else Change := Round((150 * PartnerGiftAmount) / Max(1, TalkShip.Wealth + GetPlayer.Wealth));
   Change := Max(0, Min(100, Change));
   TalkShip.ChangeRelationToRanger(GetPlayer, Change);
   GetPlayer.SetMoney(Max(0, GetPlayer.Money - PartnerGiftAmount));
   TalkShip.SetMoney(TalkShip.Money + PartnerGiftAmount);
   DialogText := TalkShip.LookupTalkText('Talk.Pirate.FinancesGotGift');
-  ReplaceTextToken(DialogText, '<Money>', WideString(IntToStr(TalkShip.Money)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Money>', IntToStr(TalkShip.Money), TextHighlightColorTag);
   BuildStandardChoices(True);
 end;
-{ @end $6E1A8C }
+{ @end $5E9D6C }
 
-{ @routine $6E1D64 TfTalk_HalvePiratePartnerGift }
-procedure TfTalk.HalvePiratePartnerGift(Action: Integer);
+{ @routine $5E9FFC TfTalk_HalvePiratePartnerGift }
+procedure TfTalk.HalvePiratePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount div 2;
   ShowPiratePartnerGift(0);
 end;
-{ @end $6E1D64 }
+{ @end $5E9FFC }
 
-{ @routine $6E1D90 TfTalk_DoublePiratePartnerGift }
-procedure TfTalk.DoublePiratePartnerGift(Action: Integer);
+{ @routine $5EA01C TfTalk_DoublePiratePartnerGift }
+procedure TfTalk.DoublePiratePartnerGift(Action: Cardinal);
 begin
   PartnerGiftAmount := PartnerGiftAmount * 2;
   if GetPlayer.Money < PartnerGiftAmount then PartnerGiftAmount := GetPlayer.Money;
   ShowPiratePartnerGift(0);
 end;
-{ @end $6E1D90 }
+{ @end $5EA01C }
 
-{ @routine $6E1DDC TfTalk_ShowPartnerDismissal }
-procedure TfTalk.ShowPartnerDismissal(Action: Integer);
+{ @routine $5EA05C TfTalk_ShowPartnerDismissal }
+procedure TfTalk.ShowPartnerDismissal(Action: Cardinal);
 var
   Prefix: WideString;
 begin
-  if TalkShip.TypeId = stPirate then Prefix := 'Pirate' else Prefix := 'Partner';
+  if TalkShip.TypeId = ship_pirate then Prefix := 'Pirate' else Prefix := 'Partner';
   DialogText := TalkShip.LookupTalkText('Talk.' + Prefix + '.ComputerDismissQuestion');
   ClearChoices(False);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.' + Prefix + '.PlayerDismissNo'), 1, ShipDismissAct, 0);
@@ -2974,39 +2975,39 @@ begin
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.' + Prefix + '.PlayerDismissBad'), 3, ShipDismissAct, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6E1DDC }
+{ @end $5EA05C }
 
-{ @routine $6E20EC TfTalk_ShipDismissAct }
-procedure TfTalk.ShipDismissAct(Action: Integer);
+{ @routine $5EA350 TfTalk_ShipDismissAct }
+procedure TfTalk.ShipDismissAct(Action: Cardinal);
 var
   Prefix: WideString;
 begin
-  if TalkShip.TypeId = stPirate then Prefix := 'Pirate' else Prefix := 'Partner';
+  if TalkShip.TypeId = ship_pirate then Prefix := 'Pirate' else Prefix := 'Partner';
   case Action of
     1: DialogText := TalkShip.LookupTalkText('Talk.' + Prefix + '.ComputerDismissNo');
     2:
-    begin
-      if (TalkShip.Order = soFollowShip) and (TalkShip.OrderTarget = TalkShip.PartnerShip) then TalkShip.OrderNone(False);
-      TalkShip.PartnerShip := nil;
-      DialogText := TalkShip.LookupTalkText('Talk.' + Prefix + '.ComputerDismissGood');
-    end;
+      begin
+        if (TalkShip.Order = order_follow_ship) and (TalkShip.OrderTarget = TalkShip.PartnerShip) then TalkShip.OrderNone(False);
+        TalkShip.PartnerShip := nil;
+        DialogText := TalkShip.LookupTalkText('Talk.' + Prefix + '.ComputerDismissGood');
+      end;
     3:
-    begin
-      TalkShip.PartnerShip := nil;
-      TalkShip.ChangeRelationToRanger(GetPlayer, 10);
-      TalkShip.EnemyShip := GetPlayer;
-      TalkShip.EngageEnemyShip;
-      DialogText := TalkShip.LookupTalkText('Talk.' + Prefix + '.ComputerDismissBad');
-    end;
-  else RaiseWideMessage(WideString('ShipDismissAct: invalid data = ' + IntToStr(Int64(Cardinal(Action)))));
+      begin
+        TalkShip.PartnerShip := nil;
+        TalkShip.ChangeRelationToRanger(GetPlayer, 10);
+        TalkShip.EnemyShip := GetPlayer;
+        TalkShip.EngageEnemyShip;
+        DialogText := TalkShip.LookupTalkText('Talk.' + Prefix + '.ComputerDismissBad');
+      end;
+  else RaiseWideMessage(WideString('ShipDismissAct: invalid data = ' + IntToStr(Int64(Action))));
   end;
   ClearChoices(False);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.Exit'), 0, FastExit, 0);
 end;
-{ @end $6E20EC }
+{ @end $5EA350 }
 
-{ @routine $6E2464 TfTalk_RunDominatorProgram }
-procedure TfTalk.RunDominatorProgram(Action: Integer);
+{ @routine $5EA6B8 TfTalk_RunDominatorProgram }
+procedure TfTalk.RunDominatorProgram(Action: Cardinal);
 var ProgramIndex: TProgramIndex; Remaining: Integer;
 begin
   ProgramIndex := TProgramIndex(Action);
@@ -3015,7 +3016,7 @@ begin
   SysUtils.Sleep(1);
   if (GetPlayer.ProgramCounts[ProgramIndex] <> Remaining) and not GR_Main.CCInterface.GetTamperDetected then
     GR_Main.CCInterface.SetTamperDetected(True);
-  if (TalkShip as TKling).KlingType in [ktBoss, ktBertor] then
+  if (TalkShip as TKling).KlingType in [dominator_boss, dominator_bertor] then
   begin
     DialogText := TalkShip.LookupTalkText('Talk.Dominator.ProgrammNo');
     (TalkShip as TKling).DetectAttackingPlayer(GetPlayer);
@@ -3031,9 +3032,9 @@ begin
   Inc(GetPlayer.AchievementStats.SuccessfulDominatorHacks);
   TrySetAchievementProgress('HACKER', GetPlayer.AchievementStats.SuccessfulDominatorHacks);
   case (TalkShip as TKling).ActiveProgramId of
-    prgShipwreck: TalkShip.DropItemsForDominatorProgram(SeededRandomIntRange(1, 3, Galaxy.CurrentTurn));
-    prgSelfDestruction: TalkShip.DestroyQueued := True;
-    prgDisconnection:
+    program_shipwreck: TalkShip.DropItemsForDominatorProgram(SeededRandomIntRange(1, 3, Galaxy.CurrentTurn));
+    program_self_destruction: TalkShip.DestroyQueued := True;
+    program_disconnection:
       begin
         TalkShip.OrderNone(False);
         TalkShip.ClearWeaponTargets(nil);
@@ -3042,41 +3043,41 @@ begin
   (TalkShip as TKling).DetectAttackingPlayer(GetPlayer);
   BuildStandardChoices(True);
 end;
-{ @end $6E2464 }
+{ @end $5EA6B8 }
 
-{ @routine $6E2808 TfTalk_ShowDominatorGreeting }
-procedure TfTalk.ShowDominatorGreeting(Action: Integer);
+{ @routine $5EAA38 TfTalk_ShowDominatorGreeting }
+procedure TfTalk.ShowDominatorGreeting(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Hi' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $6E2808 }
+{ @end $5EAA38 }
 
-{ @routine $6E28D4 TfTalk_ShowDominatorPeace }
-procedure TfTalk.ShowDominatorPeace(Action: Integer);
+{ @routine $5EAAF8 TfTalk_ShowDominatorPeace }
+procedure TfTalk.ShowDominatorPeace(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Peace' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $6E28D4 }
+{ @end $5EAAF8 }
 
-{ @routine $6E29A8 TfTalk_ShowDominatorGoods }
-procedure TfTalk.ShowDominatorGoods(Action: Integer);
+{ @routine $5EABC0 TfTalk_ShowDominatorGoods }
+procedure TfTalk.ShowDominatorGoods(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Goods' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $6E29A8 }
+{ @end $5EABC0 }
 
-{ @routine $6E2A7C TfTalk_ShowDominatorCommand }
-procedure TfTalk.ShowDominatorCommand(Action: Integer);
+{ @routine $5EAC88 TfTalk_ShowDominatorCommand }
+procedure TfTalk.ShowDominatorCommand(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.Dominator.Command' + DominatorSeriesNames[(TalkShip as TKling).DominatorSeries]);
   BuildStandardChoices(True);
 end;
-{ @end $6E2A7C }
+{ @end $5EAC88 }
 
-{ @routine $6E2B54 TfTalk_AddImmediateAttackChoices }
+{ @routine $5EAD54 TfTalk_AddImmediateAttackChoices }
 function TfTalk.AddImmediateAttackChoices: Boolean;
 var I, J: Integer; Ship: TShip; RadarRangeSquared: Integer; Weapon: TWeapon;
 begin
@@ -3086,49 +3087,56 @@ begin
   begin
     Ship := GetPlayer.CurrentStar.Ships[I];
     if not (Ship.TargetingRestriction in [1, 2]) then
-      if (TalkShip.OrderTarget = Ship) and (TalkShip.GetRelationLevelToShip(Ship) = rlHostile) and
+    begin
+      if (TalkShip.OrderTarget = Ship) and (TalkShip.GetRelationLevelToShip(Ship) = relation_level_hostile) and
         ((GetPlayer.OrderTarget = Ship) or (PendingPlayerFollowTarget = Ship)) and
-        (GetPlayer.GetRelationLevelToShip(Ship) = rlHostile) then Result := True
-      else if (GetPlayer <> Ship) and (TalkShip <> Ship) and Ship.InNormalSpace and
+        (GetPlayer.GetRelationLevelToShip(Ship) = relation_level_hostile) then
+      begin
+        Result := True;
+        Continue;
+      end;
+      if (GetPlayer <> Ship) and (TalkShip <> Ship) and Ship.InNormalSpace and
         (RadarRangeSquared > PointDistanceSquared(GetPlayer.Position, Ship.Position)) then
       begin
-        if (Ship.GetRelationLevelToShip(GetPlayer) = rlHostile) and
-          (((GetPlayer = Ship.OrderTarget) and (Ship.TypeId <> stKling)) or (GetPlayer.OrderTarget = Ship)) then
+        if (Ship.GetRelationLevelToShip(GetPlayer) = relation_level_hostile) and
+          (((GetPlayer = Ship.OrderTarget) and (Ship.TypeId <> ship_dominator)) or (GetPlayer.OrderTarget = Ship)) then
         begin
           AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Attack.PlayerSend'), '<Target>', Ship.GetFullName(' '), '') + GetLocalObjectLink(Ship, False), Integer(Ship), RequestAttackTarget, 0);
           Result := True;
-        end
-        else if PendingPlayerFollowTarget = Ship then
+          Continue;
+        end;
+        if PendingPlayerFollowTarget = Ship then
         begin
           AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Attack.PlayerSend'), '<Target>', Ship.GetFullName(' '), '') + GetLocalObjectLink(Ship, False), Integer(Ship), RequestAttackTarget, 0);
           Result := True;
-        end
-        else
-          for J := 1 to GetPlayer.WeaponCount do
+          Continue;
+        end;
+        for J := 1 to GetPlayer.WeaponCount do
+        begin
+          Weapon := GetPlayer.Weapons[J];
+          if Weapon.Target = Ship then
           begin
-            Weapon := GetPlayer.Weapons[J];
-            if Weapon.Target = Ship then
-            begin
-              AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Attack.PlayerSend'), '<Target>', Ship.GetFullName(' '), '') + GetLocalObjectLink(Ship, False), Integer(Ship), RequestAttackTarget, 0);
-              Result := True;
-              Break;
-            end;
+            AddChoice('- ' + ReplaceColoredToken(GetPlayer.LookupTalkText('Talk.Attack.PlayerSend'), '<Target>', Ship.GetFullName(' '), '') + GetLocalObjectLink(Ship, False), Integer(Ship), RequestAttackTarget, 0);
+            Result := True;
+            Break;
           end;
+        end;
       end;
+    end;
   end;
 end;
-{ @end $6E2B54 }
+{ @end $5EAD54 }
 
-{ @routine $6E2F3C TfTalk_GetShipGreeting }
+{ @routine $5EB100 TfTalk_GetShipGreeting }
 function TfTalk.GetShipGreeting: WideString;
 begin
   Result := TalkShip.GetGreetingText;
   if Result = '' then RaiseWideMessage('Не найдено приветствие корабля');
 end;
-{ @end $6E2F3C }
+{ @end $5EB100 }
 
-{ @routine $6E2FB8 TfTalk_RunInjectedAnswer }
-procedure TfTalk.RunInjectedAnswer(Action: Integer);
+{ @routine $5EB16C TfTalk_RunInjectedAnswer }
+procedure TfTalk.RunInjectedAnswer(Action: Cardinal);
 var
   Text: WideString;
   Injection: PScriptDialogInjection;
@@ -3162,51 +3170,51 @@ begin
     end;
   end;
 end;
-{ @end $6E2FB8 }
+{ @end $5EB16C }
 
-{ @routine $6E31A4 TfTalk_RunInjectedAnswerKeepingScroll }
-procedure TfTalk.RunInjectedAnswerKeepingScroll(Action: Integer);
+{ @routine $5EB320 TfTalk_RunInjectedAnswerKeepingScroll }
+procedure TfTalk.RunInjectedAnswerKeepingScroll(Action: Cardinal);
 begin
   RememberChoiceScroll;
   RunInjectedAnswer(Action);
 end;
-{ @end $6E31A4 }
+{ @end $5EB320 }
 
-{ @routine $6E31C8 TfTalk_StartScriptMessage }
+{ @routine $5EB33C TfTalk_StartScriptMessage }
 procedure TfTalk.StartScriptMessage(Script: TScript);
 begin
   ClearChoices(False);
   CurrentScript := Script;
   CurrentScript.CallDialogMessage(ScriptDialogIndex);
 end;
-{ @end $6E31C8 }
+{ @end $5EB33C }
 
-{ @routine $6E3200 TfTalk_BuildMilitarySupportChoices }
+{ @routine $5EB364 TfTalk_BuildMilitarySupportChoices }
 procedure TfTalk.BuildMilitarySupportChoices;
 begin
   ClearChoices(True);
   case TalkShip.PilotRace of
-    oiMaloc:
+    owner_maloc:
       begin
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendRepairHull'), 0, ShowMilitaryHullRepair, 0);
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendGetBuff'), 0, ShowMilitaryBuff, 0);
       end;
-    oiPeleng:
+    owner_peleng:
       begin
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendRepairHull'), 0, ShowMilitaryHullRepair, 0);
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendSellRemains'), 0, ShowMilitaryRemains, 0);
       end;
-    oiHuman:
+    owner_human:
       begin
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendSellRemains'), 0, ShowMilitaryRemains, 0);
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendGetBuff'), 0, ShowMilitaryBuff, 0);
       end;
-    oiFeyan:
+    owner_feyan:
       begin
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendRepairEq'), 0, ShowMilitaryEquipmentRepair, 0);
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendSellRemains'), 0, ShowMilitaryRemains, 0);
       end;
-    oiGaal:
+    owner_gaal:
       begin
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendRepairEq'), 0, ShowMilitaryEquipmentRepair, 0);
         AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerSendGetBuff'), 0, ShowMilitaryBuff, 0);
@@ -3214,18 +3222,18 @@ begin
   end;
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.Cancel'), 0, CancelMilitarySupport, 0);
 end;
-{ @end $6E3200 }
+{ @end $5EB364 }
 
-{ @routine $6E36B8 TfTalk_ShowMilitarySupport }
-procedure TfTalk.ShowMilitarySupport(Action: Integer);
+{ @routine $5EB7F0 TfTalk_ShowMilitarySupport }
+procedure TfTalk.ShowMilitarySupport(Action: Cardinal);
 var Refused: Boolean;
 begin
   Refused := True;
-  if TalkShip.GetRelationLevelToShip(GetPlayer) <= rlHostile then
+  if TalkShip.GetRelationLevelToShip(GetPlayer) <= relation_level_hostile then
     DialogText := GetPlayer.LookupTalkText('Talk.MilitarySupport.RefuseEnemy')
-  else if TalkShip.GetRelationLevelToShip(GetPlayer) <= rlNormal then
+  else if TalkShip.GetRelationLevelToShip(GetPlayer) <= relation_level_normal then
     DialogText := GetPlayer.LookupTalkText('Talk.MilitarySupport.RefuseWary')
-  else if GetPlayer.CurrentStanding in [ssPiratePassive..ssPirateMilitary] then
+  else if GetPlayer.CurrentStanding in [standing_pirate_passive..standing_pirate_military] then
     DialogText := GetPlayer.LookupTalkText('Talk.MilitarySupport.RefusePirate')
   else if PointDistance(GetPlayer.Position, TalkShip.Position) > 400 then
     DialogText := GetPlayer.LookupTalkText('Talk.MilitarySupport.RefuseDistance')
@@ -3238,35 +3246,35 @@ begin
     BuildMilitarySupportChoices;
   end;
 end;
-{ @end $6E36B8 }
+{ @end $5EB7F0 }
 
-{ @routine $6E3A44 TfTalk_CancelMilitarySupport }
-procedure TfTalk.CancelMilitarySupport(Action: Integer);
+{ @routine $5EBB64 TfTalk_CancelMilitarySupport }
+procedure TfTalk.CancelMilitarySupport(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterCancel');
   BuildStandardChoices(True);
 end;
-{ @end $6E3A44 }
+{ @end $5EBB64 }
 
-{ @routine $6E3AFC TfTalk_DeclineMilitarySupport }
-procedure TfTalk.DeclineMilitarySupport(Action: Integer);
+{ @routine $5EBC10 TfTalk_DeclineMilitarySupport }
+procedure TfTalk.DeclineMilitarySupport(Action: Cardinal);
 begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterNo');
   BuildMilitarySupportChoices;
 end;
-{ @end $6E3AFC }
+{ @end $5EBC10 }
 
-{ @routine $6E3BA8 GetMilitaryHullRepairCost }
+{ @routine $5EBCB0 GetMilitaryHullRepairCost }
 function GetMilitaryHullRepairCost: Integer;
 begin
   Result := Ceil(((GetPlayer.GetHull.Weight - GetPlayer.GetHull.HullPoints) / 10) *
-    (GetPlayer.GetCombatStatusStrength(cseBWRepairDebuff) * 0.002 + 1) *
+    (GetPlayer.GetCombatStatusStrength(combat_effect_node_repair_penalty) * 0.002 + 1) *
     RemapClamped(Galaxy.TechLevel, 2, 8, 5, 1));
 end;
-{ @end $6E3BA8 }
+{ @end $5EBCB0 }
 
-{ @routine $6E3C68 TfTalk_ShowMilitaryHullRepair }
-procedure TfTalk.ShowMilitaryHullRepair(Action: Integer);
+{ @routine $5EBD6C TfTalk_ShowMilitaryHullRepair }
+procedure TfTalk.ShowMilitaryHullRepair(Action: Cardinal);
 var Cost, Available: Integer; Caption: WideString;
 begin
   Cost := GetMilitaryHullRepairCost;
@@ -3281,7 +3289,7 @@ begin
     if Available > 0 then
     begin
       DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerRepairHull');
-      ReplaceTextToken(DialogText, '<Nodes>', WideString(IntToStr(Cost)), TextHighlightColorTag);
+      ReplaceTextToken(DialogText, '<Nodes>', IntToStr(Cost), TextHighlightColorTag);
       ClearChoices(True);
       if Available = Cost then Caption := GetPlayer.LookupTalkText('Talk.MilitarySupport.RepairHullOk')
       else Caption := GetPlayer.LookupTalkText('Talk.MilitarySupport.RepairHullPartialOk');
@@ -3291,35 +3299,34 @@ begin
     else
     begin
       DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerRepairHullNoNodes');
-      ReplaceTextToken(DialogText, '<Nodes>', WideString(IntToStr(Cost)), TextHighlightColorTag);
+      ReplaceTextToken(DialogText, '<Nodes>', IntToStr(Cost), TextHighlightColorTag);
       BuildMilitarySupportChoices;
     end;
   end;
 end;
-{ @end $6E3C68 }
+{ @end $5EBD6C }
 
-{ @routine $6E40D4 TfTalk_AcceptMilitaryHullRepair }
-procedure TfTalk.AcceptMilitaryHullRepair(Action: Integer);
+{ @routine $5EC198 TfTalk_AcceptMilitaryHullRepair }
+procedure TfTalk.AcceptMilitaryHullRepair(Action: Cardinal);
 var Effect: TWeaponSE; RepairAmount: Integer; Fraction: Single;
 begin
   GetPlayer.ConsumeAvailableNodes(Action, nil);
-  Fraction := Action / GetMilitaryHullRepairCost;
+  Fraction := Integer(Action) / GetMilitaryHullRepairCost;
   RepairAmount := Ceil(RemapClamped(Fraction, 0, 1, 0.01, GetPlayer.GetHull.Weight - GetPlayer.GetHull.HullPoints));
   Inc(GetPlayer.GetHull.HullPoints, RepairAmount);
-  GetPlayer.AddCombatStatusStrength(cseBWRepairDebuff, RepairAmount, nil);
+  GetPlayer.AddCombatStatusStrength(combat_effect_node_repair_penalty, RepairAmount, nil);
   GetPlayer.RefreshDerivedStats(True);
   Effect := TWeaponSE.Create('Weapon.NoGraph', Classes.Point(0, 0), 0, -1);
   Effect.SetEndpoints(GetPlayer.Graphic, GetPlayer.Graphic);
-  // Multiplication by -1 retains the native DCC32 register copy before NEG.
   Effect.SetHit(OwnerToFilmColor(RaceToOwner(GetPlayer.PilotRace)), RepairAmount * -1, False, False);
   StarMapScreen.PendingSceneObjects.Add(Effect);
   SoundManager.PlaySound('Sound.Repair');
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterRepairHull');
   BuildMilitarySupportChoices;
 end;
-{ @end $6E40D4 }
+{ @end $5EC198 }
 
-{ @routine $6E4320 GetMilitaryEquipmentRepairCost }
+{ @routine $5EC3E0 GetMilitaryEquipmentRepairCost }
 function GetMilitaryEquipmentRepairCost: Integer;
 var I: Integer; Item: TEquipment;
 begin
@@ -3327,8 +3334,8 @@ begin
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if ((not (Item is TWeapon)) or (TWeapon(Item).GetWeaponInfo.Availability <> waNotSoldAndNodeRepair)) and
-      (Item.ItemType <> t_Hull) and (Item.EquippedFlag <> 0) and
+    if ((not (Item is TWeapon)) or (TWeapon(Item).GetWeaponInfo.Availability <> availability_not_sold_node_repair)) and
+      (Item.ItemType <> item_hull) and (Item.EquippedFlag <> 0) and
       TalkShip.CanRepairEquipmentTech(Item) and (Item.ConditionPercent < 90) then
       Inc(Result, Round(Item.CalculateRepairCost));
   end;
@@ -3338,10 +3345,10 @@ begin
     if Result = 0 then Result := 1;
   end;
 end;
-{ @end $6E4320 }
+{ @end $5EC3E0 }
 
-{ @routine $6E4458 TfTalk_ShowMilitaryEquipmentRepair }
-procedure TfTalk.ShowMilitaryEquipmentRepair(Action: Integer);
+{ @routine $5EC4EC TfTalk_ShowMilitaryEquipmentRepair }
+procedure TfTalk.ShowMilitaryEquipmentRepair(Action: Cardinal);
 var Cost, Available: Integer; Caption: WideString;
 begin
   Cost := GetMilitaryEquipmentRepairCost;
@@ -3356,7 +3363,7 @@ begin
     if Available > 0 then
     begin
       DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerRepairEq');
-      ReplaceTextToken(DialogText, '<Nodes>', WideString(IntToStr(Cost)), TextHighlightColorTag);
+      ReplaceTextToken(DialogText, '<Nodes>', IntToStr(Cost), TextHighlightColorTag);
       ClearChoices(True);
       if Available = Cost then Caption := GetPlayer.LookupTalkText('Talk.MilitarySupport.RepairEqOk')
       else Caption := GetPlayer.LookupTalkText('Talk.MilitarySupport.RepairEqPartialOk');
@@ -3366,24 +3373,24 @@ begin
     else
     begin
       DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerRepairEqNoNodes');
-      ReplaceTextToken(DialogText, '<Nodes>', WideString(IntToStr(Cost)), TextHighlightColorTag);
+      ReplaceTextToken(DialogText, '<Nodes>', IntToStr(Cost), TextHighlightColorTag);
       BuildMilitarySupportChoices;
     end;
   end;
 end;
-{ @end $6E4458 }
+{ @end $5EC4EC }
 
-{ @routine $6E48B0 TfTalk_AcceptMilitaryEquipmentRepair }
-procedure TfTalk.AcceptMilitaryEquipmentRepair(Action: Integer);
+{ @routine $5EC904 TfTalk_AcceptMilitaryEquipmentRepair }
+procedure TfTalk.AcceptMilitaryEquipmentRepair(Action: Cardinal);
 var Fraction: Single; I: Integer; Item: TEquipment;
 begin
-  Fraction := Action / GetMilitaryEquipmentRepairCost;
+  Fraction := Integer(Action) / GetMilitaryEquipmentRepairCost;
   GetPlayer.ConsumeAvailableNodes(Action, nil);
   for I := 0 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if ((not (Item is TWeapon)) or (TWeapon(Item).GetWeaponInfo.Availability <> waNotSoldAndNodeRepair)) and
-      (Item.ItemType <> t_Hull) and (Item.EquippedFlag <> 0) and
+    if ((not (Item is TWeapon)) or (TWeapon(Item).GetWeaponInfo.Availability <> availability_not_sold_node_repair)) and
+      (Item.ItemType <> item_hull) and (Item.EquippedFlag <> 0) and
       TalkShip.CanRepairEquipmentTech(Item) and (Item.ConditionPercent < 90) then
     begin
       Item.ConditionPercent := RemapClamped(Fraction, 0, 1, Item.ConditionPercent, 100);
@@ -3395,9 +3402,9 @@ begin
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterRepairEq');
   BuildMilitarySupportChoices;
 end;
-{ @end $6E48B0 }
+{ @end $5EC904 }
 
-{ @routine $6E4ABC IsMilitaryProtectedQuestItem }
+{ @routine $5ECAEC IsMilitaryProtectedQuestItem }
 function IsMilitaryProtectedQuestItem(Item: TItem): Boolean;
 var I: Integer; Quest: PQuest;
 begin
@@ -3406,15 +3413,15 @@ begin
     for I := 0 to GetPlayer.Quests.Count - 1 do
     begin
       Quest := GetPlayer.Quests[I];
-      if Quest.QuestType = qtSendLetter then
+      if Quest.QuestType = quest_kind_deliver_letter then
         if LocalizedColorText(WideString('Quest.SendLetter.' + IntToStr(Quest.QuestNumber) + '.SysName')) =
           (Item as TUselessItem).ConfigBlockName then Result := True;
     end;
 end;
-{ @end $6E4ABC }
+{ @end $5ECAEC }
 
-{ @routine $6E4C1C TfTalk_ShowMilitaryRemains }
-procedure TfTalk.ShowMilitaryRemains(Action: Integer);
+{ @routine $5ECC2C TfTalk_ShowMilitaryRemains }
+procedure TfTalk.ShowMilitaryRemains(Action: Cardinal);
 var I, Count, Cost: Integer; Item: TEquipment;
 begin
   Count := 0;
@@ -3422,7 +3429,7 @@ begin
   for I := 1 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if (Item.OwnerId = oiDominator) and (Item is TUselessItem) and not IsMilitaryProtectedQuestItem(Item) then
+    if (Item.OwnerId = owner_dominator) and (Item is TUselessItem) and not IsMilitaryProtectedQuestItem(Item) then
     begin
       Inc(Count);
       if (Galaxy.DominatorResearch[Item.DominatorSeries].Progress < 100) and
@@ -3435,22 +3442,20 @@ begin
   begin
     DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerNoRemains');
     BuildMilitarySupportChoices;
-  end
-  else
-  begin
-    DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerSellRemains');
-    ReplaceTextToken(DialogText, '<Remains>', WideString(IntToStr(Count)), TextHighlightColorTag);
-    ReplaceTextToken(DialogText, '<Cost>', WideString(IntToStr(Cost)), TextHighlightColorTag);
-    ClearChoices(True);
-    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.SellRemainsSellAll'), 0, SellAllMilitaryRemains, 0);
-    if Count > 1 then
-      AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.SellRemainsSellSome'), 0, SellIndividualMilitaryRemains, 0);
-    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerNo'), 0, DeclineMilitarySupport, 0);
+    Exit;
   end;
+  DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerSellRemains');
+  ReplaceTextToken(DialogText, '<Remains>', IntToStr(Count), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Cost>', IntToStr(Cost), TextHighlightColorTag);
+  ClearChoices(True);
+  AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.SellRemainsSellAll'), 0, SellAllMilitaryRemains, 0);
+  if Count > 1 then
+    AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.SellRemainsSellSome'), 0, SellIndividualMilitaryRemains, 0);
+  AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerNo'), 0, DeclineMilitarySupport, 0);
 end;
-{ @end $6E4C1C }
+{ @end $5ECC2C }
 
-{ @routine $6E50D0 DonateMilitaryResearchMaterial }
+{ @routine $5ED0B4 DonateMilitaryResearchMaterial }
 procedure DonateMilitaryResearchMaterial(Series: TDominatorSeries; Amount: Integer);
 var Other: TDominatorSeries; Count: Integer;
 begin
@@ -3459,45 +3464,43 @@ begin
   else
   begin
     Count := 0;
-    for Other := dsBlazer to dsTerron do
+    for Other := series_blazer to series_terron do
       if (Galaxy.DominatorResearch[Other].Progress < 100) and Galaxy.IsDominatorSeriesUnresolved(Other) then
         Inc(Count);
     if Count <> 0 then
-      for Other := dsBlazer to dsTerron do
+      for Other := series_blazer to series_terron do
         if (Galaxy.DominatorResearch[Other].Progress < 100) and Galaxy.IsDominatorSeriesUnresolved(Other) then
           Inc(Galaxy.DominatorResearch[Other].Material, Amount div Count);
   end;
 end;
-{ @end $6E50D0 }
+{ @end $5ED0B4 }
 
-{ @routine $6E51DC TfTalk_SellAllMilitaryRemains }
-procedure TfTalk.SellAllMilitaryRemains(Action: Integer);
+{ @routine $5ED178 TfTalk_SellAllMilitaryRemains }
+procedure TfTalk.SellAllMilitaryRemains(Action: Cardinal);
 var I, Cost: Integer; Item: TEquipment;
 begin
   Cost := 0;
   for I := GetPlayer.Inventory.Count - 1 downto 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if (Item.OwnerId = oiDominator) and (Item is TUselessItem) and not IsMilitaryProtectedQuestItem(Item) then
-    begin
-      GetPlayer.Inventory.Delete(I);
-      if (Galaxy.DominatorResearch[Item.DominatorSeries].Progress < 100) and
-        Galaxy.IsDominatorSeriesUnresolved(Item.DominatorSeries) then
-        Inc(Cost, Round(Item.Cost * 1.5))
-      else Inc(Cost, Item.Cost);
-      DonateMilitaryResearchMaterial(Item.DominatorSeries, Item.Weight);
-      Item.Free;
-    end;
+    if not ((Item.OwnerId = owner_dominator) and (Item is TUselessItem) and not IsMilitaryProtectedQuestItem(Item)) then Continue;
+    GetPlayer.Inventory.Delete(I);
+    if (Galaxy.DominatorResearch[Item.DominatorSeries].Progress < 100) and
+      Galaxy.IsDominatorSeriesUnresolved(Item.DominatorSeries) then
+      Inc(Cost, Round(Item.Cost * 1.5))
+    else Inc(Cost, Item.Cost);
+    DonateMilitaryResearchMaterial(Item.DominatorSeries, Item.Weight);
+    Item.Free;
   end;
   GetPlayer.SetMoney(GetPlayer.Money + Cost);
   SoundManager.PlaySound('Sound.Sell');
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterSellRemains');
   BuildMilitarySupportChoices;
 end;
-{ @end $6E51DC }
+{ @end $5ED178 }
 
-{ @routine $6E53E0 TfTalk_SellIndividualMilitaryRemains }
-procedure TfTalk.SellIndividualMilitaryRemains(Action: Integer);
+{ @routine $5ED358 TfTalk_SellIndividualMilitaryRemains }
+procedure TfTalk.SellIndividualMilitaryRemains(Action: Cardinal);
 var I, Count, Cost: Integer; Item: TEquipment; Caption, BonusCaption: WideString;
 begin
   if Action <> 0 then
@@ -3523,18 +3526,16 @@ begin
   for I := 1 to GetPlayer.Inventory.Count - 1 do
   begin
     Item := GetPlayer.Inventory[I];
-    if (Item.OwnerId = oiDominator) and (Item is TUselessItem) and not IsMilitaryProtectedQuestItem(Item) then
-    begin
-      Inc(Count);
-      if (Galaxy.DominatorResearch[Item.DominatorSeries].Progress < 100) and
-        Galaxy.IsDominatorSeriesUnresolved(Item.DominatorSeries) then Cost := Round(Item.Cost * 1.5)
-      else Cost := Item.Cost;
-      Caption := Item.GetDisplayName + ' (' + WrapTextInColor(WideString(IntToStr(Cost)), TextHighlightColorTag) + ' cr)';
-      if (Galaxy.DominatorResearch[Item.DominatorSeries].Progress < 100) and
-        Galaxy.IsDominatorSeriesUnresolved(Item.DominatorSeries) then Caption := Caption + BonusCaption;
-      AddChoice('- ' + Caption, Integer(Item), SellIndividualMilitaryRemains, 0);
-      DialogText := DialogText + #13#10 + WideString(IntToStr(Count)) + ') ' + Caption;
-    end;
+    if not ((Item.OwnerId = owner_dominator) and (Item is TUselessItem) and not IsMilitaryProtectedQuestItem(Item)) then Continue;
+    Inc(Count);
+    if (Galaxy.DominatorResearch[Item.DominatorSeries].Progress < 100) and
+      Galaxy.IsDominatorSeriesUnresolved(Item.DominatorSeries) then Cost := Round(Item.Cost * 1.5)
+    else Cost := Item.Cost;
+    Caption := Item.GetDisplayName + ' (' + WrapTextInColor(IntToStr(Cost), TextHighlightColorTag) + ' cr)';
+    if (Galaxy.DominatorResearch[Item.DominatorSeries].Progress < 100) and
+      Galaxy.IsDominatorSeriesUnresolved(Item.DominatorSeries) then Caption := Caption + BonusCaption;
+    AddChoice('- ' + Caption, Integer(Item), SellIndividualMilitaryRemains, 0);
+    DialogText := DialogText + #13#10 + WideString(IntToStr(Count)) + ') ' + Caption;
   end;
   if Count <= 0 then
   begin
@@ -3544,17 +3545,17 @@ begin
   else
     AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerNo'), 0, DeclineMilitarySupport, 0);
 end;
-{ @end $6E53E0 }
+{ @end $5ED358 }
 
-{ @routine $6E59A8 TfTalk_ShowMilitaryBuff }
-procedure TfTalk.ShowMilitaryBuff(Action: Integer);
+{ @routine $5ED8D8 TfTalk_ShowMilitaryBuff }
+procedure TfTalk.ShowMilitaryBuff(Action: Cardinal);
 var Cost: Integer; Caption: WideString;
 begin
   Cost := 100;
   DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AnswerBuff');
-  ReplaceTextToken(DialogText, '<Nodes>', WideString(IntToStr(Cost)), TextHighlightColorTag);
+  ReplaceTextToken(DialogText, '<Nodes>', IntToStr(Cost), TextHighlightColorTag);
   ClearChoices(True);
-  if GetPlayer.GetCombatStatusStrength(cseBWBuff) > 0.01 then
+  if GetPlayer.GetCombatStatusStrength(combat_effect_node_boost) > 0.01 then
     Caption := GetPlayer.LookupTalkText('Talk.MilitarySupport.BuffProlongateOk')
   else Caption := GetPlayer.LookupTalkText('Talk.MilitarySupport.BuffOk');
   if GetPlayer.GetCarriedNodeCount >= Cost then
@@ -3562,40 +3563,40 @@ begin
   else AddChoice('- ' + Caption, 0, ScriptDialogBlockCallback, 0);
   AddChoice('- ' + GetPlayer.LookupTalkText('Talk.MilitarySupport.PlayerNo'), 0, DeclineMilitarySupport, 0);
 end;
-{ @end $6E59A8 }
+{ @end $5ED8D8 }
 
-{ @routine $6E5CBC TfTalk_AcceptMilitaryBuff }
-procedure TfTalk.AcceptMilitaryBuff(Action: Integer);
+{ @routine $5EDBD0 TfTalk_AcceptMilitaryBuff }
+procedure TfTalk.AcceptMilitaryBuff(Action: Cardinal);
 begin
   GetPlayer.ConsumeAvailableNodes(Action, nil);
   SoundManager.PlaySound('Sound.Buy');
-  if GetPlayer.GetCombatStatusStrength(cseBWBuff) > 0.01 then
+  if GetPlayer.GetCombatStatusStrength(combat_effect_node_boost) > 0.01 then
     DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterBuffProlongate')
   else DialogText := TalkShip.LookupTalkText('Talk.MilitarySupport.AfterBuff');
-  GetPlayer.AddCombatStatusStrength(cseBWBuff, 20, nil);
+  GetPlayer.AddCombatStatusStrength(combat_effect_node_boost, 20, nil);
   GetPlayer.RefreshDerivedStats(True);
   BuildMilitarySupportChoices;
 end;
-{ @end $6E5CBC }
+{ @end $5EDBD0 }
 
-{ @routine $6E5E70 TfTalk_DiscussOldHull }
-procedure TfTalk.DiscussOldHull(Action: Integer);
+{ @routine $5EDD78 TfTalk_DiscussOldHull }
+procedure TfTalk.DiscussOldHull(Action: Cardinal);
 begin
   case Action of
     0:
       begin
         if GetPlayer = TalkShip.PartnerShip then
         begin
-        DialogText := TalkShip.LookupTalkText('Talk.ExTalk.OldHullRangerAnswerP');
-        ClearChoices(False);
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend_1P'), 1, DiscussOldHull, 0);
+          DialogText := TalkShip.LookupTalkText('Talk.ExTalk.OldHullRangerAnswerP');
+          ClearChoices(False);
+          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend_1P'), 1, DiscussOldHull, 0);
         end
         else
         begin
-        DialogText := TalkShip.LookupTalkText('Talk.ExTalk.OldHullRangerAnswer');
-        ClearChoices(False);
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend_1'), 1, DiscussOldHull, 0);
-        AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend_2'), 2, DiscussOldHull, 0);
+          DialogText := TalkShip.LookupTalkText('Talk.ExTalk.OldHullRangerAnswer');
+          ClearChoices(False);
+          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend_1'), 1, DiscussOldHull, 0);
+          AddChoice('- ' + GetPlayer.LookupTalkText('Talk.ExTalk.OldHullPlayerSend_2'), 2, DiscussOldHull, 0);
         end;
       end;
     1:
@@ -3640,23 +3641,23 @@ begin
       end;
   end;
 end;
-{ @end $6E5E70 }
+{ @end $5EDD78 }
 
-{ @routine $6E6900 TfTalk_RunScriptRestartAnswer }
-procedure TfTalk.RunScriptRestartAnswer(Action: Integer);
+{ @routine $5EE7C0 TfTalk_RunScriptRestartAnswer }
+procedure TfTalk.RunScriptRestartAnswer(Action: Cardinal);
 begin
   DialogText := '';
   CurrentScript.ExecuteDialogAnswer(Action);
   ScriptDialogIndex := -1;
   CodeMsgOut(False);
 end;
-{ @end $6E6900 }
+{ @end $5EE7C0 }
 
-{ @routine $6E6944 TfTalk_AddScriptRestartChoice }
+{ @routine $5EE7F8 TfTalk_AddScriptRestartChoice }
 procedure TfTalk.AddScriptRestartChoice(Caption: WideString);
 begin
   AddChoice('- ' + Caption, CurrentScript.CurrentAnswer, RunScriptRestartAnswer, 0);
 end;
-{ @end $6E6944 }
+{ @end $5EE7F8 }
 
 end.

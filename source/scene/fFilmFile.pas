@@ -1,5 +1,4 @@
 unit fFilmFile;
-// Unit bracket (inferred): .text 0x0065FF98..0x0066051E; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -7,7 +6,7 @@ uses aEFilm, EC_Buf, EC_Struct, SyncObjs;
 
 type
   PFilmHistoryEntry = ^TFilmHistoryEntry;
-  TFilmHistoryEntry = packed record // @size 0x10
+  TFilmHistoryEntry = record // @size 0x10
     Prev: PFilmHistoryEntry; // @offset 0x00
     Next: PFilmHistoryEntry; // @offset 0x04
     Turn: Integer; // @offset 0x08
@@ -20,18 +19,18 @@ type
     LastEntry: PFilmHistoryEntry; // @offset 0x08
     Lock: TCriticalSection; // @offset 0x0C
 
-    constructor Create; // @addr 0x65FFF0
-    destructor Destroy; override; // @addr 0x660044
-    procedure Clear; // @addr 0x66009C
-    function AppendEntry: PFilmHistoryEntry; // @addr 0x6600D8 @note "Caller holds Lock. Appends a zeroed entry owned by this history."
-    procedure RemoveEntry(Entry: PFilmHistoryEntry); // @addr 0x660140 @note "Caller holds Lock. Unlinks Entry and frees its buffer and storage."
-    function GetCount: Integer; // @addr 0x6601D0
-    function GetEntry(Index: Integer): PFilmHistoryEntry; // @addr 0x660224 @note "Zero-based insertion order. Returns a borrowed entry after releasing Lock; raises for an invalid index."
-    procedure AddFilm(Film: TEFilm); // @addr 0x6602C4 @note "Copies Film into a new buffer. Evicts entries with the lowest Turn until below FilmHistoryLimit, which must be positive."
-    procedure DeleteEntry(Entry: PFilmHistoryEntry); // @addr 0x6603E8 @note "Locks and removes an entry belonging to this history."
-    procedure LoadFilm(Entry: PFilmHistoryEntry; Film: TEFilm); // @addr 0x66041C @note "Replaces Film's contents but does not set Film.Turn; caller copies Entry.Turn. Rewinds the stored buffer afterward."
-    procedure SaveEntryToBuffer(Entry: PFilmHistoryEntry; Buffer: TBufEC); // @addr 0x660470 @note "Clears Buffer, then writes Turn and the length-prefixed film payload."
-    procedure LoadEntryFromBuffer(Buffer: TBufEC); // @addr 0x6604C0 @note "Appends without enforcing FilmHistoryLimit. Reads from the current buffer position."
+    constructor Create; // @addr 0x00686A50
+    destructor Destroy; override; // @addr 0x00686A94
+    procedure Clear; // @addr 0x00686AD4
+    function AppendEntry: PFilmHistoryEntry; // @addr 0x00686AFC @note "Caller holds Lock. Appends a zeroed entry owned by this history."
+    procedure RemoveEntry(Entry: PFilmHistoryEntry); // @addr 0x00686B2C @note "Caller holds Lock. Unlinks Entry and frees its buffer and storage."
+    function GetCount: Integer; // @addr 0x00686B78
+    function GetEntry(Index: Integer): PFilmHistoryEntry; // @addr 0x00686BA4 @note "Zero-based insertion order. Returns a borrowed entry after releasing Lock; raises for an invalid index."
+    procedure AddFilm(Film: TEFilm); // @addr 0x00686C1C @note "Copies Film into a new buffer. Evicts entries with the lowest Turn until below FilmHistoryLimit, which must be positive."
+    procedure DeleteEntry(Entry: PFilmHistoryEntry); // @addr 0x00686CF4 @note "Locks and removes an entry belonging to this history."
+    procedure LoadFilm(Entry: PFilmHistoryEntry; Film: TEFilm); // @addr 0x00686D18 @note "Replaces Film's contents but does not set Film.Turn; caller copies Entry.Turn. Rewinds the stored buffer afterward."
+    procedure SaveEntryToBuffer(Entry: PFilmHistoryEntry; Buffer: TBufEC); // @addr 0x00686D54 @note "Clears Buffer, then writes Turn and the length-prefixed film payload."
+    procedure LoadEntryFromBuffer(Buffer: TBufEC); // @addr 0x00686D8C @note "Appends without enforcing FilmHistoryLimit. Reads from the current buffer position."
   end;
 
 implementation
@@ -39,15 +38,15 @@ implementation
 uses EC_Mem, Globals, GlobalsV, SysUtils;
 
 
-{ @routine $65FFF0 TFilmFile_Create }
+{ @routine $686A50 TFilmFile_Create }
 constructor TFilmFile.Create;
 begin
   inherited Create;
   Lock := TCriticalSection.Create;
 end;
-{ @end $65FFF0 }
+{ @end $686A50 }
 
-{ @routine $660044 TFilmFile_Destroy }
+{ @routine $686A94 TFilmFile_Destroy }
 destructor TFilmFile.Destroy;
 begin
   Clear;
@@ -58,18 +57,18 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $660044 }
+{ @end $686A94 }
 
-{ @routine $66009C TFilmFile_Clear }
+{ @routine $686AD4 TFilmFile_Clear }
 procedure TFilmFile.Clear;
 begin
   Lock.Enter;
   while FirstEntry <> nil do RemoveEntry(LastEntry);
   Lock.Leave;
 end;
-{ @end $66009C }
+{ @end $686AD4 }
 
-{ @routine $6600D8 TFilmFile_AppendEntry }
+{ @routine $686AFC TFilmFile_AppendEntry }
 function TFilmFile.AppendEntry: PFilmHistoryEntry;
 var Entry: PFilmHistoryEntry;
 begin
@@ -81,9 +80,9 @@ begin
   if FirstEntry = nil then FirstEntry := Entry;
   Result := Entry;
 end;
-{ @end $6600D8 }
+{ @end $686AFC }
 
-{ @routine $660140 TFilmFile_RemoveEntry }
+{ @routine $686B2C TFilmFile_RemoveEntry }
 procedure TFilmFile.RemoveEntry(Entry: PFilmHistoryEntry);
 begin
   if Entry.Prev <> nil then Entry.Prev.Next := Entry.Next;
@@ -97,9 +96,9 @@ begin
   end;
   FreeEC(Entry);
 end;
-{ @end $660140 }
+{ @end $686B2C }
 
-{ @routine $6601D0 TFilmFile_GetCount }
+{ @routine $686B78 TFilmFile_GetCount }
 function TFilmFile.GetCount: Integer;
 var
   Entry: PFilmHistoryEntry;
@@ -116,9 +115,9 @@ begin
   Result := Count;
   Lock.Leave;
 end;
-{ @end $6601D0 }
+{ @end $686B78 }
 
-{ @routine $660224 TFilmFile_GetEntry }
+{ @routine $686BA4 TFilmFile_GetEntry }
 function TFilmFile.GetEntry(Index: Integer): PFilmHistoryEntry;
 var Entry: PFilmHistoryEntry;
 begin
@@ -138,9 +137,9 @@ begin
   Lock.Leave;
   raise Exception.Create('Error in TFilmFile.InfoGet');
 end;
-{ @end $660224 }
+{ @end $686BA4 }
 
-{ @routine $6602C4 TFilmFile_AddFilm }
+{ @routine $686C1C TFilmFile_AddFilm }
 procedure TFilmFile.AddFilm(Film: TEFilm);
 var
   Entry, Oldest: PFilmHistoryEntry;
@@ -177,18 +176,18 @@ begin
   Entry.Buffer := Buffer;
   Lock.Leave;
 end;
-{ @end $6602C4 }
+{ @end $686C1C }
 
-{ @routine $6603E8 TFilmFile_DeleteEntry }
+{ @routine $686CF4 TFilmFile_DeleteEntry }
 procedure TFilmFile.DeleteEntry(Entry: PFilmHistoryEntry);
 begin
   Lock.Enter;
   RemoveEntry(Entry);
   Lock.Leave;
 end;
-{ @end $6603E8 }
+{ @end $686CF4 }
 
-{ @routine $66041C TFilmFile_LoadFilm }
+{ @routine $686D18 TFilmFile_LoadFilm }
 procedure TFilmFile.LoadFilm(Entry: PFilmHistoryEntry; Film: TEFilm);
 begin
   Lock.Enter;
@@ -197,9 +196,9 @@ begin
   Entry.Buffer.SetPosition(0);
   Lock.Leave;
 end;
-{ @end $66041C }
+{ @end $686D18 }
 
-{ @routine $660470 TFilmFile_SaveEntryToBuffer }
+{ @routine $686D54 TFilmFile_SaveEntryToBuffer }
 procedure TFilmFile.SaveEntryToBuffer(Entry: PFilmHistoryEntry; Buffer: TBufEC);
 begin
   Buffer.Clear;
@@ -208,9 +207,9 @@ begin
   Buffer.AddBuffer(Entry.Buffer);
   Lock.Leave;
 end;
-{ @end $660470 }
+{ @end $686D54 }
 
-{ @routine $6604C0 TFilmFile_LoadEntryFromBuffer }
+{ @routine $686D8C TFilmFile_LoadEntryFromBuffer }
 procedure TFilmFile.LoadEntryFromBuffer(Buffer: TBufEC);
 var Entry: PFilmHistoryEntry;
 begin
@@ -221,6 +220,6 @@ begin
   Buffer.ReadLengthPrefixedBuffer(Entry.Buffer);
   Lock.Leave;
 end;
-{ @end $6604C0 }
+{ @end $686D8C }
 
 end.

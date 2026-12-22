@@ -1,60 +1,59 @@
 unit fAchievements;
-// Unit bracket (inferred): .text 0x00538F30..0x0053A0E5; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses GI_MessageLoop, GI_Image, SimpleSteamApi, Types;
 
 type
-  // Native record RTTI at $538F04.
   TfAchievementsSlot = record // @size $0C
     Key: WideString; // @offset $00
     Data: PAchievementData; // @offset $04
     Background: TImageGI; // @offset $08
   end;
-  TAchievementRows = array of TfAchievementsSlot;
 
   TfAchievements = class(TMessageLoopGI) // @size 0xD4
   public
     Rows: array of TfAchievementsSlot; // @offset $D0
-    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $539364
-    function AppendRow(UnusedIndex: Integer): Integer; // @addr $539544 @note "Ignores the argument and appends. The native insertion-shift loop is retained even though it has no iterations."
-    procedure BuildRow(Owner: TObjectGI); // @addr $5398C0
-    procedure RefreshRowBackground(Index: Integer); // @addr $539FCC
-    procedure BuildProgressBars(Owner: TObjectGI; MinValue, MaxValue, StoredValue, CurrentValue: Integer); // @addr $53A0E8
-
-    constructor Create; // @addr 0x539004
-    destructor Destroy; override; // @addr 0x539048
-    procedure OnOpen; override; // @addr 0x539230
-    procedure OnClose; override; // @addr 0x5392A4
-    procedure SelectMusic; override; // @addr 0x53A0DC
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x539464
-    procedure InitializeLayout; override; // @addr 0x53907C
-    procedure RebuildAchievementList; // @addr 0x5395F4
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x53932C
+    procedure OnOpen; override; // @addr 0x0078EE94
+    procedure OnClose; override; // @addr 0x0078EF00
+    procedure SelectMusic; override; // @addr 0x0078FB2C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0078F044
+    procedure InitializeLayout; override; // @addr 0x0078ECF4
+    constructor Create; // @addr 0x0078EC94
+    destructor Destroy; override; // @addr 0x0078ECCC
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x0078EF6C
+    procedure KeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $78EF9C
+    function AppendRow(UnusedIndex: Integer): Integer; // @addr $78F0DC @note "Ignores the argument and appends. The native insertion-shift loop is retained even though it has no iterations."
+    procedure RebuildAchievementList; // @addr 0x0078F160
+    procedure BuildRow(Owner: TObjectGI); // @addr $78F3DC
+    procedure RefreshRowBackground(Index: Integer); // @addr $78FA40
+    procedure BuildProgressBars(Owner: TObjectGI; MinValue: Integer; MaxValue: Integer; StoredValue: Integer; CurrentValue: Integer); // @addr $78FB30
   end;
+
+{$IFDEF DECOMP_METADATA}
+type
+  TAchievementRows = array of TfAchievementsSlot;
+{$ENDIF}
 
 implementation
 
-uses Windows, Classes, SysUtils, Math, Achievements, EC_BlockPar, GI_GraphBuf, GI_GraphButton,
-  GI_Label, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, GI_CountBar,
-  GR_Main, GR_GraphBuf, GlobalsV;
+uses GI_Main, Windows, Classes, SysUtils, Math, Achievements, EC_BlockPar, GI_GraphBuf, GI_GraphButton, GI_Label, GI_Panel, GI_PanelScrollBar, GI_ScrollBar, GI_CountBar, GR_Main, GR_GraphBuf, GlobalsV;
 
-{ @routine $539004 TfAchievements_Create }
+{ @routine $78EC94 TfAchievements_Create }
 constructor TfAchievements.Create;
 begin
   inherited Create;
 end;
-{ @end $539004 }
+{ @end $78EC94 }
 
-{ @routine $539048 TfAchievements_Destroy }
+{ @routine $78ECCC TfAchievements_Destroy }
 destructor TfAchievements.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $539048 }
+{ @end $78ECCC }
 
-{ @routine $53907C TfAchievements_InitializeLayout }
+{ @routine $78ECF4 TfAchievements_InitializeLayout }
 procedure TfAchievements.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -65,47 +64,47 @@ begin
     SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
     FindByNameRecursive('BGBuf').SetSize(Classes.Point(GameScreenWidth, GameScreenHeight));
     with FindByNameRecursive('MainPanel') do
-      SetPosition(Classes.Point((GameScreenWidth - ClientSize.X) div 2, (GameScreenHeight - ClientSize.Y) div 2));
+      SetPosition(Classes.Point((Integer(GameScreenWidth) - ClientSize.X) div 2, (Integer(GameScreenHeight) - ClientSize.Y) div 2));
   end;
   AppendLogLineThreadSafe('ok');
   GetByName('MainPanel').KeyDownCallback := KeyDown;
   (GetByName('ButClose') as TGraphButtonGI).UpCallback := CloseClicked;
 end;
-{ @end $53907C }
+{ @end $78ECF4 }
 
-{ @routine $539230 TfAchievements_OnOpen }
+{ @routine $78EE94 TfAchievements_OnOpen }
 procedure TfAchievements.OnOpen;
 begin
   inherited OnOpen;
-  if (PreviousScreenId <> screenArcadeBattle) and (AuxRenderBuffer.GetPixels = nil) then
+  if (PreviousScreenId <> screen_arcade_battle) and (AuxRenderBuffer.GetPixels = nil) then
     CaptureScreenBackground(True, 0);
   (GetByName('BGBuf') as TGraphBufGI).BindExternalGraphBuf(AuxRenderBuffer);
   RebuildAchievementList;
 end;
-{ @end $539230 }
+{ @end $78EE94 }
 
-{ @routine $5392A4 TfAchievements_OnClose }
+{ @routine $78EF00 TfAchievements_OnClose }
 procedure TfAchievements.OnClose;
 var
   I: Integer;
 begin
   for I := 0 to High(Rows) do FreeAchievementData(Rows[I].Data);
   SetLength(Rows, 0);
-  if RequestedScreenId <> screenArcadeBattle then AuxRenderBuffer.Clear;
+  if RequestedScreenId <> screen_arcade_battle then AuxRenderBuffer.Clear;
   inherited OnClose;
 end;
-{ @end $5392A4 }
+{ @end $78EF00 }
 
-{ @routine $53932C TfAchievements_CloseClicked }
+{ @routine $78EF6C TfAchievements_CloseClicked }
 procedure TfAchievements.CloseClicked(Sender: TObjectGI);
 begin
   AuxRenderBuffer.Clear;
   RequestedScreenId := AchievementsReturnScreenId;
   RequestClose(1);
 end;
-{ @end $53932C }
+{ @end $78EF6C }
 
-{ @routine $539364 TfAchievements_KeyDown }
+{ @routine $78EF9C TfAchievements_KeyDown }
 procedure TfAchievements.KeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_ESCAPE then CloseClicked(Sender)
@@ -121,9 +120,9 @@ begin
         VerticalScrollBar.SetPosition(VerticalScrollBar.Position + VerticalScrollBar.LargeChange);
 
 end;
-{ @end $539364 }
+{ @end $78EF9C }
 
-{ @routine $539464 TfAchievements_ProcessMouseWheel }
+{ @routine $78F044 TfAchievements_ProcessMouseWheel }
 procedure TfAchievements.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with GetByName('PanelSlot') as TPanelScrollBarGI do
@@ -142,9 +141,9 @@ begin
     end;
   end;
 end;
-{ @end $539464 }
+{ @end $78F044 }
 
-{ @routine $539544 TfAchievements_AppendRow }
+{ @routine $78F0DC TfAchievements_AppendRow }
 function TfAchievements.AppendRow(UnusedIndex: Integer): Integer;
 var
   Index, I: Integer;
@@ -154,9 +153,9 @@ begin
   for I := High(Rows) downto Index + 1 do Rows[I] := Rows[I - 1];
   Result := Index;
 end;
-{ @end $539544 }
+{ @end $78F0DC }
 
-{ @routine $5395F4 TfAchievements_RebuildAchievementList }
+{ @routine $78F160 TfAchievements_RebuildAchievementList }
 procedure TfAchievements.RebuildAchievementList;
 var
   I, Y: Integer;
@@ -180,19 +179,17 @@ begin
   Y := 0;
   for I := 0 to High(Rows) do
   begin
-    if (AchievementDefinitionTable[I + 1].Key <> 'HULL') or Rows[I].Data.Achieved then
-    begin
-      // The native row-spacing branch survives even though its spacing is zero.
-      if I <> 0 then Inc(Y, 0);
-      Row := TPanelGI.Create(Panel);
-      Row.UserValue := I;
-      Row.SetPosition(Classes.Point(0, Y));
-      BuildRow(Row);
-      Inc(Y, Row.ClientSize.Y);
-      Row.SetPositionModeW(True);
-      Panel.VerticalScrollBar.SetSmallChange(Row.ClientSize.Y);
-      RefreshRowBackground(I);
-    end;
+    if not ((AchievementDefinitionTable[I + 1].Key <> 'HULL') or Rows[I].Data.Achieved) then Continue;
+    // The native row-spacing branch survives even though its spacing is zero.
+    if I <> 0 then Inc(Y, 0);
+    Row := TPanelGI.Create(Panel);
+    Row.UserValue := I;
+    Row.SetPosition(Classes.Point(0, Y));
+    BuildRow(Row);
+    Inc(Y, Row.ClientSize.Y);
+    Row.SetPositionModeW(True);
+    Panel.VerticalScrollBar.SetSmallChange(Row.ClientSize.Y);
+    RefreshRowBackground(I);
   end;
   Panel.UpdateScrollRanges;
   Panel.VerticalScrollBar.SetActive(Y > Panel.ClientSize.Y);
@@ -203,9 +200,9 @@ begin
   Panel.VerticalScrollBar.SetPosition(I);
   Panel.Invalidate;
 end;
-{ @end $5395F4 }
+{ @end $78F160 }
 
-{ @routine $5398C0 TfAchievements_BuildRow }
+{ @routine $78F3DC TfAchievements_BuildRow }
 procedure TfAchievements.BuildRow(Owner: TObjectGI);
 var
   Index: Integer;
@@ -227,9 +224,9 @@ begin
     SetSize(Classes.Point(Owner.ClientSize.X - 38, Owner.ClientSize.Y));
     SetDepth(7);
     SetFontName(NormalBoldFontName);
-    SetTextAlignX(taxLeft);
-    SetTextAlignY(tayTop);
-    SetText(Rows[Index].Data.Name^);
+    SetTextAlignX(text_x_left);
+    SetTextAlignY(text_y_top);
+    Text := Rows[Index].Data.Name^;
   end;
   with TLabelGI.Create(Owner) do
   begin
@@ -237,9 +234,9 @@ begin
     SetSize(Classes.Point(440, 53));
     SetDepth(7);
     SetFontName(SmallFontName);
-    SetTextAlignX(taxCenter);
-    SetTextAlignY(tayCenterEx);
-    SetText(Rows[Index].Data.Description^);
+    SetTextAlignX(text_x_center);
+    SetTextAlignY(text_y_font_center);
+    Text := Rows[Index].Data.Description^;
     SetWordWrapEnabled(True);
     SetTextColor(CurrentPixelFormat.PackRgbBytes(0, 0, 0));
   end;
@@ -253,11 +250,11 @@ begin
       SetSize(Classes.Point(205, 20));
       SetDepth(7);
       SetFontName(SmallFontName);
-      SetTextAlignX(taxCenter);
-      SetTextAlignY(tayCenterEx);
-      SetText(WideString(IntToStr(Rows[Index].Data.Value)) +
+      SetTextAlignX(text_x_center);
+      SetTextAlignY(text_y_font_center);
+      Text := WideString(IntToStr(Rows[Index].Data.Value)) +
         LanguageDataConfig.GetParamByPathOrMarker('Achievements.Of') +
-        WideString(IntToStr(Rows[Index].Data.MaxValue)));
+        WideString(IntToStr(Rows[Index].Data.MaxValue));
       SetTextColor(CurrentPixelFormat.PackRgbBytes(0, 0, 0));
     end;
   end;
@@ -268,25 +265,25 @@ begin
       SetSize(Classes.Point(505, 20));
       SetDepth(7);
       SetFontName(SmallFontName);
-      SetTextAlignX(taxRight);
-      SetTextAlignY(tayCenterEx);
-      SetText(LanguageDataConfig.GetParamByPathOrMarker('Achievements.Achieved') +
-        FormatUnixDateTime(Rows[Index].Data.Date));
+      SetTextAlignX(text_x_right);
+      SetTextAlignY(text_y_font_center);
+      Text := LanguageDataConfig.GetParamByPathOrMarker('Achievements.Achieved') +
+        FormatUnixDateTime(Rows[Index].Data.Date);
       SetTextColor(CurrentPixelFormat.PackRgbBytes(0, 0, 0));
     end;
   with TImageGI.Create(Owner) do
   begin
     SetPosition(Classes.Point(30, 34));
     SetDepth(7);
-    SetImagePath('GI,Bm.FormAchievements.Img.' + Rows[Index].Key);
-    if not Rows[Index].Data.Achieved then SetImagePath(GetImagePath + 'D');
+    ImageSourcePath := 'GI,Bm.FormAchievements.Img.' + Rows[Index].Key;
+    if not Rows[Index].Data.Achieved then ImageSourcePath := GetImagePath + 'D';
     SetSize(GetContentSize);
     SetActive(True);
   end;
 end;
-{ @end $5398C0 }
+{ @end $78F3DC }
 
-{ @routine $539FCC TfAchievements_RefreshRowBackground }
+{ @routine $78FA40 TfAchievements_RefreshRowBackground }
 procedure TfAchievements.RefreshRowBackground(Index: Integer);
 begin
   if (Index >= 0) and (Index <= High(Rows)) then
@@ -294,21 +291,21 @@ begin
       if Rows[Index].Data.Achieved then SetImagePath('GI,Bm.FormAchievements.Slot.Active')
       else SetImagePath('GI,Bm.FormAchievements.Slot.Inactive');
 end;
-{ @end $539FCC }
+{ @end $78FA40 }
 
-{ @routine $53A0DC TfAchievements_SelectMusic }
+{ @routine $78FB2C TfAchievements_SelectMusic }
 procedure TfAchievements.SelectMusic;
 begin
 end;
-{ @end $53A0DC }
+{ @end $78FB2C }
 
-{ @routine $53A0E8 TfAchievements_BuildProgressBars }
+{ @routine $78FB30 TfAchievements_BuildProgressBars }
 procedure TfAchievements.BuildProgressBars(Owner: TObjectGI; MinValue, MaxValue, StoredValue, CurrentValue: Integer);
 var
   Bar: TCountBarGI;
 begin
   Bar := TCountBarGI.Create(Owner);
-  TObjectGI(Bar).SetPosition(Classes.Point(630, 60));
+  Bar.Pos := Classes.Point(630, 60);
   Bar.SetSize(Classes.Point(145, 20));
   Bar.SetPositionModeW(False);
   Bar.AfterThumbImage.SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'TrackLeft');
@@ -322,7 +319,7 @@ begin
   Bar.UpdateLayout;
   Bar.Invalidate;
   Bar := TCountBarGI.Create(Owner);
-  TObjectGI(Bar).SetPosition(Classes.Point(630, 60));
+  Bar.Pos := Classes.Point(630, 60);
   Bar.SetDepth(Bar.Depth - 1);
   Bar.SetSize(Classes.Point(145, 20));
   Bar.SetPositionModeW(False);
@@ -337,6 +334,6 @@ begin
   Bar.UpdateLayout;
   Bar.Invalidate;
 end;
-{ @end $53A0E8 }
+{ @end $78FB30 }
 
 end.

@@ -1,14 +1,13 @@
 unit fSaveManager;
-// Unit bracket (inferred): .text 0x0066275C..0x00667F51; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses Classes, GI_MessageLoop, GI_Panel, GR_Sound, Types, Windows;
 
 var
-  AutoSaveFileName: WideString = 'AutoSave.sav'; // @addr 0x87BEB4
-  QuickSaveFileNames: array[1..3] of WideString = ('QuickSave.sav', 'QuickSave2.sav', 'QuickSave3.sav'); // @addr $87BEB8
-  TurnSaveFileName: WideString = 'TurnSave.sav'; // @addr 0x87BEC4
+  AutoSaveFileName: WideString = 'AutoSave.sav'; // @addr 0x00810130
+  QuickSaveFileNames: array[1..3] of WideString = ('QuickSave.sav', 'QuickSave2.sav', 'QuickSave3.sav'); // @addr $810134
+  TurnSaveFileName: WideString = 'TurnSave.sav'; // @addr 0x00810140
 
 type
   PSMSlot = ^TSMSlot;
@@ -22,73 +21,70 @@ type
     LocalWriteTime: TFileTime; // @offset 0x18
   end;
 
-  TSaveManagerMode = (smmLoad=0, smmSave=1); // @size 0x01
-
+  TSaveManagerMode = (save_dialog_load=0, save_dialog_save=1); // @size 0x01
   TfSaveManager = class(TMessageLoopGI) // @size 0xE4
   public
     SelectedSlot: Integer; // @offset 0xD0
     Slots: TList; // @offset 0xD4  Owns PSMSlot records; an empty FileName marks the new-save slot.
-    PreviewTimer: PCallbackTimerGI; // @offset 0xD8
+    PreviewTimer: TCallbackTimerIdGI; // @offset 0xD8
     PreviewSound: TSoundBufferControl; // @offset 0xDC
     Closing: Boolean; // @offset 0xE0
 
-    constructor Create; // @addr 0x6627F8
-    destructor Destroy; override; // @addr 0x6628B4
-    procedure InitializeLayout; override; // @addr 0x662904
-    procedure OnOpen; override; // @addr 0x662BA8 @note "Waits for the save writer before scanning slots."
-    procedure OnClose; override; // @addr 0x662FE0
-    procedure SelectMusic; override; // @addr 0x667F48
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x665B58
+    constructor Create; // @addr 0x00745418
+    destructor Destroy; override; // @addr 0x007454BC
+    procedure InitializeLayout; override; // @addr 0x007454F8
+    procedure OnOpen; override; // @addr 0x0074578C @note "Waits for the save writer before scanning slots."
+    procedure OnClose; override; // @addr 0x00745B74
 
-    procedure RebuildSlotControls; // @addr 0x663178
-    procedure InitializeSlotPanel(Panel: TPanelGI); // @addr 0x663588
-    procedure RefreshSlot(SlotIndex: Integer; UnusedEditingFlag: Boolean); // @addr 0x6641F0
-    procedure CloseClicked(Sender: TObjectGI); // @addr 0x664F24
-    procedure LoadClicked(Sender: TObjectGI); // @addr 0x664F5C
-    procedure SaveClicked(Sender: TObjectGI); // @addr 0x6651E0
-    procedure DeleteClicked(Sender: TObjectGI); // @addr 0x6655CC
-    procedure SlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x6657E0
-    procedure SlotDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x665874
-    procedure SlotKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x6658B8
-    function AcceptSaveNameCharacter(Sender: TObjectGI; Character: WideChar): Boolean; // @addr 0x665BA4
-    procedure SelectSlot(SlotIndex: Integer); // @addr 0x665C04
-    procedure ClearSlotSelection; // @addr 0x6662C0
-    function AutoSaveExists: Boolean; // @addr 0x666430
-    function GetAutoSavePath: WideString; // @addr 0x66649C
-    function FindAutoSaveSlot: Integer; // @addr 0x666510 @note "Checks only the last list entry; returns -1 when absent."
-    function BuildCurrentSaveDescription: WideString; // @addr 0x6665AC @note "Requires the current player and star; station-control mode uses the player's saved docking location."
-    function BuildUniqueSavePath(const FileName: WideString; out SuffixIndex: Integer): WideString; // @addr 0x6669D0 @note "Uses the current Slots list, without rescanning disk. SuffixIndex is zero when no numbered suffix is needed."
-    function GetSaveConfigPath(const FileName: WideString): WideString; // @addr 0x666DEC
-    function QuickSaveExists(SlotIndex: Integer): Boolean; // @addr 0x666EB4
-    function GetQuickSavePath(SlotIndex: Integer): WideString; // @addr 0x666F28 @note "One-based quick-save index (1..3); unchecked."
-    function GetTurnSavePath: WideString; // @addr 0x666FA4
-    procedure SlotMouseEnter(Sender: TObjectGI); // @addr 0x667018
-    procedure SlotMouseLeave(Sender: TObjectGI); // @addr 0x66712C
-    procedure ScanSaveFiles; // @addr 0x6673BC @note "Owns TSMSlot records, newest first; optional new-save entry comes first and autosave last. Rejects malformed headers and versions outside 13..CurrentSaveVersion."
-    function IsSlotEmpty(SlotIndex: Integer): Boolean; // @addr 0x667974 @note "True for an out-of-range index or empty FileName."
-    function FindNewestSlot: Integer; // @addr 0x6679C4 @note "Returns -1 when no timestamp is greater than zero; ties retain the first match."
-    function ReadSaveVersion(FileName: WideString): Integer; // @addr 0x667A50 @note "Reads the first two strings without checking the RSG magic."
-    procedure LoadSavePreviews(FileName: WideString); // @addr 0x667B0C
-    procedure FinishPreviewDelay(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x667E4C
+    procedure RebuildSlotControls; // @addr 0x00745CC8
+    procedure InitializeSlotPanel(Panel: TPanelGI); // @addr 0x0074606C
+    procedure RefreshSlot(SlotIndex: Integer; UnusedEditingFlag: Boolean); // @addr 0x00746BE0
+    procedure CloseClicked(Sender: TObjectGI); // @addr 0x007478AC
+    procedure LoadClicked(Sender: TObjectGI); // @addr 0x007478D0
+    procedure SaveClicked(Sender: TObjectGI); // @addr 0x00747B38
+    procedure DeleteClicked(Sender: TObjectGI); // @addr 0x00747EFC
+    procedure SlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x007480D4
+    procedure SlotDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0074815C
+    procedure SlotKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x0074818C
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0074837C
+    function AcceptSaveNameCharacter(Sender: TObjectGI; Character: WideChar): Boolean; // @addr 0x007483AC
+    procedure SelectSlot(SlotIndex: Integer); // @addr 0x007483E8
+    procedure ClearSlotSelection; // @addr 0x007489DC
+    function AutoSaveExists: Boolean; // @addr 0x00748B2C
+    function GetAutoSavePath: WideString; // @addr 0x00748B90
+    function FindAutoSaveSlot: Integer; // @addr 0x00748BFC @note "Checks only the last list entry; returns -1 when absent."
+    function BuildCurrentSaveDescription: WideString; // @addr 0x00748C84 @note "Requires the current player and star; station-control mode uses the player's saved docking location."
+    function BuildUniqueSavePath(const FileName: WideString; out SuffixIndex: Integer): WideString; // @addr 0x00749078 @note "Uses the current Slots list, without rescanning disk. SuffixIndex is zero when no numbered suffix is needed."
+    function GetSaveConfigPath(const FileName: WideString): WideString; // @addr 0x00749478
+    function QuickSaveExists(SlotIndex: Integer): Boolean; // @addr 0x00749534
+    function GetQuickSavePath(SlotIndex: Integer): WideString; // @addr 0x007495A0 @note "One-based quick-save index (1..3); unchecked."
+    function GetTurnSavePath: WideString; // @addr 0x00749610
+    procedure SlotMouseEnter(Sender: TObjectGI); // @addr 0x0074967C
+    procedure SlotMouseLeave(Sender: TObjectGI); // @addr 0x0074978C
+    procedure ScanSaveFiles; // @addr 0x007499EC @note "Owns TSMSlot records, newest first; optional new-save entry comes first and autosave last. Rejects malformed headers and versions outside 13..CurrentSaveVersion."
+    function IsSlotEmpty(SlotIndex: Integer): Boolean; // @addr 0x00749F94 @note "True for an out-of-range index or empty FileName."
+    function FindNewestSlot: Integer; // @addr 0x00749FCC @note "Returns -1 when no timestamp is greater than zero; ties retain the first match."
+    function ReadSaveVersion(FileName: WideString): Integer; // @addr 0x0074A038 @note "Reads the first two strings without checking the RSG magic."
+    procedure LoadSavePreviews(FileName: WideString); // @addr 0x0074A0DC
+    procedure FinishPreviewDelay(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x0074A414
+    procedure SelectMusic; override; // @addr 0x0074A4E8
   end;
 
 implementation
 
-// @unit-initialization $8778D8
-// @unit-finalization $667F54
+// @unit-initialization $807998
+// @unit-finalization $74A4EC
 
-uses aGalaxyStruct, GR_Main, SysUtils, Math, EC_Str, EC_File, EC_Buf, EC_BlockPar,
-  GI_Main, GI_GAI, GI_Image, GI_Edit, GI_Label, GI_GraphBuf, GI_PanelScrollBar, GI_GraphButton,
-  Globals, GlobalsV, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad, fMainForm, fShip2;
+uses GI_MessageBox, GR_DX, aGalaxyStruct, GR_Main, SysUtils, Math, EC_Str, EC_File, EC_Buf, EC_BlockPar, GI_Main, GI_GAI, GI_Image, GI_Edit, GI_Label, GI_GraphBuf, GI_PanelScrollBar, GI_GraphButton, Globals, GlobalsV, aConst, aMyFunction, aPlayer, aGalaxy, aSaveLoad, fMainForm, fShip2;
 
 var
-  NewSaveNormalColor: Cardinal; // @addr $88AA58
-  NewSaveSelectedColor: Cardinal; // @addr $88AA5C
-  SaveSlotNormalColor: Cardinal; // @addr $88AA60
-  SaveSlotSelectedColor: Cardinal; // @addr $88AA64
+  NewSaveNormalColor: Cardinal; // @addr $81B8C8
+  NewSaveSelectedColor: Cardinal; // @addr $81B8CC
+  SaveSlotNormalColor: Cardinal; // @addr $81B8D0
+  SaveSlotSelectedColor: Cardinal; // @addr $81B8D4
 
 
-{ @routine $6627F8 TfSaveManager_Create }
+{ @routine $745418 TfSaveManager_Create }
 constructor TfSaveManager.Create;
 begin
   inherited;
@@ -97,18 +93,18 @@ begin
   PreviewSound := TSoundBufferControl.Create;
   PreviewSound.Configure('Sound.SaveLoadLoop',0,True);
 end;
-{ @end $6627F8 }
+{ @end $745418 }
 
-{ @routine $6628B4 TfSaveManager_Destroy }
+{ @routine $7454BC TfSaveManager_Destroy }
 destructor TfSaveManager.Destroy;
 begin
   Slots.Free;
   PreviewSound.Free;
   inherited;
 end;
-{ @end $6628B4 }
+{ @end $7454BC }
 
-{ @routine $662904 TfSaveManager_InitializeLayout }
+{ @routine $7454F8 TfSaveManager_InitializeLayout }
 procedure TfSaveManager.InitializeLayout;
 begin
   inherited;
@@ -124,9 +120,9 @@ begin
   SaveSlotSelectedColor := GetStyleColorGI('SaveManager.SlotSelected',65,121,145);
   AppendLogLineThreadSafe('ok');
 end;
-{ @end $662904 }
+{ @end $7454F8 }
 
-{ @routine $662BA8 TfSaveManager_OnOpen }
+{ @routine $74578C TfSaveManager_OnOpen }
 procedure TfSaveManager.OnOpen;
 var
   Directory: AnsiString;
@@ -138,17 +134,17 @@ begin
   (GetByName('BGBuf') as TGraphBufGI).BindExternalGraphBuf(AuxRenderBuffer);
   with GetByName('Anim') as TgaiGI do RestartPlayback;
   SelectedSlot := -1;
-  if SaveManagerMode = smmSave then SelectedSlot := 0;
+  if SaveManagerMode = save_dialog_save then SelectedSlot := 0;
   (GetByName('ButClose') as TGraphButtonGI).UpCallback := CloseClicked;
   (GetByName('ButCancel') as TGraphButtonGI).UpCallback := CloseClicked;
   with GetByName('ButLoad') as TGraphButtonGI do
   begin
-    SetActive(SaveManagerMode = smmLoad);
+    SetActive(SaveManagerMode = save_dialog_load);
     UpCallback := LoadClicked;
   end;
   with GetByName('ButSave') as TGraphButtonGI do
   begin
-    SetActive(SaveManagerMode = smmSave);
+    SetActive(SaveManagerMode = save_dialog_save);
     UpCallback := SaveClicked;
   end;
   with GetByName('ButDelete') as TGraphButtonGI do
@@ -167,16 +163,16 @@ begin
     GraphBuf.Clear;
     Invalidate;
   end;
-  GetByName('CaptionLoad').SetActive(SaveManagerMode = smmLoad);
-  GetByName('CaptionSave').SetActive(SaveManagerMode = smmSave);
+  GetByName('CaptionLoad').SetActive(SaveManagerMode = save_dialog_load);
+  GetByName('CaptionSave').SetActive(SaveManagerMode = save_dialog_save);
   if (SaveWriter <> nil) and SaveWriter.IsRunning then SaveWriter.WaitForIdle(INFINITE);
   RebuildSlotControls;
   if Slots.Count <= 0 then PreviewSound.SetVolume(1);
   Closing := False;
 end;
-{ @end $662BA8 }
+{ @end $74578C }
 
-{ @routine $662FE0 TfSaveManager_OnClose }
+{ @routine $745B74 TfSaveManager_OnClose }
 procedure TfSaveManager.OnClose;
 var
   I: Integer;
@@ -185,17 +181,17 @@ var
 begin
   for I := 0 to Slots.Count - 1 do
   begin
-    Slot := PSMSlot(Slots[I]);
+    Slot := Slots[I];
     Slot.FileName := '';
     Dispose(Slot);
   end;
   Slots.Clear;
   PreviewSound.SetVolume(0);
-  if Galaxy <> nil then Galaxy.CampaignFlag183 := 0;
-  if PreviewTimer <> nil then
+  if Galaxy <> nil then Galaxy.EditableSaveDumpRequested := 0;
+  if PreviewTimer <> 0 then
   begin
     CancelCallbackTimer(PreviewTimer);
-    PreviewTimer := nil;
+    PreviewTimer := 0;
   end;
   ScrollPanel := GetByName('PanelSlot') as TPanelScrollBarGI;
   ScrollPanel.FreeOwnedChildren;
@@ -205,9 +201,9 @@ begin
   inherited;
   Closing := False;
 end;
-{ @end $662FE0 }
+{ @end $745B74 }
 
-{ @routine $663178 TfSaveManager_RebuildSlotControls }
+{ @routine $745CC8 TfSaveManager_RebuildSlotControls }
 procedure TfSaveManager.RebuildSlotControls;
 var
   Panel: TPanelGI;
@@ -216,7 +212,7 @@ var
 begin
   ScanSaveFiles;
   if SelectedSlot < 0 then SelectedSlot := FindNewestSlot;
-  if (FindAutoSaveSlot = SelectedSlot) and (SaveManagerMode <> smmLoad) then SelectedSlot := 0;
+  if (FindAutoSaveSlot = SelectedSlot) and (SaveManagerMode <> save_dialog_load) then SelectedSlot := 0;
   if Slots.Count <= SelectedSlot then SelectedSlot := Slots.Count - 1;
   ScrollPanel := GetByName('PanelSlot') as TPanelScrollBarGI;
   ScrollPanel.KeyDownCallback := SlotKeyDown;
@@ -232,7 +228,7 @@ begin
       Panel.SetPosition(Classes.Point(0,Y));
       InitializeSlotPanel(Panel);
       Inc(Y,Panel.ClientSize.Y);
-      Panel.SetName('Slot' + IntToStr(I));
+      Panel.Name := 'Slot' + IntToStr(I);
       Panel.SetPositionModeW(True);
       RefreshSlot(I,False);
       ScrollPanel.VerticalScrollBar.SetSmallChange(Panel.ClientSize.Y);
@@ -244,7 +240,7 @@ begin
     Panel.UserValue := FindAutoSaveSlot;
     Panel.SetPosition(Classes.Point(0,0));
     InitializeSlotPanel(Panel);
-    Panel.SetName('Slot' + IntToStr(FindAutoSaveSlot));
+    Panel.Name := 'Slot' + IntToStr(FindAutoSaveSlot);
     Panel.SetPositionModeW(False);
     RefreshSlot(FindAutoSaveSlot,False);
     GetByName('PanelAutoSave').SetSize(Panel.ClientSize);
@@ -259,37 +255,37 @@ begin
   ScrollPanel.VerticalScrollBar.SetPosition(I);
   if (SelectedSlot < 0) or (Slots.Count <= SelectedSlot) then SelectedSlot := -1;
   SelectSlot(SelectedSlot);
-  FinishPreviewDelay(nil,0);
+  FinishPreviewDelay(0,0);
 end;
-{ @end $663178 }
+{ @end $745CC8 }
 
-{ @routine $663588 TfSaveManager_InitializeSlotPanel }
+{ @routine $74606C TfSaveManager_InitializeSlotPanel }
 procedure TfSaveManager.InitializeSlotPanel(Panel: TPanelGI);
 begin
-  Panel.SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)));
+  Panel.Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue));
   Panel.MouseEnterCallback := SlotMouseEnter;
   Panel.MouseLeaveCallback := SlotMouseLeave;
   Panel.LeftButtonDownCallback := SlotMouseDown;
-  if (SaveManagerMode = smmLoad) or (FindAutoSaveSlot <> Panel.UserValue) then
+  if (SaveManagerMode = save_dialog_load) or (FindAutoSaveSlot <> Panel.UserValue) then
     Panel.LeftButtonDoubleClickCallback := SlotDoubleClick;
   with TImageGI.Create(Panel) do
   begin
     SetPosition(Classes.Point(0,0));
     SetDepth(10);
-    SetImagePath('GI,Bm.FormSave2.' + GiResourceSuffix + 'Glow');
+    ImageSourcePath := 'GI,Bm.FormSave2.' + GiResourceSuffix + 'Glow';
     SetSize(GetContentSize);
     Panel.SetSize(ClientSize);
     SetActive(False);
-    SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'onmouse');
+    Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'onmouse';
   end;
   with TImageGI.Create(Panel) do
   begin
     if GiResourceVariant = 1 then SetPosition(Classes.Point(51,2))
     else SetPosition(Classes.Point(64,3));
     SetDepth(9);
-    SetImagePath('GI,Bm.FormSave2.' + GiResourceSuffix + 'SlotN');
+    ImageSourcePath := 'GI,Bm.FormSave2.' + GiResourceSuffix + 'SlotN';
     SetSize(GetContentSize);
-    SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'BG');
+    Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'BG';
   end;
   with TImageGI.Create(Panel) do
   begin
@@ -304,9 +300,9 @@ begin
       SetSize(Classes.Point(61,61));
     end;
     SetDepth(9);
-    SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Emblem');
+    Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Emblem';
   end;
-  if (SaveManagerMode = smmLoad) or (FindAutoSaveSlot = Panel.UserValue) then
+  if (SaveManagerMode = save_dialog_load) or (FindAutoSaveSlot = Panel.UserValue) then
   begin
     with TLabelGI.Create(Panel) do
     begin
@@ -317,11 +313,11 @@ begin
       else if FontDialog = 1 then SetFontName(SmoothBigFontName)
       else if FontDialog = 2 then SetFontName(SmoothHugeFontName)
       else if FontDialog >= 3 then SetFontName(SmoothIntroFontName);
-      SetTextAlignX(taxLeft);
-      SetTextAlignY(tayCenterEx);
-      SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Edit');
-      if Self.IsSlotEmpty(Panel.UserValue) then SetText('')
-      else SetText(PSMSlot(Self.Slots[Panel.UserValue]).DisplayName);
+      SetTextAlignX(text_x_left);
+      SetTextAlignY(text_y_font_center);
+      Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Edit';
+      if Self.IsSlotEmpty(Panel.UserValue) then Text := ''
+      else Text := PSMSlot(Self.Slots[Panel.UserValue]).DisplayName;
       SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
     end;
   end
@@ -336,7 +332,7 @@ begin
       else if FontDialog = 1 then SetFontName(SmoothBigFontName)
       else if FontDialog = 2 then SetFontName(SmoothHugeFontName)
       else if FontDialog >= 3 then SetFontName(SmoothIntroFontName);
-      SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Edit');
+      Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Edit';
       MaxLength := 55;
       if Self.IsSlotEmpty(Panel.UserValue) then SetText('')
       else SetText(PSMSlot(Self.Slots[Panel.UserValue]).DisplayName);
@@ -350,9 +346,9 @@ begin
     SetSize(Classes.Point(130,17));
     SetDepth(8);
     SetFontName(RangerFontName);
-    SetTextAlignX(taxCenter);
-    SetTextAlignY(tayCenterEx);
-    SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Captain');
+    SetTextAlignX(text_x_center);
+    SetTextAlignY(text_y_font_center);
+    Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Captain';
   end;
   with TLabelGI.Create(Panel) do
   begin
@@ -361,9 +357,9 @@ begin
     SetDepth(8);
     SetFontName(RangerFontName);
     SetTextColor(CurrentPixelFormat.PackRgbBytes(227,227,227));
-    SetTextAlignX(taxCenter);
-    SetTextAlignY(tayCenterEx);
-    SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Turn');
+    SetTextAlignX(text_x_center);
+    SetTextAlignY(text_y_font_center);
+    Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Turn';
   end;
   with TLabelGI.Create(Panel) do
   begin
@@ -372,9 +368,9 @@ begin
     SetDepth(8);
     SetFontName(RangerFontName);
     SetTextColor(CurrentPixelFormat.PackRgbBytes(227,227,227));
-    SetTextAlignX(taxCenter);
-    SetTextAlignY(tayCenterEx);
-    SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Money');
+    SetTextAlignX(text_x_center);
+    SetTextAlignY(text_y_font_center);
+    Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Money';
   end;
   with TLabelGI.Create(Panel) do
   begin
@@ -383,15 +379,15 @@ begin
     SetDepth(8);
     SetFontName(MiniFontName);
     SetTextColor(CurrentPixelFormat.PackRgbBytes(227,227,227));
-    SetTextAlignX(taxRight);
-    SetTextAlignY(tayCenterEx);
-    SetName('Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Date');
+    SetTextAlignX(text_x_right);
+    SetTextAlignY(text_y_font_center);
+    Name := 'Slot' + IntToStr(Cardinal(Panel.UserValue)) + 'Date';
   end;
 
 end;
-{ @end $663588 }
+{ @end $74606C }
 
-{ @routine $6641F0 TfSaveManager_RefreshSlot }
+{ @routine $746BE0 TfSaveManager_RefreshSlot }
 procedure TfSaveManager.RefreshSlot(SlotIndex: Integer; UnusedEditingFlag: Boolean);
 var
   State: WideString;
@@ -404,20 +400,20 @@ begin
       SetImagePath('GI,Bm.FormSave2.2Slot' + State);
     with GetByName('Slot' + IntToStr(SlotIndex) + 'Emblem') as TImageGI do
     begin
-      SetImagePath('GI,Bm.FormSave2.2' + PSMSlot(Slots[SlotIndex]).RaceName + State);
-      SetImageKindX(ikxCenter);
-      SetImageKindY(ikyCenter);
+      ImageSourcePath := 'GI,Bm.FormSave2.2' + PSMSlot(Slots[SlotIndex]).RaceName + State;
+      KindX := image_x_center;
+      KindY := image_y_center;
       SetActive(True);
     end;
     with GetByName('Slot' + IntToStr(SlotIndex) + 'Date') as TLabelGI do
     begin
-      if IsSlotEmpty(SlotIndex) then SetText(LocalizedText('FormSaveManager.New'))
+      if IsSlotEmpty(SlotIndex) then Text := LocalizedText('FormSaveManager.New')
       else
       begin
         FileTimeToSystemTime(PSMSlot(Slots[SlotIndex]).LocalWriteTime,Time);
-        SetText(FormatDateTime(AnsiString(LocalizedText('FormSaveManager.DateFormatStr')),SystemTimeToDateTime(Time)));
+        Text := FormatDateTime(AnsiString(LocalizedText('FormSaveManager.DateFormatStr')),SystemTimeToDateTime(Time));
       end;
-      if (SaveManagerMode = smmSave) and (SlotIndex = 0) then
+      if (SaveManagerMode = save_dialog_save) and (SlotIndex = 0) then
       begin
         if SelectedSlot = SlotIndex then SetTextColor(NewSaveSelectedColor)
         else SetTextColor(NewSaveNormalColor);
@@ -442,7 +438,7 @@ begin
     begin
       with GetByName('Slot' + IntToStr(SlotIndex) + 'Edit') as TLabelGI do
       begin
-        SetText(PSMSlot(Slots[SlotIndex]).DisplayName);
+        Text := PSMSlot(Slots[SlotIndex]).DisplayName;
         SetTextColor(Color);
       end;
     end;
@@ -450,22 +446,22 @@ begin
     begin
       if SelectedSlot = SlotIndex then
       begin
-        (GetByName('Slot' + IntToStr(SlotIndex) + 'Captain') as TLabelGI).SetText(GetPlayer.Name);
-        (GetByName('Slot' + IntToStr(SlotIndex) + 'Turn') as TLabelGI).SetText(FormatGameTurnDate(Galaxy.CurrentTurn));
-        (GetByName('Slot' + IntToStr(SlotIndex) + 'Money') as TLabelGI).SetText(IntToStr(GetPlayer.Money));
+        (GetByName('Slot' + IntToStr(SlotIndex) + 'Captain') as TLabelGI).Text := GetPlayer.Name;
+        (GetByName('Slot' + IntToStr(SlotIndex) + 'Turn') as TLabelGI).Text := FormatGameTurnDate(Galaxy.CurrentTurn);
+        (GetByName('Slot' + IntToStr(SlotIndex) + 'Money') as TLabelGI).Text := IntToStr(GetPlayer.Money);
       end
       else
       begin
-        (GetByName('Slot' + IntToStr(SlotIndex) + 'Captain') as TLabelGI).SetText('');
-        (GetByName('Slot' + IntToStr(SlotIndex) + 'Turn') as TLabelGI).SetText('');
-        (GetByName('Slot' + IntToStr(SlotIndex) + 'Money') as TLabelGI).SetText('');
+        (GetByName('Slot' + IntToStr(SlotIndex) + 'Captain') as TLabelGI).Text := '';
+        (GetByName('Slot' + IntToStr(SlotIndex) + 'Turn') as TLabelGI).Text := '';
+        (GetByName('Slot' + IntToStr(SlotIndex) + 'Money') as TLabelGI).Text := '';
       end;
     end
     else
     begin
-      (GetByName('Slot' + IntToStr(SlotIndex) + 'Captain') as TLabelGI).SetText(PSMSlot(Slots[SlotIndex]).PilotName);
-      (GetByName('Slot' + IntToStr(SlotIndex) + 'Turn') as TLabelGI).SetText(FormatGameTurnDate(PSMSlot(Slots[SlotIndex]).Turn));
-      (GetByName('Slot' + IntToStr(SlotIndex) + 'Money') as TLabelGI).SetText(IntToStr(PSMSlot(Slots[SlotIndex]).Money));
+      (GetByName('Slot' + IntToStr(SlotIndex) + 'Captain') as TLabelGI).Text := PSMSlot(Slots[SlotIndex]).PilotName;
+      (GetByName('Slot' + IntToStr(SlotIndex) + 'Turn') as TLabelGI).Text := FormatGameTurnDate(PSMSlot(Slots[SlotIndex]).Turn);
+      (GetByName('Slot' + IntToStr(SlotIndex) + 'Money') as TLabelGI).Text := IntToStr(PSMSlot(Slots[SlotIndex]).Money);
     end;
   except
     on E: Exception do
@@ -475,124 +471,119 @@ begin
     end;
   end;
 end;
-{ @end $6641F0 }
+{ @end $746BE0 }
 
-{ @routine $664F24 TfSaveManager_CloseClicked }
+{ @routine $7478AC TfSaveManager_CloseClicked }
 procedure TfSaveManager.CloseClicked(Sender: TObjectGI);
 begin
   RequestedScreenId := SaveManagerReturnScreenId;
   Closing := True;
   RequestClose(1);
 end;
-{ @end $664F24 }
+{ @end $7478AC }
 
-{ @routine $664F5C TfSaveManager_LoadClicked }
+{ @routine $7478D0 TfSaveManager_LoadClicked }
 procedure TfSaveManager.LoadClicked(Sender: TObjectGI);
 begin
   ReleaseAllTextureSurfaces;
   MainMenuScreen.LoadPanel.SelectBackgroundStyle(0);
-  if SelectedSlot >= 0 then
+  if SelectedSlot < 0 then Exit;
+  if not IsSlotEmpty(SelectedSlot) and (ReadSaveVersion(PSMSlot(Slots[SelectedSlot]).FileName) < MinimumLoadableSaveVersion) then
+    ShowMessageBoxGI(TMessageLoopGI(GetRegisteredScreenLoop(CurrentScreenId)),LanguageDataConfig.GetParamByPathOrMarker('FormSaveManager.LoadError'),messagebox_cancel or messagebox_error)
+  else if not IsSlotEmpty(SelectedSlot) then
   begin
-    if not IsSlotEmpty(SelectedSlot) and (ReadSaveVersion(PSMSlot(Slots[SelectedSlot]).FileName) < MinimumLoadableSaveVersion) then
-      ShowMessageBoxGI(TMessageLoopGI(GetRegisteredScreenLoop(CurrentScreenId)),LanguageDataConfig.GetParamByPathOrMarker('FormSaveManager.LoadError'),mbgCancel or mbgError)
-    else if not IsSlotEmpty(SelectedSlot) then
-    begin
-      PendingLoadFileName := PSMSlot(Slots[SelectedSlot]).FileName;
-      EditableSaveFileName := GetSaveConfigPath(PendingLoadFileName);
-      if SysUtils.FileExists(EditableSaveFileName) then
-        if ShowMessageBoxGI(Self,LocalizedColorText('FormSaveManager.LoadDumpConfirm'),mbgOK or mbgCancel or mbgQuestion) = mbgResultOK then
-        begin
-          EditableSaveBlock.Clear;
-          EditableSaveBlock.LoadFromTextFileWithEncodingProbe(PWideChar(EditableSaveFileName),True);
-          ApplyEditableSaveOnLoad := True;
-        end;
-      ShipScreen.SelectedHoldKind := phkEmpty;
-      ShipScreen.SelectedHoldItem := nil;
-      RequestedScreenId := screenGameLoad;
-      RequestClose(1);
-    end;
+    PendingLoadFileName := PSMSlot(Slots[SelectedSlot]).FileName;
+    EditableSaveFileName := GetSaveConfigPath(PendingLoadFileName);
+    if SysUtils.FileExists(EditableSaveFileName) then
+      if ShowMessageBoxGI(Self,LocalizedColorText('FormSaveManager.LoadDumpConfirm'),messagebox_ok or messagebox_cancel or messagebox_question) = messagebox_result_ok then
+      begin
+        EditableSaveBlock.Clear;
+        EditableSaveBlock.LoadFromTextFileWithEncodingProbe(PWideChar(EditableSaveFileName),True);
+        ApplyEditableSaveOnLoad := True;
+      end;
+    ShipScreen.SelectedHoldKind := hold_empty;
+    ShipScreen.SelectedHoldItem := nil;
+    RequestedScreenId := screen_save_loading;
+    RequestClose(1);
   end;
 end;
-{ @end $664F5C }
+{ @end $7478D0 }
 
-{ @routine $6651E0 TfSaveManager_SaveClicked }
+{ @routine $747B38 TfSaveManager_SaveClicked }
 procedure TfSaveManager.SaveClicked(Sender: TObjectGI);
 var
   Saved: Boolean;
   FileName, Description: WideString;
   SuffixIndex: Integer;
 begin
-  if SelectedSlot >= 0 then
+  if SelectedSlot < 0 then Exit;
+  if not IsSlotEmpty(SelectedSlot) then
   begin
-    if not IsSlotEmpty(SelectedSlot) then
-    begin
-      SysUtils.DeleteFile(AnsiString(PSMSlot(Slots[SelectedSlot]).FileName));
-      PSMSlot(Slots[SelectedSlot]).FileName := '';
-    end;
-    FileName := TrimWideString((GetByName('Slot' + IntToStr(SelectedSlot) + 'Edit') as TEditGI).Text);
-    if FileName = '' then SetFocusedControl(GetByName('Slot' + IntToStr(SelectedSlot) + 'Edit'))
-    else
-    begin
-      Description := FileName;
-      FileName := RemoveWideStringChars(FileName,'<>"/\:');
-      if RunningUnderWine or ((UserSettingsConfig.CountParams('TransliterateSaveNames') > 0) and
-        ParseEnabledNameGI(TrimWideString(UserSettingsConfig.GetParamByPathOrMarker('TransliterateSaveNames')))) then
-        FileName := TransliterateCyrillicToLatin(FileName);
-      FileName := BuildUniqueSavePath(GetGameUserDirectory + 'save\' + FileName + '.sav',SuffixIndex);
-      if SuffixIndex > 0 then Description := Description + ' (' + IntToStr(SuffixIndex) + ')';
-      Saved := SaveGameToFile(FileName,Description);
-      if not Saved then
-        ShowMessageBoxGI(Self,LanguageDataConfig.GetParamByPathOrMarker('FormSaveManager.SaveError'),mbgOK or mbgError);
-      CloseClicked(Sender);
-    end;
+    SysUtils.DeleteFile(AnsiString(PSMSlot(Slots[SelectedSlot]).FileName));
+    PSMSlot(Slots[SelectedSlot]).FileName := '';
+  end;
+  FileName := TrimWideString((GetByName('Slot' + IntToStr(SelectedSlot) + 'Edit') as TEditGI).Text);
+  if FileName = '' then SetFocusedControl(GetByName('Slot' + IntToStr(SelectedSlot) + 'Edit'))
+  else
+  begin
+    Description := FileName;
+    FileName := RemoveWideStringChars(FileName,'<>"/\:');
+    if RunningUnderWine or ((UserSettingsConfig.CountParams('TransliterateSaveNames') > 0) and
+      ParseEnabledNameGI(TrimWideString(UserSettingsConfig.GetParamByPathOrMarker('TransliterateSaveNames')))) then
+      FileName := TransliterateCyrillicToLatin(FileName);
+    FileName := BuildUniqueSavePath(GetGameUserDirectory + 'save\' + FileName + '.sav',SuffixIndex);
+    if SuffixIndex > 0 then Description := Description + ' (' + IntToStr(SuffixIndex) + ')';
+    Saved := SaveGameToFile(FileName,Description);
+    if not Saved then
+      ShowMessageBoxGI(Self,LanguageDataConfig.GetParamByPathOrMarker('FormSaveManager.SaveError'),messagebox_ok or messagebox_error);
+    CloseClicked(Sender);
   end;
 end;
-{ @end $6651E0 }
+{ @end $747B38 }
 
-{ @routine $6655CC TfSaveManager_DeleteClicked }
+{ @routine $747EFC TfSaveManager_DeleteClicked }
 procedure TfSaveManager.DeleteClicked(Sender: TObjectGI);
 var
   WasAutoSave: Boolean;
 begin
-  if (SelectedSlot >= 0) and not IsSlotEmpty(SelectedSlot) then
-    if ShowMessageBoxGI(Self,LanguageDataConfig.GetParamByPathOrMarker('FormSaveManager.QueryDelete'),mbgOK or mbgCancel or mbgQuestion) = mbgResultOK then
-    begin
-      if (FindAutoSaveSlot = SelectedSlot) and (SaveManagerMode = smmLoad) then WasAutoSave := True else WasAutoSave := False;
-      SysUtils.DeleteFile(AnsiString(PSMSlot(Slots[SelectedSlot]).FileName));
-      if SysUtils.FileExists(GetSaveConfigPath(PSMSlot(Slots[SelectedSlot]).FileName)) then
-        SysUtils.DeleteFile(AnsiString(GetSaveConfigPath(PSMSlot(Slots[SelectedSlot]).FileName)));
-      if WasAutoSave then SelectedSlot := 0;
-      RebuildSlotControls;
-    end;
+  if SelectedSlot < 0 then Exit;
+  if IsSlotEmpty(SelectedSlot) then Exit;
+  if ShowMessageBoxGI(Self,LanguageDataConfig.GetParamByPathOrMarker('FormSaveManager.QueryDelete'),messagebox_ok or messagebox_cancel or messagebox_question) <> messagebox_result_ok then Exit;
+  if (SelectedSlot = FindAutoSaveSlot) and (SaveManagerMode = save_dialog_load) then WasAutoSave := True else WasAutoSave := False;
+  SysUtils.DeleteFile(AnsiString(PSMSlot(Slots[SelectedSlot]).FileName));
+  if SysUtils.FileExists(GetSaveConfigPath(PSMSlot(Slots[SelectedSlot]).FileName)) then
+    SysUtils.DeleteFile(AnsiString(GetSaveConfigPath(PSMSlot(Slots[SelectedSlot]).FileName)));
+  if WasAutoSave then SelectedSlot := 0;
+  RebuildSlotControls;
 end;
-{ @end $6655CC }
+{ @end $747EFC }
 
-{ @routine $6657E0 TfSaveManager_SlotMouseDown }
+{ @routine $7480D4 TfSaveManager_SlotMouseDown }
 procedure TfSaveManager.SlotMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
-  if not Closing and ((SaveManagerMode = smmLoad) or (FindAutoSaveSlot <> Sender.UserValue)) then
+  if not Closing and ((SaveManagerMode = save_dialog_load) or (FindAutoSaveSlot <> Sender.UserValue)) then
   begin
     SoundManager.PlaySound('Sound.ButtonClick');
     SelectSlot(Sender.UserValue);
   end;
 end;
-{ @end $6657E0 }
+{ @end $7480D4 }
 
-{ @routine $665874 TfSaveManager_SlotDoubleClick }
+{ @routine $74815C TfSaveManager_SlotDoubleClick }
 procedure TfSaveManager.SlotDoubleClick(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
-  if SaveManagerMode = smmSave then SaveClicked(Sender) else LoadClicked(Sender);
+  if SaveManagerMode = save_dialog_save then SaveClicked(Sender) else LoadClicked(Sender);
 end;
-{ @end $665874 }
+{ @end $74815C }
 
-{ @routine $6658B8 TfSaveManager_SlotKeyDown }
+{ @routine $74818C TfSaveManager_SlotKeyDown }
 procedure TfSaveManager.SlotKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_DOWN then
   begin
     if SelectedSlot < 0 then SelectSlot(0)
-    else if ((SaveManagerMode = smmLoad) or (FindAutoSaveSlot < 0)) and (Slots.Count - 1 <= SelectedSlot) then SelectSlot(0)
-    else if (SaveManagerMode <> smmLoad) and (FindAutoSaveSlot >= 0) and (Slots.Count - 2 <= SelectedSlot) then SelectSlot(0)
+    else if ((SaveManagerMode = save_dialog_load) or (FindAutoSaveSlot < 0)) and (Slots.Count - 1 <= SelectedSlot) then SelectSlot(0)
+    else if (SaveManagerMode <> save_dialog_load) and (FindAutoSaveSlot >= 0) and (Slots.Count - 2 <= SelectedSlot) then SelectSlot(0)
     else SelectSlot(SelectedSlot + 1);
   end
   else if Key = VK_UP then
@@ -600,7 +591,7 @@ begin
     if SelectedSlot < 0 then SelectSlot(Slots.Count - 1)
     else if SelectedSlot = 0 then
     begin
-      if (SaveManagerMode = smmLoad) or (FindAutoSaveSlot < 0) then
+      if (SaveManagerMode = save_dialog_load) or (FindAutoSaveSlot < 0) then
       begin
         if Slots.Count - 1 <> SelectedSlot then SelectSlot(Slots.Count - 1);
       end
@@ -614,7 +605,7 @@ begin
   end
   else if Key = VK_NEXT then
   begin
-    if (SaveManagerMode = smmLoad) or (FindAutoSaveSlot < 0) then
+    if (SaveManagerMode = save_dialog_load) or (FindAutoSaveSlot < 0) then
     begin
       if Slots.Count - 1 <> SelectedSlot then SelectSlot(Slots.Count - 1);
     end
@@ -624,29 +615,29 @@ begin
   else if Key = VK_ESCAPE then CloseClicked(Sender)
   else if Key = VK_RETURN then
   begin
-    if SaveManagerMode = smmSave then SaveClicked(Sender) else LoadClicked(Sender);
+    if SaveManagerMode = save_dialog_save then SaveClicked(Sender) else LoadClicked(Sender);
   end;
 end;
-{ @end $6658B8 }
+{ @end $74818C }
 
-{ @routine $665B58 TfSaveManager_ProcessMouseWheel }
+{ @routine $74837C TfSaveManager_ProcessMouseWheel }
 procedure TfSaveManager.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then SlotKeyDown(nil,VK_UP)
   else if Delta = -WHEEL_DELTA then SlotKeyDown(nil,VK_DOWN);
 end;
-{ @end $665B58 }
+{ @end $74837C }
 
-{ @routine $665BA4 TfSaveManager_AcceptSaveNameCharacter }
+{ @routine $7483AC TfSaveManager_AcceptSaveNameCharacter }
 function TfSaveManager.AcceptSaveNameCharacter(Sender: TObjectGI; Character: WideChar): Boolean;
 begin
   Result := (Character <> '\') and (Character <> '/') and (Character <> ':') and
     (Character <> '*') and (Character <> '?') and (Character <> '"') and
     (Character <> '<') and (Character <> '>') and (Character <> '|');
 end;
-{ @end $665BA4 }
+{ @end $7483AC }
 
-{ @routine $665C04 TfSaveManager_SelectSlot }
+{ @routine $7483E8 TfSaveManager_SelectSlot }
 procedure TfSaveManager.SelectSlot(SlotIndex: Integer);
 var
   ScrollPanel: TPanelScrollBarGI;
@@ -657,87 +648,85 @@ begin
   (GetByName('ButDelete') as TGraphButtonGI).SetDisabled(IsSlotEmpty(SlotIndex));
   (GetByName('ButLoad') as TGraphButtonGI).SetDisabled(IsSlotEmpty(SlotIndex));
   (GetByName('ButSave') as TGraphButtonGI).SetDisabled((SlotIndex < 0) or (Slots.Count <= SlotIndex));
-  if (SelectedSlot >= 0) and (Slots.Count > SelectedSlot) then
+  if (SelectedSlot < 0) or (Slots.Count <= SelectedSlot) then Exit;
+  ScrollPanel := GetByName('PanelSlot') as TPanelScrollBarGI;
+  if FindAutoSaveSlot <> SlotIndex then
+    with GetByName('Slot' + IntToStr(SlotIndex)) as TPanelGI do
+      ScrollPanel.ScrollRectIntoView(GetLocalBounds);
+  RefreshSlot(SlotIndex,SaveManagerMode = save_dialog_save);
+  if GetByName('Slot' + IntToStr(SlotIndex) + 'Edit') is TEditGI then
   begin
-    ScrollPanel := GetByName('PanelSlot') as TPanelScrollBarGI;
-    if FindAutoSaveSlot <> SlotIndex then
-      with GetByName('Slot' + IntToStr(SlotIndex)) as TPanelGI do
-        ScrollPanel.ScrollRectIntoView(GetLocalBounds);
-    RefreshSlot(SlotIndex,SaveManagerMode = smmSave);
-    if GetByName('Slot' + IntToStr(SlotIndex) + 'Edit') is TEditGI then
-    begin
-      if IsSlotEmpty(SlotIndex) then
-        with GetByName('Slot' + IntToStr(SlotIndex) + 'Edit') as TEditGI do SetText(BuildCurrentSaveDescription);
-      SetFocusedControl(GetByName('Slot' + IntToStr(SlotIndex) + 'Edit'));
-    end;
-    if not IsSlotEmpty(SlotIndex) then
-    begin
-      if PreviewTimer <> nil then
-      begin
-        CancelCallbackTimer(PreviewTimer);
-        PreviewTimer := nil;
-      end;
-      LoadSavePreviews(PSMSlot(Slots[SlotIndex]).FileName);
-    end
-    else if (SelectedSlot = 0) and (SaveManagerMode = smmSave) then
-    begin
-      with GetByName('GameImage') as TGraphBufGI do
-      begin
-        GraphBuf.Clear;
-        GraphBuf.AllocateRgb(SavePreviewGraph.Width,SavePreviewGraph.Height,SavePreviewGraph.PitchBytes);
-        Windows.CopyMemory(GraphBuf.GetPixels,SavePreviewGraph.GetPixels,GraphBuf.Height * GraphBuf.PitchBytes);
-        GraphBuf.RescaleRgb(ClientSize.X,ClientSize.Y);
-        GraphBuf.ConvertRgbTo565;
-        Invalidate;
-        SetActive(False);
-      end;
-      with GetByName('GameImage2') as TGraphBufGI do
-      begin
-        GraphBuf.Clear;
-        GraphBuf.AllocateRgb(SecondarySavePreviewGraph.Width,SecondarySavePreviewGraph.Height,SecondarySavePreviewGraph.PitchBytes);
-        Windows.CopyMemory(GraphBuf.GetPixels,SecondarySavePreviewGraph.GetPixels,GraphBuf.Height * GraphBuf.PitchBytes);
-        GraphBuf.RescaleRgb(ClientSize.X,ClientSize.Y);
-        GraphBuf.ConvertRgbTo565;
-        Invalidate;
-        SetActive(False);
-      end;
-      if PreviewTimer <> nil then
-      begin
-        CancelCallbackTimer(PreviewTimer);
-        PreviewTimer := nil;
-      end;
-      PreviewTimer := ScheduleCallbackTimer(250,250,FinishPreviewDelay);
-      PreviewSound.SetVolume(1);
-    end
-    else
-    begin
-      with GetByName('GameImage') as TGraphBufGI do
-      begin
-        GraphBuf.Clear;
-        Invalidate;
-        SetActive(False);
-      end;
-      with GetByName('GameImage2') as TGraphBufGI do
-      begin
-        GraphBuf.Clear;
-        Invalidate;
-        SetActive(False);
-      end;
-    end;
-    PostMouseMoveMessage;
+    if IsSlotEmpty(SlotIndex) then
+      with GetByName('Slot' + IntToStr(SlotIndex) + 'Edit') as TEditGI do SetText(BuildCurrentSaveDescription);
+    SetFocusedControl(GetByName('Slot' + IntToStr(SlotIndex) + 'Edit'));
   end;
+  if not IsSlotEmpty(SlotIndex) then
+  begin
+    if PreviewTimer <> 0 then
+    begin
+      CancelCallbackTimer(PreviewTimer);
+      PreviewTimer := 0;
+    end;
+    LoadSavePreviews(PSMSlot(Slots[SlotIndex]).FileName);
+  end
+  else if (SelectedSlot = 0) and (SaveManagerMode = save_dialog_save) then
+  begin
+    with GetByName('GameImage') as TGraphBufGI do
+    begin
+      GraphBuf.Clear;
+      GraphBuf.AllocateRgb(SavePreviewGraph.Width,SavePreviewGraph.Height,SavePreviewGraph.PitchBytes);
+      Windows.CopyMemory(GraphBuf.GetPixels,SavePreviewGraph.GetPixels,GraphBuf.Height * GraphBuf.PitchBytes);
+      GraphBuf.RescaleRgb(ClientSize.X,ClientSize.Y);
+      GraphBuf.ConvertRgbTo565;
+      Invalidate;
+      SetActive(False);
+    end;
+    with GetByName('GameImage2') as TGraphBufGI do
+    begin
+      GraphBuf.Clear;
+      GraphBuf.AllocateRgb(SecondarySavePreviewGraph.Width,SecondarySavePreviewGraph.Height,SecondarySavePreviewGraph.PitchBytes);
+      Windows.CopyMemory(GraphBuf.GetPixels,SecondarySavePreviewGraph.GetPixels,GraphBuf.Height * GraphBuf.PitchBytes);
+      GraphBuf.RescaleRgb(ClientSize.X,ClientSize.Y);
+      GraphBuf.ConvertRgbTo565;
+      Invalidate;
+      SetActive(False);
+    end;
+    if PreviewTimer <> 0 then
+    begin
+      CancelCallbackTimer(PreviewTimer);
+      PreviewTimer := 0;
+    end;
+    PreviewTimer := ScheduleCallbackTimer(250,250,FinishPreviewDelay);
+    PreviewSound.SetVolume(1);
+  end
+  else
+  begin
+    with GetByName('GameImage') as TGraphBufGI do
+    begin
+      GraphBuf.Clear;
+      Invalidate;
+      SetActive(False);
+    end;
+    with GetByName('GameImage2') as TGraphBufGI do
+    begin
+      GraphBuf.Clear;
+      Invalidate;
+      SetActive(False);
+    end;
+  end;
+  PostMouseMoveMessage;
 end;
-{ @end $665C04 }
+{ @end $7483E8 }
 
-{ @routine $6662C0 TfSaveManager_ClearSlotSelection }
+{ @routine $7489DC TfSaveManager_ClearSlotSelection }
 procedure TfSaveManager.ClearSlotSelection;
 var
   PreviousSlot: Integer;
 begin
-  if PreviewTimer <> nil then
+  if PreviewTimer <> 0 then
   begin
     CancelCallbackTimer(PreviewTimer);
-    PreviewTimer := nil;
+    PreviewTimer := 0;
   end;
   GetByName('GameImage').SetActive(False);
   GetByName('GameImage2').SetActive(False);
@@ -749,32 +738,31 @@ begin
     RefreshSlot(PreviousSlot,False);
   end;
 end;
-{ @end $6662C0 }
+{ @end $7489DC }
 
-{ @routine $666430 TfSaveManager_AutoSaveExists }
+{ @routine $748B2C TfSaveManager_AutoSaveExists }
 function TfSaveManager.AutoSaveExists: Boolean;
 begin
   Result := SysUtils.FileExists(GetAutoSavePath);
 end;
-{ @end $666430 }
+{ @end $748B2C }
 
-{ @routine $66649C TfSaveManager_GetAutoSavePath }
+{ @routine $748B90 TfSaveManager_GetAutoSavePath }
 function TfSaveManager.GetAutoSavePath: WideString;
 begin
   Result := GetGameUserDirectory + 'save\' + AutoSaveFileName;
 end;
-{ @end $66649C }
+{ @end $748B90 }
 
-{ @routine $666510 TfSaveManager_FindAutoSaveSlot }
+{ @routine $748BFC TfSaveManager_FindAutoSaveSlot }
 function TfSaveManager.FindAutoSaveSlot: Integer;
 begin
   Result := -1;
-  if Slots.Count > 0 then
-    if PSMSlot(Slots[Slots.Count - 1]).FileName = GetAutoSavePath then Result := Slots.Count - 1;
+  if (Slots.Count > 0) and (PSMSlot(Slots[Slots.Count - 1]).FileName = GetAutoSavePath) then Result := Slots.Count - 1;
 end;
-{ @end $666510 }
+{ @end $748BFC }
 
-{ @routine $6665AC TfSaveManager_BuildCurrentSaveDescription }
+{ @routine $748C84 TfSaveManager_BuildCurrentSaveDescription }
 function TfSaveManager.BuildCurrentSaveDescription: WideString;
 begin
   if GetPlayer.RuinsMode = 0 then
@@ -825,9 +813,9 @@ begin
   Result := ReplaceAllWideString(Result,'<Constellation>',GetPlayer.CurrentStar.Constellation.GetName);
   Result := ReplaceAllWideString(Result,'<Player>',GetPlayer.Name);
 end;
-{ @end $6665AC }
+{ @end $748C84 }
 
-{ @routine $6669D0 TfSaveManager_BuildUniqueSavePath }
+{ @routine $749078 TfSaveManager_BuildUniqueSavePath }
 function TfSaveManager.BuildUniqueSavePath(const FileName: WideString; out SuffixIndex: Integer): WideString;
 var
   I, ExistingSuffix, Parts: Integer;
@@ -876,9 +864,9 @@ begin
     else Result := Directory + '\' + BaseName + ' (' + IntToStr(SuffixIndex) + ').' + Extension;
   end;
 end;
-{ @end $6669D0 }
+{ @end $749078 }
 
-{ @routine $666DEC TfSaveManager_GetSaveConfigPath }
+{ @routine $749478 TfSaveManager_GetSaveConfigPath }
 function TfSaveManager.GetSaveConfigPath(const FileName: WideString): WideString;
 var
   Directory, BaseName, Extension: WideString;
@@ -888,46 +876,46 @@ begin
   Extension := 'txt';
   Result := Directory + '\' + BaseName + '.' + Extension;
 end;
-{ @end $666DEC }
+{ @end $749478 }
 
-{ @routine $666EB4 TfSaveManager_QuickSaveExists }
+{ @routine $749534 TfSaveManager_QuickSaveExists }
 function TfSaveManager.QuickSaveExists(SlotIndex: Integer): Boolean;
 begin
   Result := SysUtils.FileExists(GetQuickSavePath(SlotIndex));
 end;
-{ @end $666EB4 }
+{ @end $749534 }
 
-{ @routine $666F28 TfSaveManager_GetQuickSavePath }
+{ @routine $7495A0 TfSaveManager_GetQuickSavePath }
 function TfSaveManager.GetQuickSavePath(SlotIndex: Integer): WideString;
 begin
   Result := GetGameUserDirectory + 'save\' + QuickSaveFileNames[SlotIndex];
 end;
-{ @end $666F28 }
+{ @end $7495A0 }
 
-{ @routine $666FA4 TfSaveManager_GetTurnSavePath }
+{ @routine $749610 TfSaveManager_GetTurnSavePath }
 function TfSaveManager.GetTurnSavePath: WideString;
 begin
   Result := GetGameUserDirectory + 'save\' + TurnSaveFileName;
 end;
-{ @end $666FA4 }
+{ @end $749610 }
 
-{ @routine $667018 TfSaveManager_SlotMouseEnter }
+{ @routine $74967C TfSaveManager_SlotMouseEnter }
 procedure TfSaveManager.SlotMouseEnter(Sender: TObjectGI);
 begin
-  GetByName('Slot' + IntToStr(Cardinal(Sender.UserValue)) + 'onmouse').SetActive((FindAutoSaveSlot <> Sender.UserValue) or (SaveManagerMode <> smmSave));
+  GetByName('Slot' + IntToStr(Cardinal(Sender.UserValue)) + 'onmouse').SetActive((FindAutoSaveSlot <> Sender.UserValue) or (SaveManagerMode <> save_dialog_save));
   SoundManager.PlaySound('Sound.ButtonEnter');
 end;
-{ @end $667018 }
+{ @end $74967C }
 
-{ @routine $66712C TfSaveManager_SlotMouseLeave }
+{ @routine $74978C TfSaveManager_SlotMouseLeave }
 procedure TfSaveManager.SlotMouseLeave(Sender: TObjectGI);
 begin
   GetByName('Slot' + IntToStr(Cardinal(Sender.UserValue)) + 'onmouse').SetActive(False);
   SoundManager.PlaySound('Sound.ButtonLeave');
 end;
-{ @end $66712C }
+{ @end $74978C }
 
-{ @routine $6673BC TfSaveManager_ScanSaveFiles }
+{ @routine $7499EC TfSaveManager_ScanSaveFiles }
 procedure TfSaveManager.ScanSaveFiles;
 var
   Slot: PSMSlot;
@@ -939,8 +927,8 @@ var
   AutoPath: WideString;
   FindData: TWin32FindData;
 
-  // @nested $667220 InsertScannedSaveSlotByTime
-  procedure InsertScannedSaveSlotByTime; // @addr 0x667220 @calls "0x66783A" @note "Nested helper of TfSaveManager.ScanSaveFiles; requires its parent stack frame."
+  // @nested $74987C InsertScannedSaveSlotByTime
+  procedure InsertScannedSaveSlotByTime; // @addr 0x0074987C @calls "0x00749E5B" @note "Nested helper of TfSaveManager.ScanSaveFiles; requires its parent stack frame."
   var
     Low, High, Middle, Comparison: Integer;
     OtherSlot: PSMSlot;
@@ -953,7 +941,7 @@ var
     end;
     Time := Slot.LocalWriteTime;
     Low := 0;
-    OtherSlot := PSMSlot(Slots[0]);
+    OtherSlot := Slots[0];
     Comparison := CompareFileTime(OtherSlot.LocalWriteTime,Time);
     if Comparison <= 0 then
     begin
@@ -961,7 +949,7 @@ var
       Exit;
     end;
     High := Slots.Count - 1;
-    OtherSlot := PSMSlot(Slots[High]);
+    OtherSlot := Slots[High];
     Comparison := CompareFileTime(OtherSlot.LocalWriteTime,Time);
     if Comparison >= 0 then
     begin
@@ -976,7 +964,7 @@ var
         Exit;
       end;
       Middle := (Low + High) div 2;
-      OtherSlot := PSMSlot(Slots[Middle]);
+      OtherSlot := Slots[Middle];
       Comparison := CompareFileTime(OtherSlot.LocalWriteTime,Time);
       if Comparison = 0 then
       begin
@@ -996,16 +984,16 @@ begin
   NewSlot := nil;
   for I := 0 to Slots.Count - 1 do
   begin
-    Slot := PSMSlot(Slots[I]);
+    Slot := Slots[I];
     Slot.FileName := '';
     Dispose(Slot);
   end;
   Slots.Clear;
-  if SaveManagerMode = smmSave then
+  if SaveManagerMode = save_dialog_save then
   begin
     New(NewSlot);
-    if GetPlayer.OwnerId = oiPirate then
-      NewSlot.RaceName := OwnerInfo[oiPirate].InternalName + OwnerInfo[RaceToOwner(GetPlayer.PilotRace)].InternalName
+    if GetPlayer.OwnerId = owner_pirate then
+      NewSlot.RaceName := OwnerInfo[owner_pirate].InternalName + OwnerInfo[RaceToOwner(GetPlayer.PilotRace)].InternalName
     else NewSlot.RaceName := OwnerInfo[GetPlayer.OwnerId].InternalName;
   end;
   try
@@ -1066,17 +1054,17 @@ begin
   if NewSlot <> nil then Slots.Insert(0,NewSlot);
   if AutoSlot <> nil then Slots.Add(AutoSlot);
 end;
-{ @end $6673BC }
+{ @end $7499EC }
 
-{ @routine $667974 TfSaveManager_IsSlotEmpty }
+{ @routine $749F94 TfSaveManager_IsSlotEmpty }
 function TfSaveManager.IsSlotEmpty(SlotIndex: Integer): Boolean;
 begin
   if (SlotIndex < 0) or (Slots.Count <= SlotIndex) then Result := True
   else Result := PSMSlot(Slots[SlotIndex]).FileName = '';
 end;
-{ @end $667974 }
+{ @end $749F94 }
 
-{ @routine $6679C4 TfSaveManager_FindNewestSlot }
+{ @routine $749FCC TfSaveManager_FindNewestSlot }
 function TfSaveManager.FindNewestSlot: Integer;
 var
   I: Integer;
@@ -1092,9 +1080,9 @@ begin
       Result := I;
     end;
 end;
-{ @end $6679C4 }
+{ @end $749FCC }
 
-{ @routine $667A50 TfSaveManager_ReadSaveVersion }
+{ @routine $74A038 TfSaveManager_ReadSaveVersion }
 function TfSaveManager.ReadSaveVersion(FileName: WideString): Integer;
 var
   FileObject: TFileEC;
@@ -1108,9 +1096,9 @@ begin
   FileObject.ReleaseHandle;
   FileObject.Free;
 end;
-{ @end $667A50 }
+{ @end $74A038 }
 
-{ @routine $667B0C TfSaveManager_LoadSavePreviews }
+{ @routine $74A0DC TfSaveManager_LoadSavePreviews }
 procedure TfSaveManager.LoadSavePreviews(FileName: WideString);
 var
   FileObject: TFileEC;
@@ -1172,26 +1160,26 @@ begin
   end;
   FileObject.Free;
   Buffer.Free;
-  if PreviewTimer <> nil then
+  if PreviewTimer <> 0 then
   begin
     CancelCallbackTimer(PreviewTimer);
-    PreviewTimer := nil;
+    PreviewTimer := 0;
   end;
   PreviewTimer := ScheduleCallbackTimer(250,250,FinishPreviewDelay);
   PreviewSound.SetVolume(1);
 end;
-{ @end $667B0C }
+{ @end $74A0DC }
 
-{ @routine $667E4C TfSaveManager_FinishPreviewDelay }
-procedure TfSaveManager.FinishPreviewDelay(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $74A414 TfSaveManager_FinishPreviewDelay }
+procedure TfSaveManager.FinishPreviewDelay(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
   PreviewSound.SetVolume(0);
-  if PreviewTimer <> nil then
+  if PreviewTimer <> 0 then
   begin
     CancelCallbackTimer(PreviewTimer);
-    PreviewTimer := nil;
+    PreviewTimer := 0;
   end;
-  if not IsSlotEmpty(SelectedSlot) or ((SelectedSlot = 0) and (SaveManagerMode = smmSave)) then
+  if not IsSlotEmpty(SelectedSlot) or ((SelectedSlot = 0) and (SaveManagerMode = save_dialog_save)) then
   begin
     GetByName('GameImage').SetActive(True);
     GetByName('GameImage2').SetActive(True);
@@ -1202,13 +1190,13 @@ begin
     GetByName('GameImage2').SetActive(False);
   end;
 end;
-{ @end $667E4C }
+{ @end $74A414 }
 
-{ @routine $667F48 TfSaveManager_SelectMusic }
+{ @routine $74A4E8 TfSaveManager_SelectMusic }
 procedure TfSaveManager.SelectMusic;
 begin
 
 end;
-{ @end $667F48 }
+{ @end $74A4E8 }
 
 end.

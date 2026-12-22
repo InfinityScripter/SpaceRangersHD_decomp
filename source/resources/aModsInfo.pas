@@ -1,6 +1,4 @@
 unit aModsInfo;
-// Unit bracket (inferred): .text 0x005EFD2C..0x005F21B9; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native TModInfo RTTI and module-manager accesses establish the class layout.
 
 interface
 
@@ -32,34 +30,32 @@ type
     ReferencedAsConflict: Boolean; // @offset $45
     ReferencedAsDependency: Boolean; // @offset $46
     Selected: Boolean; // @offset $47
-    constructor Create; // @addr $5EFE4C
-    destructor Destroy; override; // @addr $5EFF74
-    function GetDisplayName: WideString; // @addr $5EFFDC
-    function GetConflict(Index, VariantIndex: Integer): TModInfo; // @addr $5F0038
-    function GetDependency(Index, VariantIndex: Integer): TModInfo; // @addr $5F013C
+    constructor Create; // @addr $517844
+    destructor Destroy; override; // @addr $517920
+    function GetDisplayName: WideString; // @addr $517978
+    function GetConflict(Index: Integer; VariantIndex: Integer): TModInfo; // @addr $5179C4
+    function GetDependency(Index: Integer; VariantIndex: Integer): TModInfo; // @addr $517A90
   end;
 
-function FindOrInsertModFolder(Folder: WideString): Integer; // @addr $5F0240
-function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean; // @addr $5F07E8
-procedure ScanModFolders(Folder, Prefix: WideString); // @addr $5F14F8
-procedure InitializeModInfos; // @addr $5F1734
-
 var
-  ModInfos: TList = nil; // @addr $87BE2C @note "Owns the TModInfo objects."
-  SelectedModInfos: TList = nil; // @addr $87BE30 @note "Non-owning references into ModInfos."
-  ModIdCounts: TBlockParEC = nil; // @addr $87BE34
-  ModConflictIndex: TBlockParEC = nil; // @addr $87BE38 @note "Maps declared conflict IDs to matching mod indices."
-  ModDependencyIndex: TBlockParEC = nil; // @addr $87BE3C @note "Maps required mod IDs to matching mod indices."
-  ModInfosInitialized: Boolean = False; // @addr $87BE40
-
-procedure ClearModInfoState; // @addr $5F2118 @note "Frees mod objects and clears the existing containers, retaining their allocation for reload."
+  ModInfos: TList = nil; // @addr $80E93C @note "Owns the TModInfo objects."
+  SelectedModInfos: TList = nil; // @addr $80E940 @note "Non-owning references into ModInfos."
+  ModIdCounts: TBlockParEC = nil; // @addr $80E944
+  ModConflictIndex: TBlockParEC = nil; // @addr $80E948 @note "Maps declared conflict IDs to matching mod indices."
+  ModDependencyIndex: TBlockParEC = nil; // @addr $80E94C @note "Maps required mod IDs to matching mod indices."
+  ModInfosInitialized: Boolean = False; // @addr $80E950
+function FindOrInsertModFolder(Folder: WideString): Integer; // @addr $517B5C
+function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean; // @addr $518098
+procedure ScanModFolders(Folder: WideString; Prefix: WideString); // @addr $518D44
+procedure InitializeModInfos; // @addr $518F5C
+procedure ClearModInfoState; // @addr $519818 @note "Frees mod objects and clears the existing containers, retaining their allocation for reload."
 
 implementation
 
 uses Windows, SysUtils, EC_Str, EC_Expression, GR_Main;
 
 
-{ @routine $5EFE4C TModInfo_Create }
+{ @routine $517844 TModInfo_Create }
 constructor TModInfo.Create;
 begin
   inherited Create;
@@ -86,26 +82,26 @@ begin
   ReferencedAsDependency := False;
   Selected := False;
 end;
-{ @end $5EFE4C }
+{ @end $517844 }
 
-{ @routine $5EFF74 TModInfo_Destroy }
+{ @routine $517920 TModInfo_Destroy }
 destructor TModInfo.Destroy;
 begin
   SetLength(Dependencies, 0);
   SetLength(Conflicts, 0);
   inherited Destroy;
 end;
-{ @end $5EFF74 }
+{ @end $517920 }
 
-{ @routine $5EFFDC TModInfo_GetDisplayName }
+{ @routine $517978 TModInfo_GetDisplayName }
 function TModInfo.GetDisplayName: WideString;
 begin
   if Name <> '' then Result := Name
   else Result := '[' + Folder + ']';
 end;
-{ @end $5EFFDC }
+{ @end $517978 }
 
-{ @routine $5F0038 TModInfo_GetConflict }
+{ @routine $5179C4 TModInfo_GetConflict }
 function TModInfo.GetConflict(Index, VariantIndex: Integer): TModInfo;
 var
   Info: TModInfo;
@@ -124,11 +120,11 @@ begin
   Indices := ModConflictIndex.GetParam(Info.Name);
   Count := CountDelimitedPartsW(Indices, ',');
   if (VariantIndex < 0) or (VariantIndex >= Count) then Exit;
-  Result := TModInfo(ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, VariantIndex, ','))]);
+  Result := ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, VariantIndex, ','))];
 end;
-{ @end $5F0038 }
+{ @end $5179C4 }
 
-{ @routine $5F013C TModInfo_GetDependency }
+{ @routine $517A90 TModInfo_GetDependency }
 function TModInfo.GetDependency(Index, VariantIndex: Integer): TModInfo;
 var
   Info: TModInfo;
@@ -147,11 +143,11 @@ begin
   Indices := ModDependencyIndex.GetParam(Info.Name);
   Count := CountDelimitedPartsW(Indices, ',');
   if (VariantIndex < 0) or (VariantIndex >= Count) then Exit;
-  Result := TModInfo(ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, VariantIndex, ','))]);
+  Result := ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, VariantIndex, ','))];
 end;
-{ @end $5F013C }
+{ @end $517A90 }
 
-{ @routine $5F0240 FindOrInsertModFolder }
+{ @routine $517B5C FindOrInsertModFolder }
 function FindOrInsertModFolder(Folder: WideString): Integer;
 var
   Left, Right, Middle, Comparison: Integer;
@@ -164,13 +160,13 @@ begin
     Exit;
   end;
   Left := 0;
-  Info := TModInfo(ModInfos[0]);
+  Info := ModInfos[0];
   Comparison := CompareScriptNames(PWideChar(Folder), PWideChar(Info.Folder));
   if Comparison = 0 then
   begin
     Result := 0;
     Exit;
-  end;
+  end else
   if Comparison < 0 then
   begin
     ModInfos.Insert(0, nil);
@@ -178,13 +174,13 @@ begin
     Exit;
   end;
   Right := ModInfos.Count - 1;
-  Info := TModInfo(ModInfos[Right]);
+  Info := ModInfos[Right];
   Comparison := CompareScriptNames(PWideChar(Folder), PWideChar(Info.Folder));
   if Comparison = 0 then
   begin
     Result := Right;
     Exit;
-  end;
+  end else
   if Comparison > 0 then
   begin
     ModInfos.Add(nil);
@@ -200,19 +196,19 @@ begin
       Exit;
     end;
     Middle := (Left + Right) div 2;
-    Info := TModInfo(ModInfos[Middle]);
+    Info := ModInfos[Middle];
     Comparison := CompareScriptNames(PWideChar(Folder), PWideChar(Info.Folder));
     if Comparison = 0 then
     begin
       Result := Middle;
       Exit;
-    end;
+    end else
     if Comparison < 0 then Right := Middle else Left := Middle;
   end;
 end;
-{ @end $5F0240 }
+{ @end $517B5C }
 
-{ @routine $5F07E8 LoadModInfo }
+{ @routine $518098 LoadModInfo }
 function LoadModInfo(Folder: WideString; Info: TModInfo): Boolean;
 var
   SavedDir: AnsiString;
@@ -221,8 +217,8 @@ var
   Language, Languages: WideString;
   I, Count: Integer;
 
-  // @nested $5F03FC HasOtherLanguageResources
-  function HasOtherLanguageResources: Boolean; // @addr $5F03FC @calls "0x5F090A,0x5F0955,0x5F0FFD,0x5F1126"
+  // @nested $517CE4 HasOtherLanguageResources
+  function HasOtherLanguageResources: Boolean; // @addr $517CE4 @calls "0x005181B4,0x005181FC,0x00518844,0x0051896E"
   var
     FileName: WideString;
     Handle: THandle;
@@ -234,48 +230,44 @@ var
     if Handle <> INVALID_HANDLE_VALUE then
     begin
       repeat
-        if (FindData.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then
+        if (FindData.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then Continue;
+        FileName := FindData.cFileName;
+        FileName := LowerCaseWideString(FileName);
+        if (FileName <> LowerCaseWideString('install_' + SelectedLanguage + '.txt')) and
+           (Length(FileName) > 12) and
+           (FindTextOffsetW(FileName, 'install_') = 0) then
         begin
-          FileName := WideString(FindData.cFileName);
-          FileName := LowerCaseWideString(FileName);
-          if (FileName <> LowerCaseWideString('install_' + SelectedLanguage + '.txt')) and
-             (Length(FileName) > 12) and
-             (FindTextOffsetW(FileName, 'install_') = 0) then
-          begin
-            Result := True;
-            Windows.FindClose(Handle);
-            Exit;
-          end;
+          Result := True;
+          Windows.FindClose(Handle);
+          Exit;
         end;
       until not Windows.FindNextFile(Handle, FindData);
       Windows.FindClose(Handle);
     end;
-    if DirectoryExists(AnsiString(Folder + '\CFG')) then
+    if DirectoryExists(Folder + '\CFG') then
     begin
       try
-        SetCurrentDir(AnsiString(Folder + '\CFG'));
+        SetCurrentDir(Folder + '\CFG');
         FindData.dwFileAttributes := FILE_ATTRIBUTE_NORMAL;
         Handle := Windows.FindFirstFile('*.*', FindData);
         if Handle <> INVALID_HANDLE_VALUE then
         begin
           repeat
-            if (FindData.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+            if (FindData.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then Continue;
+            FileName := FindData.cFileName;
+            if (FileName <> '.') and (FileName <> '..') and
+               (LowerCaseWideString(FileName) <> LowerCaseWideString(LanguageInstallConfig.GetParam('Lang'))) and
+               SysUtils.FileExists(FileName + '\Lang.dat') then
             begin
-              FileName := WideString(FindData.cFileName);
-              if (FileName <> '.') and (FileName <> '..') and
-                 (LowerCaseWideString(FileName) <> LowerCaseWideString(LanguageInstallConfig.GetParam('Lang'))) and
-                 SysUtils.FileExists(AnsiString(FileName + '\Lang.dat')) then
-              begin
-                Result := True;
-                Windows.FindClose(Handle);
-                Exit;
-              end;
+              Result := True;
+              Windows.FindClose(Handle);
+              Exit;
             end;
           until not Windows.FindNextFile(Handle, FindData);
           Windows.FindClose(Handle);
         end;
       finally
-        SetCurrentDir(AnsiString(Folder));
+        SetCurrentDir(Folder);
       end;
     end;
   end;
@@ -287,13 +279,13 @@ begin
   Block := nil;
   SavedDir := GetCurrentDir;
   try
-    SetCurrentDir(AnsiString(Folder));
+    SetCurrentDir(Folder);
     if SysUtils.FileExists('install.txt') or
        SysUtils.FileExists('CFG\Main.dat') or
        SysUtils.FileExists('CFG\CacheData.dat') then HasCommonResources := True;
     Language := LanguageInstallConfig.GetParam('Lang');
-    if SysUtils.FileExists(AnsiString('install_' + SelectedLanguage + '.txt')) or
-       SysUtils.FileExists(AnsiString('CFG\' + Language + '\Lang.dat')) then HasLanguageResources := True;
+    if SysUtils.FileExists('install_' + SelectedLanguage + '.txt') or
+       SysUtils.FileExists('CFG\' + Language + '\Lang.dat') then HasLanguageResources := True;
     if not HasCommonResources and not HasLanguageResources then HasForeignResources := HasOtherLanguageResources;
     Result := (HasCommonResources or HasLanguageResources) or HasForeignResources;
     if not SysUtils.FileExists('ModuleInfo.txt') then
@@ -399,9 +391,9 @@ begin
     if Block <> nil then Block.Free;
   end;
 end;
-{ @end $5F07E8 }
+{ @end $518098 }
 
-{ @routine $5F14F8 ScanModFolders }
+{ @routine $518D44 ScanModFolders }
 procedure ScanModFolders(Folder, Prefix: WideString);
 var
   FileName: WideString;
@@ -412,35 +404,33 @@ var
   FindData: TWin32FindDataA;
 begin
   Info := TModInfo.Create;
-  SetCurrentDir(AnsiString(Folder));
+  SetCurrentDir(Folder);
   FindData.dwFileAttributes := FILE_ATTRIBUTE_NORMAL;
   Handle := Windows.FindFirstFile('*.*', FindData);
   if Handle <> INVALID_HANDLE_VALUE then
   begin
     repeat
-      if (FindData.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+      if (FindData.dwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then Continue;
+      FileName := FindData.cFileName;
+      if (FileName <> '.') and (FileName <> '..') then
       begin
-        FileName := WideString(FindData.cFileName);
-        if (FileName <> '.') and (FileName <> '..') then
+        Path := Folder + '\' + FileName;
+        if LoadModInfo(Path, Info) then
         begin
-          Path := Folder + '\' + FileName;
-          if LoadModInfo(Path, Info) then
+          Info.Folder := Prefix + FileName;
+          Index := FindOrInsertModFolder(Info.Folder);
+          ModInfos[Index] := Info;
+          if Info.Name <> '' then
           begin
-            Info.Folder := Prefix + FileName;
-            Index := FindOrInsertModFolder(Info.Folder);
-            ModInfos[Index] := Info;
-            if Info.Name <> '' then
-            begin
-              if ModIdCounts.CountParams(Info.Name) <= 0 then ModIdCounts.AddParam(Info.Name, '1')
-              else ModIdCounts.SetOrAddParam(Info.Name, '0');
-            end;
-            Info := TModInfo.Create;
-          end
-          else
-          begin
-            ChildPrefix := Prefix + FileName + '\';
-            ScanModFolders(Path, ChildPrefix);
+            if ModIdCounts.CountParams(Info.Name) <= 0 then ModIdCounts.AddParam(Info.Name, '1')
+            else ModIdCounts.SetOrAddParam(Info.Name, '0');
           end;
+          Info := TModInfo.Create;
+        end
+        else
+        begin
+          ChildPrefix := Prefix + FileName + '\';
+          ScanModFolders(Path, ChildPrefix);
         end;
       end;
     until not Windows.FindNextFile(Handle, FindData);
@@ -448,9 +438,9 @@ begin
   end;
   Info.Free;
 end;
-{ @end $5F14F8 }
+{ @end $518D44 }
 
-{ @routine $5F1734 InitializeModInfos }
+{ @routine $518F5C InitializeModInfos }
 procedure InitializeModInfos;
 var
   SavedDir: AnsiString;
@@ -465,7 +455,7 @@ begin
   if ModConflictIndex = nil then ModConflictIndex := TBlockParEC.Create;
   if ModDependencyIndex = nil then ModDependencyIndex := TBlockParEC.Create;
   SavedDir := GetCurrentDir;
-  Folder := WideString(SavedDir);
+  Folder := SavedDir;
   Folder := Folder + '\Mods';
   ScanModFolders(Folder, '');
   SetCurrentDir(SavedDir);
@@ -482,7 +472,7 @@ begin
         Index := FindOrInsertModFolder(Name);
         if ModInfos[Index] <> nil then
         begin
-          Info := TModInfo(ModInfos[Index]);
+          Info := ModInfos[Index];
           SelectedModInfos.Add(Info);
           Info.Selected := True;
         end
@@ -491,7 +481,7 @@ begin
           Info := TModInfo.Create;
           ModInfos[Index] := Info;
           SelectedModInfos.Add(Info);
-          if DirectoryExists(AnsiString(Folder + '\' + Name)) and LoadModInfo(Folder + '\' + Name, Info) then
+          if DirectoryExists(Folder + '\' + Name) and LoadModInfo(Folder + '\' + Name, Info) then
           begin
             Info.Folder := Name;
             if Info.Name <> '' then
@@ -512,7 +502,7 @@ begin
   end;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     Info.IndexText := IntToWideString(I);
     if Info.Name <> '' then Info.DuplicateName := ModIdCounts.GetParam(Info.Name) <> '1';
     if Info.ConflictNames <> '' then
@@ -536,7 +526,7 @@ begin
   end;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     if Info.Name = '' then Continue;
     if ModConflictIndex.CountParams(Info.Name) > 0 then
     begin
@@ -553,7 +543,7 @@ begin
   end;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     if Info.DependencyNames = '' then Continue;
     Info.DependencyCount := CountDelimitedPartsW(Info.DependencyNames, ',');
     SetLength(Info.Dependencies, Info.DependencyCount);
@@ -566,12 +556,12 @@ begin
         Info.MissingDependency := True;
         Info.Dependencies[J] := nil;
       end
-      else Info.Dependencies[J] := TModInfo(ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, 0, ','))]);
+      else Info.Dependencies[J] := ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, 0, ','))];
     end;
   end;
   for I := 0 to ModInfos.Count - 1 do
   begin
-    Info := TModInfo(ModInfos[I]);
+    Info := ModInfos[I];
     if Info.ConflictNames = '' then Continue;
     Info.ConflictCount := CountDelimitedPartsW(Info.ConflictNames, ',');
     SetLength(Info.Conflicts, Info.ConflictCount);
@@ -583,7 +573,7 @@ begin
       begin
         Info.Conflicts[J] := nil;
       end
-      else Info.Conflicts[J] := TModInfo(ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, 0, ','))]);
+      else Info.Conflicts[J] := ModInfos[ExtractDigitsToIntW(ExtractDelimitedPartW(Indices, 0, ','))];
     end;
   end;
   for I := 0 to ModConflictIndex.GetParamCount - 1 do
@@ -608,9 +598,9 @@ begin
   end;
   ModInfosInitialized := True;
 end;
-{ @end $5F1734 }
+{ @end $518F5C }
 
-{ @routine $5F2118 ClearModInfoState }
+{ @routine $519818 ClearModInfoState }
 procedure ClearModInfoState;
 var Index: Integer;
 begin
@@ -625,6 +615,6 @@ begin
   if ModConflictIndex <> nil then ModConflictIndex.Clear;
   if ModDependencyIndex <> nil then ModDependencyIndex.Clear;
 end;
-{ @end $5F2118 }
+{ @end $519818 }
 
 end.

@@ -1,56 +1,68 @@
 unit aScript;
-// Unit bracket (inferred): .text 0x0064C170..0x0065C568; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
 uses Classes, EC_BlockPar, EC_Buf, EC_Ether, EC_Expression, EC_Str, EC_Struct, EC_Thread, Windows, aGalaxy, aGalaxyStruct, aItem, aMyFunction, aPlanet, aShip;
 
 const
-  // Serialized PlaceKind IDs, decoded by TScriptPlace.GetPoint ($64FBA0)
-  // and ShipInPlace ($6501B4). Keep the stored field as a 32-bit integer.
-  spkPolar = 0;
-  spkPlanetPosition = 1;
-  spkDockedPlanet = 2;
-  spkStarDirection = 3;
-  spkScriptItem = 4;
-  spkGroupCentroid = 5;
-  spkCoordinates = 6;
+  // Serialized PlaceKind IDs, decoded by TScriptPlace.GetPoint ($639500)
+  // and ShipInPlace ($639A30). Keep the stored field as a 32-bit integer.
+  place_polar = 0;
+  place_planet_position = 1;
+  place_docked_at_planet = 2;
+  place_star_bearing = 3;
+  place_item_position = 4;
+  place_group_relative = 5;
+  place_coordinate_relative = 6;
 
-  // TShip.ApplyScriptStateOrders ($77A934), state completion ($77AE70),
-  // and HasScriptControl ($77D8B4) establish these serialized StateKind IDs.
-  sskIdle = 0;
-  sskMoveToPlace = 1;
-  sskFollowGroup = 2;
-  sskJumpToStar = 3;
-  sskLandOnPlanet = 4;
-  sskNormalAI = 5;
+  // TShip.ApplyScriptStateOrders ($6DFD30), state completion ($6E01E0),
+  // and HasScriptControl ($6E2624) establish these serialized StateKind IDs.
+  script_ship_idle = 0;
+  script_ship_move_to_place = 1;
+  script_ship_follow_group = 2;
+  script_ship_jump_to_star = 3;
+  script_ship_land_on_planet = 4;
+  script_ship_normal_ai = 5;
+
+  item_def_equipment = 0;
+  item_def_weapon = 1;
+  item_def_goods = 2;
+  item_def_artefact = 3;
+  item_def_custom = 4;
+
+  AllScriptStepTypes = [0..11];
+  ScriptSpawnPlaceKinds = [place_polar, place_planet_position, place_star_bearing, place_group_relative, place_coordinate_relative];
 
 type
-
-  TScriptActionTypeSet = set of TScriptActionType; // @size $08
-  TScriptStepTypeSet = set of 0..11; // @size $02
-  TScriptShipTypeMask = set of THullType; // @size 0x02
-  TScriptDominatorMasks = array[TKlingType] of TDominatorSeriesMask; // TKlingType index; TDominatorSeries bits.
-
-  TScriptStar = class;
-  TScriptConstellation = class;
-  TScriptShip = class;
-  TScriptPlace = class;
-  TScriptItem = class;
-  TScriptGroup = class;
-  TScriptState = class;
-  TScriptDialog = class;
-  TScriptDialogMsg = class;
-  TScriptDialogAnswer = class;
-  TScript = class;
-  TScriptThread = class;
-  TScriptCacheUnit = class;
-  TScriptCache = class;
-  TScriptGICacheUnit = class;
-  TScriptGICache = class;
-  TLibraryHandler = class;
   TLibraryCache = class;
-
+  TLibraryHandler = class;
+  TScript = class;
+  TScriptCache = class;
+  TScriptCacheUnit = class;
+  TScriptConstellation = class;
+  TScriptDialog = class;
+  TScriptDialogAnswer = class;
+  TScriptDialogMsg = class;
+  TScriptGICache = class;
+  TScriptGICacheUnit = class;
+  TScriptGroup = class;
+  TScriptItem = class;
+  TScriptPlace = class;
+  TScriptShip = class;
+  TScriptStar = class;
+  TScriptState = class;
+  TScriptThread = class;
+  PScriptPlanetBinding = ^TScriptPlanet;
+  PScriptABRequest = ^TScriptABRequest;
+  PQueuedTextQuest = ^TScriptTQRequest;
+  PScriptDialogBlock = ^TDialogBlock;
+  PScriptDialogInjection = ^TDialogInject;
+  PScriptDialogOverride = ^TDialogOverride;
+  PScriptPBRequest = ^TScriptPBRequest;
+  PScriptShipRequirement = ^TScriptShipOtb;
+  PScriptVDRequest = ^TScriptVDRequest;
+  TScriptStepTypeSet = set of 0..11; // @size $02
+  TScriptDominatorMasks = array[TDominatorKind] of TDominatorSeriesMask; // TDominatorKind index; TDominatorSeries bits.
   TScriptStarConstraint = record // @size 0x10
     OtherStar: TScriptStar; // @offset 0x00
     MinDistance: Integer; // @offset 0x04
@@ -58,17 +70,12 @@ type
     RequireBlackHole: Boolean; // @offset 0x0C
   end;
 
-  // Native record RTTI at $64C094.
   TDialogOverride = packed record // @size $10
     DialogName: WideString; // @offset $00
     Priority: Integer; // @offset $04
     Script: TScript; // @offset $08 Borrowed.
     AnswerData: Cardinal; // @offset $0C
   end;
-  PScriptPlanetBinding = ^TScriptPlanet;
-
-  PScriptShipRequirement = ^TScriptShipOtb;
-  // Native record RTTI at $64C0BC.
   TDialogInject = record // @size $24
     Script: TScript; // @offset $00 Borrowed dialogue owner.
     DialogName: WideString; // @offset $04
@@ -90,14 +97,12 @@ type
     MaxCombatBalance: Single; // @offset 0x14
   end;
 
-  // Native record RTTI at $64C0F8.
   TDialogBlock = record // @size $0C
     Text: WideString; // @offset $00
     Script: TScript; // @offset $04 Borrowed owner.
     Mode: Byte; // @offset $08 Zero enables, one disables, two or more suppress matching choices.
   end;
 
-  // Native record RTTI at $64C11C.
   TScriptPlanet = packed record // @size 0x18
     Name: WideString; // @offset 0x00
     RaceMask: TOwnerMask; // @offset 0x04
@@ -110,27 +115,27 @@ type
     Planet: TPlanet; // @offset 0x14
   end;
 
-  // Native record RTTI at $64C148.
-  TScriptShipOtb = packed record // @size 0x48
+  TScriptShipOtb = record // @size 0x4C
     Count: Integer; // @offset 0x00
     OwnerMask: TOwnerMask; // @offset 0x04
-    ShipTypeMask: TScriptShipTypeMask; // @offset 0x05  Logical ship-type bits, including station bit 8.
-    PlayerOnly: Boolean; // @offset 0x07
-    MinSpeed: Integer; // @offset 0x08
-    MaxSpeed: Integer; // @offset 0x0C
-    WeaponRequirement: Integer; // @offset 0x10  1 requires weapons; 2 requires none.
-    MinCargoHookLevel: Integer; // @offset 0x14
-    MinFreeCargoSpace: Integer; // @offset 0x18
-    MinTraderStatus: Integer; // @offset 0x1C
-    MaxTraderStatus: Integer; // @offset 0x20
-    MinWarriorStatus: Integer; // @offset 0x24
-    MaxWarriorStatus: Integer; // @offset 0x28
-    MinPirateStatus: Integer; // @offset 0x2C
-    MaxPirateStatus: Integer; // @offset 0x30
-    MinStrength: Single; // @offset 0x34
-    MaxStrength: Single; // @offset 0x38
-    StationNames: WideString; // @offset 0x3C
-    DominatorMasks: TScriptDominatorMasks; // @offset 0x40
+    Gap5: array[0..0] of Byte; { @offset 5 }
+    ShipTypeMask: THullShipTypeMask; // @offset 0x06  Logical ship-type bits, including station bit 8.
+    PlayerOnly: Boolean; // @offset 0x08
+    MinSpeed: Integer; // @offset 0x0C
+    MaxSpeed: Integer; // @offset 0x10
+    WeaponRequirement: Integer; // @offset 0x14  1 requires weapons; 2 requires none.
+    MinCargoHookLevel: Integer; // @offset 0x18
+    MinFreeCargoSpace: Integer; // @offset 0x1C
+    MinTraderStatus: Integer; // @offset 0x20
+    MaxTraderStatus: Integer; // @offset 0x24
+    MinWarriorStatus: Integer; // @offset 0x28
+    MaxWarriorStatus: Integer; // @offset 0x2C
+    MinPirateStatus: Integer; // @offset 0x30
+    MaxPirateStatus: Integer; // @offset 0x34
+    MinStrength: Single; // @offset 0x38
+    MaxStrength: Single; // @offset 0x3C
+    StationNames: WideString; // @offset 0x40
+    DominatorMasks: TScriptDominatorMasks; // @offset 0x44
   end;
 
   TScriptStar = class(TObjectEx) // @size 0x20
@@ -144,16 +149,16 @@ type
     ShipRequirements: array of TScriptShipOtb; // @offset 0x18
     Star: TStar; // @offset 0x1C
 
-    constructor Create; // @addr 0x64F91C
-    destructor Destroy; override; // @addr 0x64F990
+    constructor Create; // @addr 0x00639308
+    destructor Destroy; override; // @addr 0x00639368
   end;
 
   TScriptConstellation = class(TObjectEx) // @size 0x8
   public
     Constellation: TConstellation; // @offset 0x04
 
-    constructor Create; // @addr 0x64F9F4
-    destructor Destroy; override; // @addr 0x64FA38
+    constructor Create; // @addr 0x006393B8
+    destructor Destroy; override; // @addr 0x006393F0
   end;
 
   TScriptShip = class(TObjectEx) // @size 0x2C
@@ -167,11 +172,10 @@ type
     EndState: Boolean; // @offset 0x28
     Hit: Boolean; // @offset 0x29
     HitPlayer: Boolean; // @offset 0x2A
-    function GetGroup: TScriptGroup; // @addr 0x64FB00
-    function RunActionCode(ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x65B30C @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
-
-    constructor Create; // @addr 0x64FA6C
-    destructor Destroy; override; // @addr 0x64FAB0
+    constructor Create; // @addr 0x00639418
+    destructor Destroy; override; // @addr 0x00639450
+    function GetGroup: TScriptGroup; // @addr 0x0063948C
+    function RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643608 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
   end;
 
   TScriptPlace = class(TObjectEx) // @size 0x34
@@ -187,16 +191,15 @@ type
     TargetVarName: WideString; // @offset 0x24
     TargetValue: Dword; // @offset 0x28  Kinds 1/2: TPlanet; 3: TStar; 4: TScriptItem; 5: group index; 6: TVarEC for X.
     TargetVarName2: WideString; // @offset 0x2C
-    TargetValue2: TVarEC; // @offset 0x30  Second coordinate variable for spkCoordinates.
-    function GetPoint: TPointF; // @addr 0x64FBA0
-    function GetRandomPoint(Seed: Cardinal): TPointF; // @addr 0x65004C
-    function ShipInPlace(Ship: TShip): Boolean; // @addr 0x6501B4 @note "Kind 2 requires docking at the bound planet; other kinds require normal space."
-
-    constructor Create; // @addr 0x64FB28
-    destructor Destroy; override; // @addr 0x64FB6C
+    TargetValue2: TVarEC; // @offset 0x30  Second coordinate variable for place_coordinate_relative.
+    constructor Create; // @addr 0x006394A0
+    destructor Destroy; override; // @addr 0x006394D8
+    function GetPoint: TPointF; // @addr 0x00639500
+    function GetRandomPoint(Seed: Cardinal): TPointF; // @addr 0x0063990C
+    function ShipInPlace(Ship: TShip): Boolean; // @addr 0x00639A30 @note "place_docked_at_planet requires docking at the bound planet; other kinds require normal space."
   end;
 
-  TScriptItem = class(TObjectEx) // @size 0x64
+  TScriptItem = class(TObjectEx) // @size 0x68
   public
     Name: WideString; // @offset 0x04
     LocationVarName: WideString; // @offset 0x08  Group index, planet, or place variable.
@@ -216,16 +219,16 @@ type
     OnUseText: WideString; // @offset 0x48
     OnActionText: WideString; // @offset 0x4C
     ActionCode: TCodeEC; // @offset 0x50  Owned.
-    ActionTypeMask: TScriptActionTypeSet; // @offset 0x54
-    StepTypeMask: TScriptStepTypeSet; // @offset 0x5C
-    ActionCodeInitialized: Boolean; // @offset 0x5E
-    Script: TScript; // @offset 0x60
-    procedure CompileActionCode; // @addr 0x65ABC4 @note "Requires nonempty OnActionText and an empty ActionCode slot."
-    function RunActionCode(ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x65AF44 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
-    function FormatDataText(Text, ColorTag: WideString): WideString; // @addr 0x65C114
-
-    constructor Create; // @addr 0x650228
-    destructor Destroy; override; // @addr 0x650280
+    Gap54: array[0..3] of Byte; { @offset 84 }
+    ActionTypeMask: TScriptActionTypeSet; // @offset 0x58
+    StepTypeMask: TScriptStepTypeSet; // @offset 0x60
+    ActionCodeInitialized: Boolean; // @offset 0x62
+    Script: TScript; // @offset 0x64
+    constructor Create; // @addr 0x00639A88
+    destructor Destroy; override; // @addr 0x00639ACC
+    procedure CompileActionCode; // @addr 0x00642F44 @note "Requires nonempty OnActionText and an empty ActionCode slot."
+    function RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643258 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
+    function FormatDataText(Text: WideString; ColorTag: WideString): WideString; // @addr 0x00644360
   end;
 
   TScriptGroup = class(TObjectEx) // @size 0x70
@@ -235,7 +238,8 @@ type
     Planet: TPlanet; // @offset 0x0C
     InitialStateIndex: Integer; // @offset 0x10
     OwnerMask: TOwnerMask; // @offset 0x14
-    ShipTypeMask: TScriptShipTypeMask; // @offset 0x15
+    Gap15: array[0..0] of Byte; { @offset 21 }
+    ShipTypeMask: THullShipTypeMask; // @offset 0x16
     MinCount: Integer; // @offset 0x18
     MaxCount: Integer; // @offset 0x1C
     MinSpeed: Integer; // @offset 0x20
@@ -258,14 +262,14 @@ type
     StationDialogVariable: WideString; // @offset 0x68 Dialog-index variable used by TfRuinsTalk when docking at a scripted station.
     Ships: TList; // @offset 0x6C  Owned container for group creation.
 
-    constructor Create; // @addr 0x6502EC
-    destructor Destroy; override; // @addr 0x650330
+    constructor Create; // @addr 0x00639B14
+    destructor Destroy; override; // @addr 0x00639B4C
   end;
 
   TScriptState = class(TObjectEx) // @size 0x4C
   public
     Name: WideString; // @offset 0x04
-    StateKind: Integer; // @offset 0x08  ssk* serialized state ID.
+    StateKind: Integer; // @offset 0x08  script_ship_* serialized state ID.
     TargetVarName: WideString; // @offset 0x0C
     TargetValue: Dword; // @offset 0x10  Place, star, planet, or group index according to StateKind.
     EnemyGroupNames: array of WideString; // @offset 0x14
@@ -283,8 +287,8 @@ type
     StateCode: TCodeEC; // @offset 0x48
     // EntryCode runs before CurShip/EndState refresh; StateCode sees the new context.
 
-    constructor Create; // @addr 0x650380
-    destructor Destroy; override; // @addr 0x6503DC
+    constructor Create; // @addr 0x00639B84
+    destructor Destroy; override; // @addr 0x00639BD0
   end;
 
   TScriptDialog = class(TObjectEx) // @size 0xC
@@ -292,8 +296,8 @@ type
     Name: WideString; // @offset 0x04
     Code: TCodeEC; // @offset 0x08
 
-    constructor Create; // @addr 0x6504A0
-    destructor Destroy; override; // @addr 0x6504F4
+    constructor Create; // @addr 0x00639C58
+    destructor Destroy; override; // @addr 0x00639C9C
   end;
 
   TScriptDialogMsg = class(TObjectEx) // @size 0xC
@@ -301,8 +305,8 @@ type
     Name: WideString; // @offset 0x04
     Code: TCodeEC; // @offset 0x08
 
-    constructor Create; // @addr 0x650544
-    destructor Destroy; override; // @addr 0x650598
+    constructor Create; // @addr 0x00639CD4
+    destructor Destroy; override; // @addr 0x00639D18
   end;
 
   TScriptDialogAnswer = class(TObjectEx) // @size 0x10
@@ -311,8 +315,8 @@ type
     AnswerCode: TCodeEC; // @offset 0x08
     ActionCode: TCodeEC; // @offset 0x0C
 
-    constructor Create; // @addr 0x6505E8
-    destructor Destroy; override; // @addr 0x650650
+    constructor Create; // @addr 0x00639D50
+    destructor Destroy; override; // @addr 0x00639DA4
   end;
 
   TScript = class(TObjectEx) // @size 0x60
@@ -340,42 +344,41 @@ type
     GroupRelations: array of TScriptGroupRelation; // @offset 0x54
     AnchorPlanet: TPlanet; // @offset 0x58  Optional first planet binding when starting a script.
     EtherIds: TStringsEC; // @offset 0x5C
-    procedure Clear; // @addr 0x650A18 @note "Frees owned entries but retains list and code containers."
-    procedure PublishShipContext(Binding: TScriptShip); // @addr 0x650D84 @note "Changes the global CurrentScript context."
-    procedure PublishCurrentShip(Ship: TShip); // @addr 0x650E14
-    function GetStar(Name: WideString): TScriptStar; // @addr 0x650E68 @note "Raises when absent."
-    function GetPlanetBinding(Name: WideString): PScriptPlanetBinding; // @addr 0x650F8C @note "Raises when absent."
-    function GetItem(Name: WideString): TScriptItem; // @addr 0x6510F4 @note "Raises when absent."
-    procedure RunShipState(Binding: TScriptShip); // @addr 0x651210
-    procedure RunTurnCode; // @addr 0x651490
-    procedure RunDialogCode; // @addr 0x651630
-    procedure CallDialog(Index: Integer); // @addr 0x6517D4
-    procedure CallDialogByVariable(Name: WideString); // @addr 0x651A9C
-    procedure CallDialogMessage(Index: Integer); // @addr 0x651BA8
-    procedure BuildDialogAnswer(Index: Integer); // @addr 0x651E58
-    procedure ExecuteDialogAnswer(Index: Integer); // @addr 0x652118 @note "Index -1 is ignored."
-    procedure BindShip(GroupIndex: Integer; Ship: TShip); // @addr 0x6523C8 @note "The player may have multiple script bindings; ordinary ships have one."
-    procedure UnbindShip(Ship: TShip); // @addr 0x65247C
-    procedure ClearShipBindings; // @addr 0x65256C
-    procedure ChangeState(Binding: TScriptShip; StateIndex: Integer); // @addr 0x652660
-    procedure SetGroupRelation(SourceGroup, TargetGroup: Integer; Level: TRelationLevel); // @addr 0x6526F8 @note "Changes source ships' relations to ranger members of the target group."
-    procedure SetPlanetRelation(GroupIndex: Integer; Planet: TPlanet; Level: TRelationLevel); // @addr 0x6527C4
-    function TryBindStars(StarIndex: Integer): Boolean; // @addr 0x65283C @note "Recursively assigns remaining stars and their planets; earlier star bindings must already exist."
-    function LoadFromBuffer(Buffer: TBufEC; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x653660 @note "Accepts script-definition versions 5 through 8."
-    function LoadFromFile(FileName: WideString; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x656D1C
-    procedure SaveState(Buffer: TBufEC); // @addr 0x656E90 @note "Compiled instructions are excluded."
-    procedure LoadState(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x657690 @note "Requires the original script-definition file. Resolves star, planet and item IDs through Galaxy; ship IDs are deferred."
-    procedure BindImportedFunctions; // @addr 0x6583F4
-    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x658658 @note "Resolves saved ship IDs and restores ship, place, and state bindings after LoadState."
-
-    constructor Create; // @addr 0x6506BC
-    destructor Destroy; override; // @addr 0x650818
+    constructor Create; // @addr 0x00639DEC
+    destructor Destroy; override; // @addr 0x00639F0C
+    procedure Clear; // @addr 0x0063A054 @note "Frees owned entries but retains list and code containers."
+    procedure PublishShipContext(Binding: TScriptShip); // @addr 0x0063A26C @note "Changes the global CurrentScript context."
+    procedure PublishCurrentShip(Ship: TShip); // @addr 0x0063A2E0
+    function GetStar(Name: WideString): TScriptStar; // @addr 0x0063A31C @note "Raises when absent."
+    function GetPlanetBinding(Name: WideString): PScriptPlanetBinding; // @addr 0x0063A428 @note "Raises when absent."
+    function GetItem(Name: WideString): TScriptItem; // @addr 0x0063A570 @note "Raises when absent."
+    procedure RunShipState(Binding: TScriptShip); // @addr 0x0063A678
+    procedure RunTurnCode; // @addr 0x0063A8DC
+    procedure RunDialogCode; // @addr 0x0063AA70
+    procedure CallDialog(Index: Integer); // @addr 0x0063AC08
+    procedure CallDialogByVariable(Name: WideString); // @addr 0x0063AEC4
+    procedure CallDialogMessage(Index: Integer); // @addr 0x0063AFC4
+    procedure BuildDialogAnswer(Index: Integer); // @addr 0x0063B268
+    procedure ExecuteDialogAnswer(Index: Integer); // @addr 0x0063B520 @note "Index -1 is ignored."
+    procedure BindShip(GroupIndex: Integer; Ship: TShip); // @addr 0x0063B7C8 @note "The player may have multiple script bindings; ordinary ships have one."
+    procedure UnbindShip(Ship: TShip); // @addr 0x0063B84C
+    procedure ClearShipBindings; // @addr 0x0063B904
+    procedure ChangeState(Binding: TScriptShip; StateIndex: Integer); // @addr 0x0063B9B4
+    procedure SetGroupRelation(SourceGroup: Integer; TargetGroup: Integer; Level: TRelationLevel); // @addr 0x0063BA28 @note "Changes source ships' relations to ranger members of the target group."
+    procedure SetPlanetRelation(GroupIndex: Integer; Planet: TPlanet; Level: TRelationLevel); // @addr 0x0063BADC
+    function TryBindStars(StarIndex: Integer): Boolean; // @addr 0x0063BB44 @note "Recursively assigns remaining stars and their planets; earlier star bindings must already exist."
+    function LoadFromBuffer(Buffer: TBufEC; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x0063C76C @note "Accepts script-definition versions 5 through 8."
+    function LoadFromFile(FileName: WideString; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean; // @addr 0x0063F6CC
+    procedure SaveState(Buffer: TBufEC); // @addr 0x0063F838 @note "Compiled instructions are excluded."
+    procedure LoadState(Buffer: TBufEC; Galaxy: TGalaxy); // @addr 0x0063FF24 @note "Requires the original script-definition file. Resolves star, planet and item IDs through Galaxy; ship IDs are deferred."
+    procedure BindImportedFunctions; // @addr 0x00640B44
+    procedure ResolveLoadedReferences(Galaxy: TGalaxy); // @addr 0x00640DA8 @note "Resolves saved ship IDs and restores ship, place, and state bindings after LoadState."
   end;
 
   TScriptThread = class(TThreadEC) // @size 0x2C
   public
-    constructor Create; // @addr 0x64D8B4
-    procedure Execute; override; // @addr 0x64D8F8 @slot 0x00
+    procedure Execute; override; // @addr 0x0063767C @slot 0x00
+    constructor Create; // @addr 0x00637644
   end;
 
   TScriptCacheUnit = class(TObject) // @size 0x1C
@@ -385,19 +388,17 @@ type
     Code: TCodeEC; // @offset 0x0C  Owned.
     ActionTypeMask: TScriptActionTypeSet; // @offset 0x10  Native 62-bit action-type set.
     StepTypeMask: TScriptStepTypeSet; // @offset 0x18  Native 12-bit step-type set.
-    procedure Initialize(Name, SourceText, ActionTypes, StepTypes: WideString); // @addr 0x65A350
-
-    constructor Create; // @addr 0x65A2B4
-    destructor Destroy; override; // @addr 0x65A300
+    constructor Create; // @addr 0x00642718
+    destructor Destroy; override; // @addr 0x00642754
+    procedure Initialize(Name: WideString; SourceText: WideString; ActionTypes: WideString; StepTypes: WideString); // @addr 0x0064278C
   end;
 
   TScriptCache = class(TObject) // @size 0x8
   public
     Entries: TObjectList; // @offset 0x04  Owns TScriptCacheUnit entries sorted by Name.
-    function GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x65A058 @note "Returns nil for absent or empty OnActCode."
-
-    constructor Create; // @addr 0x659BB8
-    destructor Destroy; override; // @addr 0x659C60
+    constructor Create; // @addr 0x00642124
+    destructor Destroy; override; // @addr 0x006421AC
+    function GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x00642510 @note "Returns nil for absent or empty OnActCode."
   end;
 
   TScriptGICacheUnit = class(TObject) // @size 0x10
@@ -405,56 +406,49 @@ type
     Block: TBlockParEC; // @offset 0x04  Borrowed cache key.
     SourceText: WideString; // @offset 0x08
     Code: TCodeEC; // @offset 0x0C  Owned.
-    procedure Initialize(Block: TBlockParEC; SourceText: WideString); // @addr 0x65A678
-
-    constructor Create; // @addr 0x65A5DC
-    destructor Destroy; override; // @addr 0x65A628
+    constructor Create; // @addr 0x006429EC
+    destructor Destroy; override; // @addr 0x00642A28
+    procedure Initialize(Block: TBlockParEC; SourceText: WideString); // @addr 0x00642A60
   end;
 
-  TScriptQuestStatus = (sqsNone = 0, sqsQueued = 1, sqsSuccess = 2, sqsFailure = 3); // @size 0x04
+  // A script-visible notification: none is an unset/reset status, regardless of queue contents.
+  {$Z4}
+  TScriptQuestStatus = (quest_status_none, quest_status_queued, quest_status_succeeded, quest_status_failed); // @size 0x04
 
   TScriptGICache = class(TObject) // @size 0x8
   public
     Entries: TObjectList; // @offset 0x04  Owns entries sorted by Block pointer.
-    function GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit; // @addr 0x659D70 @note "Returns nil for empty source."
-
-    constructor Create; // @addr 0x659C0C
-    destructor Destroy; override; // @addr 0x659CA4
+    constructor Create; // @addr 0x00642168
+    destructor Destroy; override; // @addr 0x006421E0
+    function GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit; // @addr 0x00642290 @note "Returns nil for empty source."
   end;
-  PScriptABRequest = ^TScriptABRequest;
 
   TLibraryHandler = class(TObject) // @size 0x10
   public
     LibraryName: WideString; // @offset 0x04
     ModuleHandle: Cardinal; // @offset 0x08  Owned Win32 module handle.
     DefinitionBlock: TBlockParEC; // @offset 0x0C  Borrowed ScriptLibs.<name> block.
-    constructor Create(LibraryName: WideString; ModuleHandle: Cardinal; DefinitionBlock: TBlockParEC); // @addr 0x6589F4
-    procedure InitFunction(Cell: TVarEC); // @addr 0x658AFC
-    procedure InitAllFunctions(Scope: TVarArrayEC); // @addr 0x658FE4
-
-    destructor Destroy; override; // @addr 0x658A90
+    constructor Create(LibraryName: WideString; ModuleHandle: Cardinal; DefinitionBlock: TBlockParEC); // @addr 0x00641084
+    destructor Destroy; override; // @addr 0x00641110
+    procedure InitFunction(Cell: TVarEC); // @addr 0x00641168
+    procedure InitAllFunctions(Scope: TVarArrayEC); // @addr 0x0064161C
   end;
-  PScriptPBRequest = ^TScriptPBRequest;
 
   TLibraryCache = class(TObject) // @size 0x8
   public
     Libraries: TObjectList; // @offset 0x04  Owns TLibraryHandler entries sorted by LibraryName.
-    function GetLib(Name: WideString): TLibraryHandler; // @addr 0x659300
-    procedure InitFunction(Cell: TVarEC); // @addr 0x6594E0
-
-    constructor Create; // @addr 0x659114
-    destructor Destroy; override; // @addr 0x659168
+    constructor Create; // @addr 0x00641734
+    destructor Destroy; override; // @addr 0x00641778
+    function GetLib(Name: WideString): TLibraryHandler; // @addr 0x006418F0
+    procedure InitFunction(Cell: TVarEC); // @addr 0x00641A9C
   end;
-  PScriptVDRequest = ^TScriptVDRequest;
 
-  // Native record RTTI at $64CA64.
   TScriptTQRequest = packed record // @size 0x10
     Name: WideString; // @offset 0x00
     SuccessCaption: WideString; // @offset 0x04
     FailureCaption: WideString; // @offset 0x08
     Script: TScript; // @offset 0x0C // Borrowed.
   end;
-  PQueuedTextQuest = ^TScriptTQRequest;
 
   TScriptABRequest = packed record // @size 0x14
     MapName: WideString; // @offset 0x00
@@ -463,7 +457,6 @@ type
     BackgroundMapName: WideString; // @offset 0x0C
     Script: TScript; // @offset 0x10  Borrowed.
   end;
-  PScriptDialogOverride = ^TDialogOverride;
 
   TScriptPBRequest = packed record // @size 0x18
     MapName: WideString; // @offset 0x00
@@ -473,14 +466,12 @@ type
     PlaceText: WideString; // @offset 0x10
     Script: TScript; // @offset 0x14  Borrowed.
   end;
-  PScriptDialogInjection = ^TDialogInject;
 
   TScriptVDRequest = packed record // @size 0x0C
     Video: WideString; // @offset 0x00
     Soundtrack: WideString; // @offset 0x04
     Script: TScript; // @offset 0x08  Borrowed.
   end;
-  PScriptDialogBlock = ^TDialogBlock;
 
   TScriptContextSnapshot = record // @size 0x0C
     Script: TScript; // @offset 0x00
@@ -489,88 +480,88 @@ type
   end;
 
 var
-  CurrentScript: TScript; // @addr 0x88AA10
-  QueuedArcadeBattles: TList; // @addr 0x88AA14  Owns PScriptABRequest records.
-  QueuedPlanetaryBattles: TList; // @addr 0x88AA18  Owns PScriptPBRequest records.
-  QueuedTextQuests: TList; // @addr 0x88AA1C // Owns PQueuedTextQuest records.
-  QueuedVideos: TList; // @addr 0x88AA20  Owns PScriptVDRequest records.
-  ResumingScript: TScript = nil; // @addr 0x87BE48
-  StagedArcadeShipScript: TScript = nil; // @addr $87BE4C
-  ScriptArcadeReturnScreenId: Byte = 0; // @addr $87BE50 Direct stores in TryShowQueuedArcadeBattle establish ownership.
-  ScriptTakeoffRequested: Boolean = False; // @addr 0x87BE54
-  StagedArcadeShips: TObjectList; // @addr $88AA24  Owns ships waiting for an arcade request.
-  ScriptEndTurnRequested: Boolean = False; // @addr 0x87BE58
-  ScriptFunctionScope: TVarArrayEC; // @addr 0x88AA28
-  ScriptProcess: TCodeProcessEC; // @addr 0x88AA2C
-  ScriptDialogOverrides: TObjectList; // @addr 0x88AA30  Record entries are freed explicitly before clearing.
-  ScriptLibraryCache: TLibraryCache = nil; // @addr 0x87BE5C
-  ArtefactScriptCache: TScriptCache = nil; // @addr $87BE60 @note "Named artifact action code via TArtefact.GetActionCode."
-  ArtefactKindScriptCache: TScriptCache = nil; // @addr $87BE64 @note "Item-type artifact action code; item types 8 and 9 use the named artifact cache instead."
-  UselessItemScriptCache: TScriptCache = nil; // @addr $87BE68
-  CustomShipInfoScriptCache: TScriptCache = nil; // @addr $87BE6C
-  GameplayUiScriptCache: TScriptGICache = nil; // @addr 0x87BE70
-  CurrentScriptState: TScriptState = nil; // @addr 0x87BE74
-  ScriptDialogInjections: TObjectList; // @addr 0x88AA34
-  ScriptDialogBlocks: TObjectList; // @addr 0x88AA38
-  ScriptRequestThread: TScriptThread; // @addr 0x88AA3C
+  CurrentScript: TScript; // @addr 0x0081B7F8
+  QueuedArcadeBattles: TList; // @addr 0x0081B7FC  Owns PScriptABRequest records.
+  QueuedPlanetaryBattles: TList; // @addr 0x0081B800  Owns PScriptPBRequest records.
+  QueuedTextQuests: TList; // @addr 0x0081B804 // Owns PQueuedTextQuest records.
+  QueuedVideos: TList; // @addr 0x0081B808  Owns PScriptVDRequest records.
+  ResumingScript: TScript = nil; // @addr 0x0080F6D4
+  StagedArcadeShipScript: TScript = nil; // @addr $80F6D8
+  ScriptArcadeReturnScreenId: Byte = 0; // @addr $80F6DC Direct stores in TryShowQueuedArcadeBattle establish ownership.
+  ScriptTakeoffRequested: Boolean = False; // @addr 0x0080F6E0
+  StagedArcadeShips: TObjectList; // @addr $81B80C  Owns ships waiting for an arcade request.
+  ScriptEndTurnRequested: Boolean = False; // @addr 0x0080F6E4
+  ScriptFunctionScope: TVarArrayEC; // @addr 0x0081B810
+  ScriptProcess: TCodeProcessEC; // @addr 0x0081B814
+  ScriptDialogOverrides: TObjectList; // @addr 0x0081B818  Record entries are freed explicitly before clearing.
+  ScriptLibraryCache: TLibraryCache = nil; // @addr 0x0080F6E8
+  ArtefactScriptCache: TScriptCache = nil; // @addr $80F6EC @note "Named artifact action code via TArtefact.GetActionCode."
+  ArtefactKindScriptCache: TScriptCache = nil; // @addr $80F6F0 @note "Item-type artifact action code; item types 8 and 9 use the named artifact cache instead."
+  UselessItemScriptCache: TScriptCache = nil; // @addr $80F6F4
+  CustomShipInfoScriptCache: TScriptCache = nil; // @addr $80F6F8
+  GameplayUiScriptCache: TScriptGICache = nil; // @addr 0x0080F6FC
+  CurrentScriptState: TScriptState = nil; // @addr 0x0080F700
+  ScriptDialogInjections: TObjectList; // @addr 0x0081B81C
+  ScriptDialogBlocks: TObjectList; // @addr 0x0081B820
+  ScriptRequestThread: TScriptThread; // @addr 0x0081B824
 
-procedure LogScriptCallHistory; // @addr 0x64CB44
-procedure ClearPendingScriptRequests; // @addr 0x64CE38
-function HasPendingScriptRequests: Boolean; // @addr 0x64CF34
-function TryShowQueuedArcadeBattle: Boolean; // @addr 0x64CF88
-function TryShowQueuedTextQuest: Boolean; // @addr 0x64D034
-function TryRunQueuedPlanetaryBattle: Boolean; // @addr 0x64D0C4
-function TryShowQueuedVideo: Boolean; // @addr 0x64D33C
-function TryDispatchScriptTakeoff: Boolean; // @addr 0x64D4F0
-function TryDispatchScriptEndTurn: Boolean; // @addr 0x64D580
-function TryDispatchResumingScriptRequest: Boolean; // @addr 0x64D648 @note "Moves the first request belonging to ResumingScript to its queue's front."
-function DispatchPendingScriptRequests: Boolean; // @addr 0x64D818
-procedure StartScriptRequestThread; // @addr 0x64D890
-procedure CompleteQueuedArcadeBattle(Status: Integer); // @addr 0x64D9CC @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GABStatus changed by the script."
-procedure CompleteQueuedTextQuest(Status: TScriptQuestStatus); // @addr 0x64DABC @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GQuestStatus changed by the script."
-procedure CompleteQueuedPlanetaryBattle(Status: Integer); // @addr 0x64DB9C @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GRobotStatus changed by the script."
-procedure CompleteQueuedVideo(Status: Integer); // @addr 0x64DC7C @note "Requires a nonempty queue when a player exists. Clears ResumingScript when no requests remain; preserves GVideoStatus changed by the script."
-procedure LogScriptStepCount(ExpressionCount: Integer); // @addr 0x64DD6C
+procedure LogScriptCallHistory; // @addr 0x006369F0
+procedure ClearPendingScriptRequests; // @addr 0x00636CAC
+function HasPendingScriptRequests: Boolean; // @addr 0x00636DA0
+function TryShowQueuedArcadeBattle: Boolean; // @addr 0x00636DE4
+function TryShowQueuedTextQuest: Boolean; // @addr 0x00636E84
+function TryRunQueuedPlanetaryBattle: Boolean; // @addr 0x00636F08
+function TryShowQueuedVideo: Boolean; // @addr 0x00637160
+function TryDispatchScriptTakeoff: Boolean; // @addr 0x006372FC
+function TryDispatchScriptEndTurn: Boolean; // @addr 0x00637384
+function TryDispatchResumingScriptRequest: Boolean; // @addr 0x00637440 @note "Moves the first request belonging to ResumingScript to its queue's front."
+function DispatchPendingScriptRequests: Boolean; // @addr 0x006375B0
+procedure StartScriptRequestThread; // @addr 0x00637620
+procedure CompleteQueuedArcadeBattle(Status: Integer); // @addr 0x00637744 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GABStatus changed by the script."
+procedure CompleteQueuedTextQuest(Status: TScriptQuestStatus); // @addr 0x00637810 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GQuestStatus changed by the script."
+procedure CompleteQueuedPlanetaryBattle(Status: Integer); // @addr 0x006378D4 @note "Requires a nonempty queue. Clears ResumingScript when no requests remain; preserves GRobotStatus changed by the script."
+procedure CompleteQueuedVideo(Status: Integer); // @addr 0x00637998 @note "Requires a nonempty queue when a player exists. Clears ResumingScript when no requests remain; preserves GVideoStatus changed by the script."
+procedure LogScriptStepCount(ExpressionCount: Integer); // @addr 0x00637A6C
 
-procedure InitializeScriptEngine; // @addr 0x64DE3C
-procedure FinalizeScriptEngine; // @addr 0x64DE80
-procedure RunGlobalScriptsForContext(Star: TStar; RunFrom: Integer); // @addr 0x64DEB8
-function TryStartScriptByName(AnchorStar: TStar; AnchorPlanet: TPlanet; Name: WideString): Boolean; // @addr 0x64E138
-function TryStartScriptInstanceFromTemplate(AnchorStar: TStar; AnchorPlanet: TPlanet; TemplateIndex: Integer): Boolean; // @addr 0x64E1AC
-function TryRestartScript(Script: TScript; AnchorStar: TStar; AnchorPlanet: TPlanet): Boolean; // @addr 0x64E29C @note "Replaces and frees Script on success; retains it on failure. Requires an existing Galaxy.Scripts entry."
-procedure CompileScriptTemplateCondition(TemplateIndex: Integer); // @addr 0x64E428
-function IsStarProtectedByScript(Star: TStar): Boolean; // @addr 0x64E6A4
-function ScriptDefinitionBit(Value: Cardinal; BitIndex: Integer): Boolean; // @addr 0x64E75C
-function DecodeScriptRaceMask(Value: Cardinal): TOwnerMask; // @addr 0x64E780
-function DecodeScriptOwnerMask(Value: Cardinal): TOwnerMask; // @addr 0x64E85C @note "Bit 9 also selects the player's current owner ID."
-function DecodeScriptEconomyMask(Value: Cardinal): TPlanetEconomies; // @addr 0x64E9CC
-function DecodeScriptGovernmentMask(Value: Cardinal): TPlanetGovernments; // @addr 0x64EA64
-function DecodeScriptShipTypeMask(Value: Cardinal): TScriptShipTypeMask; // @addr 0x64EB40
-function DecodeScriptDominatorMask(Value: Cardinal; KlingType: TKlingType): TDominatorSeriesMask; // @addr 0x64ECA8
-function DecodeScriptItemOwner(Value: Integer): TOwnerId; // @addr 0x64F000 @note "Values outside 0..7 become owner 6."
-function DecodeScriptRelationLevel(Value: Integer): TRelationLevel; // @addr 0x64F074 @note "Values outside 0..4 become hostile."
-function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: TScriptShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean; // @addr 0x64F0C4 @note "DominatorMasks requires eight entries indexed by TKlingType. StationNames is a comma-separated filter when ship-type bit 8 is set."
-function CollectScriptCandidateShips(Star: TStar): TList; // @addr 0x64F294 @note "Caller owns the list; ship references are borrowed."
-function FindScriptGroupCandidate(Candidates: TList; Group: TScriptGroup): TShip; // @addr 0x64F5BC @note "Returns the first match or nil; leaves Candidates unchanged."
-function GetScriptShipBindingForContext(Ship: TShip; Script: TScript): TScriptShip; // @addr 0x64F89C @note "The player may have multiple bindings; ordinary ships have one."
-procedure ClearScriptDialogRules; // @addr 0x6588C8
-procedure ExecuteScriptText(SourceText: WideString; Scope: TVarArrayEC); // @addr 0x659564 @note "Nil Scope temporarily clears CurrentScript. Compiled code is freed after execution."
-function CompileScriptText(SourceText: WideString): TCodeEC; // @addr 0x6597F0 @note "Caller owns the returned code."
-procedure RunScriptCode(ContextName: WideString; Code, ParentCode: TCodeEC); // @addr 0x659968
-function GetCachedActionCode(var Cache: TScriptCache; Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x65A6E4
-procedure ExecuteGameplayUiCode(Block: TBlockParEC; VirtualKey: Cardinal); // @addr 0x65A764 @note "Runs with CurrentScript nil. VirtualKey=0 leaves KEY and KEYMOD unchanged."
-procedure ScriptSnap(out Snapshot: TScriptContextSnapshot); // @addr 0x65AABC @note "When CurrentScript is nil, only Snapshot.Script is written."
-procedure ScriptUnSnap(Snapshot: TScriptContextSnapshot); // @addr 0x65AB28
-function RunItemUseCode(Item: TItem; Ship: TShip): Integer; // @addr 0x65B66C @note "Returns ScriptItemActParam, initially zero."
-function RunItemConfigActionCode(Item: TItem; ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x65B880 @note "Uses artifact or useless-item configuration code. Object slots can carry event-specific integers."
-function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer; // @addr 0x65BC78 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
-function GetScriptContextDescription: WideString; // @addr 0x65C308
+procedure InitializeScriptEngine; // @addr 0x00637B38
+procedure FinalizeScriptEngine; // @addr 0x00637B7C
+procedure RunGlobalScriptsForContext(Star: TStar; RunFrom: Integer); // @addr 0x00637BB4
+function TryStartScriptByName(AnchorStar: TStar; AnchorPlanet: TPlanet; Name: WideString): Boolean; // @addr 0x00637E28
+function TryStartScriptInstanceFromTemplate(AnchorStar: TStar; AnchorPlanet: TPlanet; TemplateIndex: Integer): Boolean; // @addr 0x00637E8C
+function TryRestartScript(Script: TScript; AnchorStar: TStar; AnchorPlanet: TPlanet): Boolean; // @addr 0x00637F4C @note "Replaces and frees Script on success; retains it on failure. Requires an existing Galaxy.Scripts entry."
+procedure CompileScriptTemplateCondition(TemplateIndex: Integer); // @addr 0x006380A8
+function IsStarProtectedByScript(Star: TStar): Boolean; // @addr 0x006382F4
+function ScriptDefinitionBit(Value: Cardinal; BitIndex: Integer): Boolean; // @addr 0x00638380
+function DecodeScriptRaceMask(Value: Cardinal): TOwnerMask; // @addr 0x00638388
+function DecodeScriptOwnerMask(Value: Cardinal): TOwnerMask; // @addr 0x00638454 @note "Bit 9 also selects the player's current owner ID."
+function DecodeScriptEconomyMask(Value: Cardinal): TPlanetEconomies; // @addr 0x006385B4
+function DecodeScriptGovernmentMask(Value: Cardinal): TPlanetGovernments; // @addr 0x00638640
+function DecodeScriptShipTypeMask(Value: Cardinal): THullShipTypeMask; // @addr 0x0063870C
+function DecodeScriptDominatorMask(Value: Cardinal; KlingType: TDominatorKind): TDominatorSeriesMask; // @addr 0x0063884C
+function DecodeScriptItemOwner(Value: Integer): TOwnerId; // @addr 0x00638B84 @note "Values outside 0..7 become owner_uninhabited."
+function DecodeScriptRelationLevel(Value: Integer): TRelationLevel; // @addr 0x00638BD0 @note "Values outside 0..4 become hostile."
+function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: THullShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean; // @addr 0x00638C00 @note "DominatorMasks requires eight entries indexed by TDominatorKind. StationNames is a comma-separated filter when ship-type bit 8 is set."
+function CollectScriptCandidateShips(Star: TStar): TList; // @addr 0x00638DAC @note "Caller owns the list; ship references are borrowed."
+function FindScriptGroupCandidate(Candidates: TList; Group: TScriptGroup): TShip; // @addr 0x00639084 @note "Returns the first match or nil; leaves Candidates unchanged."
+function GetScriptShipBindingForContext(Ship: TShip; Script: TScript): TScriptShip; // @addr 0x006392AC @note "The player may have multiple bindings; ordinary ships have one."
+procedure ClearScriptDialogRules; // @addr 0x00640F84
+procedure ExecuteScriptText(SourceText: WideString; Scope: TVarArrayEC); // @addr 0x00641B18 @note "Nil Scope temporarily clears CurrentScript. Compiled code is freed after execution."
+function CompileScriptText(SourceText: WideString): TCodeEC; // @addr 0x00641D8C @note "Caller owns the returned code."
+procedure RunScriptCode(ContextName: WideString; Code: TCodeEC; ParentCode: TCodeEC); // @addr 0x00641EF0
+function GetCachedActionCode(var Cache: TScriptCache; Name: WideString; Config: TBlockParEC): TScriptCacheUnit; // @addr 0x00642AC0
+procedure ExecuteGameplayUiCode(Block: TBlockParEC; VirtualKey: Cardinal); // @addr 0x00642B30 @note "Runs with CurrentScript nil. VirtualKey=0 leaves KEY and KEYMOD unchanged."
+procedure ScriptSnap(out Snapshot: TScriptContextSnapshot); // @addr 0x00642E4C @note "When CurrentScript is nil, only Snapshot.Script is written."
+procedure ScriptUnSnap(Snapshot: TScriptContextSnapshot); // @addr 0x00642EA8
+function RunItemUseCode(Item: TItem; Ship: TShip): Integer; // @addr 0x00643948 @note "Returns ScriptItemActParam, initially zero."
+function RunItemConfigActionCode(Item: TItem; ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643B30 @note "Uses artifact or useless-item configuration code. Object slots can carry event-specific integers."
+function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: TScriptEventKind; Ship: TShip; Object1: TObject; Object2: TObject; Param: Integer): Integer; // @addr 0x00643EF4 @note "Returns the event parameter after script changes. Object slots can carry event-specific integers."
+function GetScriptContextDescription: WideString; // @addr 0x00644540
 
 implementation
 
 uses GI_MessageLoop, GI_MessageBox, GI_XviD, MMSystem, Robot, fPanelMain, fShip2, fStarMap, BreakMessageGIException, EC_Cache, EC_CacheBuf, GR_Main, Globals, SysUtils, GlobalsV, aConst, aKling, aPlayer, aRanger, aRuins, aScriptFun, aTranclucator, aWarrior;
 
-{ @routine $64CB44 LogScriptCallHistory }
+{ @routine $6369F0 LogScriptCallHistory }
 procedure LogScriptCallHistory;
 var
   I, Position, Count: Integer;
@@ -579,7 +570,7 @@ begin
   Count := ScriptCallTraceCount;
   Position := (ScriptCallTracePosition - 1 + 20) mod 20;
   Cell := ScriptCallTrace[Position];
-  while (Cell <> nil) and (Cell.RealVType = vkFunction) do
+  while (Cell <> nil) and (Cell.ValueKind = value_script_function) do
   begin
     Dec(Count);
     if Count <= 0 then
@@ -601,9 +592,9 @@ begin
   end;
   if Galaxy <> nil then AppendLogLineThreadSafe(AnsiString('current turn is ' + IntToWideString(Galaxy.CurrentTurn)));
 end;
-{ @end $64CB44 }
+{ @end $6369F0 }
 
-{ @routine $64CE38 ClearPendingScriptRequests }
+{ @routine $636CAC ClearPendingScriptRequests }
 procedure ClearPendingScriptRequests;
 begin
   ResumingScript := nil;
@@ -633,18 +624,18 @@ begin
   StagedArcadeShips.Clear;
   StagedArcadeShipScript := nil;
 end;
-{ @end $64CE38 }
+{ @end $636CAC }
 
-{ @routine $64CF34 HasPendingScriptRequests }
+{ @routine $636DA0 HasPendingScriptRequests }
 function HasPendingScriptRequests: Boolean;
 begin
   Result := (QueuedArcadeBattles.Count > 0) or (QueuedTextQuests.Count > 0) or
     (QueuedPlanetaryBattles.Count > 0) or (QueuedVideos.Count > 0) or
     ScriptTakeoffRequested or ScriptEndTurnRequested;
 end;
-{ @end $64CF34 }
+{ @end $636DA0 }
 
-{ @routine $64CF88 TryShowQueuedArcadeBattle }
+{ @routine $636DE4 TryShowQueuedArcadeBattle }
 function TryShowQueuedArcadeBattle: Boolean;
 var
   Request: PScriptABRequest;
@@ -652,22 +643,22 @@ begin
   Result := False;
   if QueuedArcadeBattles.Count > 0 then
   begin
-    Request := PScriptABRequest(QueuedArcadeBattles[0]);
+    Request := QueuedArcadeBattles[0];
     ArcadeBattleScreen.SelectedMapName := Request.MapName;
     case CurrentScreenId of
-      screenEquipmentShop, screenGovernment, screenInfo, screenGoodsShop:
-        if GetPlayer.CurrentPlanet <> nil then ScriptArcadeReturnScreenId := Ord(screenPlanet)
-        else ScriptArcadeReturnScreenId := Ord(screenRuinsTalk);
+      screen_equipment_shop, screen_government, screen_info, screen_goods_shop:
+        if GetPlayer.CurrentPlanet <> nil then ScriptArcadeReturnScreenId := Ord(screen_planet)
+        else ScriptArcadeReturnScreenId := Ord(screen_ruins_talk);
     else ScriptArcadeReturnScreenId := Ord(CurrentScreenId);
     end;
-    RequestedScreenId := screenArcadeBattle;
+    RequestedScreenId := screen_arcade_battle;
     TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
     Result := True;
   end;
 end;
-{ @end $64CF88 }
+{ @end $636DE4 }
 
-{ @routine $64D034 TryShowQueuedTextQuest }
+{ @routine $636E84 TryShowQueuedTextQuest }
 function TryShowQueuedTextQuest: Boolean;
 begin
   Result := False;
@@ -675,19 +666,19 @@ begin
   begin
     StandaloneQuestMode := False;
     case CurrentScreenId of
-      screenEquipmentShop, screenGovernment, screenInfo, screenGoodsShop:
-        if GetPlayer.CurrentPlanet <> nil then QuestReturnScreenId := screenPlanet
-        else QuestReturnScreenId := screenRuinsTalk;
+      screen_equipment_shop, screen_government, screen_info, screen_goods_shop:
+        if GetPlayer.CurrentPlanet <> nil then QuestReturnScreenId := screen_planet
+        else QuestReturnScreenId := screen_ruins_talk;
     else QuestReturnScreenId := CurrentScreenId;
     end;
-    RequestedScreenId := screenPlanetQuest;
+    RequestedScreenId := screen_text_quest;
     TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
     Result := True;
   end;
 end;
-{ @end $64D034 }
+{ @end $636E84 }
 
-{ @routine $64D0C4 TryRunQueuedPlanetaryBattle }
+{ @routine $636F08 TryRunQueuedPlanetaryBattle }
 function TryRunQueuedPlanetaryBattle: Boolean;
 var
   Request: PScriptPBRequest;
@@ -698,7 +689,7 @@ begin
   if QueuedPlanetaryBattles.Count > 0 then
   begin
     Status := 0;
-    Request := PScriptPBRequest(QueuedPlanetaryBattles[0]);
+    Request := QueuedPlanetaryBattles[0];
     try
       Failed := False;
       Status := FRun(Request.MapName, Request.StartText, Request.SuccessText, Request.FailureText, Request.PlaceText);
@@ -711,14 +702,14 @@ begin
     end;
     if Failed then
     begin
-      if ShowMessageBoxGI(TMessageLoopGI(RegisteredScreens[CurrentScreenId]), LocalizedColorText('FormGov.BattlePlanetQuestCrashed'), mbgOK or mbgCancel or mbgQuestion) = mbgResultOK then
+      if ShowMessageBoxGI(TMessageLoopGI(RegisteredScreens[CurrentScreenId]), LocalizedColorText('FormGov.BattlePlanetQuestCrashed'), messagebox_ok or messagebox_cancel or messagebox_question) = messagebox_result_ok then
         Status := 3
       else raise Exception.Create('Error in Matrix.dll');
     end;
     if Status = 0 then Exit;
     if Status = 1 then
     begin
-      RequestedScreenId := screenMainMenu;
+      RequestedScreenId := screen_main_menu;
       TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
       Exit;
     end;
@@ -730,9 +721,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $64D0C4 }
+{ @end $636F08 }
 
-{ @routine $64D33C TryShowQueuedVideo }
+{ @routine $637160 TryShowQueuedVideo }
 function TryShowQueuedVideo: Boolean;
 var
   Request: PScriptVDRequest;
@@ -741,8 +732,8 @@ begin
   Result := False;
   if QueuedVideos.Count > 0 then
   begin
-    Request := PScriptVDRequest(QueuedVideos[0]);
-    if not SkipVideo and (TMessageLoopGI(RegisteredScreens[CurrentScreenId]) = RuinsTalkScreen) then
+    Request := QueuedVideos[0];
+    if not SkipVideo and (RegisteredScreens[CurrentScreenId] = RuinsTalkScreen) then
     begin
       Video := TMessageLoopGI(RegisteredScreens[CurrentScreenId]).GetByName('Film') as TxvidGI;
       Video.SetActive(True);
@@ -759,10 +750,10 @@ begin
           while not MusicManager.IsPlaying do SysUtils.Sleep(1);
         end;
         RuinsTalkScreen.ScriptVideoStartedAt := timeGetTime;
-        if RuinsTalkScreen.ScriptVideoTimer <> nil then
+        if RuinsTalkScreen.ScriptVideoTimer <> 0 then
         begin
           RuinsTalkScreen.CancelCallbackTimer(RuinsTalkScreen.ScriptVideoTimer);
-          RuinsTalkScreen.ScriptVideoTimer := nil;
+          RuinsTalkScreen.ScriptVideoTimer := 0;
         end;
         RuinsTalkScreen.ScriptVideoTimer := RuinsTalkScreen.ScheduleCallbackTimer(5, 5, RuinsTalkScreen.AdvanceScriptVideo);
       end
@@ -772,9 +763,9 @@ begin
     Result := True;
   end;
 end;
-{ @end $64D33C }
+{ @end $637160 }
 
-{ @routine $64D4F0 TryDispatchScriptTakeoff }
+{ @routine $6372FC TryDispatchScriptTakeoff }
 function TryDispatchScriptTakeoff: Boolean;
 begin
   Result := False;
@@ -785,7 +776,7 @@ begin
     begin
       GetPlayer.OrderTakeoff;
       Galaxy.PrimeIntegrityChecksum(212);
-      if GetPlayer.Order = soTakeoff then
+      if GetPlayer.Order = order_takeoff then
       begin
         HangarScreen.TryTakeOff;
         ScriptEndTurnRequested := False;
@@ -795,29 +786,29 @@ begin
     end;
   end;
 end;
-{ @end $64D4F0 }
+{ @end $6372FC }
 
-{ @routine $64D580 TryDispatchScriptEndTurn }
+{ @routine $637384 TryDispatchScriptEndTurn }
 function TryDispatchScriptEndTurn: Boolean;
 begin
   Result := False;
   if ScriptEndTurnRequested then
   begin
     ScriptEndTurnRequested := False;
-    if CurrentScreenId = screenRuinsTalk then
-      TMessageLoopGIWithMainPanel(TMessageLoopGI(RegisteredScreens[CurrentScreenId])).MainPanel.EndTurnClicked(nil)
-    else if CurrentScreenId = screenPlanet then
-      TMessageLoopGIWithMainPanel(TMessageLoopGI(RegisteredScreens[CurrentScreenId])).MainPanel.EndTurnClicked(nil)
-    else if CurrentScreenId = screenPlanetNO then
-      TMessageLoopGIWithMainPanel(TMessageLoopGI(RegisteredScreens[CurrentScreenId])).MainPanel.EndTurnClicked(nil)
-    else if CurrentScreenId = screenStarMap then
-      TfStarMap(TMessageLoopGI(RegisteredScreens[CurrentScreenId])).EndTurnAfterOpen := True;
+    if CurrentScreenId = screen_ruins_talk then
+      TMessageLoopGIWithMainPanel(RegisteredScreens[CurrentScreenId]).MainPanel.EndTurnClicked(nil)
+    else if CurrentScreenId = screen_planet then
+      TMessageLoopGIWithMainPanel(RegisteredScreens[CurrentScreenId]).MainPanel.EndTurnClicked(nil)
+    else if CurrentScreenId = screen_uninhabited_planet then
+      TMessageLoopGIWithMainPanel(RegisteredScreens[CurrentScreenId]).MainPanel.EndTurnClicked(nil)
+    else if CurrentScreenId = screen_star_map then
+      TfStarMap(RegisteredScreens[CurrentScreenId]).EndTurnAfterOpen := True;
     Result := True;
   end;
 end;
-{ @end $64D580 }
+{ @end $637384 }
 
-{ @routine $64D648 TryDispatchResumingScriptRequest }
+{ @routine $637440 TryDispatchResumingScriptRequest }
 function TryDispatchResumingScriptRequest: Boolean;
 var
   I: Integer;
@@ -830,68 +821,60 @@ begin
   // for video requests it even reads beyond their declared $0C allocation.
   for I := 0 to QueuedVideos.Count - 1 do
   begin
-    Video := PQueuedTextQuest(QueuedVideos[I]);
-    if Video.Script = ResumingScript then
+    Video := QueuedVideos[I];
+    if Video.Script <> ResumingScript then Continue;
+    if I > 0 then
     begin
-      if I > 0 then
-      begin
-        QueuedVideos.Delete(I);
-        QueuedVideos.Insert(0, Video);
-      end;
-      TryShowQueuedVideo;
-      Result := True;
-      Exit;
+      QueuedVideos.Delete(I);
+      QueuedVideos.Insert(0, Video);
     end;
+    TryShowQueuedVideo;
+    Result := True;
+    Exit;
   end;
   for I := 0 to QueuedTextQuests.Count - 1 do
   begin
-    Quest := PQueuedTextQuest(QueuedTextQuests[I]);
-    if Quest.Script = ResumingScript then
+    Quest := QueuedTextQuests[I];
+    if Quest.Script <> ResumingScript then Continue;
+    if I > 0 then
     begin
-      if I > 0 then
-      begin
-        QueuedTextQuests.Delete(I);
-        QueuedTextQuests.Insert(0, Quest);
-      end;
-      TryShowQueuedTextQuest;
-      Result := True;
-      Exit;
+      QueuedTextQuests.Delete(I);
+      QueuedTextQuests.Insert(0, Quest);
     end;
+    TryShowQueuedTextQuest;
+    Result := True;
+    Exit;
   end;
   for I := 0 to QueuedArcadeBattles.Count - 1 do
   begin
-    Arcade := PQueuedTextQuest(QueuedArcadeBattles[I]);
-    if Arcade.Script = ResumingScript then
+    Arcade := QueuedArcadeBattles[I];
+    if Arcade.Script <> ResumingScript then Continue;
+    if I > 0 then
     begin
-      if I > 0 then
-      begin
-        QueuedArcadeBattles.Delete(I);
-        QueuedArcadeBattles.Insert(0, Arcade);
-      end;
-      TryShowQueuedArcadeBattle;
-      Result := True;
-      Exit;
+      QueuedArcadeBattles.Delete(I);
+      QueuedArcadeBattles.Insert(0, Arcade);
     end;
+    TryShowQueuedArcadeBattle;
+    Result := True;
+    Exit;
   end;
   for I := 0 to QueuedPlanetaryBattles.Count - 1 do
   begin
-    Planetary := PQueuedTextQuest(QueuedPlanetaryBattles[I]);
-    if Planetary.Script = ResumingScript then
+    Planetary := QueuedPlanetaryBattles[I];
+    if Planetary.Script <> ResumingScript then Continue;
+    if I > 0 then
     begin
-      if I > 0 then
-      begin
-        QueuedPlanetaryBattles.Delete(I);
-        QueuedPlanetaryBattles.Insert(0, Planetary);
-      end;
-      TryRunQueuedPlanetaryBattle;
-      Result := True;
-      Exit;
+      QueuedPlanetaryBattles.Delete(I);
+      QueuedPlanetaryBattles.Insert(0, Planetary);
     end;
+    TryRunQueuedPlanetaryBattle;
+    Result := True;
+    Exit;
   end;
 end;
-{ @end $64D648 }
+{ @end $637440 }
 
-{ @routine $64D818 DispatchPendingScriptRequests }
+{ @routine $6375B0 DispatchPendingScriptRequests }
 function DispatchPendingScriptRequests: Boolean;
 begin
   Result := True;
@@ -906,140 +889,140 @@ begin
   TryDispatchScriptEndTurn;
   Result := False;
 end;
-{ @end $64D818 }
+{ @end $6375B0 }
 
-{ @routine $64D890 StartScriptRequestThread }
+{ @routine $637620 StartScriptRequestThread }
 procedure StartScriptRequestThread;
 begin
   if ScriptRequestThread <> nil then
     if not ScriptRequestThread.IsRunning then ScriptRequestThread.Start;
 end;
-{ @end $64D890 }
+{ @end $637620 }
 
-{ @routine $64D8B4 TScriptThread_Create }
+{ @routine $637644 TScriptThread_Create }
 constructor TScriptThread.Create;
 begin
   inherited Create;
 end;
-{ @end $64D8B4 }
+{ @end $637644 }
 
-{ @routine $64D8F8 TScriptThread_Execute }
+{ @routine $63767C TScriptThread_Execute }
 procedure TScriptThread.Execute;
 begin
   if (TurnCalculationThread <> nil) and TurnCalculationThread.IsRunning then
     TurnCalculationThread.WaitForIdle(INFINITE);
   if HasPendingScriptRequests then
   begin
-    if CurrentScreenId = screenShip then
+    if CurrentScreenId = screen_ship then
     begin
-      ShipReturnScreenId := screenStarMap;
-      TfShip2(TMessageLoopGI(RegisteredScreens[CurrentScreenId])).CloseClicked(nil);
+      ShipReturnScreenId := screen_star_map;
+      TfShip2(RegisteredScreens[CurrentScreenId]).CloseClicked(nil);
       Exit;
     end;
-    if GetPlayer.DockedTo <> nil then RequestedScreenId := screenRuinsTalk
+    if GetPlayer.DockedTo <> nil then RequestedScreenId := screen_ruins_talk
     else if GetPlayer.CurrentPlanet <> nil then
     begin
-      if GetPlayer.CurrentPlanet.OwnerId = oiUninhabited then RequestedScreenId := screenPlanetNO
-      else RequestedScreenId := screenPlanet;
+      if GetPlayer.CurrentPlanet.OwnerId = owner_uninhabited then RequestedScreenId := screen_uninhabited_planet
+      else RequestedScreenId := screen_planet;
     end
-    else RequestedScreenId := screenStarMap;
+    else RequestedScreenId := screen_star_map;
     TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RequestClose(1);
   end;
 end;
-{ @end $64D8F8 }
+{ @end $63767C }
 
-{ @routine $64D9CC CompleteQueuedArcadeBattle }
+{ @routine $637744 CompleteQueuedArcadeBattle }
 procedure CompleteQueuedArcadeBattle(Status: Integer);
 var
   Request: PScriptABRequest;
 begin
-  Request := PScriptABRequest(QueuedArcadeBattles[0]);
+  Request := QueuedArcadeBattles[0];
   QueuedArcadeBattles.Delete(0);
   ResumingScript := Request.Script;
   if Request.Script <> nil then
   begin
-    Request.Script.InitCode.LocalVar.GetVar('GABStatus').SetInt(Status);
+    Request.Script.InitCode.LocalVar.NamedItems['GABStatus'].AsInteger := Status;
     Request.Script.RunTurnCode;
-    if Request.Script.InitCode.LocalVar.GetVar('GABStatus').GetInt = Status then
-      Request.Script.InitCode.LocalVar.GetVar('GABStatus').SetInt(0);
+    if Request.Script.InitCode.LocalVar.NamedItems['GABStatus'].AsInteger = Status then
+      Request.Script.InitCode.LocalVar.NamedItems['GABStatus'].AsInteger := 0;
   end;
   Request.Ships.Clear;
   Request.Ships.Free;
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $64D9CC }
+{ @end $637744 }
 
-{ @routine $64DABC CompleteQueuedTextQuest }
+{ @routine $637810 CompleteQueuedTextQuest }
 procedure CompleteQueuedTextQuest(Status: TScriptQuestStatus);
 var
   Request: PQueuedTextQuest;
 begin
-  Request := PQueuedTextQuest(QueuedTextQuests[0]);
+  Request := QueuedTextQuests[0];
   QueuedTextQuests.Delete(0);
   ResumingScript := Request.Script;
   if Request.Script <> nil then
   begin
-    Request.Script.InitCode.LocalVar.GetVar('GQuestStatus').SetInt(Integer(Status));
+    Request.Script.InitCode.LocalVar.NamedItems['GQuestStatus'].AsInteger := Integer(Status);
     Request.Script.RunTurnCode;
-    if Request.Script.InitCode.LocalVar.GetVar('GQuestStatus').GetInt = Integer(Status) then
-      Request.Script.InitCode.LocalVar.GetVar('GQuestStatus').SetInt(0);
+    if TScriptQuestStatus(Request.Script.InitCode.LocalVar.NamedItems['GQuestStatus'].AsInteger) = Status then
+      Request.Script.InitCode.LocalVar.NamedItems['GQuestStatus'].AsInteger := Ord(quest_status_none);
   end;
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $64DABC }
+{ @end $637810 }
 
-{ @routine $64DB9C CompleteQueuedPlanetaryBattle }
+{ @routine $6378D4 CompleteQueuedPlanetaryBattle }
 procedure CompleteQueuedPlanetaryBattle(Status: Integer);
 var
   Request: PScriptPBRequest;
 begin
-  Request := PScriptPBRequest(QueuedPlanetaryBattles[0]);
+  Request := QueuedPlanetaryBattles[0];
   QueuedPlanetaryBattles.Delete(0);
   ResumingScript := Request.Script;
   if Request.Script <> nil then
   begin
-    Request.Script.InitCode.LocalVar.GetVar('GRobotStatus').SetInt(Status);
+    Request.Script.InitCode.LocalVar.NamedItems['GRobotStatus'].AsInteger := Status;
     Request.Script.RunTurnCode;
-    if Request.Script.InitCode.LocalVar.GetVar('GRobotStatus').GetInt = Status then
-      Request.Script.InitCode.LocalVar.GetVar('GRobotStatus').SetInt(0);
+    if Request.Script.InitCode.LocalVar.NamedItems['GRobotStatus'].AsInteger = Status then
+      Request.Script.InitCode.LocalVar.NamedItems['GRobotStatus'].AsInteger := 0;
   end;
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $64DB9C }
+{ @end $6378D4 }
 
-{ @routine $64DC7C CompleteQueuedVideo }
+{ @routine $637998 CompleteQueuedVideo }
 procedure CompleteQueuedVideo(Status: Integer);
 var
   Request: PScriptVDRequest;
 begin
   if GetPlayer = nil then Exit;
-  Request := PScriptVDRequest(QueuedVideos[0]);
+  Request := QueuedVideos[0];
   QueuedVideos.Delete(0);
   ResumingScript := Request.Script;
   if Request.Script <> nil then
   begin
-    Request.Script.InitCode.LocalVar.GetVar('GVideoStatus').SetInt(Status);
+    Request.Script.InitCode.LocalVar.NamedItems['GVideoStatus'].AsInteger := Status;
     Request.Script.RunTurnCode;
-    if Request.Script.InitCode.LocalVar.GetVar('GVideoStatus').GetInt = Status then
-      Request.Script.InitCode.LocalVar.GetVar('GVideoStatus').SetInt(0);
+    if Request.Script.InitCode.LocalVar.NamedItems['GVideoStatus'].AsInteger = Status then
+      Request.Script.InitCode.LocalVar.NamedItems['GVideoStatus'].AsInteger := 0;
   end;
   Dispose(Request);
   if not HasPendingScriptRequests then ResumingScript := nil;
 end;
-{ @end $64DC7C }
+{ @end $637998 }
 
-{ @routine $64DD6C LogScriptStepCount }
+{ @routine $637A6C LogScriptStepCount }
 procedure LogScriptStepCount(ExpressionCount: Integer);
 begin
   AppendLogLineThreadSafe(AnsiString(GetScriptContextDescription + ' code expressions count ' + IntToWideString(ExpressionCount)));
   if ExpressionCount > 200000 then LogScriptCallHistory;
 end;
-{ @end $64DD6C }
+{ @end $637A6C }
 
-{ @routine $64DE3C InitializeScriptEngine }
+{ @routine $637B38 InitializeScriptEngine }
 procedure InitializeScriptEngine;
 begin
   ScriptProcess := TCodeProcessEC.Create;
@@ -1048,9 +1031,9 @@ begin
   InitializeScriptBuiltinsAndConstants(ScriptFunctionScope);
   SetScriptStepCallback(LogScriptStepCount, 100000);
 end;
-{ @end $64DE3C }
+{ @end $637B38 }
 
-{ @routine $64DE80 FinalizeScriptEngine }
+{ @routine $637B7C FinalizeScriptEngine }
 procedure FinalizeScriptEngine;
 begin
   if ScriptFunctionScope <> nil then
@@ -1064,22 +1047,22 @@ begin
     ScriptProcess := nil;
   end;
 end;
-{ @end $64DE80 }
+{ @end $637B7C }
 
-{ @routine $64DEB8 RunGlobalScriptsForContext }
+{ @routine $637BB4 RunGlobalScriptsForContext }
 procedure RunGlobalScriptsForContext(Star: TStar; RunFrom: Integer);
 var
   Template: TScriptTemplUnit;
   Candidates: TList;
   I: Integer;
 begin
-  SharedScriptVariables.GetVar('GRunFrom').SetInt(RunFrom);
-  SharedScriptVariables.GetVar('GRunStar').SetDword(Cardinal(Star));
+  SharedScriptVariables.NamedItems['GRunFrom'].AsInteger := RunFrom;
+  SharedScriptVariables.NamedItems['GRunStar'].AsDword := Cardinal(Star);
   Candidates := TList.Create;
   CollectInactiveScriptTemplates(Candidates);
   for I := 0 to Candidates.Count - 1 do
   begin
-    Template := TScriptTemplUnit(Candidates[I]);
+    Template := Candidates[I];
     ScriptTemplateStartRequested := False;
     try
       Template.ConditionCode.Run(ScriptProcess);
@@ -1097,9 +1080,9 @@ begin
   end;
   Candidates.Free;
 end;
-{ @end $64DEB8 }
+{ @end $637BB4 }
 
-{ @routine $64E138 TryStartScriptByName }
+{ @routine $637E28 TryStartScriptByName }
 function TryStartScriptByName(AnchorStar: TStar; AnchorPlanet: TPlanet; Name: WideString): Boolean;
 var
   Index: Integer;
@@ -1108,16 +1091,16 @@ begin
   if Index < 0 then Result := False
   else Result := TryStartScriptInstanceFromTemplate(AnchorStar, AnchorPlanet, Index);
 end;
-{ @end $64E138 }
+{ @end $637E28 }
 
-{ @routine $64E1AC TryStartScriptInstanceFromTemplate }
+{ @routine $637E8C TryStartScriptInstanceFromTemplate }
 function TryStartScriptInstanceFromTemplate(AnchorStar: TStar; AnchorPlanet: TPlanet; TemplateIndex: Integer): Boolean;
 var
   Template: TScriptTemplUnit;
   Script: TScript;
   Index: Integer;
 begin
-  Template := TScriptTemplUnit(ScriptTemplates[TemplateIndex]);
+  Template := ScriptTemplates[TemplateIndex];
   Script := TScript.Create;
   Galaxy.Scripts.Add(Script);
   Template.ActiveScriptIndex := Galaxy.Scripts.Count - 1;
@@ -1140,9 +1123,9 @@ begin
     Result := False;
   end;
 end;
-{ @end $64E1AC }
+{ @end $637E8C }
 
-{ @routine $64E29C TryRestartScript }
+{ @routine $637F4C TryRestartScript }
 function TryRestartScript(Script: TScript; AnchorStar: TStar; AnchorPlanet: TPlanet): Boolean;
 var
   Template: TScriptTemplUnit;
@@ -1154,7 +1137,7 @@ begin
   if Script = nil then Exit;
   Index := FindScriptTemplateIndex(Script.ScriptFileName);
   if Index < 0 then Exit;
-  Template := TScriptTemplUnit(ScriptTemplates[Index]);
+  Template := ScriptTemplates[Index];
   I := Galaxy.Scripts.IndexOf(Script);
   NewScript := TScript.Create;
   Galaxy.Scripts[I] := NewScript;
@@ -1167,9 +1150,9 @@ begin
     for I := 0 to Script.EtherIds.GetCount - 1 do
     begin
       Message := FindPlayerBubbleByKey(Script.EtherIds.GetTextAt(I), False);
-      if (Message <> nil) and (Message.Kind = pmQuestActive) then
+      if (Message <> nil) and (Message.Kind = message_quest_active) then
       begin
-        Message.Kind := pmQuestCancelled;
+        Message.Kind := message_quest_cancelled;
         Message.WasRead := False;
       end;
     end;
@@ -1181,9 +1164,9 @@ begin
     NewScript.Free;
   end;
 end;
-{ @end $64E29C }
+{ @end $637F4C }
 
-{ @routine $64E428 CompileScriptTemplateCondition }
+{ @routine $6380A8 CompileScriptTemplateCondition }
 procedure CompileScriptTemplateCondition(TemplateIndex: Integer);
 var
   Template: TScriptTemplUnit;
@@ -1194,7 +1177,7 @@ var
   ErrorText: WideString;
   Version: Cardinal;
 begin
-  Template := TScriptTemplUnit(ScriptTemplates[TemplateIndex]);
+  Template := ScriptTemplates[TemplateIndex];
   Control := nil;
   try
     Control := TCBufControlEC.Create;
@@ -1216,10 +1199,10 @@ begin
     Analyzer.RemoveNewlines;
     Analyzer.RemoveWhitespace;
     Analyzer.ValidateDelimiters;
-    Template.ConditionCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+    ErrorText := Template.ConditionCode.Compile(Analyzer, nil, nil, nil, nil);
     Analyzer.Free;
     if ErrorText <> '' then RaiseWideMessage('ScriptFirstLoad.Compiler. Error=' + ErrorText);
-    Template.ConditionCode.LocalVar.Add('GScriptName', vkString).SetString(Template.Name);
+    Template.ConditionCode.LocalVar.Add('GScriptName', value_string).AsString := Template.Name;
   finally
     if Control <> nil then
     begin
@@ -1228,9 +1211,9 @@ begin
     end;
   end;
 end;
-{ @end $64E428 }
+{ @end $6380A8 }
 
-{ @routine $64E6A4 IsStarProtectedByScript }
+{ @routine $6382F4 IsStarProtectedByScript }
 function IsStarProtectedByScript(Star: TStar): Boolean;
 var
   I, J: Integer;
@@ -1244,10 +1227,10 @@ begin
   end;
   for I := 0 to Galaxy.Scripts.Count - 1 do
   begin
-    Script := TScript(Galaxy.Scripts[I]);
+    Script := Galaxy.Scripts[I];
     for J := 0 to Script.Stars.Count - 1 do
     begin
-      Binding := TScriptStar(Script.Stars[J]);
+      Binding := Script.Stars[J];
       if Binding.ProtectStar and (Binding.Star = Star) then
       begin
         Result := True;
@@ -1257,213 +1240,213 @@ begin
   end;
   Result := False;
 end;
-{ @end $64E6A4 }
+{ @end $6382F4 }
 
-{ @routine $64E75C ScriptDefinitionBit }
+{ @routine $638380 ScriptDefinitionBit }
 function ScriptDefinitionBit(Value: Cardinal; BitIndex: Integer): Boolean;
 begin
   Result := Boolean((Value shr BitIndex) and 1);
 end;
-{ @end $64E75C }
+{ @end $638380 }
 
-{ @routine $64E780 DecodeScriptRaceMask }
+{ @routine $638388 DecodeScriptRaceMask }
 function DecodeScriptRaceMask(Value: Cardinal): TOwnerMask;
 begin
   if not ScriptDefinitionBit(Value, 0) then
   begin
-    Result := [oiMaloc..oiGaal];
+    Result := [owner_maloc..owner_gaal];
     Exit;
   end;
   Result := [];
-  if ScriptDefinitionBit(Value, 1) then Result := Result + [oiMaloc];
-  if ScriptDefinitionBit(Value, 2) then Result := Result + [oiPeleng];
-  if ScriptDefinitionBit(Value, 3) then Result := Result + [oiHuman];
-  if ScriptDefinitionBit(Value, 4) then Result := Result + [oiFeyan];
-  if ScriptDefinitionBit(Value, 5) then Result := Result + [oiGaal];
+  if ScriptDefinitionBit(Value, 1) then Result := Result + [owner_maloc];
+  if ScriptDefinitionBit(Value, 2) then Result := Result + [owner_peleng];
+  if ScriptDefinitionBit(Value, 3) then Result := Result + [owner_human];
+  if ScriptDefinitionBit(Value, 4) then Result := Result + [owner_feyan];
+  if ScriptDefinitionBit(Value, 5) then Result := Result + [owner_gaal];
 end;
-{ @end $64E780 }
+{ @end $638388 }
 
-{ @routine $64E85C DecodeScriptOwnerMask }
+{ @routine $638454 DecodeScriptOwnerMask }
 function DecodeScriptOwnerMask(Value: Cardinal): TOwnerMask;
 begin
   if not ScriptDefinitionBit(Value, 0) then
   begin
-    Result := [oiMaloc..oiPirate];
+    Result := [owner_maloc..owner_pirate];
     Exit;
   end;
   Result := [];
-  if ScriptDefinitionBit(Value, 1) then Result := Result + [oiMaloc];
-  if ScriptDefinitionBit(Value, 2) then Result := Result + [oiPeleng];
-  if ScriptDefinitionBit(Value, 3) then Result := Result + [oiHuman];
-  if ScriptDefinitionBit(Value, 4) then Result := Result + [oiFeyan];
-  if ScriptDefinitionBit(Value, 5) then Result := Result + [oiGaal];
-  if ScriptDefinitionBit(Value, 6) then Result := Result + [oiDominator];
-  if ScriptDefinitionBit(Value, 7) then Result := Result + [oiUninhabited];
-  if ScriptDefinitionBit(Value, 8) then Result := Result + [oiPirate];
+  if ScriptDefinitionBit(Value, 1) then Result := Result + [owner_maloc];
+  if ScriptDefinitionBit(Value, 2) then Result := Result + [owner_peleng];
+  if ScriptDefinitionBit(Value, 3) then Result := Result + [owner_human];
+  if ScriptDefinitionBit(Value, 4) then Result := Result + [owner_feyan];
+  if ScriptDefinitionBit(Value, 5) then Result := Result + [owner_gaal];
+  if ScriptDefinitionBit(Value, 6) then Result := Result + [owner_dominator];
+  if ScriptDefinitionBit(Value, 7) then Result := Result + [owner_uninhabited];
+  if ScriptDefinitionBit(Value, 8) then Result := Result + [owner_pirate];
   if ScriptDefinitionBit(Value, 9) and (GetPlayer <> nil) then Result := Result + [GetPlayer.OwnerId];
 end;
-{ @end $64E85C }
+{ @end $638454 }
 
-{ @routine $64E9CC DecodeScriptEconomyMask }
+{ @routine $6385B4 DecodeScriptEconomyMask }
 function DecodeScriptEconomyMask(Value: Cardinal): TPlanetEconomies;
 begin
   if not ScriptDefinitionBit(Value, 0) then
   begin
-    Result := [peAgricultural..peIndustrial];
+    Result := [economy_agricultural..economy_industrial];
     Exit;
   end;
   Result := [];
-  if ScriptDefinitionBit(Value, 1) then Result := Result + [peAgricultural];
-  if ScriptDefinitionBit(Value, 2) then Result := Result + [peIndustrial];
-  if ScriptDefinitionBit(Value, 3) then Result := Result + [peMixed];
+  if ScriptDefinitionBit(Value, 1) then Result := Result + [economy_agricultural];
+  if ScriptDefinitionBit(Value, 2) then Result := Result + [economy_industrial];
+  if ScriptDefinitionBit(Value, 3) then Result := Result + [economy_mixed];
 end;
-{ @end $64E9CC }
+{ @end $6385B4 }
 
-{ @routine $64EA64 DecodeScriptGovernmentMask }
+{ @routine $638640 DecodeScriptGovernmentMask }
 function DecodeScriptGovernmentMask(Value: Cardinal): TPlanetGovernments;
 begin
   if not ScriptDefinitionBit(Value, 0) then
   begin
-    Result := [pgAnarchy..pgDemocracy];
+    Result := [government_anarchy..government_democracy];
     Exit;
   end;
   Result := [];
-  if ScriptDefinitionBit(Value, 1) then Result := Result + [pgAnarchy];
-  if ScriptDefinitionBit(Value, 2) then Result := Result + [pgDictatorship];
-  if ScriptDefinitionBit(Value, 3) then Result := Result + [pgMonarchy];
-  if ScriptDefinitionBit(Value, 4) then Result := Result + [pgRepublic];
-  if ScriptDefinitionBit(Value, 5) then Result := Result + [pgDemocracy];
+  if ScriptDefinitionBit(Value, 1) then Result := Result + [government_anarchy];
+  if ScriptDefinitionBit(Value, 2) then Result := Result + [government_dictatorship];
+  if ScriptDefinitionBit(Value, 3) then Result := Result + [government_monarchy];
+  if ScriptDefinitionBit(Value, 4) then Result := Result + [government_republic];
+  if ScriptDefinitionBit(Value, 5) then Result := Result + [government_democracy];
 end;
-{ @end $64EA64 }
+{ @end $638640 }
 
-{ @routine $64EB40 DecodeScriptShipTypeMask }
-function DecodeScriptShipTypeMask(Value: Cardinal): TScriptShipTypeMask;
+{ @routine $63870C DecodeScriptShipTypeMask }
+function DecodeScriptShipTypeMask(Value: Cardinal): THullShipTypeMask;
 var
   I: Integer;
 begin
   if not ScriptDefinitionBit(Value, 0) then
   begin
-    Result := [htRanger..htStation];
+    Result := [hull_ranger..hull_station];
     Exit;
   end;
   Result := [];
-  if ScriptDefinitionBit(Value, 1) then Result := Result + [htRanger];
-  if ScriptDefinitionBit(Value, 2) then Result := Result + [htWarrior];
-  if ScriptDefinitionBit(Value, 3) then Result := Result + [htPirate];
-  if ScriptDefinitionBit(Value, 4) then Result := Result + [htTransport];
-  if ScriptDefinitionBit(Value, 5) then Result := Result + [htLiner];
-  if ScriptDefinitionBit(Value, 6) then Result := Result + [htDiplomat];
-  if ScriptDefinitionBit(Value, 25) then Result := Result + [htTranclucator];
+  if ScriptDefinitionBit(Value, 1) then Result := Result + [hull_ranger];
+  if ScriptDefinitionBit(Value, 2) then Result := Result + [hull_warrior];
+  if ScriptDefinitionBit(Value, 3) then Result := Result + [hull_pirate];
+  if ScriptDefinitionBit(Value, 4) then Result := Result + [hull_transport];
+  if ScriptDefinitionBit(Value, 5) then Result := Result + [hull_liner];
+  if ScriptDefinitionBit(Value, 6) then Result := Result + [hull_diplomat];
+  if ScriptDefinitionBit(Value, 25) then Result := Result + [hull_tranclucator];
   for I := 7 to 24 do
     if ScriptDefinitionBit(Value, I) then
     begin
-      Result := Result + [htKling];
+      Result := Result + [hull_dominator];
       Break;
     end;
 end;
-{ @end $64EB40 }
+{ @end $63870C }
 
-{ @routine $64ECA8 DecodeScriptDominatorMask }
-function DecodeScriptDominatorMask(Value: Cardinal; KlingType: TKlingType): TDominatorSeriesMask;
+{ @routine $63884C DecodeScriptDominatorMask }
+function DecodeScriptDominatorMask(Value: Cardinal; KlingType: TDominatorKind): TDominatorSeriesMask;
 begin
   if not ScriptDefinitionBit(Value, 0) then
   begin
-    Result := [dsBlazer..dsTerron];
+    Result := [series_blazer..series_terron];
     Exit;
   end;
   Result := [];
   case KlingType of
-    ktBoss:
+    dominator_boss:
       begin
-        if ScriptDefinitionBit(Value, 7) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 13) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 19) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 7) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 13) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 19) then Result := Result + [series_terron];
       end;
-    ktEquantor:
+    dominator_equantor:
       begin
-        if ScriptDefinitionBit(Value, 8) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 14) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 20) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 8) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 14) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 20) then Result := Result + [series_terron];
       end;
-    ktUrgant:
+    dominator_urgant:
       begin
-        if ScriptDefinitionBit(Value, 9) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 15) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 21) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 9) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 15) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 21) then Result := Result + [series_terron];
       end;
-    ktSmersh:
+    dominator_smersh:
       begin
-        if ScriptDefinitionBit(Value, 10) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 16) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 22) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 10) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 16) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 22) then Result := Result + [series_terron];
       end;
-    ktMenoc:
+    dominator_menoc:
       begin
-        if ScriptDefinitionBit(Value, 11) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 17) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 23) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 11) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 17) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 23) then Result := Result + [series_terron];
       end;
-    ktShtip:
+    dominator_shtip:
       begin
-        if ScriptDefinitionBit(Value, 12) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 18) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 24) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 12) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 18) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 24) then Result := Result + [series_terron];
       end;
-    ktBertor:
+    dominator_bertor:
       begin
-        if ScriptDefinitionBit(Value, 26) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 28) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 30) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 26) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 28) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 30) then Result := Result + [series_terron];
       end;
-    ktKlig:
+    dominator_klig:
       begin
-        if ScriptDefinitionBit(Value, 27) then Result := Result + [dsBlazer];
-        if ScriptDefinitionBit(Value, 29) then Result := Result + [dsKeller];
-        if ScriptDefinitionBit(Value, 31) then Result := Result + [dsTerron];
+        if ScriptDefinitionBit(Value, 27) then Result := Result + [series_blazer];
+        if ScriptDefinitionBit(Value, 29) then Result := Result + [series_keller];
+        if ScriptDefinitionBit(Value, 31) then Result := Result + [series_terron];
       end;
   end;
 end;
-{ @end $64ECA8 }
+{ @end $63884C }
 
-{ @routine $64F000 DecodeScriptItemOwner }
+{ @routine $638B84 DecodeScriptItemOwner }
 function DecodeScriptItemOwner(Value: Integer): TOwnerId;
 begin
-  if Value = 0 then Result := oiMaloc
-  else if Value = 1 then Result := oiPeleng
-  else if Value = 2 then Result := oiHuman
-  else if Value = 3 then Result := oiFeyan
-  else if Value = 4 then Result := oiGaal
-  else if Value = 5 then Result := oiDominator
-  else if Value = 6 then Result := oiUninhabited
-  else if Value = 7 then Result := oiPirate
-  else Result := oiUninhabited;
+  if Value = 0 then Result := owner_maloc
+  else if Value = 1 then Result := owner_peleng
+  else if Value = 2 then Result := owner_human
+  else if Value = 3 then Result := owner_feyan
+  else if Value = 4 then Result := owner_gaal
+  else if Value = 5 then Result := owner_dominator
+  else if Value = 6 then Result := owner_uninhabited
+  else if Value = 7 then Result := owner_pirate
+  else Result := owner_uninhabited;
 end;
-{ @end $64F000 }
+{ @end $638B84 }
 
-{ @routine $64F074 DecodeScriptRelationLevel }
+{ @routine $638BD0 DecodeScriptRelationLevel }
 function DecodeScriptRelationLevel(Value: Integer): TRelationLevel;
 begin
-  if Value = 0 then Result := rlHostile
-  else if Value = 1 then Result := rlBad
-  else if Value = 2 then Result := rlNormal
-  else if Value = 3 then Result := rlGood
-  else if Value = 4 then Result := rlExcellent
-  else Result := rlHostile;
+  if Value = 0 then Result := relation_level_hostile
+  else if Value = 1 then Result := relation_level_bad
+  else if Value = 2 then Result := relation_level_normal
+  else if Value = 3 then Result := relation_level_good
+  else if Value = 4 then Result := relation_level_excellent
+  else Result := relation_level_hostile;
 end;
-{ @end $64F074 }
+{ @end $638BD0 }
 
-{ @routine $64F0C4 ScriptShipMatchesType }
-function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: TScriptShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean;
+{ @routine $638C00 ScriptShipMatchesType }
+function ScriptShipMatchesType(Ship: TShip; ShipTypeMask: THullShipTypeMask; StationNames: WideString; DominatorMasks: array of TDominatorSeriesMask): Boolean;
 var
   Name: WideString;
   I, Count: Integer;
 begin
   Result := False;
   if not (ShipToHullType(Ship) in ShipTypeMask) then Exit;
-  if (Ship is TRuins) and (htStation in ShipTypeMask) then
+  if (Ship is TRuins) and (hull_station in ShipTypeMask) then
   begin
     Name := '';
-    if not (Ship.TypeId in [rstRangerCenter..rstCustomStation]) then Exit;
+    if not (Ship.TypeId in [station_ranger_center..station_custom]) then Exit;
     if TRuins(Ship).NoLanding then Exit;
     if Ship.TypeNameOverrideKey <> '' then Name := Ship.TypeNameOverrideKey
     else Name := ShipTypeNames[Ship.TypeId].Name;
@@ -1480,9 +1463,9 @@ begin
     if not ((Ship as TKling).DominatorSeries in DominatorMasks[Ord((Ship as TKling).KlingType)]) then Exit;
   Result := True;
 end;
-{ @end $64F0C4 }
+{ @end $638C00 }
 
-{ @routine $64F294 CollectScriptCandidateShips }
+{ @routine $638DAC CollectScriptCandidateShips }
 function CollectScriptCandidateShips(Star: TStar): TList;
 var
   Ship, OtherShip: TShip;
@@ -1495,9 +1478,9 @@ begin
   ShipCount := Star.Ships.Count;
   for I := 0 to ShipCount - 1 do
   begin
-    Ship := TShip(Star.Ships[I]);
+    Ship := Star.Ships[I];
     if Ship.LiberationGroup <> nil then Continue;
-    Strict := (GetPlayer <> Ship) and (not (Ship is TKling) or ((Ship as TKling).KlingType <> ktBoss));
+    Strict := (GetPlayer <> Ship) and (not (Ship is TKling) or ((Ship as TKling).KlingType <> dominator_boss));
     if Ship.ScriptShip <> nil then Continue;
     if Ship.AbsoluteScriptOrder > 0 then Continue;
     if (Ship is TTranclucator) and (TTranclucator(Ship).OwnerShip <> nil) then Continue;
@@ -1510,7 +1493,7 @@ begin
     begin
       for J := 0 to ShipCount - 1 do
       begin
-        OtherShip := TShip(Star.Ships[J]);
+        OtherShip := Star.Ships[J];
         if OtherShip = Ship then Continue;
         if (OtherShip.EnemyShip = Ship) or (OtherShip.PartnerShip = Ship) then Break;
       end;
@@ -1521,11 +1504,11 @@ begin
   PlanetCount := Star.Planets.Count;
   for K := 0 to PlanetCount - 1 do
   begin
-    Planet := TPlanet(Star.Planets[K]);
+    Planet := Star.Planets[K];
     ShipCount := Planet.Warriors.Count;
     for I := 0 to ShipCount - 1 do
     begin
-      Ship := TShip(Planet.Warriors[I]);
+      Ship := Planet.Warriors[I];
       if Ship.ScriptShip <> nil then Continue;
       if Ship.AbsoluteScriptOrder > 0 then Continue;
       if Candidates.IndexOf(Ship) >= 0 then Continue;
@@ -1535,9 +1518,9 @@ begin
   end;
   Result := Candidates;
 end;
-{ @end $64F294 }
+{ @end $638DAC }
 
-{ @routine $64F5BC FindScriptGroupCandidate }
+{ @routine $639084 FindScriptGroupCandidate }
 function FindScriptGroupCandidate(Candidates: TList; Group: TScriptGroup): TShip;
 var
   I: Integer;
@@ -1547,16 +1530,13 @@ var
 begin
   for I := 0 to Candidates.Count - 1 do
   begin
-    Ship := TShip(Candidates[I]);
+    Ship := Candidates[I];
     if Ship.LiberationGroup <> nil then Continue;
     if not (Ship.OwnerId in Group.OwnerMask) then Continue;
     if not ScriptShipMatchesType(Ship, Group.ShipTypeMask, Group.StationNames, Group.DominatorMasks) then Continue;
-    if GetPlayer = Ship then Continue;
-    if (BlazerShip <> Ship) and (KellerShip <> Ship) and (TerronShip <> Ship) then
-    begin
-      if Ship.Speed < Group.MinSpeed then Continue;
-      if Ship.Speed > Group.MaxSpeed then Continue;
-    end;
+    if Ship = GetPlayer then Continue;
+    if (Ship <> BlazerShip) and (Ship <> KellerShip) and (Ship <> TerronShip) and
+      ((Ship.Speed < Group.MinSpeed) or (Ship.Speed > Group.MaxSpeed)) then Continue;
     if (Group.WeaponRequirement = 1) and (Ship.WeaponCount <= 0) then Continue;
     if (Group.WeaponRequirement = 2) and (Ship.WeaponCount > 0) then Continue;
     if Group.MinCargoHookLevel > 0 then
@@ -1567,12 +1547,12 @@ begin
     if Ship.CargoFreeSpace < Group.MinFreeCargoSpace then Continue;
     if Ship is TRanger then
     begin
-      if TRanger(Ship).CareerStatus[rcTrader] < Group.MinTraderStatus then Continue;
-      if TRanger(Ship).CareerStatus[rcTrader] > Group.MaxTraderStatus then Continue;
-      if TRanger(Ship).CareerStatus[rcWarrior] < Group.MinWarriorStatus then Continue;
-      if TRanger(Ship).CareerStatus[rcWarrior] > Group.MaxWarriorStatus then Continue;
-      if TRanger(Ship).CareerStatus[rcPirate] < Group.MinPirateStatus then Continue;
-      if TRanger(Ship).CareerStatus[rcPirate] > Group.MaxPirateStatus then Continue;
+      if (TRanger(Ship).CareerStatus[career_trader] < Group.MinTraderStatus) or
+        (TRanger(Ship).CareerStatus[career_trader] > Group.MaxTraderStatus) then Continue;
+      if (TRanger(Ship).CareerStatus[career_warrior] < Group.MinWarriorStatus) or
+        (TRanger(Ship).CareerStatus[career_warrior] > Group.MaxWarriorStatus) then Continue;
+      if (TRanger(Ship).CareerStatus[career_pirate] < Group.MinPirateStatus) or
+        (TRanger(Ship).CareerStatus[career_pirate] > Group.MaxPirateStatus) then Continue;
     end;
     if (Group.MaxDistanceFromPlanet < 10000) and (Ship.CurrentPlanet <> Group.Planet) then
     begin
@@ -1591,9 +1571,9 @@ begin
   end;
   Result := nil;
 end;
-{ @end $64F5BC }
+{ @end $639084 }
 
-{ @routine $64F89C GetScriptShipBindingForContext }
+{ @routine $6392AC GetScriptShipBindingForContext }
 function GetScriptShipBindingForContext(Ship: TShip; Script: TScript): TScriptShip;
 var
   I: Integer;
@@ -1603,16 +1583,16 @@ begin
   begin
     for I := 0 to TPlayer(Ship).ScriptShipBindings.Count - 1 do
     begin
-      Result := TScriptShip(TPlayer(Ship).ScriptShipBindings[I]);
+      Result := TPlayer(Ship).ScriptShipBindings[I];
       if Result.Script = Script then Break;
       Result := nil;
     end;
   end
   else Result := TScriptShip(Ship.ScriptShip);
 end;
-{ @end $64F89C }
+{ @end $6392AC }
 
-{ @routine $64F91C TScriptStar_Create }
+{ @routine $639308 TScriptStar_Create }
 constructor TScriptStar.Create;
 begin
   inherited Create;
@@ -1620,9 +1600,9 @@ begin
   Planets := nil;
   ShipRequirements := nil;
 end;
-{ @end $64F91C }
+{ @end $639308 }
 
-{ @routine $64F990 TScriptStar_Destroy }
+{ @routine $639368 TScriptStar_Destroy }
 destructor TScriptStar.Destroy;
 begin
   ShipRequirements := nil;
@@ -1630,30 +1610,30 @@ begin
   Constraints := nil;
   inherited Destroy;
 end;
-{ @end $64F990 }
+{ @end $639368 }
 
-{ @routine $64F9F4 TScriptConstellation_Create }
+{ @routine $6393B8 TScriptConstellation_Create }
 constructor TScriptConstellation.Create;
 begin
   inherited Create;
 end;
-{ @end $64F9F4 }
+{ @end $6393B8 }
 
-{ @routine $64FA38 TScriptConstellation_Destroy }
+{ @routine $6393F0 TScriptConstellation_Destroy }
 destructor TScriptConstellation.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $64FA38 }
+{ @end $6393F0 }
 
-{ @routine $64FA6C TScriptShip_Create }
+{ @routine $639418 TScriptShip_Create }
 constructor TScriptShip.Create;
 begin
   inherited Create;
 end;
-{ @end $64FA6C }
+{ @end $639418 }
 
-{ @routine $64FAB0 TScriptShip_Destroy }
+{ @routine $639450 TScriptShip_Destroy }
 destructor TScriptShip.Destroy;
 begin
   if Ship <> nil then
@@ -1663,30 +1643,30 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $64FAB0 }
+{ @end $639450 }
 
-{ @routine $64FB00 TScriptShip_GetGroup }
+{ @routine $63948C TScriptShip_GetGroup }
 function TScriptShip.GetGroup: TScriptGroup;
 begin
-  Result := TScriptGroup(Script.Groups[GroupIndex]);
+  Result := Script.Groups[GroupIndex];
 end;
-{ @end $64FB00 }
+{ @end $63948C }
 
-{ @routine $64FB28 TScriptPlace_Create }
+{ @routine $6394A0 TScriptPlace_Create }
 constructor TScriptPlace.Create;
 begin
   inherited Create;
 end;
-{ @end $64FB28 }
+{ @end $6394A0 }
 
-{ @routine $64FB6C TScriptPlace_Destroy }
+{ @routine $6394D8 TScriptPlace_Destroy }
 destructor TScriptPlace.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $64FB6C }
+{ @end $6394D8 }
 
-{ @routine $64FBA0 TScriptPlace_GetPoint }
+{ @routine $639500 TScriptPlace_GetPoint }
 function TScriptPlace.GetPoint: TPointF;
 var
   Distance, Angle: Single;
@@ -1694,34 +1674,34 @@ var
   Binding: TScriptShip;
   Center: TPointF;
 begin
-  if PlaceKind = spkPolar then
+  if PlaceKind = place_polar then
   begin
     Angle := HeadingDegreesToRadians(AngleOffset);
     Distance := OriginStar.MapDiameter / 2 * DistanceScale;
     Result.X := System.Sin(Angle) * Distance;
     Result.Y := System.Cos(Angle) * -Distance;
   end
-  else if PlaceKind = spkPlanetPosition then Result := TPlanet(TargetValue).GetPosition
-  else if PlaceKind = spkDockedPlanet then Result := MakePointF(0, 0)
-  else if PlaceKind = spkStarDirection then
+  else if PlaceKind = place_planet_position then Result := TPlanet(TargetValue).GetPosition
+  else if PlaceKind = place_docked_at_planet then Result := MakePointF(0, 0)
+  else if PlaceKind = place_star_bearing then
   begin
     Angle := HeadingDegreesToRadians(WrapHeadingDegrees(PointBearingDegrees(OriginStar.Position, TStar(TargetValue).Position) + AngleOffset));
     Distance := OriginStar.MapDiameter / 2 * DistanceScale;
     Result.X := System.Sin(Angle) * Distance;
     Result.Y := System.Cos(Angle) * -Distance;
   end
-  else if PlaceKind = spkScriptItem then
+  else if PlaceKind = place_item_position then
   begin
     if TScriptItem(TargetValue).Item = nil then Result := MakePointF(0, 0)
     else Result := TScriptItem(TargetValue).Item.Position;
   end
-  else if PlaceKind = spkGroupCentroid then
+  else if PlaceKind = place_group_relative then
   begin
     Count := 0;
     Center := MakePointF(0, 0);
     for I := 0 to Script.Ships.Count - 1 do
     begin
-      Binding := TScriptShip(Script.Ships[I]);
+      Binding := Script.Ships[I];
       if Binding.GroupIndex = Integer(TargetValue) then
       begin
         Center := AddPointsF(Center, Binding.Ship.Position);
@@ -1739,15 +1719,15 @@ begin
       Result.Y := Center.Y - System.Cos(Angle) * Distance;
     end;
   end
-  else if PlaceKind = spkCoordinates then
+  else if PlaceKind = place_coordinate_relative then
   begin
-    Center := MakePointF(TVarEC(TargetValue).GetFloat, TargetValue2.GetFloat);
+    Center := MakePointF(TVarEC(TargetValue).AsFloat, TargetValue2.AsFloat);
     Angle := HeadingDegreesToRadians(WrapHeadingDegrees(PointBearingDegrees(Center, MakePointF(0, 0)) + AngleOffset));
     Distance := OriginStar.MapDiameter / 2 * DistanceScale;
     Result.X := System.Sin(Angle) * Distance + Center.X;
     Result.Y := Center.Y - System.Cos(Angle) * Distance;
   end;
-  if PlaceKind in [spkScriptItem, spkGroupCentroid] then
+  if PlaceKind in [place_item_position, place_group_relative] then
     if Result.X * Result.X + Result.Y * Result.Y < 0.0001 then
     begin
       Angle := HeadingDegreesToRadians(0);
@@ -1761,9 +1741,9 @@ begin
         Result.Y := Result.Y * 1.05;
       end;
 end;
-{ @end $64FBA0 }
+{ @end $639500 }
 
-{ @routine $65004C TScriptPlace_GetRandomPoint }
+{ @routine $63990C TScriptPlace_GetRandomPoint }
 function TScriptPlace.GetRandomPoint(Seed: Cardinal): TPointF;
 var
   Angle: Single;
@@ -1774,25 +1754,25 @@ begin
     Angle := HeadingDegreesToRadians(SeededRandomIntRange(0, 360, Seed));
     Result.X := Result.X + System.Sin(Angle) * (Radius * 0.9);
     Result.Y := Result.Y + -System.Cos(Angle) * (Radius * 0.9);
-    if (PlaceKind in [spkScriptItem, spkGroupCentroid]) and (Result.X * Result.X + Result.Y * Result.Y < 2 * OriginStar.SafeRadius * OriginStar.SafeRadius) then
+    if (PlaceKind in [place_item_position, place_group_relative]) and (Result.X * Result.X + Result.Y * Result.Y < 2 * OriginStar.SafeRadius * OriginStar.SafeRadius) then
     begin
       Result.X := Result.X - System.Sin(Angle) * (Radius * 1.8);
       Result.Y := Result.Y - -System.Cos(Angle) * (Radius * 1.8);
     end;
   end;
 end;
-{ @end $65004C }
+{ @end $63990C }
 
-{ @routine $6501B4 TScriptPlace_ShipInPlace }
+{ @routine $639A30 TScriptPlace_ShipInPlace }
 function TScriptPlace.ShipInPlace(Ship: TShip): Boolean;
 begin
-  if PlaceKind = spkDockedPlanet then Result := Ship.CurrentPlanet = TPlanet(TargetValue)
+  if PlaceKind = place_docked_at_planet then Result := Ship.CurrentPlanet = TPlanet(TargetValue)
   else if not Ship.InNormalSpace then Result := False
   else Result := PointDistanceSquared(GetPoint, Ship.Position) <= Sqr(Radius);
 end;
-{ @end $6501B4 }
+{ @end $639A30 }
 
-{ @routine $650228 TScriptItem_Create }
+{ @routine $639A88 TScriptItem_Create }
 constructor TScriptItem.Create;
 begin
   inherited Create;
@@ -1800,9 +1780,9 @@ begin
   ActionCodeInitialized := False;
   Script := nil;
 end;
-{ @end $650228 }
+{ @end $639A88 }
 
-{ @routine $650280 TScriptItem_Destroy }
+{ @routine $639ACC TScriptItem_Destroy }
 destructor TScriptItem.Destroy;
 begin
   if Item <> nil then
@@ -1814,16 +1794,16 @@ begin
   ActionCode := nil;
   inherited Destroy;
 end;
-{ @end $650280 }
+{ @end $639ACC }
 
-{ @routine $6502EC TScriptGroup_Create }
+{ @routine $639B14 TScriptGroup_Create }
 constructor TScriptGroup.Create;
 begin
   inherited Create;
 end;
-{ @end $6502EC }
+{ @end $639B14 }
 
-{ @routine $650330 TScriptGroup_Destroy }
+{ @routine $639B4C TScriptGroup_Destroy }
 destructor TScriptGroup.Destroy;
 begin
   if Ships <> nil then
@@ -1833,18 +1813,18 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $650330 }
+{ @end $639B4C }
 
-{ @routine $650380 TScriptState_Create }
+{ @routine $639B84 TScriptState_Create }
 constructor TScriptState.Create;
 begin
   inherited Create;
   StateCode := TCodeEC.Create;
   ActionCode := nil;
 end;
-{ @end $650380 }
+{ @end $639B84 }
 
-{ @routine $6503DC TScriptState_Destroy }
+{ @routine $639BD0 TScriptState_Destroy }
 destructor TScriptState.Destroy;
 begin
   EnemyGroupNames := nil;
@@ -1871,17 +1851,17 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6503DC }
+{ @end $639BD0 }
 
-{ @routine $6504A0 TScriptDialog_Create }
+{ @routine $639C58 TScriptDialog_Create }
 constructor TScriptDialog.Create;
 begin
   inherited Create;
   Code := TCodeEC.Create;
 end;
-{ @end $6504A0 }
+{ @end $639C58 }
 
-{ @routine $6504F4 TScriptDialog_Destroy }
+{ @routine $639C9C TScriptDialog_Destroy }
 destructor TScriptDialog.Destroy;
 begin
   if Code <> nil then
@@ -1891,17 +1871,17 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $6504F4 }
+{ @end $639C9C }
 
-{ @routine $650544 TScriptDialogMsg_Create }
+{ @routine $639CD4 TScriptDialogMsg_Create }
 constructor TScriptDialogMsg.Create;
 begin
   inherited Create;
   Code := TCodeEC.Create;
 end;
-{ @end $650544 }
+{ @end $639CD4 }
 
-{ @routine $650598 TScriptDialogMsg_Destroy }
+{ @routine $639D18 TScriptDialogMsg_Destroy }
 destructor TScriptDialogMsg.Destroy;
 begin
   if Code <> nil then
@@ -1911,18 +1891,18 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $650598 }
+{ @end $639D18 }
 
-{ @routine $6505E8 TScriptDialogAnswer_Create }
+{ @routine $639D50 TScriptDialogAnswer_Create }
 constructor TScriptDialogAnswer.Create;
 begin
   inherited Create;
   AnswerCode := TCodeEC.Create;
   ActionCode := TCodeEC.Create;
 end;
-{ @end $6505E8 }
+{ @end $639D50 }
 
-{ @routine $650650 TScriptDialogAnswer_Destroy }
+{ @routine $639DA4 TScriptDialogAnswer_Destroy }
 destructor TScriptDialogAnswer.Destroy;
 begin
   if AnswerCode <> nil then
@@ -1937,9 +1917,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $650650 }
+{ @end $639DA4 }
 
-{ @routine $6506BC TScript_Create }
+{ @routine $639DEC TScript_Create }
 constructor TScript.Create;
 begin
   inherited Create;
@@ -1960,9 +1940,9 @@ begin
   EtherIds := TStringsEC.Create;
   CurrentAnswer := -1;
 end;
-{ @end $6506BC }
+{ @end $639DEC }
 
-{ @routine $650818 TScript_Destroy }
+{ @routine $639F0C TScript_Destroy }
 destructor TScript.Destroy;
 begin
   if CurrentScript = Self then CurrentScript := nil;
@@ -2045,9 +2025,9 @@ begin
   GroupRelations := nil;
   inherited Destroy;
 end;
-{ @end $650818 }
+{ @end $639F0C }
 
-{ @routine $650A18 TScript_Clear }
+{ @routine $63A054 TScript_Clear }
 procedure TScript.Clear;
 var
   I: Integer;
@@ -2061,7 +2041,7 @@ begin
     StateCount := States.Count;
     for I := 0 to StateCount - 1 do
     begin
-      State := TScriptState(States[I]);
+      State := States[I];
       State.Free;
     end;
     States.Clear;
@@ -2095,7 +2075,7 @@ begin
   begin
     for I := 0 to Ships.Count - 1 do
     begin
-      Binding := TScriptShip(Ships[I]);
+      Binding := Ships[I];
       Binding.Free;
     end;
     Ships.Clear;
@@ -2104,7 +2084,7 @@ begin
   begin
     for I := 0 to Dialogs.Count - 1 do
     begin
-      Dialog := TScriptDialog(Dialogs[I]);
+      Dialog := Dialogs[I];
       Dialog.Free;
     end;
     Dialogs.Clear;
@@ -2126,28 +2106,28 @@ begin
   if EtherIds <> nil then EtherIds.Clear;
   GroupRelations := nil;
 end;
-{ @end $650A18 }
+{ @end $63A054 }
 
-{ @routine $650D84 TScript_PublishShipContext }
+{ @routine $63A26C TScript_PublishShipContext }
 procedure TScript.PublishShipContext(Binding: TScriptShip);
 begin
   CurrentShip := Binding.Ship;
   CurrentScript := Self;
-  InitCode.LocalVar.GetVar('EndState').SetInt(Ord(Binding.EndState));
-  InitCode.LocalVar.GetVar('CurShip').SetDword(Cardinal(CurrentShip));
+  InitCode.LocalVar.NamedItems['EndState'].AsInteger := Ord(Binding.EndState);
+  InitCode.LocalVar.NamedItems['CurShip'].AsDword := Cardinal(CurrentShip);
 end;
-{ @end $650D84 }
+{ @end $63A26C }
 
-{ @routine $650E14 TScript_PublishCurrentShip }
+{ @routine $63A2E0 TScript_PublishCurrentShip }
 procedure TScript.PublishCurrentShip(Ship: TShip);
 begin
   CurrentShip := Ship;
   CurrentScript := Self;
-  InitCode.LocalVar.GetVar('CurShip').SetDword(Cardinal(CurrentShip));
+  InitCode.LocalVar.NamedItems['CurShip'].AsDword := Cardinal(CurrentShip);
 end;
-{ @end $650E14 }
+{ @end $63A2E0 }
 
-{ @routine $650E68 TScript_GetStar }
+{ @routine $63A31C TScript_GetStar }
 function TScript.GetStar(Name: WideString): TScriptStar;
 var
   I, Count: Integer;
@@ -2156,7 +2136,7 @@ begin
   Count := Stars.Count;
   for I := 0 to Count - 1 do
   begin
-    Star := TScriptStar(Stars[I]);
+    Star := Stars[I];
     if Name = Star.Name then
     begin
       Result := Star;
@@ -2165,9 +2145,9 @@ begin
   end;
   raise Exception.Create(AnsiString('Error.Script. Not found star =' + Name));
 end;
-{ @end $650E68 }
+{ @end $63A31C }
 
-{ @routine $650F8C TScript_GetPlanetBinding }
+{ @routine $63A428 TScript_GetPlanetBinding }
 function TScript.GetPlanetBinding(Name: WideString): PScriptPlanetBinding;
 var
   I, Count, J: Integer;
@@ -2176,7 +2156,7 @@ begin
   Count := Stars.Count;
   for I := 0 to Count - 1 do
   begin
-    Star := TScriptStar(Stars[I]);
+    Star := Stars[I];
     if Star.Planets <> nil then
       for J := 0 to High(Star.Planets) do
         if Name = Star.Planets[J].Name then
@@ -2187,9 +2167,9 @@ begin
   end;
   raise Exception.Create(AnsiString('Error.Script. Not found planet =' + Name));
 end;
-{ @end $650F8C }
+{ @end $63A428 }
 
-{ @routine $6510F4 TScript_GetItem }
+{ @routine $63A570 TScript_GetItem }
 function TScript.GetItem(Name: WideString): TScriptItem;
 var
   Item: TScriptItem;
@@ -2197,7 +2177,7 @@ var
 begin
   for I := 0 to Items.Count - 1 do
   begin
-    Item := TScriptItem(Items[I]);
+    Item := Items[I];
     if Item.Name = Name then
     begin
       Result := Item;
@@ -2206,9 +2186,9 @@ begin
   end;
   raise Exception.Create(AnsiString('Error.Script. Not found item =' + Name));
 end;
-{ @end $6510F4 }
+{ @end $63A570 }
 
-{ @routine $651210 TScript_RunShipState }
+{ @routine $63A678 TScript_RunShipState }
 procedure TScript.RunShipState(Binding: TScriptShip);
 var
   SavedScript: TScript;
@@ -2238,9 +2218,9 @@ begin
     end;
   end;
 end;
-{ @end $651210 }
+{ @end $63A678 }
 
-{ @routine $651490 TScript_RunTurnCode }
+{ @routine $63A8DC TScript_RunTurnCode }
 procedure TScript.RunTurnCode;
 begin
   try
@@ -2256,9 +2236,9 @@ begin
     end;
   end;
 end;
-{ @end $651490 }
+{ @end $63A8DC }
 
-{ @routine $651630 TScript_RunDialogCode }
+{ @routine $63AA70 TScript_RunDialogCode }
 procedure TScript.RunDialogCode;
 begin
   try
@@ -2274,9 +2254,9 @@ begin
     end;
   end;
 end;
-{ @end $651630 }
+{ @end $63AA70 }
 
-{ @routine $6517D4 TScript_CallDialog }
+{ @routine $63AC08 TScript_CallDialog }
 procedure TScript.CallDialog(Index: Integer);
 begin
   if (Index < 0) or (Index >= Dialogs.Count) then
@@ -2298,20 +2278,20 @@ begin
     end;
   end;
 end;
-{ @end $6517D4 }
+{ @end $63AC08 }
 
-{ @routine $651A9C TScript_CallDialogByVariable }
+{ @routine $63AEC4 TScript_CallDialogByVariable }
 procedure TScript.CallDialogByVariable(Name: WideString);
 var
   Cell: TVarEC;
 begin
   Cell := InitCode.LocalVar.GetVarNE(Name);
   if Cell = nil then raise Exception.Create(AnsiString('Dialog ' + Name + ' not found in script ' + ScriptFileName));
-  CallDialog(Cell.GetInt);
+  CallDialog(Cell.AsInteger);
 end;
-{ @end $651A9C }
+{ @end $63AEC4 }
 
-{ @routine $651BA8 TScript_CallDialogMessage }
+{ @routine $63AFC4 TScript_CallDialogMessage }
 procedure TScript.CallDialogMessage(Index: Integer);
 begin
   if (Index < 0) or (Index >= DialogMessages.Count) then
@@ -2329,9 +2309,9 @@ begin
     end;
   end;
 end;
-{ @end $651BA8 }
+{ @end $63AFC4 }
 
-{ @routine $651E58 TScript_BuildDialogAnswer }
+{ @routine $63B268 TScript_BuildDialogAnswer }
 procedure TScript.BuildDialogAnswer(Index: Integer);
 begin
   if (Index < 0) or (Index >= DialogAnswers.Count) then
@@ -2351,9 +2331,9 @@ begin
     end;
   end;
 end;
-{ @end $651E58 }
+{ @end $63B268 }
 
-{ @routine $652118 TScript_ExecuteDialogAnswer }
+{ @routine $63B520 TScript_ExecuteDialogAnswer }
 procedure TScript.ExecuteDialogAnswer(Index: Integer);
 begin
   if Index = -1 then Exit;
@@ -2372,9 +2352,9 @@ begin
     end;
   end;
 end;
-{ @end $652118 }
+{ @end $63B520 }
 
-{ @routine $6523C8 TScript_BindShip }
+{ @routine $63B7C8 TScript_BindShip }
 procedure TScript.BindShip(GroupIndex: Integer; Ship: TShip);
 var
   Binding: TScriptShip;
@@ -2386,12 +2366,13 @@ begin
   Binding.Ship := Ship;
   if Ship is TPlayer then TPlayer(Ship).ScriptShipBindings.Add(Binding)
   else Ship.ScriptShip := Binding;
-  if (Ship is TWarrior) and (Ship.CurrentStar.Ships.IndexOf(Ship) = -1) then
+  if (Ship is TWarrior) then
+    if (Ship.CurrentStar.Ships.IndexOf(Ship) = -1) then
     Ship.CurrentStar.Ships.Add(Ship);
 end;
-{ @end $6523C8 }
+{ @end $63B7C8 }
 
-{ @routine $65247C TScript_UnbindShip }
+{ @routine $63B84C TScript_UnbindShip }
 procedure TScript.UnbindShip(Ship: TShip);
 var
   I, Index: Integer;
@@ -2405,7 +2386,7 @@ begin
       Index := Ships.IndexOf(TPlayer(Ship).ScriptShipBindings[I]);
       if Index >= 0 then
       begin
-        Binding := TScriptShip(Ships[Index]);
+        Binding := Ships[Index];
         Binding.Free;
         Ships.Delete(Index);
         TPlayer(Ship).ScriptShipBindings.Delete(I);
@@ -2418,16 +2399,16 @@ begin
     Index := Ships.IndexOf(Ship.ScriptShip);
     if Index >= 0 then
     begin
-      Binding := TScriptShip(Ships[Index]);
+      Binding := Ships[Index];
       Binding.Free;
       Ships.Delete(Index);
     end;
     Ship.ScriptShip := nil;
   end;
 end;
-{ @end $65247C }
+{ @end $63B84C }
 
-{ @routine $65256C TScript_ClearShipBindings }
+{ @routine $63B904 TScript_ClearShipBindings }
 procedure TScript.ClearShipBindings;
 var
   I, Index: Integer;
@@ -2438,30 +2419,28 @@ begin
     for I := GetPlayer.ScriptShipBindings.Count - 1 downto 0 do
     begin
       Index := Ships.IndexOf(GetPlayer.ScriptShipBindings[I]);
-      if Index >= 0 then
-      begin
-        Binding := TScriptShip(Ships[Index]);
-        Binding.Free;
-        Ships.Delete(Index);
-        GetPlayer.ScriptShipBindings.Delete(I);
-      end;
+      if Index < 0 then Continue;
+      Binding := Ships[Index];
+      Binding.Free;
+      Ships.Delete(Index);
+      GetPlayer.ScriptShipBindings.Delete(I);
     end;
   for I := Ships.Count - 1 downto 0 do
   begin
-    Binding := TScriptShip(Ships[I]);
+    Binding := Ships[I];
     Ship := Binding.Ship;
     Binding.Free;
     Ships.Delete(I);
     Ship.ScriptShip := nil;
   end;
 end;
-{ @end $65256C }
+{ @end $63B904 }
 
-{ @routine $652660 TScript_ChangeState }
+{ @routine $63B9B4 TScript_ChangeState }
 procedure TScript.ChangeState(Binding: TScriptShip; StateIndex: Integer);
 begin
   if Binding = nil then Exit;
-  Binding.State := TScriptState(States[StateIndex]);
+  Binding.State := States[StateIndex];
   if Binding.State.EntryCode <> nil then Binding.State.EntryCode.Run(ScriptProcess);
   if not (Binding.Ship is TPlayer) then Binding.Ship.InitializeScriptStateOrders;
   if Binding.State.StateCode <> nil then
@@ -2470,9 +2449,9 @@ begin
     Binding.State.StateCode.Run(ScriptProcess);
   end;
 end;
-{ @end $652660 }
+{ @end $63B9B4 }
 
-{ @routine $6526F8 TScript_SetGroupRelation }
+{ @routine $63BA28 TScript_SetGroupRelation }
 procedure TScript.SetGroupRelation(SourceGroup, TargetGroup: Integer; Level: TRelationLevel);
 var
   Source, Target: TScriptShip;
@@ -2481,19 +2460,19 @@ begin
   if SourceGroup = TargetGroup then Exit;
   for I := 0 to Ships.Count - 1 do
   begin
-    Source := TScriptShip(Ships[I]);
+    Source := Ships[I];
     if Source.GroupIndex = SourceGroup then
       for J := 0 to Ships.Count - 1 do
       begin
-        Target := TScriptShip(Ships[J]);
+        Target := Ships[J];
         if (Target.GroupIndex = TargetGroup) and (Target.Ship is TRanger) then
           Source.Ship.SetStoredRangerRelationLevel(TRanger(Target.Ship), Level);
       end;
   end;
 end;
-{ @end $6526F8 }
+{ @end $63BA28 }
 
-{ @routine $6527C4 TScript_SetPlanetRelation }
+{ @routine $63BADC TScript_SetPlanetRelation }
 procedure TScript.SetPlanetRelation(GroupIndex: Integer; Planet: TPlanet; Level: TRelationLevel);
 var
   Binding: TScriptShip;
@@ -2501,14 +2480,14 @@ var
 begin
   for I := 0 to Ships.Count - 1 do
   begin
-    Binding := TScriptShip(Ships[I]);
+    Binding := Ships[I];
     if (Binding.GroupIndex = GroupIndex) and (Binding.Ship is TRanger) then
       Planet.SetRelationLevelToRanger(TRanger(Binding.Ship), Level);
   end;
 end;
-{ @end $6527C4 }
+{ @end $63BADC }
 
-{ @routine $65283C TScript_TryBindStars }
+{ @routine $63BB44 TScript_TryBindStars }
 function TScript.TryBindStars(StarIndex: Integer): Boolean;
 var
   Binding: TScriptStar;
@@ -2529,7 +2508,7 @@ begin
   Indent := '';
   for J := 0 to StarIndex - 1 do Indent := Indent + '    ';
   Result := False;
-  Binding := TScriptStar(Stars[StarIndex]);
+  Binding := Stars[StarIndex];
   Star := Binding.Star;
   if Binding.RejectHostilePresence and Star.HasHostilePresenceForScriptBinding then Exit;
   if StarIndex < 2 then Bearing := 0
@@ -2545,7 +2524,7 @@ begin
         K := 0;
         while K < Count do
         begin
-          Hole := THole(aGalaxy.Galaxy.Holes[K]);
+          Hole := aGalaxy.Galaxy.Holes[K];
           if (Hole.Star1 = Star) and (Hole.Star2 = OtherStar.Star) then Break;
           if (Hole.Star1 = OtherStar.Star) and (Hole.Star2 = Star) then Break;
           Inc(K);
@@ -2564,37 +2543,38 @@ begin
     Count := High(Binding.Planets) + 1;
     for K := 0 to Count - 1 do
     begin
-      if (StarIndex = 0) and (K = 0) and (AnchorPlanet <> nil) then Binding.Planets[0].Planet := AnchorPlanet
-      else
+      if (StarIndex = 0) and (K = 0) and (AnchorPlanet <> nil) then
       begin
-        if Star.Status.CustomFaction <> '' then Exit;
-        MinOrbitSquared := Sqr(Binding.Planets[K].MinOrbitPercent / 100 * (Star.MapDiameter / 2));
-        MaxOrbitSquared := Sqr(Binding.Planets[K].MaxOrbitPercent / 100 * (Star.MapDiameter / 2));
-        Binding.Planets[K].Planet := nil;
-        for J := 0 to Star.Planets.Count - 1 do
-        begin
-          Planet := TPlanet(Star.Planets[J]);
-          if Planet.NoLanding then Continue;
-          if not (Planet.RaceId in Binding.Planets[K].RaceMask) then Continue;
-          if not (Planet.OwnerId in Binding.Planets[K].OwnerMask) then Continue;
-          if not (Planet.Economy in Binding.Planets[K].EconomyMask) then Continue;
-          if not (Planet.Government in Binding.Planets[K].GovernmentMask) then Continue;
-          I := 0;
-          while I < K do
-          begin
-            if Binding.Planets[I].Planet = Planet then Break;
-            Inc(I);
-          end;
-          if I < K then Continue;
-          OrbitSquared := PointDistanceSquared(Planet.GetPosition, MakePointF(0, 0));
-          if OrbitSquared < MinOrbitSquared then Continue;
-          // Native search stops at the first eligible orbit beyond the upper bound.
-          if OrbitSquared > MaxOrbitSquared then Break;
-          Binding.Planets[K].Planet := Planet;
-          Break;
-        end;
-        if Binding.Planets[K].Planet = nil then Exit;
+        Binding.Planets[0].Planet := AnchorPlanet;
+        Continue;
       end;
+      if Star.Status.HostileFaction <> '' then Exit;
+      MinOrbitSquared := Sqr(Binding.Planets[K].MinOrbitPercent / 100 * (Star.MapDiameter / 2));
+      MaxOrbitSquared := Sqr(Binding.Planets[K].MaxOrbitPercent / 100 * (Star.MapDiameter / 2));
+      Binding.Planets[K].Planet := nil;
+      for J := 0 to Star.Planets.Count - 1 do
+      begin
+        Planet := Star.Planets[J];
+        if Planet.NoLanding then Continue;
+        if not (Planet.RaceId in Binding.Planets[K].RaceMask) then Continue;
+        if not (Planet.OwnerId in Binding.Planets[K].OwnerMask) then Continue;
+        if not (Planet.Economy in Binding.Planets[K].EconomyMask) then Continue;
+        if not (Planet.Government in Binding.Planets[K].GovernmentMask) then Continue;
+        I := 0;
+        while I < K do
+        begin
+          if Binding.Planets[I].Planet = Planet then Break;
+          Inc(I);
+        end;
+        if I < K then Continue;
+        OrbitSquared := PointDistanceSquared(Planet.GetPosition, MakePointF(0, 0));
+        if OrbitSquared < MinOrbitSquared then Continue;
+        // Native search stops at the first eligible orbit beyond the upper bound.
+        if OrbitSquared > MaxOrbitSquared then Break;
+        Binding.Planets[K].Planet := Planet;
+        Break;
+      end;
+      if Binding.Planets[K].Planet = nil then Exit;
     end;
   end;
   if Binding.ShipRequirements <> nil then
@@ -2611,7 +2591,7 @@ begin
         I := 0;
         while I < Candidates.Count do
         begin
-          Ship := TShip(Candidates[I]);
+          Ship := Candidates[I];
           Inc(I);
           if Requirement.PlayerOnly and (GetPlayer <> Ship) then Continue;
           if Ship.LiberationGroup <> nil then Continue;
@@ -2630,12 +2610,12 @@ begin
           if (Ship.CargoFreeSpace < Requirement.MinFreeCargoSpace) and (Requirement.MinFreeCargoSpace > 0) then Continue;
           if Ship is TRanger then
           begin
-            if TRanger(Ship).CareerStatus[rcTrader] < Requirement.MinTraderStatus then Continue;
-            if TRanger(Ship).CareerStatus[rcTrader] > Requirement.MaxTraderStatus then Continue;
-            if TRanger(Ship).CareerStatus[rcWarrior] < Requirement.MinWarriorStatus then Continue;
-            if TRanger(Ship).CareerStatus[rcWarrior] > Requirement.MaxWarriorStatus then Continue;
-            if TRanger(Ship).CareerStatus[rcPirate] < Requirement.MinPirateStatus then Continue;
-            if TRanger(Ship).CareerStatus[rcPirate] > Requirement.MaxPirateStatus then Continue;
+            if TRanger(Ship).CareerStatus[career_trader] < Requirement.MinTraderStatus then Continue;
+            if TRanger(Ship).CareerStatus[career_trader] > Requirement.MaxTraderStatus then Continue;
+            if TRanger(Ship).CareerStatus[career_warrior] < Requirement.MinWarriorStatus then Continue;
+            if TRanger(Ship).CareerStatus[career_warrior] > Requirement.MaxWarriorStatus then Continue;
+            if TRanger(Ship).CareerStatus[career_pirate] < Requirement.MinPirateStatus then Continue;
+            if TRanger(Ship).CareerStatus[career_pirate] > Requirement.MaxPirateStatus then Continue;
           end;
           if (Requirement.MinStrength <> 0) or (Requirement.MaxStrength <> 0) then
           begin
@@ -2661,13 +2641,13 @@ begin
     Result := True;
     Exit;
   end;
-  Binding := TScriptStar(Stars[StarIndex]);
+  Binding := Stars[StarIndex];
   if Binding.ConstellationIndex = -1 then
   begin
     Count := aGalaxy.Galaxy.Stars.Count;
     for K := 0 to Count - 1 do
     begin
-      Star := TScriptStar(Stars[0]).Star.StarDistances[K].Star;
+      Star := TStar(TScriptStar(Stars[0]).Star.StarDistances[K].Star);
       if Binding.RejectHostilePresence and Star.HasHostilePresenceForScriptBinding then Continue;
       J := 0;
       while J < StarIndex do
@@ -2687,7 +2667,7 @@ begin
     Count := aGalaxy.Galaxy.Stars.Count;
     for K := 0 to Count - 1 do
     begin
-      Star := TStar(aGalaxy.Galaxy.Stars[K]);
+      Star := aGalaxy.Galaxy.Stars[K];
       if Binding.RejectHostilePresence and Star.HasHostilePresenceForScriptBinding then Continue;
       J := 0;
       while J < StarIndex do
@@ -2699,13 +2679,13 @@ begin
       J := 0;
       while J < Constellations.Count do
       begin
-        ConstellationBinding := TScriptConstellation(Constellations[J]);
+        ConstellationBinding := Constellations[J];
         if ConstellationBinding.Constellation <> nil then
           if ConstellationBinding.Constellation = Star.Constellation then Break;
         Inc(J);
       end;
       if J < Constellations.Count then Continue;
-      ConstellationBinding := TScriptConstellation(Constellations[Binding.ConstellationIndex]);
+      ConstellationBinding := Constellations[Binding.ConstellationIndex];
       ConstellationBinding.Constellation := Star.Constellation;
       Binding.Star := Star;
       Result := TryBindStars(StarIndex);
@@ -2721,7 +2701,7 @@ begin
       Count := Constellation.Stars.Count;
       for K := 0 to Count - 1 do
       begin
-        Star := TStar(Constellation.Stars[K]);
+        Star := Constellation.Stars[K];
         if Binding.RejectHostilePresence and Star.HasHostilePresenceForScriptBinding then Continue;
         J := 0;
         while J < StarIndex do
@@ -2738,9 +2718,9 @@ begin
   end;
   Result := False;
 end;
-{ @end $65283C }
+{ @end $63BB44 }
 
-{ @routine $653660 TScript_LoadFromBuffer }
+{ @routine $63C76C TScript_LoadFromBuffer }
 function TScript.LoadFromBuffer(Buffer: TBufEC; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean;
 var
   Candidates: TList;
@@ -2764,15 +2744,15 @@ var
   Item, OtherItem: TItem;
   Planet: TPlanet;
   Version, Mask: Cardinal;
-  KlingType: TKlingType;
+  KlingType: TDominatorKind;
 
-  // @nested $6532F0 CompileStateActionCode
-  procedure CompileStateActionCode(State: TScriptState); // @addr 0x6532F0 @note "Nested helper; captures Self at ParentFrame-4. Caller removes ParentFrame."
+  // @nested $63C460 CompileStateActionCode
+  procedure CompileStateActionCode(State: TScriptState); // @addr 0x0063C460 @note "Nested helper; captures Self at ParentFrame-4. Caller removes ParentFrame."
   var
     SourceText, ActionTypes, StepTypes: WideString;
     I, Count: Integer;
     Step: Cardinal;
-    Action: TScriptActionType;
+    Action: TScriptEventKind;
   begin
     if State.OnActionText[1] = '[' then
     begin
@@ -2782,18 +2762,18 @@ var
       StepTypes := ExtractDelimitedPartW(ActionTypes, 1, '|');
       ActionTypes := ExtractDelimitedPartW(ActionTypes, 0, '|');
       State.ActionCode := CompileScriptText(SourceText);
-      if ((ActionTypes = '') and (StepTypes = '')) or (ActionTypes = 'Any') then State.ActionTypeMask := [satOnStep..satOnDeath]
-      else if ActionTypes = '' then State.ActionTypeMask := [satOnStep]
+      if ((ActionTypes = '') and (StepTypes = '')) or (ActionTypes = 'Any') then State.ActionTypeMask := [event_step..event_death]
+      else if ActionTypes = '' then State.ActionTypeMask := [event_step]
       else
       begin
-        if StepTypes <> '' then State.ActionTypeMask := [satOnStep]
+        if StepTypes <> '' then State.ActionTypeMask := [event_step]
         else State.ActionTypeMask := [];
         ActionTypes := ',' + ActionTypes + ',';
         for Action := Low(ScriptActionTypeNames) to High(ScriptActionTypeNames) do
           if Pos(',' + ScriptActionTypeNames[Action] + ',', ActionTypes) > 0 then
             Include(State.ActionTypeMask, Action);
       end;
-      if (StepTypes = '') or (StepTypes = 'Any') then State.StepTypeMask := [0..11]
+      if (StepTypes = '') or (StepTypes = 'Any') then State.StepTypeMask := AllScriptStepTypes
       else
       begin
         State.StepTypeMask := [];
@@ -2801,15 +2781,15 @@ var
         for I := 0 to Count - 1 do
         begin
           Step := ExtractDigitsToIntW(ExtractDelimitedPartW(StepTypes, I, ','));
-          if Step in [0..11] then Include(State.StepTypeMask, Step);
+          if Step in AllScriptStepTypes then Include(State.StepTypeMask, Step);
         end;
       end;
     end
     else
     begin
       State.ActionCode := CompileScriptText(State.OnActionText);
-      State.ActionTypeMask := [satOnStep..satOnDeath];
-      State.StepTypeMask := [0..11];
+      State.ActionTypeMask := [event_step..event_death];
+      State.StepTypeMask := AllScriptStepTypes;
     end;
     State.ActionCode.LinkAll(ScriptFunctionScope, False);
     State.ActionCode.LinkAll(SharedScriptVariables, False);
@@ -2862,7 +2842,7 @@ begin
       if Version >= 7 then
         for J := 0 to SubCount - 1 do
         begin
-          Star.Constraints[J].OtherStar := TScriptStar(Stars[Buffer.GetInt32]);
+          Star.Constraints[J].OtherStar := Stars[Buffer.GetInt32];
           Star.Constraints[J].MinDistance := Buffer.GetInt32;
           Star.Constraints[J].MaxDistance := Buffer.GetInt32;
           Star.Constraints[J].RequireBlackHole := Buffer.GetBoolean;
@@ -2870,7 +2850,7 @@ begin
       else
         for J := 0 to SubCount - 1 do
         begin
-          Star.Constraints[J].OtherStar := TScriptStar(Stars[Buffer.GetInt32]);
+          Star.Constraints[J].OtherStar := Stars[Buffer.GetInt32];
           Buffer.GetInt32;
           Star.Constraints[J].MinDistance := Buffer.GetInt32;
           Star.Constraints[J].MaxDistance := Buffer.GetInt32;
@@ -2897,64 +2877,62 @@ begin
       end;
     end;
     SubCount := Buffer.GetInt32;
-    if SubCount > 0 then
+    if SubCount <= 0 then Continue;
+    SetLength(Star.ShipRequirements, SubCount);
+    for J := 0 to SubCount - 1 do
     begin
-      SetLength(Star.ShipRequirements, SubCount);
-      for J := 0 to SubCount - 1 do
+      Star.ShipRequirements[J].Count := Buffer.GetInt32;
+      Star.ShipRequirements[J].OwnerMask := DecodeScriptOwnerMask(Buffer.GetUInt32);
+      Mask := Buffer.GetUInt32;
+      Star.ShipRequirements[J].ShipTypeMask := DecodeScriptShipTypeMask(Mask);
+      for KlingType := Low(TDominatorKind) to High(TDominatorKind) do Star.ShipRequirements[J].DominatorMasks[KlingType] := DecodeScriptDominatorMask(Mask, KlingType);
+      Star.ShipRequirements[J].PlayerOnly := Buffer.GetBoolean;
+      Star.ShipRequirements[J].MinSpeed := Buffer.GetInt32;
+      Star.ShipRequirements[J].MaxSpeed := Buffer.GetInt32;
+      Star.ShipRequirements[J].WeaponRequirement := Buffer.GetInt32;
+      Star.ShipRequirements[J].MinCargoHookLevel := Buffer.GetInt32;
+      Star.ShipRequirements[J].MinFreeCargoSpace := Buffer.GetInt32;
+      if Version < 7 then
       begin
-        Star.ShipRequirements[J].Count := Buffer.GetInt32;
-        Star.ShipRequirements[J].OwnerMask := DecodeScriptOwnerMask(Buffer.GetUInt32);
-        Mask := Buffer.GetUInt32;
-        Star.ShipRequirements[J].ShipTypeMask := DecodeScriptShipTypeMask(Mask);
-        for KlingType := Low(TKlingType) to High(TKlingType) do Star.ShipRequirements[J].DominatorMasks[KlingType] := DecodeScriptDominatorMask(Mask, KlingType);
-        Star.ShipRequirements[J].PlayerOnly := Buffer.GetBoolean;
-        Star.ShipRequirements[J].MinSpeed := Buffer.GetInt32;
-        Star.ShipRequirements[J].MaxSpeed := Buffer.GetInt32;
-        Star.ShipRequirements[J].WeaponRequirement := Buffer.GetInt32;
-        Star.ShipRequirements[J].MinCargoHookLevel := Buffer.GetInt32;
-        Star.ShipRequirements[J].MinFreeCargoSpace := Buffer.GetInt32;
-        if Version < 7 then
-        begin
-          Buffer.GetInt32;
-          Buffer.GetInt32;
-        end;
-        Star.ShipRequirements[J].MinTraderStatus := Buffer.GetInt32;
-        Star.ShipRequirements[J].MaxTraderStatus := Buffer.GetInt32;
-        Star.ShipRequirements[J].MinWarriorStatus := Buffer.GetInt32;
-        Star.ShipRequirements[J].MaxWarriorStatus := Buffer.GetInt32;
-        Star.ShipRequirements[J].MinPirateStatus := Buffer.GetInt32;
-        Star.ShipRequirements[J].MaxPirateStatus := Buffer.GetInt32;
-        if Version < 7 then
-        begin
-          Buffer.GetInt32;
-          Buffer.GetInt32;
-        end;
-        Star.ShipRequirements[J].MinStrength := Buffer.GetSingle;
-        Star.ShipRequirements[J].MaxStrength := Buffer.GetSingle;
-        Star.ShipRequirements[J].StationNames := TrimWideString(Buffer.ReadWideString);
-        if Star.ShipRequirements[J].StationNames <> '' then Star.ShipRequirements[J].ShipTypeMask := Star.ShipRequirements[J].ShipTypeMask + [htStation];
+        Buffer.GetInt32;
+        Buffer.GetInt32;
       end;
+      Star.ShipRequirements[J].MinTraderStatus := Buffer.GetInt32;
+      Star.ShipRequirements[J].MaxTraderStatus := Buffer.GetInt32;
+      Star.ShipRequirements[J].MinWarriorStatus := Buffer.GetInt32;
+      Star.ShipRequirements[J].MaxWarriorStatus := Buffer.GetInt32;
+      Star.ShipRequirements[J].MinPirateStatus := Buffer.GetInt32;
+      Star.ShipRequirements[J].MaxPirateStatus := Buffer.GetInt32;
+      if Version < 7 then
+      begin
+        Buffer.GetInt32;
+        Buffer.GetInt32;
+      end;
+      Star.ShipRequirements[J].MinStrength := Buffer.GetSingle;
+      Star.ShipRequirements[J].MaxStrength := Buffer.GetSingle;
+      Star.ShipRequirements[J].StationNames := TrimWideString(Buffer.ReadWideString);
+      if Star.ShipRequirements[J].StationNames <> '' then Star.ShipRequirements[J].ShipTypeMask := Star.ShipRequirements[J].ShipTypeMask + [hull_station];
     end;
   end;
   if CreateObjects then
   begin
-    Star := TScriptStar(Stars[0]);
+    Star := Stars[0];
     Star.Star := AnchorStar;
     if Star.ConstellationIndex >= 0 then
     begin
-      Constellation := TScriptConstellation(Constellations[Star.ConstellationIndex]);
+      Constellation := Constellations[Star.ConstellationIndex];
       Constellation.Constellation := AnchorStar.Constellation;
     end;
     if not TryBindStars(0) then Exit;
     for I := 0 to Stars.Count - 1 do
     begin
-      Star := TScriptStar(Stars[I]);
-      InitCode.LocalVar.GetVar(Star.Name).SetDword(Cardinal(Star.Star));
+      Star := Stars[I];
+      InitCode.LocalVar.NamedItems[Star.Name].AsDword := Cardinal(Star.Star);
       if Star.Planets <> nil then
         for J := 0 to High(Star.Planets) do
         begin
           PlanetBinding := @Star.Planets[J];
-          InitCode.LocalVar.GetVar(PlanetBinding.Name).SetDword(Cardinal(PlanetBinding.Planet));
+          InitCode.LocalVar.NamedItems[PlanetBinding.Name].AsDword := Cardinal(PlanetBinding.Planet);
         end;
     end;
   end;
@@ -2967,45 +2945,45 @@ begin
     Place.Name := Buffer.ReadWideString;
     Place.OriginVarName := Buffer.ReadWideString;
     Place.PlaceKind := Buffer.GetInt32;
-    if Place.PlaceKind = spkPolar then
+    if Place.PlaceKind = place_polar then
     begin
       Place.AngleOffset := Buffer.GetSingle;
       Place.DistanceScale := Buffer.GetSingle;
       Place.Radius := Buffer.GetInt32;
     end
-    else if Place.PlaceKind = spkPlanetPosition then
+    else if Place.PlaceKind = place_planet_position then
     begin
       Place.TargetVarName := Buffer.ReadWideString;
       Place.Radius := Buffer.GetInt32;
     end
-    else if Place.PlaceKind = spkDockedPlanet then Place.TargetVarName := Buffer.ReadWideString
-    else if Place.PlaceKind = spkStarDirection then
-    begin
-      Place.TargetVarName := Buffer.ReadWideString;
-      Place.DistanceScale := Buffer.GetSingle;
-      Place.Radius := Buffer.GetInt32;
-      Place.AngleOffset := Buffer.GetSingle;
-    end
-    else if Place.PlaceKind = spkScriptItem then
-    begin
-      Place.TargetVarName := Buffer.ReadWideString;
-      Place.Radius := Buffer.GetInt32;
-    end
-    else if Place.PlaceKind = spkGroupCentroid then
+    else if Place.PlaceKind = place_docked_at_planet then Place.TargetVarName := Buffer.ReadWideString
+    else if Place.PlaceKind = place_star_bearing then
     begin
       Place.TargetVarName := Buffer.ReadWideString;
       Place.DistanceScale := Buffer.GetSingle;
       Place.Radius := Buffer.GetInt32;
       Place.AngleOffset := Buffer.GetSingle;
     end
-    else if Place.PlaceKind = spkCoordinates then
+    else if Place.PlaceKind = place_item_position then
+    begin
+      Place.TargetVarName := Buffer.ReadWideString;
+      Place.Radius := Buffer.GetInt32;
+    end
+    else if Place.PlaceKind = place_group_relative then
+    begin
+      Place.TargetVarName := Buffer.ReadWideString;
+      Place.DistanceScale := Buffer.GetSingle;
+      Place.Radius := Buffer.GetInt32;
+      Place.AngleOffset := Buffer.GetSingle;
+    end
+    else if Place.PlaceKind = place_coordinate_relative then
     begin
       Place.TargetVarName := Buffer.ReadWideString;
       Place.TargetVarName2 := Buffer.ReadWideString;
       Place.Radius := Buffer.GetInt32;
     end
     else RaiseWideMessage('Script.Place.Type');
-    if CreateObjects then InitCode.LocalVar.GetVar(Place.Name).SetDword(Cardinal(Place));
+    if CreateObjects then InitCode.LocalVar.NamedItems[Place.Name].AsDword := Cardinal(Place);
   end;
   Count := Buffer.GetInt32;
   for I := 0 to Count - 1 do
@@ -3031,7 +3009,7 @@ begin
     ScriptItem.TextData3 := '';
     ScriptItem.OnUseText := '';
     ScriptItem.OnActionText := '';
-    InitCode.LocalVar.GetVar(ScriptItem.Name).SetDword(Cardinal(ScriptItem));
+    InitCode.LocalVar.NamedItems[ScriptItem.Name].AsDword := Cardinal(ScriptItem);
   end;
   Count := Buffer.GetInt32;
   for I := 0 to Count - 1 do
@@ -3044,7 +3022,7 @@ begin
     Group.OwnerMask := DecodeScriptOwnerMask(Buffer.GetUInt32);
     Mask := Buffer.GetUInt32;
     Group.ShipTypeMask := DecodeScriptShipTypeMask(Mask);
-    for KlingType := Low(TKlingType) to High(TKlingType) do Group.DominatorMasks[KlingType] := DecodeScriptDominatorMask(Mask, KlingType);
+    for KlingType := Low(TDominatorKind) to High(TDominatorKind) do Group.DominatorMasks[KlingType] := DecodeScriptDominatorMask(Mask, KlingType);
     Group.MinCount := Buffer.GetInt32;
     Group.MaxCount := Buffer.GetInt32;
     Group.MinSpeed := Buffer.GetInt32;
@@ -3072,7 +3050,7 @@ begin
     Group.MinStrength := Buffer.GetSingle;
     Group.MaxStrength := Buffer.GetSingle;
     Group.StationNames := TrimWideString(Buffer.ReadWideString);
-    if Group.StationNames <> '' then Group.ShipTypeMask := Group.ShipTypeMask + [htStation];
+    if Group.StationNames <> '' then Group.ShipTypeMask := Group.ShipTypeMask + [hull_station];
   end;
   Count := Buffer.GetInt32;
   if Count > 0 then
@@ -3092,9 +3070,9 @@ begin
   begin
     for I := 0 to Groups.Count - 1 do
     begin
-      Group := TScriptGroup(Groups[I]);
+      Group := Groups[I];
       Group.Ships := TList.Create;
-      Group.Planet := TPlanet(InitCode.LocalVar.GetVar(Group.PlanetVarName).GetDword);
+      Group.Planet := TPlanet(InitCode.LocalVar.NamedItems[Group.PlanetVarName].AsDword);
       Candidates := CollectScriptCandidateShips(Group.Planet.CurrentStar);
       SubCount := Group.MinCount;
       if Group.IncludePlayer then Dec(SubCount);
@@ -3129,12 +3107,12 @@ begin
             TScriptGroup(Groups[GroupRelations[I].Group2]).Ships);
           if Balance < GroupRelations[I].MinCombatBalance then
           begin
-            Group := TScriptGroup(Groups[GroupRelations[I].Group1]);
+            Group := Groups[GroupRelations[I].Group1];
             if Group.Ships.Count < Group.MaxCount then Break;
           end
           else if Balance > GroupRelations[I].MaxCombatBalance then
           begin
-            Group := TScriptGroup(Groups[GroupRelations[I].Group2]);
+            Group := Groups[GroupRelations[I].Group2];
             if Group.Ships.Count < Group.MaxCount then Break;
           end;
           Group := nil;
@@ -3179,16 +3157,16 @@ begin
   Analyzer.RemoveNewlines;
   Analyzer.RemoveWhitespace;
   Analyzer.ValidateDelimiters;
-  InitCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+  ErrorText := InitCode.Compile(Analyzer, nil, nil, nil, nil);
   Analyzer.Free;
   if ErrorText <> '' then RaiseWideMessage('CodeInit.Compiler. Error=' + ErrorText);
-  InitCode.LocalVar.Add('EndState', vkInt).SetInt(0);
-  InitCode.LocalVar.Add('CurShip', vkDword).SetInt(0);
-  InitCode.LocalVar.Add('GABStatus', vkInt).SetInt(0);
-  InitCode.LocalVar.Add('GQuestStatus', vkInt).SetInt(0);
-  InitCode.LocalVar.Add('GRobotStatus', vkInt).SetInt(0);
-  InitCode.LocalVar.Add('GVideoStatus', vkInt).SetInt(0);
-  InitCode.LocalVar.Add('GAnswerData', vkDword).SetInt(0);
+  InitCode.LocalVar.Add('EndState', value_int32).AsInteger := 0;
+  InitCode.LocalVar.Add('CurShip', value_uint32).AsInteger := 0;
+  InitCode.LocalVar.Add('GABStatus', value_int32).AsInteger := 0;
+  InitCode.LocalVar.Add('GQuestStatus', value_int32).AsInteger := Ord(quest_status_none);
+  InitCode.LocalVar.Add('GRobotStatus', value_int32).AsInteger := 0;
+  InitCode.LocalVar.Add('GVideoStatus', value_int32).AsInteger := 0;
+  InitCode.LocalVar.Add('GAnswerData', value_uint32).AsInteger := 0;
   InitCode.LinkAll(ScriptFunctionScope, False);
   InitCode.LinkAll(SharedScriptVariables, False);
   InitCode.LinkAll(InitCode.LocalVar, False);
@@ -3211,7 +3189,7 @@ begin
   Analyzer.RemoveNewlines;
   Analyzer.RemoveWhitespace;
   Analyzer.ValidateDelimiters;
-  TurnCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+  ErrorText := TurnCode.Compile(Analyzer, nil, nil, nil, nil);
   Analyzer.Free;
   if ErrorText <> '' then RaiseWideMessage('CodeTurn.Compiler. Error=' + ErrorText);
   TurnCode.LinkAll(ScriptFunctionScope, False);
@@ -3226,7 +3204,7 @@ begin
     Analyzer.RemoveNewlines;
     Analyzer.RemoveWhitespace;
     Analyzer.ValidateDelimiters;
-    DialogCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+    ErrorText := DialogCode.Compile(Analyzer, nil, nil, nil, nil);
     Analyzer.Free;
     if ErrorText <> '' then RaiseWideMessage('CodeTurn.Compiler. Error=' + ErrorText);
     DialogCode.LinkAll(ScriptFunctionScope, False);
@@ -3241,7 +3219,7 @@ begin
     States.Add(State);
     State.Name := Buffer.ReadWideString;
     State.StateKind := Buffer.GetInt32;
-    if (State.StateKind <> sskIdle) and (State.StateKind <> sskNormalAI) then State.TargetVarName := Buffer.ReadWideString;
+    if (State.StateKind <> script_ship_idle) and (State.StateKind <> script_ship_normal_ai) then State.TargetVarName := Buffer.ReadWideString;
     SubCount := Buffer.GetInt32;
     if SubCount > 0 then
     begin
@@ -3250,7 +3228,7 @@ begin
       for J := 0 to SubCount - 1 do State.EnemyGroupNames[J] := Buffer.ReadWideString;
     end;
     State.PickupItemVarName := Buffer.ReadWideString;
-    if State.PickupItemVarName <> '' then State.PickupItem := TScriptItem(InitCode.LocalVar.GetVar(State.PickupItemVarName).GetDword);
+    if State.PickupItemVarName <> '' then State.PickupItem := TScriptItem(InitCode.LocalVar.NamedItems[State.PickupItemVarName].AsDword);
     State.PickUpNearbyItems := Buffer.GetBoolean;
     State.DialogTextOrVariable := Buffer.ReadWideString;
     if (State.DialogTextOrVariable <> '') and (InitCode.LocalVar.GetVarNE(State.DialogTextOrVariable) = nil) then
@@ -3262,7 +3240,7 @@ begin
       Analyzer.RemoveNewlines;
       Analyzer.RemoveWhitespace;
       Analyzer.ValidateDelimiters;
-      State.DialogCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+      ErrorText := State.DialogCode.Compile(Analyzer, nil, nil, nil, nil);
       Analyzer.Free;
       if ErrorText <> '' then RaiseWideMessage('StateCodeText.Compiler. Error=' + ErrorText + ' State=' + State.Name);
       State.DialogCode.LinkAll(ScriptFunctionScope, False);
@@ -3284,7 +3262,7 @@ begin
       Analyzer.RemoveNewlines;
       Analyzer.RemoveWhitespace;
       Analyzer.ValidateDelimiters;
-      State.EntryCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+      ErrorText := State.EntryCode.Compile(Analyzer, nil, nil, nil, nil);
       Analyzer.Free;
       if ErrorText <> '' then RaiseWideMessage('StateCodeEther.Compiler. Error=' + ErrorText + ' State=' + State.Name);
       State.EntryCode.LinkAll(ScriptFunctionScope, False);
@@ -3298,7 +3276,7 @@ begin
     Analyzer.RemoveNewlines;
     Analyzer.RemoveWhitespace;
     Analyzer.ValidateDelimiters;
-    State.StateCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+    ErrorText := State.StateCode.Compile(Analyzer, nil, nil, nil, nil);
     Analyzer.Free;
     if ErrorText <> '' then RaiseWideMessage('StateTurn.Compiler. Error=' + ErrorText + ' State=' + State.Name);
     State.StateCode.LinkAll(ScriptFunctionScope, False);
@@ -3318,14 +3296,14 @@ begin
     Analyzer.RemoveNewlines;
     Analyzer.RemoveWhitespace;
     Analyzer.ValidateDelimiters;
-    Dialog.Code.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+    ErrorText := Dialog.Code.Compile(Analyzer, nil, nil, nil, nil);
     Analyzer.Free;
     if ErrorText <> '' then RaiseWideMessage('Dialog.Code.Compiler. Error=' + ErrorText + ' State=' + Dialog.Name);
     Dialog.Code.LinkAll(ScriptFunctionScope, False);
     Dialog.Code.LinkAll(SharedScriptVariables, False);
     Dialog.Code.LinkAll(InitCode.LocalVar, False);
     Dialog.Code.ScriptFunLinked := True;
-    InitCode.LocalVar.GetVar(Dialog.Name).SetInt(I);
+    InitCode.LocalVar.NamedItems[Dialog.Name].AsInteger := I;
   end;
   Count := Buffer.GetInt32;
   for I := 0 to Count - 1 do
@@ -3339,7 +3317,7 @@ begin
     Analyzer.RemoveNewlines;
     Analyzer.RemoveWhitespace;
     Analyzer.ValidateDelimiters;
-    DialogMessage.Code.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+    ErrorText := DialogMessage.Code.Compile(Analyzer, nil, nil, nil, nil);
     Analyzer.Free;
     if ErrorText <> '' then RaiseWideMessage('DialogMsg.Code.Compiler. Error=' + ErrorText + ' State=' + DialogMessage.Name);
     DialogMessage.Code.LinkAll(ScriptFunctionScope, False);
@@ -3359,7 +3337,7 @@ begin
     Analyzer.RemoveNewlines;
     Analyzer.RemoveWhitespace;
     Analyzer.ValidateDelimiters;
-    DialogAnswer.AnswerCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+    ErrorText := DialogAnswer.AnswerCode.Compile(Analyzer, nil, nil, nil, nil);
     Analyzer.Free;
     if ErrorText <> '' then RaiseWideMessage('DialogAnswer.CodeAnswer.Compiler. Error=' + ErrorText + ' State=' + DialogAnswer.Name);
     DialogAnswer.AnswerCode.LinkAll(ScriptFunctionScope, False);
@@ -3372,7 +3350,7 @@ begin
     Analyzer.RemoveNewlines;
     Analyzer.RemoveWhitespace;
     Analyzer.ValidateDelimiters;
-    DialogAnswer.ActionCode.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+    ErrorText := DialogAnswer.ActionCode.Compile(Analyzer, nil, nil, nil, nil);
     Analyzer.Free;
     if ErrorText <> '' then RaiseWideMessage('DialogAnswer.Code.Compiler. Error=' + ErrorText + ' State=' + DialogAnswer.Name);
     DialogAnswer.ActionCode.LinkAll(ScriptFunctionScope, False);
@@ -3384,105 +3362,105 @@ begin
   begin
     for I := 0 to States.Count - 1 do
     begin
-      State := TScriptState(States[I]);
-      if State.TargetVarName <> '' then State.TargetValue := InitCode.LocalVar.GetVar(State.TargetVarName).GetDword;
+      State := States[I];
+      if State.TargetVarName <> '' then State.TargetValue := InitCode.LocalVar.NamedItems[State.TargetVarName].AsDword;
       if State.EnemyGroupIndices <> nil then
         for J := 0 to High(State.EnemyGroupIndices) do
-          State.EnemyGroupIndices[J] := InitCode.LocalVar.GetVar(State.EnemyGroupNames[J]).GetInt;
+          State.EnemyGroupIndices[J] := InitCode.LocalVar.NamedItems[State.EnemyGroupNames[J]].AsInteger;
     end;
     for I := 0 to Places.Count - 1 do
     begin
-      Place := TScriptPlace(Places[I]);
-      if Place.OriginVarName <> '' then Place.OriginStar := TStar(InitCode.LocalVar.GetVar(Place.OriginVarName).GetDword);
-      if Place.PlaceKind = spkCoordinates then
+      Place := Places[I];
+      if Place.OriginVarName <> '' then Place.OriginStar := TStar(InitCode.LocalVar.NamedItems[Place.OriginVarName].AsDword);
+      if Place.PlaceKind = place_coordinate_relative then
       begin
-        if Place.TargetVarName <> '' then Place.TargetValue := Cardinal(InitCode.LocalVar.GetVar(Place.TargetVarName));
-        if Place.TargetVarName2 <> '' then Place.TargetValue2 := InitCode.LocalVar.GetVar(Place.TargetVarName2);
+        if Place.TargetVarName <> '' then Place.TargetValue := Cardinal(InitCode.LocalVar.NamedItems[Place.TargetVarName]);
+        if Place.TargetVarName2 <> '' then Place.TargetValue2 := InitCode.LocalVar.NamedItems[Place.TargetVarName2];
       end
-      else if Place.TargetVarName <> '' then Place.TargetValue := InitCode.LocalVar.GetVar(Place.TargetVarName).GetDword;
+      else if Place.TargetVarName <> '' then Place.TargetValue := InitCode.LocalVar.NamedItems[Place.TargetVarName].AsDword;
     end;
     for I := 0 to Items.Count - 1 do
     begin
-      ScriptItem := TScriptItem(Items[I]);
+      ScriptItem := Items[I];
       if ScriptItem.Name = '' then Continue;
       Item := nil;
-      if (ScriptItem.DefinitionKind = 0) and (ScriptItem.DefinitionType = 0) then
+      if (ScriptItem.DefinitionKind = item_def_equipment) and (ScriptItem.DefinitionType = 0) then
       begin
         Item := TFuelTanks.Create;
         (Item as TFuelTanks).Init(ScriptItem.Weight, ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if (ScriptItem.DefinitionKind = 0) and (ScriptItem.DefinitionType = 1) then
+      else if (ScriptItem.DefinitionKind = item_def_equipment) and (ScriptItem.DefinitionType = 1) then
       begin
         Item := TEngine.Create;
         (Item as TEngine).Init(ScriptItem.Weight, ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if (ScriptItem.DefinitionKind = 0) and (ScriptItem.DefinitionType = 2) then
+      else if (ScriptItem.DefinitionKind = item_def_equipment) and (ScriptItem.DefinitionType = 2) then
       begin
         Item := TRadar.Create;
         (Item as TRadar).Init(ScriptItem.Weight, ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if (ScriptItem.DefinitionKind = 0) and (ScriptItem.DefinitionType = 3) then
+      else if (ScriptItem.DefinitionKind = item_def_equipment) and (ScriptItem.DefinitionType = 3) then
       begin
         Item := TScaner.Create;
         (Item as TScaner).Init(ScriptItem.Weight, ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if (ScriptItem.DefinitionKind = 0) and (ScriptItem.DefinitionType = 4) then
+      else if (ScriptItem.DefinitionKind = item_def_equipment) and (ScriptItem.DefinitionType = 4) then
       begin
         Item := TRepairRobot.Create;
         (Item as TRepairRobot).Init(ScriptItem.Weight, ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if (ScriptItem.DefinitionKind = 0) and (ScriptItem.DefinitionType = 5) then
+      else if (ScriptItem.DefinitionKind = item_def_equipment) and (ScriptItem.DefinitionType = 5) then
       begin
         Item := TCargoHook.Create;
         (Item as TCargoHook).Init(ScriptItem.Weight, ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if (ScriptItem.DefinitionKind = 0) and (ScriptItem.DefinitionType = 6) then
+      else if (ScriptItem.DefinitionKind = item_def_equipment) and (ScriptItem.DefinitionType = 6) then
       begin
         Item := TDefGenerator.Create;
         (Item as TDefGenerator).Init(ScriptItem.Weight, ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if ScriptItem.DefinitionKind = 0 then RaiseWideMessage('Script unknow item type')
-      else if (ScriptItem.DefinitionKind = 1) and (ScriptItem.DefinitionType >= 0) and
-        (ScriptItem.DefinitionType < CountItemTypesInMask([Ord(t_IndustrialLaser)..Ord(t_Lirecron)])) then
+      else if ScriptItem.DefinitionKind = item_def_equipment then RaiseWideMessage('Script unknow item type')
+      else if (ScriptItem.DefinitionKind = item_def_weapon) and (ScriptItem.DefinitionType >= 0) and
+        (ScriptItem.DefinitionType < CountItemTypesInMask([item_industrial_laser..item_lirecron])) then
       begin
         Item := TWeapon.Create;
-        (Item as TWeapon).Init(TItemType(GetItemTypeFromMask([Ord(t_IndustrialLaser)..Ord(t_Lirecron)], ScriptItem.DefinitionType + 1)), ScriptItem.Weight,
+        (Item as TWeapon).Init(GetItemTypeFromMask([item_industrial_laser..item_lirecron], ScriptItem.DefinitionType + 1), ScriptItem.Weight,
           ScriptItem.Level, ScriptItem.OwnerId);
       end
-      else if ScriptItem.DefinitionKind = 1 then RaiseWideMessage('Script unknow item type')
-      else if (ScriptItem.DefinitionKind = 2) and (ScriptItem.DefinitionType >= 0) and (ScriptItem.DefinitionType <= 8) then
+      else if ScriptItem.DefinitionKind = item_def_weapon then RaiseWideMessage('Script unknow item type')
+      else if (ScriptItem.DefinitionKind = item_def_goods) and (ScriptItem.DefinitionType >= 0) and (ScriptItem.DefinitionType <= 8) then
       begin
         Item := TGoods.Create;
         (Item as TGoods).Init(TItemType(Byte(ScriptItem.DefinitionType) - Byte(ScriptItem.DefinitionType > 4)), ScriptItem.Weight);
         (Item as TGoods).NaturalFlag := ScriptItem.DefinitionType = 5;
       end
-      else if (ScriptItem.DefinitionKind = 2) and (ScriptItem.DefinitionType = 9) then RaiseWideMessage('Script. Protoplasm not support')
-      else if ScriptItem.DefinitionKind = 2 then RaiseWideMessage('Script unknow item type')
-      else if (ScriptItem.DefinitionKind = 3) and (ScriptItem.DefinitionType >= 0) and
-        (ScriptItem.DefinitionType < CountItemTypesInMask([10..41])) then
-        Item := CreateConfiguredArtefactByItemType(TItemType(GetItemTypeFromMask([10..41], ScriptItem.DefinitionType + 1)), ScriptItem.OwnerId)
-      else if ScriptItem.DefinitionKind = 3 then RaiseWideMessage('Script unknow item type')
-      else if ScriptItem.DefinitionKind = 4 then
+      else if (ScriptItem.DefinitionKind = item_def_goods) and (ScriptItem.DefinitionType = 9) then RaiseWideMessage('Script. Protoplasm not support')
+      else if ScriptItem.DefinitionKind = item_def_goods then RaiseWideMessage('Script unknow item type')
+      else if (ScriptItem.DefinitionKind = item_def_artefact) and (ScriptItem.DefinitionType >= 0) and
+        (ScriptItem.DefinitionType < CountItemTypesInMask([artefact_hull..artefact_extra_missiles])) then
+        Item := CreateConfiguredArtefactByItemType(GetItemTypeFromMask([artefact_hull..artefact_extra_missiles], ScriptItem.DefinitionType + 1), ScriptItem.OwnerId)
+      else if ScriptItem.DefinitionKind = item_def_artefact then RaiseWideMessage('Script unknow item type')
+      else if ScriptItem.DefinitionKind = item_def_custom then
       begin
         Item := TUselessItem.Create;
-        (Item as TUselessItem).Init(ScriptItem.ConfigName, dsBlazer, 0, False);
+        (Item as TUselessItem).Init(ScriptItem.ConfigName, series_blazer, 0, False);
       end
       else if ScriptItem.DefinitionKind = 5 then Continue
       else RaiseWideMessage('Script unknow item type');
       Item.ScriptItem := ScriptItem;
-      if InitCode.LocalVar.GetVar(ScriptItem.LocationVarName).GetDword < 255 then
+      if InitCode.LocalVar.NamedItems[ScriptItem.LocationVarName].AsDword < 255 then
       begin
-        Group := TScriptGroup(Groups[InitCode.LocalVar.GetVar(ScriptItem.LocationVarName).GetDword]);
+        Group := Groups[InitCode.LocalVar.NamedItems[ScriptItem.LocationVarName].AsDword];
         J := 0;
         while J < Group.Ships.Count do
         begin
-          Ship := TShip(Group.Ships[J]);
+          Ship := Group.Ships[J];
           if Ship.CargoFreeSpace >= Item.Weight then Break;
           Inc(J);
         end;
         if J < Group.Ships.Count then
         begin
-          Ship := TShip(Group.Ships[J]);
+          Ship := Group.Ships[J];
           if Item is TGoods then
           begin
             Inc(Ship.CargoGoods[Ord(Item.ItemType)].Count, TGoods(Item).Quantity);
@@ -3493,7 +3471,7 @@ begin
           begin
             Ship.Artefacts.Add(Item);
             if Item is TArtefactTranclucator then
-              (TObject((Item as TArtefactTranclucator).Ship) as TTranclucator).OwnerShip := Ship;
+              ((Item as TArtefactTranclucator).Ship as TTranclucator).OwnerShip := Ship;
           end
           else
           begin
@@ -3506,7 +3484,7 @@ begin
         begin
           for J := 0 to Group.Ships.Count - 1 do
           begin
-            Ship := TShip(Group.Ships[J]);
+            Ship := Group.Ships[J];
             if Ship.CargoFreeSpace < TGoods(Item).Quantity then
             begin
               Inc(Ship.CargoGoods[Ord(Item.ItemType)].Count, Ship.CargoFreeSpace);
@@ -3524,7 +3502,7 @@ begin
           end;
           if TGoods(Item).Quantity > 0 then
           begin
-            Ship := TShip(Group.Ships[0]);
+            Ship := Group.Ships[0];
             Inc(Ship.CargoGoods[Ord(Item.ItemType)].Count, TGoods(Item).Quantity);
           end;
           Item.Free;
@@ -3532,7 +3510,7 @@ begin
         end
         else
         begin
-          Ship := TShip(Group.Ships[0]);
+          Ship := Group.Ships[0];
           if Item is TArtefact then Ship.Artefacts.Add(Item)
           else
           begin
@@ -3542,15 +3520,15 @@ begin
           Ship.RefreshDerivedStats(True);
         end;
       end
-      else if TObject(InitCode.LocalVar.GetVar(ScriptItem.LocationVarName).GetDword) is TPlanet then
+      else if TObject(InitCode.LocalVar.NamedItems[ScriptItem.LocationVarName].AsDword) is TPlanet then
       begin
-        Planet := TPlanet(InitCode.LocalVar.GetVar(ScriptItem.LocationVarName).GetDword);
+        Planet := TPlanet(InitCode.LocalVar.NamedItems[ScriptItem.LocationVarName].AsDword);
         Planet.EquipmentShop.Add(Item);
       end
       else
       begin
-        Place := TScriptPlace(InitCode.LocalVar.GetVar(ScriptItem.LocationVarName).GetDword);
-        if (Place.PlaceKind <> spkPolar) and (Place.PlaceKind <> spkPlanetPosition) and (Place.PlaceKind <> spkStarDirection) and (Place.PlaceKind <> spkGroupCentroid) then RaiseWideMessage('Script error place type');
+        Place := TScriptPlace(InitCode.LocalVar.NamedItems[ScriptItem.LocationVarName].AsDword);
+        if (Place.PlaceKind <> place_polar) and (Place.PlaceKind <> place_planet_position) and (Place.PlaceKind <> place_star_bearing) and (Place.PlaceKind <> place_group_relative) then RaiseWideMessage('Script error place type');
         Item.Position := Place.GetPoint;
         for K := 0 to 3 do
         begin
@@ -3558,7 +3536,7 @@ begin
           J := 0;
           while J < SubCount do
           begin
-            OtherItem := TItem(Place.OriginStar.Items[J]);
+            OtherItem := Place.OriginStar.Items[J];
             if PointDistanceSquared(Item.Position, OtherItem.Position) < 16 - 2 * K then Break;
             Inc(J);
           end;
@@ -3577,20 +3555,20 @@ begin
     end;
     for I := Ships.Count - 1 downto 0 do
     begin
-      Binding := TScriptShip(Ships[I]);
+      Binding := Ships[I];
       ChangeState(Binding, TScriptGroup(Groups[Binding.GroupIndex]).InitialStateIndex);
     end;
     for I := 0 to Stars.Count - 1 do
     begin
-      Star := TScriptStar(Stars[I]);
+      Star := Stars[I];
       if Star.ProtectStar then aGalaxy.Galaxy.CancelEnemyJumpsToStar(Star.Star);
     end;
   end;
   Result := True;
 end;
-{ @end $653660 }
+{ @end $63C76C }
 
-{ @routine $656D1C TScript_LoadFromFile }
+{ @routine $63F6CC TScript_LoadFromFile }
 function TScript.LoadFromFile(FileName: WideString; AnchorStar: TStar; FirstPlanet: TPlanet; CreateObjects: Boolean): Boolean;
 var
   Control: TCBufControlEC;
@@ -3617,15 +3595,15 @@ begin
     if Failed then AppendLogLineThreadSafe(AnsiString('Failed to load script: ' + FileName));
   end;
 end;
-{ @end $656D1C }
+{ @end $63F6CC }
 
-{ @routine $656E90 TScript_SaveState }
+{ @routine $63F838 TScript_SaveState }
 procedure TScript.SaveState(Buffer: TBufEC);
 var
   I, J, Count: Integer;
   Binding: TScriptShip;
   Cell: TVarEC;
-  Kind: TVarKind;
+  Kind: TScriptValueKind;
   Star: TScriptStar;
   ScriptItem: TScriptItem;
 begin
@@ -3635,53 +3613,53 @@ begin
   Buffer.AddWideChar(WideChar(Count));
   for I := 0 to Count - 1 do
   begin
-    Cell := InitCode.LocalVar.GetItem(I);
+    Cell := InitCode.LocalVar[I];
     Kind := Cell.Kind;
-    if Kind = vkEmpty then
+    if Kind = value_empty then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
     end
-    else if Kind = vkInt then
+    else if Kind = value_int32 then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddIntegerValue(Cell.GetInt);
+      Buffer.AddIntegerValue(Cell.AsInteger);
     end
-    else if Kind = vkDword then
+    else if Kind = value_uint32 then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddDWord(Cell.GetDword);
+      Buffer.AddDWord(Cell.AsDword);
     end
-    else if Kind = vkFloat then
+    else if Kind = value_float64 then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddDouble(Cell.GetFloat);
+      Buffer.AddDouble(Cell.AsFloat);
     end
-    else if Kind = vkString then
+    else if Kind = value_string then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddWideStringZ(Cell.GetString);
+      Buffer.AddWideStringZ(Cell.AsString);
     end
-    else if Kind = vkArray then
+    else if Kind = value_array then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Cell.GetArray.SaveToBuffer(Buffer);
+      Cell.AsArray.SaveToBuffer(Buffer);
     end
-    else if (Kind = vkLibraryFun) and (Cell.GetString <> '') then
+    else if (Kind = value_library_function) and (Cell.AsString <> '') then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddWideStringZ(Cell.GetString);
+      Buffer.AddWideStringZ(Cell.AsString);
     end
     else
     begin
       Buffer.AddWideStringZ(Cell.Name);
-      Kind := vkEmpty;
+      Kind := value_empty;
       Buffer.AddAnsiChar(AnsiChar(Kind));
     end;
   end;
@@ -3689,60 +3667,60 @@ begin
   Buffer.AddWideChar(WideChar(Count));
   for I := 0 to Count - 1 do
   begin
-    Cell := TurnCode.LocalVar.GetItem(I);
+    Cell := TurnCode.LocalVar[I];
     Kind := Cell.Kind;
-    if Kind = vkEmpty then
+    if Kind = value_empty then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
     end
-    else if Kind = vkInt then
+    else if Kind = value_int32 then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddIntegerValue(Cell.GetInt);
+      Buffer.AddIntegerValue(Cell.AsInteger);
     end
-    else if Kind = vkDword then
+    else if Kind = value_uint32 then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddDWord(Cell.GetDword);
+      Buffer.AddDWord(Cell.AsDword);
     end
-    else if Kind = vkFloat then
+    else if Kind = value_float64 then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddDouble(Cell.GetFloat);
+      Buffer.AddDouble(Cell.AsFloat);
     end
-    else if Kind = vkString then
+    else if Kind = value_string then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddWideStringZ(Cell.GetString);
+      Buffer.AddWideStringZ(Cell.AsString);
     end
-    else if Kind = vkArray then
+    else if Kind = value_array then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Cell.GetArray.SaveToBuffer(Buffer);
+      Cell.AsArray.SaveToBuffer(Buffer);
     end
-    else if (Kind = vkLibraryFun) and (Cell.GetString <> '') then
+    else if (Kind = value_library_function) and (Cell.AsString <> '') then
     begin
       Buffer.AddWideStringZ(Cell.Name);
       Buffer.AddAnsiChar(AnsiChar(Kind));
-      Buffer.AddWideStringZ(Cell.GetString);
+      Buffer.AddWideStringZ(Cell.AsString);
     end
     else
     begin
       Buffer.AddWideStringZ(Cell.Name);
-      Kind := vkEmpty;
+      Kind := value_empty;
       Buffer.AddAnsiChar(AnsiChar(Kind));
     end;
   end;
   Buffer.AddIntegerValue(Stars.Count);
   for I := 0 to Stars.Count - 1 do
   begin
-    Star := TScriptStar(Stars[I]);
+    Star := Stars[I];
     Buffer.AddWideStringZ(Star.Name);
     Buffer.AddDWord(Star.Star.Id);
     if Star.Planets = nil then Buffer.AddIntegerValue(0)
@@ -3760,34 +3738,33 @@ begin
   Count := 0;
   for I := 0 to Items.Count - 1 do
   begin
-    ScriptItem := TScriptItem(Items[I]);
-    if (ScriptItem.Name <> '') or (ScriptItem.Item <> nil) then Inc(Count);
+    ScriptItem := Items[I];
+    if (ScriptItem.Name = '') and (ScriptItem.Item = nil) then Continue;
+    Inc(Count);
   end;
   Buffer.AddIntegerValue(Count);
   for I := 0 to Items.Count - 1 do
   begin
-    ScriptItem := TScriptItem(Items[I]);
-    if (ScriptItem.Name <> '') or (ScriptItem.Item <> nil) then
-    begin
-      Buffer.AddWideStringZ(ScriptItem.Name);
-      Buffer.AddBoolean(ScriptItem.CanSell);
-      Buffer.AddIntegerValue(ScriptItem.Data[1]);
-      Buffer.AddIntegerValue(ScriptItem.Data[2]);
-      Buffer.AddIntegerValue(ScriptItem.Data[3]);
-      Buffer.AddWideStringZ(ScriptItem.TextData1);
-      Buffer.AddWideStringZ(ScriptItem.TextData2);
-      Buffer.AddWideStringZ(ScriptItem.TextData3);
-      Buffer.AddWideStringZ(ScriptItem.OnUseText);
-      Buffer.AddWideStringZ(ScriptItem.OnActionText);
-      if ScriptItem.Item = nil then Buffer.AddDWord(0)
-      else Buffer.AddDWord(ScriptItem.Item.Id);
-    end;
+    ScriptItem := Items[I];
+    if (ScriptItem.Name = '') and (ScriptItem.Item = nil) then Continue;
+    Buffer.AddWideStringZ(ScriptItem.Name);
+    Buffer.AddBoolean(ScriptItem.CanSell);
+    Buffer.AddIntegerValue(ScriptItem.Data[1]);
+    Buffer.AddIntegerValue(ScriptItem.Data[2]);
+    Buffer.AddIntegerValue(ScriptItem.Data[3]);
+    Buffer.AddWideStringZ(ScriptItem.TextData1);
+    Buffer.AddWideStringZ(ScriptItem.TextData2);
+    Buffer.AddWideStringZ(ScriptItem.TextData3);
+    Buffer.AddWideStringZ(ScriptItem.OnUseText);
+    Buffer.AddWideStringZ(ScriptItem.OnActionText);
+    if ScriptItem.Item = nil then Buffer.AddDWord(0)
+    else Buffer.AddDWord(ScriptItem.Item.Id);
   end;
   Count := Ships.Count;
   Buffer.AddWideChar(WideChar(Count));
   for I := 0 to Count - 1 do
   begin
-    Binding := TScriptShip(Ships[I]);
+    Binding := Ships[I];
     Buffer.AddIntegerValue(Binding.GroupIndex);
     Buffer.AddDWord(Binding.Ship.Id);
     Buffer.AddDWord(Binding.Data[0]);
@@ -3802,9 +3779,9 @@ begin
   Buffer.AddWideChar(WideChar(EtherIds.GetCount));
   for I := 0 to EtherIds.GetCount - 1 do Buffer.AddWideStringZ(EtherIds.GetTextAt(I));
 end;
-{ @end $656E90 }
+{ @end $63F838 }
 
-{ @routine $657690 TScript_LoadState }
+{ @routine $63FF24 TScript_LoadState }
 procedure TScript.LoadState(Buffer: TBufEC; Galaxy: TGalaxy);
 var
   I, J, K, Count, SubCount, StateIndex: Integer;
@@ -3812,7 +3789,7 @@ var
   Name: WideString;
   Cell: TVarEC;
   TemporaryCell: Boolean;
-  Kind: TVarKind;
+  Kind: TScriptValueKind;
   Star: TScriptStar;
   PlanetBinding: PScriptPlanetBinding;
   ScriptItem: TScriptItem;
@@ -3828,18 +3805,18 @@ begin
     Cell := InitCode.LocalVar.GetVarNE(Name);
     if Cell = nil then
     begin
-      Cell := TVarEC.Create(vkEmpty);
+      Cell := TVarEC.Create(value_empty);
       TemporaryCell := True;
       AppendLogLineThreadSafe(AnsiString('Warning.Script.GameLoad variable not found: ' + Name + ' (' + ScriptFileName + ')'));
     end;
-    Kind := TVarKind(Buffer.GetByte);
+    Kind := TScriptValueKind(Buffer.GetByte);
     // Definition-owned dialog/group handles must not be overwritten by saved pointers.
-    if (Kind = vkDword) and not TemporaryCell then
+    if (Kind = value_uint32) and not TemporaryCell then
     begin
       for J := 0 to Dialogs.Count - 1 do
         if TScriptDialog(Dialogs[J]).Name = Name then
         begin
-          Cell := TVarEC.Create(vkEmpty);
+          Cell := TVarEC.Create(value_empty);
           TemporaryCell := True;
           Break;
         end;
@@ -3847,39 +3824,39 @@ begin
         for J := 0 to Groups.Count - 1 do
           if TScriptGroup(Groups[J]).Name = Name then
           begin
-            Cell := TVarEC.Create(vkEmpty);
+            Cell := TVarEC.Create(value_empty);
             TemporaryCell := True;
             Break;
           end;
     end;
-    if (Kind = vkLibraryFun) and not TemporaryCell then
+    if (Kind = value_library_function) and not TemporaryCell then
     begin
-      Cell := TVarEC.Create(vkEmpty);
+      Cell := TVarEC.Create(value_empty);
       TemporaryCell := True;
     end;
-    if Kind = vkEmpty then
+    if Kind = value_empty then
     begin
     end
-    else if Kind = vkInt then Cell.SetInt(Buffer.GetInt32)
-    else if Kind = vkDword then Cell.SetDword(Buffer.GetUInt32)
-    else if Kind = vkFloat then Cell.SetFloat(Buffer.GetDouble)
-    else if Kind = vkString then Cell.SetString(Buffer.ReadWideString)
-    else if Kind = vkArray then
+    else if Kind = value_int32 then Cell.AsInteger := Buffer.GetInt32
+    else if Kind = value_uint32 then Cell.AsDword := Buffer.GetUInt32
+    else if Kind = value_float64 then Cell.AsFloat := Buffer.GetDouble
+    else if Kind = value_string then Cell.AsString := Buffer.ReadWideString
+    else if Kind = value_array then
     begin
-      Cell.SetArray(TVarArrayEC.Create);
-      Cell.GetArray.LoadFromBuffer(Buffer);
+      Cell.AsArray := TVarArrayEC.Create;
+      Cell.AsArray.LoadFromBuffer(Buffer);
     end
-    else if Kind = vkLibraryFun then
+    else if Kind = value_library_function then
     begin
-      Cell.ConvertToKind(vkLibraryFun);
+      Cell.ConvertToKind(value_library_function);
       Name := Buffer.ReadWideString;
-      Cell.SetString(Name);
+      Cell.AsString := Name;
       if ScriptLibraryCache = nil then ScriptLibraryCache := TLibraryCache.Create;
       try
         ScriptLibraryCache.InitFunction(Cell);
       except
         AppendLogLineThreadSafe(AnsiString('Failed to load function ' + Name));
-        Cell.ConvertToKind(vkEmpty);
+        Cell.ConvertToKind(value_empty);
       end;
     end
     else
@@ -3900,39 +3877,39 @@ begin
     Cell := TurnCode.LocalVar.GetVarNE(Name);
     if Cell = nil then
     begin
-      Cell := TVarEC.Create(vkEmpty);
+      Cell := TVarEC.Create(value_empty);
       TemporaryCell := True;
       AppendLogLineThreadSafe(AnsiString('Warning.Script.GameLoad variable not found: ' + Name + ' (' + ScriptFileName + ')'));
     end;
-    Kind := TVarKind(Buffer.GetByte);
-    if (Kind = vkLibraryFun) and not TemporaryCell then
+    Kind := TScriptValueKind(Buffer.GetByte);
+    if (Kind = value_library_function) and not TemporaryCell then
     begin
-      Cell := TVarEC.Create(vkEmpty);
+      Cell := TVarEC.Create(value_empty);
       TemporaryCell := True;
     end;
-    if Kind = vkEmpty then
+    if Kind = value_empty then
     begin
     end
-    else if Kind = vkInt then Cell.SetInt(Buffer.GetInt32)
-    else if Kind = vkDword then Cell.SetDword(Buffer.GetUInt32)
-    else if Kind = vkFloat then Cell.SetFloat(Buffer.GetDouble)
-    else if Kind = vkString then Cell.SetString(Buffer.ReadWideString)
-    else if Kind = vkArray then
+    else if Kind = value_int32 then Cell.AsInteger := Buffer.GetInt32
+    else if Kind = value_uint32 then Cell.AsDword := Buffer.GetUInt32
+    else if Kind = value_float64 then Cell.AsFloat := Buffer.GetDouble
+    else if Kind = value_string then Cell.AsString := Buffer.ReadWideString
+    else if Kind = value_array then
     begin
-      Cell.SetArray(TVarArrayEC.Create);
-      Cell.GetArray.LoadFromBuffer(Buffer);
+      Cell.AsArray := TVarArrayEC.Create;
+      Cell.AsArray.LoadFromBuffer(Buffer);
     end
-    else if Kind = vkLibraryFun then
+    else if Kind = value_library_function then
     begin
-      Cell.ConvertToKind(vkLibraryFun);
+      Cell.ConvertToKind(value_library_function);
       Name := Buffer.ReadWideString;
-      Cell.SetString(Name);
+      Cell.AsString := Name;
       if ScriptLibraryCache = nil then ScriptLibraryCache := TLibraryCache.Create;
       try
         ScriptLibraryCache.InitFunction(Cell);
       except
         AppendLogLineThreadSafe(AnsiString('Failed to load function ' + Name));
-        Cell.ConvertToKind(vkEmpty);
+        Cell.ConvertToKind(value_empty);
       end;
     end
     else
@@ -3952,14 +3929,14 @@ begin
     Name := Buffer.ReadWideString;
     Star := GetStar(Name);
     Star.Star := TObject(Galaxy.IdToStar(Buffer.GetUInt32)) as TStar;
-    InitCode.LocalVar.GetVar(Star.Name).SetDword(Cardinal(Star.Star));
+    InitCode.LocalVar.NamedItems[Star.Name].AsDword := Cardinal(Star.Star);
     SubCount := Buffer.GetInt32;
     for K := 0 to SubCount - 1 do
     begin
       Name := Buffer.ReadWideString;
       PlanetBinding := GetPlanetBinding(Name);
-      PlanetBinding.Planet := TObject(Galaxy.IdToPlanet(Buffer.GetUInt32)) as TPlanet;
-      InitCode.LocalVar.GetVar(PlanetBinding.Name).SetDword(Cardinal(PlanetBinding.Planet));
+      PlanetBinding.Planet := Galaxy.IdToPlanet(Buffer.GetUInt32) as TPlanet;
+      InitCode.LocalVar.NamedItems[PlanetBinding.Name].AsDword := Cardinal(PlanetBinding.Planet);
     end;
     Buffer.GetInt32;
   end;
@@ -3988,7 +3965,7 @@ begin
     else ScriptItem.OnUseText := '';
     if LoadedSaveVersion >= 87 then ScriptItem.OnActionText := Buffer.ReadWideString
     else ScriptItem.OnActionText := '';
-    if Name <> '' then InitCode.LocalVar.GetVar(Name).SetDword(Cardinal(ScriptItem));
+    if Name <> '' then InitCode.LocalVar.NamedItems[Name].AsDword := Cardinal(ScriptItem);
     try
       ScriptItem.Item := TObject(Galaxy.IdToItem(Buffer.GetUInt32, True)) as TItem;
     except
@@ -4014,7 +3991,7 @@ begin
     Binding.Data[2] := Buffer.GetUInt32;
     Binding.Data[3] := Buffer.GetUInt32;
     StateIndex := Buffer.GetInt32;
-    if StateIndex >= 0 then Binding.State := TScriptState(States[StateIndex])
+    if StateIndex >= 0 then Binding.State := States[StateIndex]
     else Binding.State := nil;
     if LoadedSaveVersion >= 149 then
     begin
@@ -4029,9 +4006,9 @@ begin
   Count := Buffer.GetWord;
   for I := 0 to Count - 1 do EtherIds.Add(Buffer.ReadWideString);
 end;
-{ @end $657690 }
+{ @end $63FF24 }
 
-{ @routine $6583F4 TScript_BindImportedFunctions }
+{ @routine $640B44 TScript_BindImportedFunctions }
 procedure TScript.BindImportedFunctions;
 var
   I: Integer;
@@ -4040,35 +4017,33 @@ begin
   for I := 0 to InitCode.LocalVar.Count - 1 do
   begin
     Cell := InitCode.LocalVar.GetItemByNameOrder(I);
-    if (Cell.RealVType = vkLibraryFun) and (Cell.GetString <> '') then
-    begin
-      if ScriptLibraryCache = nil then ScriptLibraryCache := TLibraryCache.Create;
-      try
-        ScriptLibraryCache.InitFunction(Cell);
-      except
-        AppendLogLineThreadSafe(AnsiString('Failed to load function ' + Cell.Name));
-        Cell.ConvertToKind(vkEmpty);
-      end;
+    if Cell.ValueKind <> value_library_function then Continue;
+    if Cell.AsString = '' then Continue;
+    if ScriptLibraryCache = nil then ScriptLibraryCache := TLibraryCache.Create;
+    try
+      ScriptLibraryCache.InitFunction(Cell);
+    except
+      AppendLogLineThreadSafe(AnsiString('Failed to load function ' + Cell.Name));
+      Cell.ConvertToKind(value_empty);
     end;
   end;
   for I := 0 to TurnCode.LocalVar.Count - 1 do
   begin
     Cell := TurnCode.LocalVar.GetItemByNameOrder(I);
-    if (Cell.RealVType = vkLibraryFun) and (Cell.GetString <> '') then
-    begin
-      if ScriptLibraryCache = nil then ScriptLibraryCache := TLibraryCache.Create;
-      try
-        ScriptLibraryCache.InitFunction(Cell);
-      except
-        AppendLogLineThreadSafe(AnsiString('Failed to load function ' + Cell.Name));
-        Cell.ConvertToKind(vkEmpty);
-      end;
+    if Cell.ValueKind <> value_library_function then Continue;
+    if Cell.AsString = '' then Continue;
+    if ScriptLibraryCache = nil then ScriptLibraryCache := TLibraryCache.Create;
+    try
+      ScriptLibraryCache.InitFunction(Cell);
+    except
+      AppendLogLineThreadSafe(AnsiString('Failed to load function ' + Cell.Name));
+      Cell.ConvertToKind(value_empty);
     end;
   end;
 end;
-{ @end $6583F4 }
+{ @end $640B44 }
 
-{ @routine $658658 TScript_ResolveLoadedReferences }
+{ @routine $640DA8 TScript_ResolveLoadedReferences }
 procedure TScript.ResolveLoadedReferences(Galaxy: TGalaxy);
 var
   I, J, Count: Integer;
@@ -4079,65 +4054,65 @@ begin
   Count := Ships.Count;
   for I := 0 to Count - 1 do
   begin
-    Binding := TScriptShip(Ships[I]);
-    Binding.Ship := TObject(Galaxy.IdToShip(Cardinal(Binding.Ship), True)) as TShip;
+    Binding := Ships[I];
+    Binding.Ship := Galaxy.IdToShip(Cardinal(Binding.Ship), True) as TShip;
     if Binding.Ship is TPlayer then TPlayer(Binding.Ship).ScriptShipBindings.Add(Binding)
     else Binding.Ship.ScriptShip := Binding;
   end;
   for I := 0 to Places.Count - 1 do
   begin
-    Place := TScriptPlace(Places[I]);
-    InitCode.LocalVar.GetVar(Place.Name).SetDword(Cardinal(Place));
-    if Place.OriginVarName <> '' then Place.OriginStar := TStar(InitCode.LocalVar.GetVar(Place.OriginVarName).GetDword);
-    if Place.PlaceKind = spkCoordinates then
+    Place := Places[I];
+    InitCode.LocalVar.NamedItems[Place.Name].AsDword := Cardinal(Place);
+    if Place.OriginVarName <> '' then Place.OriginStar := TStar(InitCode.LocalVar.NamedItems[Place.OriginVarName].AsDword);
+    if Place.PlaceKind = place_coordinate_relative then
     begin
-      if Place.TargetVarName <> '' then Place.TargetValue := Cardinal(InitCode.LocalVar.GetVar(Place.TargetVarName));
-      if Place.TargetVarName2 <> '' then Place.TargetValue2 := InitCode.LocalVar.GetVar(Place.TargetVarName2);
+      if Place.TargetVarName <> '' then Place.TargetValue := Cardinal(InitCode.LocalVar.NamedItems[Place.TargetVarName]);
+      if Place.TargetVarName2 <> '' then Place.TargetValue2 := InitCode.LocalVar.NamedItems[Place.TargetVarName2];
     end
-    else if Place.TargetVarName <> '' then Place.TargetValue := InitCode.LocalVar.GetVar(Place.TargetVarName).GetDword;
+    else if Place.TargetVarName <> '' then Place.TargetValue := InitCode.LocalVar.NamedItems[Place.TargetVarName].AsDword;
   end;
   for I := 0 to States.Count - 1 do
   begin
-    State := TScriptState(States[I]);
-    if State.TargetVarName <> '' then State.TargetValue := InitCode.LocalVar.GetVar(State.TargetVarName).GetDword;
+    State := States[I];
+    if State.TargetVarName <> '' then State.TargetValue := InitCode.LocalVar.NamedItems[State.TargetVarName].AsDword;
     if State.EnemyGroupIndices <> nil then
       for J := 0 to High(State.EnemyGroupIndices) do
-        State.EnemyGroupIndices[J] := InitCode.LocalVar.GetVar(State.EnemyGroupNames[J]).GetInt;
+        State.EnemyGroupIndices[J] := InitCode.LocalVar.NamedItems[State.EnemyGroupNames[J]].AsInteger;
   end;
 end;
-{ @end $658658 }
+{ @end $640DA8 }
 
-{ @routine $6588C8 ClearScriptDialogRules }
+{ @routine $640F84 ClearScriptDialogRules }
 procedure ClearScriptDialogRules;
 var
   I, Count: Integer;
 begin
-  // Native untyped Dispose: these records have no managed-field finalization.
+  // Dispose finalizes the records' WideStrings.
   if ScriptDialogOverrides <> nil then
   begin
     Count := ScriptDialogOverrides.Count;
-    for I := 0 to Count - 1 do Dispose(Pointer(ScriptDialogOverrides[I]));
+    for I := 0 to Count - 1 do Dispose(PScriptDialogOverride(ScriptDialogOverrides[I]));
     ScriptDialogOverrides.Clear;
   end
   else ScriptDialogOverrides := TObjectList.Create;
   if ScriptDialogInjections <> nil then
   begin
     Count := ScriptDialogInjections.Count;
-    for I := 0 to Count - 1 do Dispose(Pointer(ScriptDialogInjections[I]));
+    for I := 0 to Count - 1 do Dispose(PScriptDialogInjection(ScriptDialogInjections[I]));
     ScriptDialogInjections.Clear;
   end
   else ScriptDialogInjections := TObjectList.Create;
   if ScriptDialogBlocks <> nil then
   begin
     Count := ScriptDialogBlocks.Count;
-    for I := 0 to Count - 1 do Dispose(Pointer(ScriptDialogBlocks[I]));
+    for I := 0 to Count - 1 do Dispose(PScriptDialogBlock(ScriptDialogBlocks[I]));
     ScriptDialogBlocks.Clear;
   end
   else ScriptDialogBlocks := TObjectList.Create;
 end;
-{ @end $6588C8 }
+{ @end $640F84 }
 
-{ @routine $6589F4 TLibraryHandler_Create }
+{ @routine $641084 TLibraryHandler_Create }
 constructor TLibraryHandler.Create(LibraryName: WideString; ModuleHandle: Cardinal; DefinitionBlock: TBlockParEC);
 begin
   inherited Create;
@@ -4145,17 +4120,17 @@ begin
   Self.ModuleHandle := ModuleHandle;
   Self.DefinitionBlock := DefinitionBlock;
 end;
-{ @end $6589F4 }
+{ @end $641084 }
 
-{ @routine $658A90 TLibraryHandler_Destroy }
+{ @routine $641110 TLibraryHandler_Destroy }
 destructor TLibraryHandler.Destroy;
 begin
   if ModuleHandle <> 0 then FreeLibrary(ModuleHandle);
   inherited Destroy;
 end;
-{ @end $658A90 }
+{ @end $641110 }
 
-{ @routine $658AFC TLibraryHandler_InitFunction }
+{ @routine $641168 TLibraryHandler_InitFunction }
 procedure TLibraryHandler.InitFunction(Cell: TVarEC);
 var
   Name, Text, Kind: WideString;
@@ -4163,7 +4138,7 @@ var
   Proc: Pointer;
   Signature: array of Dword;
 begin
-  Text := Cell.GetString;
+  Text := Cell.AsString;
   Name := ExtractDelimitedPartW(Text, 1, ',');
   Text := DefinitionBlock.GetParam(Name);
   Count := CountDelimitedPartsW(Text, ',');
@@ -4174,29 +4149,29 @@ begin
     raise Exception.Create(AnsiString('Failed to find library function ' + Name + ' in ' + LibraryName));
   SetLength(Signature, Count);
   Kind := ExtractDelimitedPartW(Text, 0, ',');
-  if Kind = 'int' then Signature[0] := Ord(lvInt)
-  else if Kind = 'dword' then Signature[0] := Ord(lvDword)
-  else if Kind = 'float' then Signature[0] := Ord(lvFloat)
-  else if Kind = 'str' then Signature[0] := Ord(lvString)
-  else Signature[0] := Ord(lvVoid);
+  if Kind = 'int' then Signature[0] := Ord(library_int32)
+  else if Kind = 'dword' then Signature[0] := Ord(library_uint32)
+  else if Kind = 'float' then Signature[0] := Ord(library_float32)
+  else if Kind = 'str' then Signature[0] := Ord(library_wide_cstring)
+  else Signature[0] := Ord(library_void);
   Signature[1] := Cardinal(Proc);
   for I := 2 to Count - 1 do
   begin
     Kind := ExtractDelimitedPartW(Text, I, ',');
-    if Kind = 'int' then Signature[I] := Ord(lvInt)
-    else if Kind = 'dword' then Signature[I] := Ord(lvDword)
-    else if Kind = 'float' then Signature[I] := Ord(lvFloat)
-    else if Kind = 'str' then Signature[I] := Ord(lvString)
-    else if Kind = 'ref' then Signature[I] := Ord(lvRef)
-    else if Kind = 'code' then Signature[I] := Ord(lvCode)
+    if Kind = 'int' then Signature[I] := Ord(library_int32)
+    else if Kind = 'dword' then Signature[I] := Ord(library_uint32)
+    else if Kind = 'float' then Signature[I] := Ord(library_float32)
+    else if Kind = 'str' then Signature[I] := Ord(library_wide_cstring)
+    else if Kind = 'ref' then Signature[I] := Ord(library_cell_pointer)
+    else if Kind = 'code' then Signature[I] := Ord(library_code_context)
     else raise Exception.Create(AnsiString('Failed to init library function ' + Name + ' from ' + LibraryName + ' - unknown type ' + Kind));
   end;
   Cell.SetLibrarySignature(Signature);
   SetLength(Signature, 0);
 end;
-{ @end $658AFC }
+{ @end $641168 }
 
-{ @routine $658FE4 TLibraryHandler_InitAllFunctions }
+{ @routine $64161C TLibraryHandler_InitAllFunctions }
 procedure TLibraryHandler.InitAllFunctions(Scope: TVarArrayEC);
 var
   I, Count: Integer;
@@ -4211,43 +4186,43 @@ begin
     Cell := Scope.GetVarNE(Name);
     if Cell = nil then
     begin
-      Cell := TVarEC.Create(vkLibraryFun);
+      Cell := TVarEC.Create(value_library_function);
       Cell.Name := Name;
       Scope.AddItem(Cell);
     end;
-    if Cell.RealVType = vkLibraryFun then
+    if Cell.ValueKind = value_library_function then
     begin
-      Cell.SetString(LibraryName + ',' + Name);
+      Cell.AsString := LibraryName + ',' + Name;
       InitFunction(Cell);
     end;
   end;
 end;
-{ @end $658FE4 }
+{ @end $64161C }
 
-{ @routine $659114 TLibraryCache_Create }
+{ @routine $641734 TLibraryCache_Create }
 constructor TLibraryCache.Create;
 begin
   inherited Create;
   Libraries := TObjectList.Create;
 end;
-{ @end $659114 }
+{ @end $641734 }
 
-{ @routine $659168 TLibraryCache_Destroy }
+{ @routine $641778 TLibraryCache_Destroy }
 destructor TLibraryCache.Destroy;
 begin
   Libraries.Free;
   inherited Destroy;
 end;
-{ @end $659168 }
+{ @end $641778 }
 
-{ @routine $659300 TLibraryCache_GetLib }
+{ @routine $6418F0 TLibraryCache_GetLib }
 function TLibraryCache.GetLib(Name: WideString): TLibraryHandler;
 var
   LowIndex, HighIndex, Middle, Comparison: Integer;
   Entry: TLibraryHandler;
 
-  // @nested $6591A4 LoadHandler
-  function LoadHandler: TLibraryHandler; // @addr 0x6591A4 @ida "TLibraryHandler *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures the library name at ParentFrame-4. Returns nil when its ScriptLibs block is absent."
+  // @nested $6417A8 LoadHandler
+  function LoadHandler: TLibraryHandler; // @addr 0x006417A8 @ida "TLibraryHandler *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures the library name at ParentFrame-4. Returns nil when its ScriptLibs block is absent."
   var
     Module: Cardinal;
     Definition: TBlockParEC;
@@ -4315,16 +4290,16 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $659300 }
+{ @end $6418F0 }
 
-{ @routine $6594E0 TLibraryCache_InitFunction }
+{ @routine $641A9C TLibraryCache_InitFunction }
 procedure TLibraryCache.InitFunction(Cell: TVarEC);
 begin
-  GetLib(ExtractDelimitedPartW(Cell.GetString, 0, ',')).InitFunction(Cell);
+  GetLib(ExtractDelimitedPartW(Cell.AsString, 0, ',')).InitFunction(Cell);
 end;
-{ @end $6594E0 }
+{ @end $641A9C }
 
-{ @routine $659564 ExecuteScriptText }
+{ @routine $641B18 ExecuteScriptText }
 procedure ExecuteScriptText(SourceText: WideString; Scope: TVarArrayEC);
 var
   Code: TCodeEC;
@@ -4360,9 +4335,9 @@ begin
   CurrentScript := SavedScript;
   Code.Free;
 end;
-{ @end $659564 }
+{ @end $641B18 }
 
-{ @routine $6597F0 CompileScriptText }
+{ @routine $641D8C CompileScriptText }
 function CompileScriptText(SourceText: WideString): TCodeEC;
 var
   Analyzer: TCodeAnalyzerEC;
@@ -4375,7 +4350,7 @@ begin
   Analyzer.RemoveWhitespace;
   DelimiterError := Analyzer.ValidateDelimiters;
   Result := TCodeEC.Create;
-  Result.Compile(Analyzer, nil, nil, nil, nil, ErrorText);
+  ErrorText := Result.Compile(Analyzer, nil, nil, nil, nil);
   if ErrorText <> '' then
   begin
     AppendLogLineThreadSafe(AnsiString('Compiler. Error=' + ErrorText));
@@ -4386,9 +4361,9 @@ begin
   end;
   Analyzer.Free;
 end;
-{ @end $6597F0 }
+{ @end $641D8C }
 
-{ @routine $659968 RunScriptCode }
+{ @routine $641EF0 RunScriptCode }
 procedure RunScriptCode(ContextName: WideString; Code, ParentCode: TCodeEC);
 begin
   Code.LinkAll(SharedScriptVariables, False);
@@ -4413,51 +4388,51 @@ begin
     end;
   end;
 end;
-{ @end $659968 }
+{ @end $641EF0 }
 
-{ @routine $659BB8 TScriptCache_Create }
+{ @routine $642124 TScriptCache_Create }
 constructor TScriptCache.Create;
 begin
   inherited Create;
   Entries := TObjectList.Create;
 end;
-{ @end $659BB8 }
+{ @end $642124 }
 
-{ @routine $659C0C TScriptGICache_Create }
+{ @routine $642168 TScriptGICache_Create }
 constructor TScriptGICache.Create;
 begin
   inherited Create;
   Entries := TObjectList.Create;
 end;
-{ @end $659C0C }
+{ @end $642168 }
 
-{ @routine $659C60 TScriptCache_Destroy }
+{ @routine $6421AC TScriptCache_Destroy }
 destructor TScriptCache.Destroy;
 begin
   Entries.Free;
   Entries := nil;
   inherited Destroy;
 end;
-{ @end $659C60 }
+{ @end $6421AC }
 
-{ @routine $659CA4 TScriptGICache_Destroy }
+{ @routine $6421E0 TScriptGICache_Destroy }
 destructor TScriptGICache.Destroy;
 begin
   Entries.Free;
   Entries := nil;
   inherited Destroy;
 end;
-{ @end $659CA4 }
+{ @end $6421E0 }
 
-{ @routine $659D70 TScriptGICache_GetOrCompile }
+{ @routine $642290 TScriptGICache_GetOrCompile }
 function TScriptGICache.GetOrCompile(Block: TBlockParEC): TScriptGICacheUnit;
 var
   LowIndex, HighIndex, Middle: Integer;
   Key: Cardinal;
   Entry: TScriptGICacheUnit;
 
-  // @nested $659CE8 CreateUiCacheEntry
-  function CreateUiCacheEntry: TScriptGICacheUnit; // @addr $659CE8 @ida "TScriptGICacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures Block at ParentFrame-4."
+  // @nested $642214 CreateUiCacheEntry
+  function CreateUiCacheEntry: TScriptGICacheUnit; // @addr $642214 @ida "TScriptGICacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures Block at ParentFrame-4."
   var
     Text: WideString;
   begin
@@ -4475,11 +4450,9 @@ begin
   if Entries.Count < 1 then
   begin
     Entry := CreateUiCacheEntry;
-    if Entry <> nil then
-    begin
-      Entries.Add(Entry);
-      Result := Entry;
-    end;
+    if Entry = nil then Exit;
+    Entries.Add(Entry);
+    Result := Entry;
     Exit;
   end;
   Key := Cardinal(Block);
@@ -4493,11 +4466,9 @@ begin
   if Key < Cardinal(Entry.Block) then
   begin
     Entry := CreateUiCacheEntry;
-    if Entry <> nil then
-    begin
-      Entries.Insert(0, Entry);
-      Result := Entry;
-    end;
+    if Entry = nil then Exit;
+    Entries.Insert(0, Entry);
+    Result := Entry;
     Exit;
   end;
   HighIndex := Entries.Count - 1;
@@ -4510,11 +4481,9 @@ begin
   if Key > Cardinal(Entry.Block) then
   begin
     Entry := CreateUiCacheEntry;
-    if Entry <> nil then
-    begin
-      Entries.Add(Entry);
-      Result := Entry;
-    end;
+    if Entry = nil then Exit;
+    Entries.Add(Entry);
+    Result := Entry;
     Exit;
   end;
   while True do
@@ -4522,11 +4491,9 @@ begin
     if HighIndex - LowIndex < 2 then
     begin
       Entry := CreateUiCacheEntry;
-      if Entry <> nil then
-      begin
-        Entries.Insert(HighIndex, Entry);
-        Result := Entry;
-      end;
+      if Entry = nil then Exit;
+      Entries.Insert(HighIndex, Entry);
+      Result := Entry;
       Exit;
     end;
     Middle := (LowIndex + HighIndex) div 2;
@@ -4540,17 +4507,17 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $659D70 }
+{ @end $642290 }
 
-{ @routine $65A058 TScriptCache_GetOrCompile }
+{ @routine $642510 TScriptCache_GetOrCompile }
 function TScriptCache.GetOrCompile(Name: WideString; Config: TBlockParEC): TScriptCacheUnit;
 var
   LowIndex, HighIndex, Middle, Comparison: Integer;
   Entry: TScriptCacheUnit;
   SourceBlock: TBlockParEC;
 
-  // @nested $659F20 CreateEntry
-  function CreateEntry: TScriptCacheUnit; // @addr 0x659F20 @ida "TScriptCacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures source block, config, and name at ParentFrame-4, -8, and -12. Caller owns a non-nil result."
+  // @nested $6423DC CreateEntry
+  function CreateEntry: TScriptCacheUnit; // @addr 0x006423DC @ida "TScriptCacheUnit *__cdecl $name(void *ParentFrame);" @note "Nested helper; captures source block, config, and name at ParentFrame-4, -8, and -12. Caller owns a non-nil result."
   var
     Text, ActionTypes, StepTypes: WideString;
   begin
@@ -4639,29 +4606,29 @@ begin
     else LowIndex := Middle;
   end;
 end;
-{ @end $65A058 }
+{ @end $642510 }
 
-{ @routine $65A2B4 TScriptCacheUnit_Create }
+{ @routine $642718 TScriptCacheUnit_Create }
 constructor TScriptCacheUnit.Create;
 begin
   inherited Create;
   Code := nil;
 end;
-{ @end $65A2B4 }
+{ @end $642718 }
 
-{ @routine $65A300 TScriptCacheUnit_Destroy }
+{ @routine $642754 TScriptCacheUnit_Destroy }
 destructor TScriptCacheUnit.Destroy;
 begin
   if Code <> nil then Code.Free;
   Code := nil;
   inherited Destroy;
 end;
-{ @end $65A300 }
+{ @end $642754 }
 
-{ @routine $65A350 TScriptCacheUnit_Initialize }
+{ @routine $64278C TScriptCacheUnit_Initialize }
 procedure TScriptCacheUnit.Initialize(Name, SourceText, ActionTypes, StepTypes: WideString);
 var
-  Action: TScriptActionType;
+  Action: TScriptEventKind;
   I: Integer;
   Step: Cardinal;
   Count: Integer;
@@ -4669,17 +4636,17 @@ begin
   Self.Name := Name;
   Self.SourceText := SourceText;
   Code := CompileScriptText(SourceText);
-  if ((ActionTypes = '') and (StepTypes = '')) or (ActionTypes = 'Any') then ActionTypeMask := [satOnStep..satOnDeath]
-  else if ActionTypes = '' then ActionTypeMask := [satOnStep]
+  if ((ActionTypes = '') and (StepTypes = '')) or (ActionTypes = 'Any') then ActionTypeMask := [event_step..event_death]
+  else if ActionTypes = '' then ActionTypeMask := [event_step]
   else
   begin
-    if StepTypes <> '' then ActionTypeMask := [satOnStep]
+    if StepTypes <> '' then ActionTypeMask := [event_step]
     else ActionTypeMask := [];
     ActionTypes := ',' + ActionTypes + ',';
     for Action := Low(ScriptActionTypeNames) to High(ScriptActionTypeNames) do
       if Pos(',' + ScriptActionTypeNames[Action] + ',', ActionTypes) > 0 then Include(ActionTypeMask, Action);
   end;
-  if (StepTypes = '') or (StepTypes = 'Any') then StepTypeMask := [0..11]
+  if (StepTypes = '') or (StepTypes = 'Any') then StepTypeMask := AllScriptStepTypes
   else
   begin
     StepTypeMask := [];
@@ -4687,39 +4654,39 @@ begin
     for I := 0 to Count - 1 do
     begin
       Step := ExtractDigitsToIntW(ExtractDelimitedPartW(StepTypes, I, ','));
-      if Step in [0..11] then Include(StepTypeMask, Step);
+      if Step in AllScriptStepTypes then Include(StepTypeMask, Step);
     end;
   end;
 end;
-{ @end $65A350 }
+{ @end $64278C }
 
-{ @routine $65A5DC TScriptGICacheUnit_Create }
+{ @routine $6429EC TScriptGICacheUnit_Create }
 constructor TScriptGICacheUnit.Create;
 begin
   inherited Create;
   Code := nil;
 end;
-{ @end $65A5DC }
+{ @end $6429EC }
 
-{ @routine $65A628 TScriptGICacheUnit_Destroy }
+{ @routine $642A28 TScriptGICacheUnit_Destroy }
 destructor TScriptGICacheUnit.Destroy;
 begin
   if Code <> nil then Code.Free;
   Code := nil;
   inherited Destroy;
 end;
-{ @end $65A628 }
+{ @end $642A28 }
 
-{ @routine $65A678 TScriptGICacheUnit_Initialize }
+{ @routine $642A60 TScriptGICacheUnit_Initialize }
 procedure TScriptGICacheUnit.Initialize(Block: TBlockParEC; SourceText: WideString);
 begin
   Self.Block := Block;
   Self.SourceText := SourceText;
   Code := CompileScriptText(SourceText);
 end;
-{ @end $65A678 }
+{ @end $642A60 }
 
-{ @routine $65A6E4 GetCachedActionCode }
+{ @routine $642AC0 GetCachedActionCode }
 function GetCachedActionCode(var Cache: TScriptCache; Name: WideString; Config: TBlockParEC): TScriptCacheUnit;
 begin
   Result := nil;
@@ -4727,9 +4694,9 @@ begin
   if Cache = nil then Cache := TScriptCache.Create;
   Result := Cache.GetOrCompile(Name, Config);
 end;
-{ @end $65A6E4 }
+{ @end $642AC0 }
 
-{ @routine $65A764 ExecuteGameplayUiCode }
+{ @routine $642B30 ExecuteGameplayUiCode }
 procedure ExecuteGameplayUiCode(Block: TBlockParEC; VirtualKey: Cardinal);
 var
   Entry: TScriptGICacheUnit;
@@ -4753,12 +4720,12 @@ begin
     if VirtualKey <> 0 then
     begin
       Cell := Code.LocalVar.GetVarNE('KEY');
-      if Cell <> nil then Cell.SetDword(VirtualKey)
-      else Code.LocalVar.Add('KEY', vkDword).SetDword(VirtualKey);
+      if Cell <> nil then Cell.AsDword := VirtualKey
+      else Code.LocalVar.Add('KEY', value_uint32).AsDword := VirtualKey;
       KeyModifiers := Ord(IsVirtualKeyDown(VK_SHIFT)) + Ord(IsVirtualKeyDown(VK_CONTROL)) * 2 + Ord(IsVirtualKeyDown(VK_MENU)) * 4;
       Cell := Code.LocalVar.GetVarNE('KEYMOD');
-      if Cell <> nil then Cell.SetDword(KeyModifiers)
-      else Code.LocalVar.Add('KEYMOD', vkDword).SetDword(KeyModifiers);
+      if Cell <> nil then Cell.AsDword := KeyModifiers
+      else Code.LocalVar.Add('KEYMOD', value_uint32).AsDword := KeyModifiers;
     end;
     Code.Run(ScriptProcess);
   except
@@ -4776,40 +4743,40 @@ begin
   end;
   CurrentScript := SavedScript;
 end;
-{ @end $65A764 }
+{ @end $642B30 }
 
-{ @routine $65AABC ScriptSnap }
+{ @routine $642E4C ScriptSnap }
 procedure ScriptSnap(out Snapshot: TScriptContextSnapshot);
 begin
   Snapshot.Script := CurrentScript;
   if CurrentScript <> nil then
   begin
     Snapshot.CurrentShip := CurrentScript.CurrentShip;
-    Snapshot.EndState := CurrentScript.InitCode.LocalVar.GetVar('EndState').GetInt <> 0;
+    Snapshot.EndState := CurrentScript.InitCode.LocalVar.NamedItems['EndState'].AsInteger <> 0;
   end;
 end;
-{ @end $65AABC }
+{ @end $642E4C }
 
-{ @routine $65AB28 ScriptUnSnap }
+{ @routine $642EA8 ScriptUnSnap }
 procedure ScriptUnSnap(Snapshot: TScriptContextSnapshot);
 begin
   CurrentScript := Snapshot.Script;
   if CurrentScript <> nil then
   begin
     CurrentScript.CurrentShip := Snapshot.CurrentShip;
-    CurrentScript.InitCode.LocalVar.GetVar('CurShip').SetDword(Cardinal(Snapshot.CurrentShip));
-    CurrentScript.InitCode.LocalVar.GetVar('EndState').SetInt(Ord(Snapshot.EndState));
+    CurrentScript.InitCode.LocalVar.NamedItems['CurShip'].AsDword := Cardinal(Snapshot.CurrentShip);
+    CurrentScript.InitCode.LocalVar.NamedItems['EndState'].AsInteger := Ord(Snapshot.EndState);
   end;
 end;
-{ @end $65AB28 }
+{ @end $642EA8 }
 
-{ @routine $65ABC4 TScriptItem_CompileActionCode }
+{ @routine $642F44 TScriptItem_CompileActionCode }
 procedure TScriptItem.CompileActionCode;
 var
   I: Integer;
   Step: Cardinal;
   Count: Integer;
-  Action: TScriptActionType;
+  Action: TScriptEventKind;
   SourceText, ActionTypes, StepTypes: WideString;
 begin
   ActionCodeInitialized := True;
@@ -4825,17 +4792,17 @@ begin
     ActionCode.LinkAll(SharedScriptVariables, False);
     if Script <> nil then ActionCode.LinkAll(Script.InitCode.LocalVar, False);
     ActionCode.ScriptFunLinked := True;
-    if ((ActionTypes = '') and (StepTypes = '')) or (ActionTypes = 'Any') then ActionTypeMask := [satOnStep..satOnDeath]
-    else if ActionTypes = '' then ActionTypeMask := [satOnStep]
+    if ((ActionTypes = '') and (StepTypes = '')) or (ActionTypes = 'Any') then ActionTypeMask := [event_step..event_death]
+    else if ActionTypes = '' then ActionTypeMask := [event_step]
     else
     begin
-      if StepTypes <> '' then ActionTypeMask := [satOnStep]
+      if StepTypes <> '' then ActionTypeMask := [event_step]
       else ActionTypeMask := [];
       ActionTypes := ',' + ActionTypes + ',';
       for Action := Low(ScriptActionTypeNames) to High(ScriptActionTypeNames) do
         if Pos(',' + ScriptActionTypeNames[Action] + ',', ActionTypes) > 0 then Include(ActionTypeMask, Action);
     end;
-    if (StepTypes = '') or (StepTypes = 'Any') then StepTypeMask := [0..11]
+    if (StepTypes = '') or (StepTypes = 'Any') then StepTypeMask := AllScriptStepTypes
     else
     begin
       StepTypeMask := [];
@@ -4843,21 +4810,21 @@ begin
       for I := 0 to Count - 1 do
       begin
         Step := ExtractDigitsToIntW(ExtractDelimitedPartW(StepTypes, I, ','));
-        if Step in [0..11] then Include(StepTypeMask, Step);
+        if Step in AllScriptStepTypes then Include(StepTypeMask, Step);
       end;
     end;
   end
   else
   begin
     ActionCode := CompileScriptText(OnActionText);
-    ActionTypeMask := [satOnStep..satOnDeath];
-    StepTypeMask := [0..11];
+    ActionTypeMask := [event_step..event_death];
+    StepTypeMask := AllScriptStepTypes;
   end;
 end;
-{ @end $65ABC4 }
+{ @end $642F44 }
 
-{ @routine $65AF44 TScriptItem_RunActionCode }
-function TScriptItem.RunActionCode(ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
+{ @routine $643258 TScriptItem_RunActionCode }
+function TScriptItem.RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Snapshot: TScriptContextSnapshot;
 begin
@@ -4871,7 +4838,7 @@ begin
     try
       if ActionCode = nil then CompileActionCode;
       if not (ActionType in ActionTypeMask) then Exit;
-      if (ActionType = satOnStep) and not (Param in StepTypeMask) then Exit;
+      if (ActionType = event_step) and not (Param in StepTypeMask) then Exit;
       if Script <> nil then
       begin
         ScriptSnap(Snapshot);
@@ -4905,52 +4872,51 @@ begin
       end;
     end;
 end;
-{ @end $65AF44 }
+{ @end $643258 }
 
-{ @routine $65B30C TScriptShip_RunActionCode }
-function TScriptShip.RunActionCode(ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
+{ @routine $643608 TScriptShip_RunActionCode }
+function TScriptShip.RunActionCode(ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Snapshot: TScriptContextSnapshot;
 begin
   Result := Param;
-  if (State <> nil) and (State.OnActionText <> '') then
-    if ActionType in State.ActionTypeMask then
-      if (ActionType <> satOnStep) or (Param in State.StepTypeMask) then
-        try
-          ScriptSnap(Snapshot);
-          Script.PublishCurrentShip(Ship);
-          ScriptItemContextStack.Add(nil);
-          ScriptItemInfoContextStack.Add(nil);
-          ScriptActionTypeStack.Add(Pointer(Ord(ActionType)));
-          ScriptActionObject1Stack.Add(Object1);
-          ScriptActionObject2Stack.Add(Object2);
-          ScriptActionParamStack.Add(Pointer(Param));
-          ScriptActionShipStack.Add(Ship);
-          RunScriptCode(State.OnActionText, State.ActionCode, Script.InitCode);
-          ScriptUnSnap(Snapshot);
-          Result := Integer(ScriptActionParamStack[ScriptActionParamStack.Count - 1]);
-          ScriptActionTypeStack.Delete(ScriptActionTypeStack.Count - 1);
-          ScriptActionObject1Stack.Delete(ScriptActionObject1Stack.Count - 1);
-          ScriptActionObject2Stack.Delete(ScriptActionObject2Stack.Count - 1);
-          ScriptActionParamStack.Delete(ScriptActionParamStack.Count - 1);
-          ScriptActionShipStack.Delete(ScriptActionShipStack.Count - 1);
-          ScriptItemInfoContextStack.Delete(ScriptItemInfoContextStack.Count - 1);
-          ScriptItemContextStack.Delete(ScriptItemContextStack.Count - 1);
-          // Native Exit leaves the compiler's dormant normal SEH unlink.
-          Exit;
-        except
-          on E: Exception do
-          begin
-            AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
-            AppendLogLineThreadSafe('Error in script ship actcode');
-            AppendLogLineThreadSafe(AnsiString(State.Name + ', script - ' + Script.ScriptFileName));
-            raise;
-          end;
-        end;
+  if (State = nil) or (State.OnActionText = '') then Exit;
+  if not (ActionType in State.ActionTypeMask) then Exit;
+  if (ActionType = event_step) and not (Param in State.StepTypeMask) then Exit;
+  try
+    ScriptSnap(Snapshot);
+    Script.PublishCurrentShip(Ship);
+    ScriptItemContextStack.Add(nil);
+    ScriptItemInfoContextStack.Add(nil);
+    ScriptActionTypeStack.Add(Pointer(Ord(ActionType)));
+    ScriptActionObject1Stack.Add(Object1);
+    ScriptActionObject2Stack.Add(Object2);
+    ScriptActionParamStack.Add(Pointer(Param));
+    ScriptActionShipStack.Add(Ship);
+    RunScriptCode(State.OnActionText, State.ActionCode, Script.InitCode);
+    ScriptUnSnap(Snapshot);
+    Result := Integer(ScriptActionParamStack[ScriptActionParamStack.Count - 1]);
+    ScriptActionTypeStack.Delete(ScriptActionTypeStack.Count - 1);
+    ScriptActionObject1Stack.Delete(ScriptActionObject1Stack.Count - 1);
+    ScriptActionObject2Stack.Delete(ScriptActionObject2Stack.Count - 1);
+    ScriptActionParamStack.Delete(ScriptActionParamStack.Count - 1);
+    ScriptActionShipStack.Delete(ScriptActionShipStack.Count - 1);
+    ScriptItemInfoContextStack.Delete(ScriptItemInfoContextStack.Count - 1);
+    ScriptItemContextStack.Delete(ScriptItemContextStack.Count - 1);
+    Exit;
+  except
+    on E: Exception do
+    begin
+      AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
+      AppendLogLineThreadSafe('Error in script ship actcode');
+      AppendLogLineThreadSafe(AnsiString(State.Name + ', script - ' + Script.ScriptFileName));
+      raise;
+    end;
+  end;
 end;
-{ @end $65B30C }
+{ @end $643608 }
 
-{ @routine $65B66C RunItemUseCode }
+{ @routine $643948 RunItemUseCode }
 function RunItemUseCode(Item: TItem; Ship: TShip): Integer;
 var
   Binding: TScriptItem;
@@ -4975,7 +4941,7 @@ begin
     Script := Binding.Script;
     CurrentScript := Script;
     Script.CurrentShip := Ship;
-    Script.InitCode.LocalVar.GetVar('CurShip').SetDword(Cardinal(Ship));
+    Script.InitCode.LocalVar.NamedItems['CurShip'].AsDword := Cardinal(Ship);
     ParentCode := Script.InitCode;
   end;
   if Text <> '' then
@@ -4991,10 +4957,10 @@ begin
   CurrentScript := SavedScript;
   ScriptUseItem := nil;
 end;
-{ @end $65B66C }
+{ @end $643948 }
 
-{ @routine $65B880 RunItemConfigActionCode }
-function RunItemConfigActionCode(Item: TItem; ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
+{ @routine $643B30 RunItemConfigActionCode }
+function RunItemConfigActionCode(Item: TItem; ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Entry: TScriptCacheUnit;
   Binding: TScriptItem;
@@ -5005,53 +4971,51 @@ begin
   Entry := nil;
   if Item is TArtefact then Entry := TScriptCacheUnit((Item as TArtefact).GetActionCode);
   if Item is TUselessItem then Entry := TScriptCacheUnit((Item as TUselessItem).GetActionCode);
-  if Entry <> nil then
-    if ActionType in Entry.ActionTypeMask then
-      if (ActionType <> satOnStep) or (Param in Entry.StepTypeMask) then
-      begin
-        Binding := TScriptItem(Item.ScriptItem);
-        ParentCode := nil;
-        try
-          ScriptItemContextStack.Add(Item);
-          ScriptItemInfoContextStack.Add(nil);
-          ScriptActionTypeStack.Add(Pointer(Ord(ActionType)));
-          ScriptActionObject1Stack.Add(Object1);
-          ScriptActionObject2Stack.Add(Object2);
-          ScriptActionParamStack.Add(Pointer(Param));
-          ScriptActionShipStack.Add(Ship);
-          ScriptSnap(Snapshot);
-          if (Binding <> nil) and (Binding.Script <> nil) then
-          begin
-            Binding.Script.PublishCurrentShip(Ship);
-            ParentCode := CurrentScript.InitCode;
-          end;
-          RunScriptCode(Entry.SourceText, Entry.Code, ParentCode);
-          ScriptUnSnap(Snapshot);
-          Result := Integer(ScriptActionParamStack[ScriptActionParamStack.Count - 1]);
-          ScriptActionTypeStack.Delete(ScriptActionTypeStack.Count - 1);
-          ScriptActionObject1Stack.Delete(ScriptActionObject1Stack.Count - 1);
-          ScriptActionObject2Stack.Delete(ScriptActionObject2Stack.Count - 1);
-          ScriptActionParamStack.Delete(ScriptActionParamStack.Count - 1);
-          ScriptActionShipStack.Delete(ScriptActionShipStack.Count - 1);
-          ScriptItemInfoContextStack.Delete(ScriptItemInfoContextStack.Count - 1);
-          ScriptItemContextStack.Delete(ScriptItemContextStack.Count - 1);
-        except
-          on E: Exception do
-          begin
-            AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
-            AppendLogLineThreadSafe('Error in item actcode, item=');
-            AppendLogLineThreadSafe(AnsiString(Item.GetDisplayName));
-            if Item.ScriptItem <> nil then
-              AppendLogLineThreadSafe(AnsiString('script name - ' + TScriptItem(Item.ScriptItem).Name));
-            raise;
-          end;
-        end;
-      end;
+  if Entry = nil then Exit;
+  if not (ActionType in Entry.ActionTypeMask) then Exit;
+  if (ActionType = event_step) and not (Param in Entry.StepTypeMask) then Exit;
+  Binding := TScriptItem(Item.ScriptItem);
+  ParentCode := nil;
+  try
+    ScriptItemContextStack.Add(Item);
+    ScriptItemInfoContextStack.Add(nil);
+    ScriptActionTypeStack.Add(Pointer(Ord(ActionType)));
+    ScriptActionObject1Stack.Add(Object1);
+    ScriptActionObject2Stack.Add(Object2);
+    ScriptActionParamStack.Add(Pointer(Param));
+    ScriptActionShipStack.Add(Ship);
+    ScriptSnap(Snapshot);
+    if (Binding <> nil) and (Binding.Script <> nil) then
+    begin
+      Binding.Script.PublishCurrentShip(Ship);
+      ParentCode := CurrentScript.InitCode;
+    end;
+    RunScriptCode(Entry.SourceText, Entry.Code, ParentCode);
+    ScriptUnSnap(Snapshot);
+    Result := Integer(ScriptActionParamStack[ScriptActionParamStack.Count - 1]);
+    ScriptActionTypeStack.Delete(ScriptActionTypeStack.Count - 1);
+    ScriptActionObject1Stack.Delete(ScriptActionObject1Stack.Count - 1);
+    ScriptActionObject2Stack.Delete(ScriptActionObject2Stack.Count - 1);
+    ScriptActionParamStack.Delete(ScriptActionParamStack.Count - 1);
+    ScriptActionShipStack.Delete(ScriptActionShipStack.Count - 1);
+    ScriptItemInfoContextStack.Delete(ScriptItemInfoContextStack.Count - 1);
+    ScriptItemContextStack.Delete(ScriptItemContextStack.Count - 1);
+  except
+    on E: Exception do
+    begin
+      AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
+      AppendLogLineThreadSafe('Error in item actcode, item=');
+      AppendLogLineThreadSafe(AnsiString(Item.GetDisplayName));
+      if Item.ScriptItem <> nil then
+        AppendLogLineThreadSafe(AnsiString('script name - ' + TScriptItem(Item.ScriptItem).Name));
+      raise;
+    end;
+  end;
 end;
-{ @end $65B880 }
+{ @end $643B30 }
 
-{ @routine $65BC78 RunCustomShipInfoActionCode }
-function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: TScriptActionType; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
+{ @routine $643EF4 RunCustomShipInfoActionCode }
+function RunCustomShipInfoActionCode(Info: PCustomShipInfo; ActionType: TScriptEventKind; Ship: TShip; Object1, Object2: TObject; Param: Integer): Integer;
 var
   Config: TBlockParEC;
   Entry: TScriptCacheUnit;
@@ -5076,43 +5040,41 @@ begin
     end;
     Info.ActionCode := Entry;
   end;
-  if Entry <> nil then
-    if ActionType in Entry.ActionTypeMask then
-      if (ActionType <> satOnStep) or (Param in Entry.StepTypeMask) then
-      begin
-        ScriptItemContextStack.Add(nil);
-        ScriptItemInfoContextStack.Add(Info);
-        ScriptActionTypeStack.Add(Pointer(Ord(ActionType)));
-        ScriptActionObject1Stack.Add(Object1);
-        ScriptActionObject2Stack.Add(Object2);
-        ScriptActionParamStack.Add(Pointer(Param));
-        ScriptActionShipStack.Add(Ship);
-        try
-          ScriptSnap(Snapshot);
-          RunScriptCode(Entry.SourceText, Entry.Code, nil);
-          ScriptUnSnap(Snapshot);
-        except
-          on E: Exception do
-          begin
-            AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
-            AppendLogLineThreadSafe(AnsiString('Error in actcode, info=' + Info.TypeName));
-            LogScriptCallHistory;
-            raise;
-          end;
-        end;
-        Result := Integer(ScriptActionParamStack[ScriptActionParamStack.Count - 1]);
-        ScriptActionTypeStack.Delete(ScriptActionTypeStack.Count - 1);
-        ScriptActionObject1Stack.Delete(ScriptActionObject1Stack.Count - 1);
-        ScriptActionObject2Stack.Delete(ScriptActionObject2Stack.Count - 1);
-        ScriptActionParamStack.Delete(ScriptActionParamStack.Count - 1);
-        ScriptActionShipStack.Delete(ScriptActionShipStack.Count - 1);
-        ScriptItemInfoContextStack.Delete(ScriptItemInfoContextStack.Count - 1);
-        ScriptItemContextStack.Delete(ScriptItemContextStack.Count - 1);
-      end;
+  if Entry = nil then Exit;
+  if not (ActionType in Entry.ActionTypeMask) then Exit;
+  if (ActionType = event_step) and not (Param in Entry.StepTypeMask) then Exit;
+  ScriptItemContextStack.Add(nil);
+  ScriptItemInfoContextStack.Add(Info);
+  ScriptActionTypeStack.Add(Pointer(Ord(ActionType)));
+  ScriptActionObject1Stack.Add(Object1);
+  ScriptActionObject2Stack.Add(Object2);
+  ScriptActionParamStack.Add(Pointer(Param));
+  ScriptActionShipStack.Add(Ship);
+  try
+    ScriptSnap(Snapshot);
+    RunScriptCode(Entry.SourceText, Entry.Code, nil);
+    ScriptUnSnap(Snapshot);
+  except
+    on E: Exception do
+    begin
+      AppendLogLineThreadSafe(E.ClassName + ' ' + E.Message);
+      AppendLogLineThreadSafe(AnsiString('Error in actcode, info=' + Info.TypeName));
+      LogScriptCallHistory;
+      raise;
+    end;
+  end;
+  Result := Integer(ScriptActionParamStack[ScriptActionParamStack.Count - 1]);
+  ScriptActionTypeStack.Delete(ScriptActionTypeStack.Count - 1);
+  ScriptActionObject1Stack.Delete(ScriptActionObject1Stack.Count - 1);
+  ScriptActionObject2Stack.Delete(ScriptActionObject2Stack.Count - 1);
+  ScriptActionParamStack.Delete(ScriptActionParamStack.Count - 1);
+  ScriptActionShipStack.Delete(ScriptActionShipStack.Count - 1);
+  ScriptItemInfoContextStack.Delete(ScriptItemInfoContextStack.Count - 1);
+  ScriptItemContextStack.Delete(ScriptItemContextStack.Count - 1);
 end;
-{ @end $65BC78 }
+{ @end $643EF4 }
 
-{ @routine $65C114 TScriptItem_FormatDataText }
+{ @routine $644360 TScriptItem_FormatDataText }
 function TScriptItem.FormatDataText(Text, ColorTag: WideString): WideString;
 begin
   Result := Text;
@@ -5123,9 +5085,9 @@ begin
   ReplaceTextToken(Result, '<TextData2>', TextData2, ColorTag);
   ReplaceTextToken(Result, '<TextData3>', TextData3, ColorTag);
 end;
-{ @end $65C114 }
+{ @end $644360 }
 
-{ @routine $65C308 GetScriptContextDescription }
+{ @routine $644540 GetScriptContextDescription }
 function GetScriptContextDescription: WideString;
 var
   Info: PCustomShipInfo;
@@ -5134,13 +5096,13 @@ var
 begin
   if ScriptItemContextStack.Count > 0 then
   begin
-    Info := PCustomShipInfo(ScriptItemInfoContextStack[ScriptItemInfoContextStack.Count - 1]);
+    Info := ScriptItemInfoContextStack[ScriptItemInfoContextStack.Count - 1];
     if Info <> nil then
     begin
       Result := Info.TypeName;
       Exit;
     end;
-    Item := TItem(ScriptItemContextStack[ScriptItemInfoContextStack.Count - 1]);
+    Item := ScriptItemContextStack[ScriptItemInfoContextStack.Count - 1];
     if Item <> nil then
     begin
       Binding := TScriptItem(Item.ScriptItem);
@@ -5174,6 +5136,6 @@ begin
   end
   else Result := 'unknown source';
 end;
-{ @end $65C308 }
+{ @end $644540 }
 
 end.

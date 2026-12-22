@@ -1,5 +1,4 @@
 unit GI_Main;
-// Unit bracket (inferred): .text 0x004B7AFC..0x004B9469; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 // Configuration helper placement in GI_Main is inferred; no explicit unit RTTI was recovered here.
 
@@ -9,37 +8,47 @@ uses GI_MessageLoop, SysUtils, Types, EC_Struct;
 
 const
   // ParseAutoGeometryFlagsGI maps the native configuration names pos / size.
-  agfPosition = $01;
-  agfSize = $02;
+  auto_position = $01;
+  auto_size = $02;
 
 type
-  TImageKindXGI = (ikxLeftFill=0, ikxCenterFill=1, ikxRightFill=2, ikxLeft=3, ikxCenter=4, ikxRight=5); // @size 0x01
-  TImageKindYGI = (ikyTopFill=0, ikyCenterFill=1, ikyBottomFill=2, ikyTop=3, ikyCenter=4, ikyBottom=5); // @size 0x01
-  TTextAlignXGI = (taxLeft=0, taxCenter=1, taxRight=2, taxAuto=3); // @size 0x01
-  TTextAlignYGI = (tayTop=0, tayCenter=1, tayCenterEx=2, tayBottom=3, tayAuto=4); // @size 0x01
+  TImageKindXGI = (
+    image_x_tile_left = 0,
+    image_x_tile_center = 1, // Configurable, but not implemented by the native renderers.
+    image_x_tile_right = 2,
+    image_x_left = 3,
+    image_x_center = 4,
+    image_x_right = 5
+  ); // @size 0x01
+  TImageKindYGI = (
+    image_y_tile_top = 0,
+    image_y_tile_center = 1, // Configurable, but not implemented by the native renderers.
+    image_y_tile_bottom = 2,
+    image_y_top = 3,
+    image_y_center = 4,
+    image_y_bottom = 5
+  ); // @size 0x01
+  TTextAlignXGI = (text_x_left=0, text_x_center=1, text_x_right=2, text_x_fit_or_justify=3); // @size 0x01
+  TTextAlignYGI = (text_y_top=0, text_y_center=1, text_y_font_center=2, text_y_bottom=3, text_y_fit_height=4); // @size 0x01
+function CreateControlByName(Name: WideString; Owner: TObjectGI): TObjectGI; // @addr $4AD1D0 @note "Exact type-name lookup; returns nil for unknown names."
 
-procedure BreakUiMessage; // @addr $4B944C @note "Sets the shared exception-log-copy suppression flag and raises EBreakMessageGI. Placement in GI_Main is inferred."
-
-function CreateControlByName(Name: WideString; Owner: TObjectGI): TObjectGI; // @addr $4B7AFC @note "Exact type-name lookup; returns nil for unknown names. Placement in GI_Main is inferred from its configuration-helper region."
-
-function ParseImageKindXName(Name: WideString): TImageKindXGI; // @addr 0x4B8614 @note "Exact spelling required; unknown names raise."
-function ParseImageKindYName(Name: WideString): TImageKindYGI; // @addr 0x4B87D8 @note "Exact spelling required; unknown names raise."
-function ParseTextAlignXName(Name: WideString): TTextAlignXGI; // @addr 0x4B899C
-function ParseTextAlignYName(Name: WideString): TTextAlignYGI; // @addr 0x4B8AF4
-function ParseEnabledNameGI(Name: WideString): Boolean; // @addr 0x4B8C7C @note "True only for Yes, yes, True, true, TRUE or 1."
-function GetColorGI(ColorText: WideString): Cardinal; // @addr 0x4B8D74 @note "At least three comma-separated components are required; only their low bytes are used."
-function GetPointGI(PointText: WideString): TPoint; // @addr 0x4B8F04
-
-function ParseAutoGeometryFlagsGI(Values: WideString): Integer; // @addr $4B933C @note "Comma-separated pos and size names, trimmed and case-insensitive; unknown names are ignored. Placement in GI_Main is inferred."
-
-function GetFloatPointGI(PointText: WideString): TPointF; // @addr $4B9048
-function GetRectGI(RectText: WideString): TRect; // @addr $4B9174
+function ParseImageKindXName(Name: WideString): TImageKindXGI; // @addr 0x004ADC88 @note "Exact spelling required; unknown names raise."
+function ParseImageKindYName(Name: WideString): TImageKindYGI; // @addr 0x004ADE38 @note "Exact spelling required; unknown names raise."
+function ParseTextAlignXName(Name: WideString): TTextAlignXGI; // @addr 0x004ADFE8
+function ParseTextAlignYName(Name: WideString): TTextAlignYGI; // @addr 0x004AE134
+function ParseEnabledNameGI(Name: WideString): Boolean; // @addr 0x004AE2AC @note "True only for Yes, yes, True, true, TRUE or 1."
+function GetColorGI(ColorText: WideString): Cardinal; // @addr 0x004AE3A0 @note "At least three comma-separated components are required; only their low bytes are used."
+function GetPointGI(PointText: WideString): TPoint; // @addr 0x004AE530
+function GetFloatPointGI(PointText: WideString): TPointF; // @addr $4AE674
+function GetRectGI(RectText: WideString): TRect; // @addr $4AE79C
+function ParseAutoGeometryFlagsGI(Values: WideString): Integer; // @addr $4AE958 @note "Comma-separated pos and size names, trimmed and case-insensitive; unknown names are ignored."
+procedure BreakUiMessage; // @addr $4AEA3C @note "Sets the shared exception-log-copy suppression flag and raises EBreakMessageGI."
 
 implementation
 
 uses BreakMessageGIException, GR_GraphBuf, GI_XviD, GI_PolyLine, GI_SpaceImg, GI_SpaceCircle, GI_StarFieldImg, EC_CachePalBitmap, EC_CacheRotateBuf, EC_CachePlanetTempl, EC_CacheLightPal, EC_CacheTBitmap, EC_CacheBitmap, GI_StarFieldM, GI_StarField, GI_GraphBuf, GI_ShrLight, GI_Frame, GI_Circle, GI_Line, GI_Grid, GI_RadioGroup, GI_CheckBox, GI_Planet, GI_PlanetButton, GI_StatusBar, GI_CountBar, GI_ScrollBar, GI_Edit, GI_Label, GI_Zone, GI_GraphButton, GI_TextButton, GI_SimpleButton, GI_Door, GI_MultiImage, GI_GAIFile, GI_GAI, GI_GI, GI_AImage, GI_InfiniteImage, GI_Image, GI_RotateImageGAI, GI_RotateImage5, GI_RotateImage2, GI_RotateImage, GI_SBPath, GI_AlphaImage, GI_TransImage, GI_SimpleImage, GI_Window, GI_PanelScrollBar, GI_Panel, GR_Main, EC_Str, Classes;
 
-{ @routine $4B7AFC CreateControlByName }
+{ @routine $4AD1D0 CreateControlByName }
 function CreateControlByName(Name: WideString; Owner: TObjectGI): TObjectGI;
 begin
   if Name = 'Panel' then Result := TPanelGI.Create(Owner)
@@ -89,58 +98,58 @@ begin
   else if Name = 'XviD' then Result := TxvidGI.Create(Owner)
   else Result := nil;
 end;
-{ @end $4B7AFC }
+{ @end $4AD1D0 }
 
-{ @routine $4B8614 ParseImageKindXName }
+{ @routine $4ADC88 ParseImageKindXName }
 function ParseImageKindXName(Name: WideString): TImageKindXGI;
 begin
-  if Name = 'LeftFill' then Result := ikxLeftFill
-  else if Name = 'CenterFill' then Result := ikxCenterFill
-  else if Name = 'RightFill' then Result := ikxRightFill
-  else if Name = 'Left' then Result := ikxLeft
-  else if Name = 'Center' then Result := ikxCenter
-  else if Name = 'Right' then Result := ikxRight
+  if Name = 'LeftFill' then Result := image_x_tile_left
+  else if Name = 'CenterFill' then Result := image_x_tile_center
+  else if Name = 'RightFill' then Result := image_x_tile_right
+  else if Name = 'Left' then Result := image_x_left
+  else if Name = 'Center' then Result := image_x_center
+  else if Name = 'Right' then Result := image_x_right
   else raise Exception.Create('GetITDXbyNameGI. name=' + Name);
 end;
-{ @end $4B8614 }
+{ @end $4ADC88 }
 
-{ @routine $4B87D8 ParseImageKindYName }
+{ @routine $4ADE38 ParseImageKindYName }
 function ParseImageKindYName(Name: WideString): TImageKindYGI;
 begin
-  if Name = 'TopFill' then Result := ikyTopFill
-  else if Name = 'CenterFill' then Result := ikyCenterFill
-  else if Name = 'BottomFill' then Result := ikyBottomFill
-  else if Name = 'Top' then Result := ikyTop
-  else if Name = 'Center' then Result := ikyCenter
-  else if Name = 'Bottom' then Result := ikyBottom
+  if Name = 'TopFill' then Result := image_y_tile_top
+  else if Name = 'CenterFill' then Result := image_y_tile_center
+  else if Name = 'BottomFill' then Result := image_y_tile_bottom
+  else if Name = 'Top' then Result := image_y_top
+  else if Name = 'Center' then Result := image_y_center
+  else if Name = 'Bottom' then Result := image_y_bottom
   else raise Exception.Create('GetITDYbyNameGI. name=' + Name);
 end;
-{ @end $4B87D8 }
+{ @end $4ADE38 }
 
-{ @routine $4B899C ParseTextAlignXName }
+{ @routine $4ADFE8 ParseTextAlignXName }
 function ParseTextAlignXName(Name: WideString): TTextAlignXGI;
 begin
-  if Name = 'Left' then Result := taxLeft
-  else if Name = 'Center' then Result := taxCenter
-  else if Name = 'Right' then Result := taxRight
-  else if Name = 'Auto' then Result := taxAuto
+  if Name = 'Left' then Result := text_x_left
+  else if Name = 'Center' then Result := text_x_center
+  else if Name = 'Right' then Result := text_x_right
+  else if Name = 'Auto' then Result := text_x_fit_or_justify
   else raise Exception.Create('GetTTAXbyNameGI. name=' + Name);
 end;
-{ @end $4B899C }
+{ @end $4ADFE8 }
 
-{ @routine $4B8AF4 ParseTextAlignYName }
+{ @routine $4AE134 ParseTextAlignYName }
 function ParseTextAlignYName(Name: WideString): TTextAlignYGI;
 begin
-  if Name = 'Top' then Result := tayTop
-  else if Name = 'Center' then Result := tayCenter
-  else if Name = 'CenterEx' then Result := tayCenterEx
-  else if Name = 'Bottom' then Result := tayBottom
-  else if Name = 'Auto' then Result := tayAuto
+  if Name = 'Top' then Result := text_y_top
+  else if Name = 'Center' then Result := text_y_center
+  else if Name = 'CenterEx' then Result := text_y_font_center
+  else if Name = 'Bottom' then Result := text_y_bottom
+  else if Name = 'Auto' then Result := text_y_fit_height
   else raise Exception.Create('GetTTAYbyNameGI. name=' + Name);
 end;
-{ @end $4B8AF4 }
+{ @end $4AE134 }
 
-{ @routine $4B8C7C ParseEnabledNameGI }
+{ @routine $4AE2AC ParseEnabledNameGI }
 function ParseEnabledNameGI(Name: WideString): Boolean;
 begin
   if (Name = 'Yes') or (Name = 'yes') or (Name = 'True') or
@@ -148,9 +157,9 @@ begin
     Result := True
   else Result := False;
 end;
-{ @end $4B8C7C }
+{ @end $4AE2AC }
 
-{ @routine $4B8D74 GetColorGI }
+{ @routine $4AE3A0 GetColorGI }
 function GetColorGI(ColorText: WideString): Cardinal;
 begin
   if CountDelimitedPartsW(ColorText, ',') < 3 then
@@ -160,9 +169,9 @@ begin
     StrToInt(ExtractDelimitedPartW(ColorText, 1, ',')),
     StrToInt(ExtractDelimitedPartW(ColorText, 2, ',')));
 end;
-{ @end $4B8D74 }
+{ @end $4AE3A0 }
 
-{ @routine $4B8F04 GetPointGI }
+{ @routine $4AE530 GetPointGI }
 function GetPointGI(PointText: WideString): TPoint;
 begin
   if CountDelimitedPartsW(PointText, ',') < 2 then
@@ -170,9 +179,9 @@ begin
   Result := Classes.Point(StrToInt(ExtractDelimitedPartW(PointText, 0, ',')),
     StrToInt(ExtractDelimitedPartW(PointText, 1, ',')));
 end;
-{ @end $4B8F04 }
+{ @end $4AE530 }
 
-{ @routine $4B9048 GetFloatPointGI }
+{ @routine $4AE674 GetFloatPointGI }
 function GetFloatPointGI(PointText: WideString): TPointF;
 begin
   if CountDelimitedPartsW(PointText, ',') < 2 then
@@ -180,9 +189,9 @@ begin
   Result := MakePointF(ExtractDecimalToSingleW(ExtractDelimitedPartW(PointText, 0, ',')),
     ExtractDecimalToSingleW(ExtractDelimitedPartW(PointText, 1, ',')));
 end;
-{ @end $4B9048 }
+{ @end $4AE674 }
 
-{ @routine $4B9174 GetRectGI }
+{ @routine $4AE79C GetRectGI }
 function GetRectGI(RectText: WideString): TRect;
 begin
   if CountDelimitedPartsW(RectText, ',') < 4 then
@@ -192,9 +201,9 @@ begin
   Result.Right := StrToInt(ExtractDelimitedPartW(RectText, 2, ','));
   Result.Bottom := StrToInt(ExtractDelimitedPartW(RectText, 3, ','));
 end;
-{ @end $4B9174 }
+{ @end $4AE79C }
 
-{ @routine $4B933C ParseAutoGeometryFlagsGI }
+{ @routine $4AE958 ParseAutoGeometryFlagsGI }
 function ParseAutoGeometryFlagsGI(Values: WideString): Integer;
 var Index, Count, Flags: Integer; Part: WideString;
 begin
@@ -203,19 +212,19 @@ begin
   for Index := 0 to Count - 1 do
   begin
     Part := LowerCaseWideString(TrimWideString(ExtractDelimitedPartW(Values, Index, ',')));
-    if Part = 'pos' then Flags := Flags or agfPosition
-    else if Part = 'size' then Flags := Flags or agfSize;
+    if Part = 'pos' then Flags := Flags or auto_position
+    else if Part = 'size' then Flags := Flags or auto_size;
   end;
   Result := Flags;
 end;
-{ @end $4B933C }
+{ @end $4AE958 }
 
-{ @routine $4B944C BreakUiMessage }
+{ @routine $4AEA3C BreakUiMessage }
 procedure BreakUiMessage;
 begin
   SuppressExceptionLogCopy := True;
   raise EBreakMessageGI.Create('No error');
 end;
-{ @end $4B944C }
+{ @end $4AEA3C }
 
 end.

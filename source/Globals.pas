@@ -1,33 +1,38 @@
 unit Globals;
-// Unit bracket (inferred): .text 0x00526284..0x00538D85; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Unit bracket (inferred): .itext 0x0087784C..0x0087785F; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses fMainForm, fCfgSettings, fGameEnd, fAbout, fIntroduction, fGameSettings, fGameSettings2, fLoadAB, fAchievements, fFilm, fRating2, fGameMenu, fGameLoad, fPlanet, fGov, fInfo, fScaner, fRewards, fGalaxy2, fGoodsShop2, EC_Expression, fTalk, ab_MainForm, fLoad, fJump, ThreadCalc, fJournal, fSelectFace, fLoadQuest, fPlanetQuest, fPlanetNO, aItem, aGalaxyStruct, aShip, fScore, fLoadRobot, fStarMap, aEFilm, aEFilmEnd, SE_Space, SE_Process, aPlanet, fShip2, fHangar, fRuinsTalk, fEquipmentShop, fSaveManager, GI_GraphButton, GI_MessageLoop, EC_Buf, EC_Struct, fFilmFile, SyncObjs, Classes, Types;
+uses fMainForm, fCfgSettings, fGameEnd, fAbout, fIntroduction, fGameSettings, fGameSettings2, fLoadAB, fAchievements, fFilm, fRating2, fGameMenu, fGameLoad, fPlanet, fGov, fInfo, fScaner, fRewards, fGalaxy2, fGoodsShop2, EC_Expression, fTalk, ab_MainForm, fLoad, fJump, ThreadCalc, fJournal, fSelectFace, fLoadQuest, fPlanetQuest, fPlanetNO, aItem, aGalaxyStruct, aShip, fScore, fLoadRobot, fStarMap, aEFilm, aEFilmEnd, SE_Space, SE_Planet, SE_Process, aPlanet, fShip2, fHangar, fRuinsTalk, fEquipmentShop, fSaveManager, GI_GraphButton, GI_MessageLoop, EC_Buf, EC_Struct, fFilmFile, SyncObjs, Classes, Types;
 
 const
   PersistentMessageLifetimeTurns = 1000000; // Finite native lifetime for retained notices.
 
 type
+  TScriptVariableTypeNames = array[TScriptValueKind] of WideString;
+
   // PlayerMessagePresentations order, also persisted in the message queue.
   TPlayerMessageKind = (
-    pmGalaxyNews = 0,
-    pmRadio = 1,
-    pmShipPositive = 2,
-    pmQuestActive = 3,
-    pmQuestSucceeded = 4,
-    pmQuestCancelled = 5, // QuestCancel presentation also carries generic warnings.
-    pmTip = 6,
-    pmUserNote = 7,
-    pmShipNegative = 8,
-    pmStorage = 9,
-    pmRadioPlayer = 10 // Radio message with the player among its ship targets.
+    message_galaxy_news = 0,
+    message_radio = 1,
+    message_ship_positive = 2,
+    message_quest_active = 3,
+    message_quest_succeeded = 4,
+    message_quest_cancelled = 5, // QuestCancel presentation also carries generic warnings.
+    message_tip = 6,
+    message_user_note = 7,
+    message_ship_negative = 8,
+    message_storage = 9,
+    message_radio_with_player = 10 // Radio message with the player among its ship targets.
   ); // @size $01
 
   // Greeting configuration predicates; omitted-field defaults vary by rule.
-  TGreetingCondition = (gcYes = 0, gcNo = 1, gcAny = 2); // @size $01
-  TGreetingFlightKind = (gfAny = 0, gfToPlanet = 1, gfToStar = 2, gfToItem = 3, gfToShip = 4); // @size $01
+  TGreetingCondition = (
+    greeting_match_true = 0, greeting_match_false = 1, greeting_match_any = 2
+  ); // @size $01
+  TGreetingFlightKind = (
+    greeting_flight_any = 0, greeting_flight_to_planet = 1, greeting_flight_to_star = 2,
+    greeting_flight_to_item = 3, greeting_flight_to_ship = 4
+  ); // @size $01
 
   TGreetingShipCategories = set of TGreetingShipCategory; // @size $01
   TGreetingMask = set of 0..7; // @size $01 Field-specific names and bits are decoded by the loaders.
@@ -42,8 +47,8 @@ type
     LastTurn: Integer; // @offset $14 Returned by SF_GLastTurnRun.
     ActiveScriptIndex: Integer; // @offset $18 -1 when no active galaxy script is bound.
     ConditionCode: TCodeEC; // @offset $1C
-    constructor Create; // @addr $52D7B0
-    destructor Destroy; override; // @addr $52D810
+    constructor Create; // @addr $796A34
+    destructor Destroy; override; // @addr $796A80
   end;
 
   TPlanetTempl = class(TObject) // @size $18
@@ -59,7 +64,7 @@ type
     Style: Integer; // @offset $00 First SE.Planet.Style value.
     StyleVariant: Integer; // @offset $04 Optional second SE.Planet.Style value.
     Radius: Integer; // @offset $08
-    SpaceObject: TObjectSE; // @offset $0C Retained until UI shutdown.
+    SpaceObject: TPlanetSE; // @offset $0C Retained until UI shutdown.
   end;
 
   TSputnikTempl = class(TObject) // @size $0C
@@ -70,20 +75,17 @@ type
 
   TPlayerMessageKindSet = set of TPlayerMessageKind; // @size $02 Native exclusion mask for persistent-message searches.
 
-  TPlayerMessageTarget = packed record // @size 0x08
+  TPlayerMessageTarget = record // @size 0x08
     ShipId: Cardinal; // @offset 0x00
     PlanetId: Cardinal; // @offset 0x04
   end;
 
-  // Native record RTTI at $5263EC.
   TMessagePlayerTypeGraph = record // @size $10
     NormalImage: WideString; // @offset $00
     ActiveImage: WideString; // @offset $04
     PressedImage: WideString; // @offset $08
     LifetimeTurns: Integer; // @offset $0C
   end;
-
-  TPlayerMessagePresentations = array[TPlayerMessageKind] of TMessagePlayerTypeGraph;
 
 var
   PlayerMessagePresentations: array[TPlayerMessageKind] of TMessagePlayerTypeGraph = (
@@ -97,7 +99,7 @@ var
     (NormalImage: 'UserN'; ActiveImage: 'UserA'; PressedImage: 'UserD'; LifetimeTurns: PersistentMessageLifetimeTurns),
     (NormalImage: 'ShipMinusN'; ActiveImage: 'ShipMinusA'; PressedImage: 'ShipMinusD'; LifetimeTurns: 5),
     (NormalImage: 'StorageN'; ActiveImage: 'StorageA'; PressedImage: 'StorageD'; LifetimeTurns: PersistentMessageLifetimeTurns),
-    (NormalImage: 'Ether2N'; ActiveImage: 'Ether2A'; PressedImage: 'Ether2D'; LifetimeTurns: 0)); // @addr $87AD94 Native image defaults and turn lifetimes.
+    (NormalImage: 'Ether2N'; ActiveImage: 'Ether2A'; PressedImage: 'Ether2D'; LifetimeTurns: 0)); // @addr $812D7C Native image defaults and turn lifetimes.
 
 type
   TMessagePlayer = class(TObjectEx) // @size 0x44
@@ -117,195 +119,125 @@ type
     // Targets are serialized as all three ship IDs, then all three planet IDs.
     // Prev, Next and Button are not serialized; both flags are persistent.
 
-    constructor Create; // @addr 0x52C9F4 @note "Does not link the object into the global message queue."
-    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x52CA48
-    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x52CB28 @note "Leaves linkage and Button untouched. ImageNameOverride is present only from save version 109 onward."
-    function GetNormalImageName: WideString; // @addr 0x52CC64
-    function GetActiveImageName: WideString; // @addr 0x52CCB8
-    function GetPressedImageName: WideString; // @addr 0x52CD0C
+    constructor Create; // @addr 0x00795EA4 @note "Does not link the object into the global message queue."
+    procedure SaveToBuffer(Buffer: TBufEC); // @addr 0x00795EE8
+    procedure LoadFromBuffer(Buffer: TBufEC); // @addr 0x00795F8C @note "Leaves linkage and Button untouched. ImageNameOverride is present only from save version 109 onward."
+    function GetNormalImageName: WideString; // @addr 0x00796090
+    function GetActiveImageName: WideString; // @addr 0x007960D4
+    function GetPressedImageName: WideString; // @addr 0x00796118
   end;
 
-function FindScriptTemplateIndex(const Name: WideString): Integer; // @addr $52D854 @note "Case-sensitive; returns -1 when absent. Requires the template list. Native callers include UI loading and script builtins."
-
-procedure CollectInactiveScriptTemplates(Dest: TList); // @addr $52D8BC @note "Clears Dest, borrows templates with ActiveScriptIndex < 0, then performs twice Count seeded swaps. Chaotic RNG mode ignores the seeds."
-
-procedure RecreateSpaceProcess(const ConfigName: WideString); // @addr $52C8D0
-function ShowPlayerTipOnce(Index: Integer): Boolean; // @addr $52D9E8 @note "Sets the shown bit and enqueues localized Tips.00-style player text; returns whether a new tip was shown."
-function HasShownPlayerTip(Index: Integer): Boolean; // @addr $52DB38
-
-function SelectSpaceImageTemplateFromSeed(Kind: Integer; Seed: Cardinal): Integer; // @addr $52DB58 @note "Weighted selection restricted to Kind; returns 0 if no weight is available."
-function SelectSpaceImageTemplate(Kind: Integer): Integer; // @addr $52DC3C
-function FindPlanetSpaceTemplateIndex(Style, StyleVariant: Integer): Integer; // @addr $52E8E4 @note "Raises when no template matches the two SE.Planet.Style values."
-procedure HandleRuntimeExitCheck1; // @addr $52DC68 @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
-procedure HandleRuntimeExitCheck2; // @addr $52DC74 @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
-
-procedure InitializeScriptHostRuntime; // @addr 0x526AC4
-procedure FinalizeScriptHostRuntime; // @addr 0x526C04
-function ParseRobotMapRaceMask(Text: WideString): TOwnerMask; // @addr $52DC80 @ida "unsigned __int8 __usercall $name@<al>(unsigned __int16 *Text@<eax>);"
-function FindRobotMapById(MapId: Integer): Integer; // @addr $52E88C Returns -1 for an unknown map.
-procedure InitializeRobotMapDefinitions; // @addr $52DED4
-procedure InitializeShipGreetingDefinitions; // @addr $52E9B4
-procedure InitializeGovernmentGreetingDefinitions; // @addr $534F34
-procedure InitializePlanetAdvertDefinitions; // @addr $538150
-procedure InitializeGlobalUiRuntime; // @addr 0x526F10
-procedure FinalizeGlobalUiRuntime; // @addr 0x52BED8
-procedure ResetScriptHostRuntimeState; // @addr 0x52C68C
-function FindMessageLoop(Name: WideString): TMessageLoopGI; // @addr 0x52BE1C @note "Case-sensitive; returns nil when absent."
-procedure RunMainScreenStateLoop; // @addr 0x52C908 @note "Consumes RequestedScreenId before each run; zero ends dispatch. StarMap, Film and arcade battle use RunContinuous."
-
-procedure SwapTurnFilms; // @addr $52C9D0 Exchanges the producer and playback films.
-function GetInnermostScreenLoop: TMessageLoopGI; // @addr $538C18 Follows ChildLoop from the current registered screen.
-function FindPlayerMessageExceptKinds(const Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): TMessagePlayer; // @addr $52D3C8 @ida "TMessagePlayer *__usercall $name@<eax>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Key is an optional substring; returned queue node is borrowed.
-function RemovePlayerMessagesExceptKinds(Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): Boolean; // @addr $52CF90 @ida "bool __usercall $name@<al>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Returns whether any queued message was removed.
-procedure ClearPersistentPlayerMessages; // @addr 0x52CD60
-function CountPersistentPlayerMessages: Integer; // @addr 0x52CDDC
-function IsPersistentPlayerMessageQueued(MessageEntry: TMessagePlayer; SkipLock: Boolean): Boolean; // @addr 0x52CE4C
-procedure RemovePersistentPlayerMessage(MessageEntry: TMessagePlayer; SkipLock: Boolean); // @addr 0x52CED8 @note "Requires a queued node; unlinks and frees it."
-function FindPlayerBubbleByText(const Text: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x52D04C @note "Returns a borrowed queue node or nil."
-function FindPlayerBubbleByKey(const Key: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x52D0E4 @note "Returns a borrowed queue node or nil."
-procedure RemovePlayerBubblePages(const Prefix: WideString; FirstPage: Integer); // @addr $52D260 @note "Removes matching prefix keys whose integer suffix is at least FirstPage; leaves unnumbered keys alone."
-procedure RemovePlayerBubbleByKey(const Key: WideString); // @addr 0x52D17C @note "Removes only the first exact match."
-function CreatePersistentPlayerMessage: TMessagePlayer; // @addr 0x52D484 @note "Appends a new node owned by the global message queue."
-function AddOrUpdatePlayerBubble(Kind: TPlayerMessageKind; Turn: Integer; const Text, Key: WideString): TMessagePlayer; // @addr 0x52D520 @note "Returns a borrowed queue node. An existing key updates kind/turn and nonempty text; otherwise an exact text match is returned unchanged."
-procedure PruneExpiredPersistentPlayerMessages; // @addr 0x52D698
-
 var
-
-var
-  MainMenuScreen: TfMainForm; // @addr 0x88A428
-  NewGameScreen: TfGameSettings2; // @addr 0x88A42C
-  IntroductionScreen: TfIntroduction; // @addr 0x88A430
-  HangarScreen: TfHangar; // @addr $88A434
-  PlanetScreen: TfPlanet; // @addr $88A438
-  UninhabitedPlanetScreen: TfPlanetNO; // @addr $88A43C
-  PlanetQuestScreen: TfPlanetQuest; // @addr 0x88A440
-  RuinsTalkScreen: TfRuinsTalk; // @addr $88A444
-  ArcadeBattleScreen: TfAB; // @addr $88A448
-  EquipmentShopScreen: TfEquipmentShop; // @addr $88A44C
-  GoodsShopScreen: TfGoodsShop2; // @addr $88A450
-  GovernmentScreen: TfGov; // @addr $88A454
-  InfoScreen: TfInfo; // @addr $88A458
-  RangerRatingScreen: TfRating2; // @addr 0x88A45C
-  RewardsScreen: TfRewards; // @addr $88A460
-  ShipScreen: TfShip2; // @addr 0x88A464
-  TalkScreen: TfTalk; // @addr $88A468
-  ScannerScreen: TfScaner; // @addr $88A46C
-  StarMapScreen: TfStarMap; // @addr 0x88A470
-  FilmScreen: TfFilm; // @addr 0x88A474
-  GalaxyScreen: TfGalaxy2; // @addr $88A478
-  JumpScreen: TfJump; // @addr $88A47C
-  LoadScreen: TfLoad; // @addr $88A480
-  SaveManagerScreen: TfSaveManager; // @addr 0x88A484
-  GameLoadScreen: TfGameLoad; // @addr $88A488
-  GameMenuScreen: TfGameMenu; // @addr $88A48C
-  SettingsScreen: TfCfgSettings; // @addr 0x88A490
-  GameEndScreen: TfGameEnd; // @addr $88A494
-  AboutScreen: TfAbout; // @addr 0x88A498
-  ScoreScreen: TfScore; // @addr 0x88A49C
-  SelectFaceScreen: TfSelectFace; // @addr $88A4A0
-  SpaceObjectUiLoop: TMessageLoopGI; // @addr $88A4A4 Unregistered loop centered on the back buffer; hosts space-object controls.
-  JournalScreen: TfJournal; // @addr $88A4A8
-  LoadRobotScreen: TfLoadRobot; // @addr $88A4AC
-  LoadQuestScreen: TfLoadQuest; // @addr 0x88A4B0
-  LoadArcadeScreen: TfLoadAB; // @addr $88A4B4
-  AchievementsScreen: TfAchievements; // @addr $88A4B8 Native UI shutdown does not free this screen.
-var
-  SpaceViewPosition: TPointF; // @addr $88A4BC Map scroll offset and scene sound attenuation origin.
-  FilmCameraFollow: Boolean; // @addr $88A4C4
-var
-
-  TalkShip: TShip; // @addr 0x88A4C8
-  TalkPlanet: TPlanet; // @addr $88A4CC Planet dialogue target, assigned by TPlanet.RequestDialog.
-  TalkScripted: Boolean; // @addr $88A4D0 Set for the scripted Keller dialogue.
-  TalkType: TTalkKind; // @addr $88A4D1 tk* conversation ID set by TShip.ShowPlayerDialogue and exposed by SF_GetTalkType.
-  TalkAmount: Integer; // @addr $88A4D4 Negotiated amount; ShowPlayerDialogue overwrites it only for positive inputs.
-  TalkResponse: Byte; // @addr $88A4D8 Response selected by the conversation UI.
-  TalkText: WideString; // @addr $88A4DC Message supplied to the conversation UI.
-var
-  ScriptUseItem: TItem; // @addr $88A4E0 Item currently executing OnUse; native runner clears it after success.
-  ScriptItemContextStack: TList; // @addr $88A4E4
-  ScriptItemInfoContextStack: TList; // @addr $88A4E8
-  ScriptActionShipStack: TList; // @addr $88A4EC
-  ScriptActionObject1Stack: TList; // @addr $88A4F0
-  ScriptActionObject2Stack: TList; // @addr $88A4F4
-  ScriptActionParamStack: TList; // @addr $88A4F8
-  ScriptActionTypeStack: TList; // @addr $88A4FC
-  ScreenLoadMode: Byte; // @addr $88A500 @note "Startup sets 0, or 3 for a screen with composite loading assets."
-var
-
-  ScriptTemplates: TList; // @addr $88A504 @note "Owns native TScriptTemplUnit entries."
-  SharedScriptVariables: TVarArrayEC; // @addr $88A508 @note "Shared scope used by script compilation, execution and text-quest external parameters."
-  GlobalScriptVariables: TVarArrayEC; // @addr $88A50C @note "Persistent script globals, initially GRunFrom and GRunStar."
-  ScriptTemplateStartRequested: Boolean; // @addr $88A510 Set by script condition code; checked after running each inactive template.
-  LastLoadedPlayerName: WideString; // @addr $88A514 Assigned by TPlayer.LoadFromBuffer; broader UI-cache role unresolved.
-var
-  ReloadScriptTemplates: Boolean = True; // @addr $87AE44 @note "Native initial value is True. Reset sets this flag; UI initialization reloads script and ship templates then clears it."
-  ReloadModsRequested: Boolean = False; // @addr $87AE48
-  StandaloneQuestMode: Boolean = False; // @addr $87AE4C @note "The quest selector sets True; planet/government/script launches set False. Guards campaign quest checks and turn advancement."
-  ScannerTarget: TObject = nil; // @addr $87AE50 Borrowed target passed from the star map to the scanner screen.
-  ScriptDialogIndex: Integer = -1; // @addr $87AE54 Selected script dialogue; -1 while resolving a dialogue variable.
-var
-  AwardSubject: TObject = nil; // @addr $87AE58 Borrowed ship selected by inventory, scanner or ranger ranking for the medals screen.
-  PlayerStarDayPrepared: Boolean = False; // @addr 0x87AE5C
-var
-  PreviousFilmActivity: Cardinal = 0; // @addr $87AE60
-  FilmSoundEffectsEnabled: Boolean = True; // @addr $87AE64 Temporarily disabled while the film slider seeks through steps.
-  TurnCalculationThread: TThreadCalc = nil; // @addr $87AE68 @note "Owned here; ThreadCalc and Rangers access it through the imported reference cell."
-  DefaultArcadeLaserEffect: WideString = 'Laser.W1'; // @addr $87AE6C Native default; callers remain to be identified.
-  DefaultArcadeHitEffect: WideString = 'Anim.H1'; // @addr $87AE70 Native default; callers remain to be identified.
-  DefaultArcadeExplosionEffect: WideString = 'Anim.E1'; // @addr $87AE74 Native default; callers remain to be identified.
-var
-  FilmHistory: TFilmFile = nil; // @addr 0x87AE78
-  CacheLoader: TCacheLoader = nil; // @addr 0x87AE7C
-var
-  SaveManagerMode: TSaveManagerMode = smmLoad; // @addr 0x87AE80
-  TalkRequestEvent: Cardinal = 0; // @addr $87AE84 @note "Auto-reset event: ship/planet turn workers request a player conversation."
-  TalkCompletedEvent: Cardinal = 0; // @addr $87AE88 @note "Auto-reset event signaled when the star-map UI returns from conversation."
-  ScriptUiRequestEvent: Cardinal = 0; // @addr $87AE8C @note "Raised by the turn thread when requesting a UI-side conversation."
-  ScriptUiAbortEvent: Cardinal = 0; // @addr $87AE90 @note "Aborts a pending turn-thread conversation wait; the worker returns False."
-  PlanetRenderTemplates: TList = nil; // @addr $87AE94 Owns TPlanetTempl instances.
-var
-  MinimapFrameCounter: Integer = 0; // @addr $87AE98 Film/star-map draw cadence; reset by manual minimap scrolling.
-  Skip1C: Boolean = False; // @addr $87AE9C
-  SkipVideo: Boolean = False; // @addr $87AEA0
-  SkipIntro: Boolean = False; // @addr $87AEA4
-var
-  NewGameGenerationThread: TThreadCreateNewGame; // @addr 0x88A518
-  ShownPlayerTips: Cardinal; // @addr $88A51C Bit mask; native shifts use the low five bits of the tip index.
-var
-  StarMapWeaponPanelOpen: Boolean; // @addr $88A520 Toggled by TfStarMap.ToggleWeaponPanelClicked; reset on arcade exit.
-var
-
-  PrimaryFilm: TEFilm; // @addr 0x88A524
-  SecondaryFilm: TEFilm; // @addr 0x88A528
-var
-  TrailingFilmEffects: TEFilmEnd; // @addr $88A52C Native shared trailing-effect owner.
-var
-
-  SpaceProcess: TProcessSE; // @addr $88A530
-var
-  ActiveLoadBuffer: TBufEC; // @addr 0x88A534 @note "Borrowed during LoadGameFromFile; exposed for progress reporting."
-var
-
-  PersistentPlayerMessageLock: TCriticalSection; // @addr $88A538
-  FirstPersistentPlayerMessage: TMessagePlayer; // @addr 0x88A53C
-  LastPersistentPlayerMessage: TMessagePlayer; // @addr 0x88A540
-  ArcadeExplosionSounds: array of WideString; // @addr $88A544 ABSound.Explosion values.
-  ArcadeItemSounds: array of WideString; // @addr $88A548 ABSound.Item values.
-  ArcadeHitSounds: array of WideString; // @addr $88A54C ABSound.Hit values.
-  ArcadeWeaponFirstSounds: array[0..17] of WideString; // @addr $88A550 ABSound.WeaponFirst.
-  ArcadeWeaponLoopSounds: array[0..17] of WideString; // @addr $88A598 ABSound.WeaponLoop entries, after the time value.
-var
-  ArcadeWeaponLoopTicks: array[0..17] of Integer; // @addr $88A5E0 First configured value divided by 20; -1 when absent.
-  RaceShipTemplates: array[TOwnerId, htRanger..htDiplomat] of TObjectSE; // @addr $88A628 @note "Retained SE.Ship templates indexed by owner and six ordinary hull kinds."
-  BlazerShipTemplates: array[TKlingType] of TObjectSE; // @addr $88A6E8
-  KellerShipTemplates: array[TKlingType] of TObjectSE; // @addr $88A708
-  TerronShipTemplates: array[TKlingType] of TObjectSE; // @addr $88A728
-  PirateClanShipTemplates: array[TOwnerId] of TObjectSE; // @addr $88A748
-  PlanetSpaceTemplates: array of TPlanetSpaceTemplate; // @addr $88A768
+  MainMenuScreen: TfMainForm; // @addr 0x0081CB14
+  NewGameScreen: TfGameSettings2; // @addr 0x0081CB18
+  IntroductionScreen: TfIntroduction; // @addr 0x0081CB1C
+  HangarScreen: TfHangar; // @addr $81CB20
+  PlanetScreen: TfPlanet; // @addr $81CB24
+  UninhabitedPlanetScreen: TfPlanetNO; // @addr $81CB28
+  PlanetQuestScreen: TfPlanetQuest; // @addr 0x0081CB2C
+  RuinsTalkScreen: TfRuinsTalk; // @addr $81CB30
+  ArcadeBattleScreen: TfAB; // @addr $81CB34
+  EquipmentShopScreen: TfEquipmentShop; // @addr $81CB38
+  GoodsShopScreen: TfGoodsShop2; // @addr $81CB3C
+  GovernmentScreen: TfGov; // @addr $81CB40
+  InfoScreen: TfInfo; // @addr $81CB44
+  RangerRatingScreen: TfRating2; // @addr 0x0081CB48
+  RewardsScreen: TfRewards; // @addr $81CB4C
+  ShipScreen: TfShip2; // @addr 0x0081CB50
+  TalkScreen: TfTalk; // @addr $81CB54
+  ScannerScreen: TfScaner; // @addr $81CB58
+  StarMapScreen: TfStarMap; // @addr 0x0081CB5C
+  FilmScreen: TfFilm; // @addr 0x0081CB60
+  GalaxyScreen: TfGalaxy2; // @addr $81CB64
+  JumpScreen: TfJump; // @addr $81CB68
+  LoadScreen: TfLoad; // @addr $81CB6C
+  SaveManagerScreen: TfSaveManager; // @addr 0x0081CB70
+  GameLoadScreen: TfGameLoad; // @addr $81CB74
+  GameMenuScreen: TfGameMenu; // @addr $81CB78
+  SettingsScreen: TfCfgSettings; // @addr 0x0081CB7C
+  GameEndScreen: TfGameEnd; // @addr $81CB80
+  AboutScreen: TfAbout; // @addr 0x0081CB84
+  ScoreScreen: TfScore; // @addr 0x0081CB88
+  SelectFaceScreen: TfSelectFace; // @addr $81CB8C
+  SpaceObjectUiLoop: TMessageLoopGI; // @addr $81CB90 Unregistered loop centered on the back buffer; hosts space-object controls.
+  JournalScreen: TfJournal; // @addr $81CB94
+  LoadRobotScreen: TfLoadRobot; // @addr $81CB98
+  LoadQuestScreen: TfLoadQuest; // @addr 0x0081CB9C
+  LoadArcadeScreen: TfLoadAB; // @addr $81CBA0
+  AchievementsScreen: TfAchievements; // @addr $81CBA4 Native UI shutdown does not free this screen.
+  SpaceViewPosition: TPointF; // @addr $81CBA8 Map scroll offset and scene sound attenuation origin.
+  FilmCameraFollow: Boolean; // @addr $81CBB0
+  TalkShip: TShip; // @addr 0x0081CBB4
+  TalkPlanet: TPlanet; // @addr $81CBB8 Planet dialogue target, assigned by TPlanet.RequestDialog.
+  TalkScripted: Boolean; // @addr $81CBBC Set for the scripted Keller dialogue.
+  TalkType: TTalkEventKind; // @addr $81CBBD tk* conversation ID set by TShip.ShowPlayerDialogue and exposed by SF_GetTalkType.
+  TalkAmount: Integer; // @addr $81CBC0 Negotiated amount; ShowPlayerDialogue overwrites it only for positive inputs.
+  TalkResponse: Byte; // @addr $81CBC4 Response selected by the conversation UI.
+  TalkText: WideString; // @addr $81CBC8 Message supplied to the conversation UI.
+  ScriptUseItem: TItem; // @addr $81CBCC Item currently executing OnUse; native runner clears it after success.
+  ScriptItemContextStack: TList; // @addr $81CBD0
+  ScriptItemInfoContextStack: TList; // @addr $81CBD4
+  ScriptActionShipStack: TList; // @addr $81CBD8
+  ScriptActionObject1Stack: TList; // @addr $81CBDC
+  ScriptActionObject2Stack: TList; // @addr $81CBE0
+  ScriptActionParamStack: TList; // @addr $81CBE4
+  ScriptActionTypeStack: TList; // @addr $81CBE8
+  ScreenLoadMode: Byte; // @addr $81CBEC @note "Startup sets 0, or 3 for a screen with composite loading assets."
+  ScriptTemplates: TList; // @addr $81CBF0 @note "Owns native TScriptTemplUnit entries."
+  SharedScriptVariables: TVarArrayEC; // @addr $81CBF4 @note "Shared scope used by script compilation, execution and text-quest external parameters."
+  GlobalScriptVariables: TVarArrayEC; // @addr $81CBF8 @note "Persistent script globals, initially GRunFrom and GRunStar."
+  ScriptTemplateStartRequested: Boolean; // @addr $81CBFC Set by script condition code; checked after running each inactive template.
+  LastLoadedPlayerName: WideString; // @addr $81CC00 Player-name snapshot used by the end-game text.
+  ReloadScriptTemplates: Boolean = True; // @addr $812E2C @note "Native initial value is True. Reset sets this flag; UI initialization reloads script and ship templates then clears it."
+  ReloadModsRequested: Boolean = False; // @addr $812E30
+  StandaloneQuestMode: Boolean = False; // @addr $812E34 @note "The quest selector sets True; planet/government/script launches set False. Guards campaign quest checks and turn advancement."
+  ScannerTarget: TObject = nil; // @addr $812E38 Borrowed target passed from the star map to the scanner screen.
+  ScriptDialogIndex: Integer = -1; // @addr $812E3C Selected script dialogue; -1 while resolving a dialogue variable.
+  AwardSubject: TObject = nil; // @addr $812E40 Borrowed ship selected by inventory, scanner or ranger ranking for the medals screen.
+  PlayerStarDayPrepared: Boolean = False; // @addr 0x00812E44
+  PreviousFilmActivity: Cardinal = 0; // @addr $812E48
+  FilmSoundEffectsEnabled: Boolean = True; // @addr $812E4C Temporarily disabled while the film slider seeks through steps.
+  TurnCalculationThread: TThreadCalc = nil; // @addr $812E50 @note "Owned here; ThreadCalc and Rangers access it through the imported reference cell."
+  DefaultArcadeLaserEffect: WideString = 'Laser.W1'; // @addr $812E54 Native default; callers remain to be identified.
+  DefaultArcadeHitEffect: WideString = 'Anim.H1'; // @addr $812E58 Native default; callers remain to be identified.
+  DefaultArcadeExplosionEffect: WideString = 'Anim.E1'; // @addr $812E5C Native default; callers remain to be identified.
+  FilmHistory: TFilmFile = nil; // @addr 0x00812E60
+  CacheLoader: TCacheLoader = nil; // @addr 0x00812E64
+  SaveManagerMode: TSaveManagerMode = save_dialog_load; // @addr 0x00812E68
+  TalkRequestEvent: Cardinal = 0; // @addr $812E6C @note "Auto-reset event: ship/planet turn workers request a player conversation."
+  TalkCompletedEvent: Cardinal = 0; // @addr $812E70 @note "Auto-reset event signaled when the star-map UI returns from conversation."
+  ScriptUiRequestEvent: Cardinal = 0; // @addr $812E74 @note "Raised by the turn thread when requesting a UI-side conversation."
+  ScriptUiAbortEvent: Cardinal = 0; // @addr $812E78 @note "Aborts a pending turn-thread conversation wait; the worker returns False."
+  PlanetRenderTemplates: TList = nil; // @addr $812E7C Owns TPlanetTempl instances.
+  MinimapFrameCounter: Integer = 0; // @addr $812E80 Film/star-map draw cadence; reset by manual minimap scrolling.
+  Skip1C: Boolean = False; // @addr $812E84
+  SkipVideo: Boolean = False; // @addr $812E88
+  SkipIntro: Boolean = False; // @addr $812E8C
+  NewGameGenerationThread: TThreadCreateNewGame; // @addr 0x0081CC04
+  ShownPlayerTips: Cardinal; // @addr $81CC08 Bit mask; native shifts use the low five bits of the tip index.
+  StarMapWeaponPanelOpen: Boolean; // @addr $81CC0C Toggled by TfStarMap.ToggleWeaponPanelClicked; reset on arcade exit.
+  PrimaryFilm: TEFilm; // @addr 0x0081CC10
+  SecondaryFilm: TEFilm; // @addr 0x0081CC14
+  TrailingFilmEffects: TEFilmEnd; // @addr $81CC18 Native shared trailing-effect owner.
+  SpaceProcess: TProcessSE; // @addr $81CC1C
+  ActiveLoadBuffer: TBufEC; // @addr 0x0081CC20 @note "Borrowed during LoadGameFromFile; exposed for progress reporting."
+  PersistentPlayerMessageLock: TCriticalSection; // @addr $81CC24
+  FirstPersistentPlayerMessage: TMessagePlayer; // @addr 0x0081CC28
+  LastPersistentPlayerMessage: TMessagePlayer; // @addr 0x0081CC2C
+  ArcadeExplosionSounds: array of WideString; // @addr $81CC30 ABSound.Explosion values.
+  ArcadeItemSounds: array of WideString; // @addr $81CC34 ABSound.Item values.
+  ArcadeHitSounds: array of WideString; // @addr $81CC38 ABSound.Hit values.
+  ArcadeWeaponFirstSounds: array[0..17] of WideString; // @addr $81CC3C ABSound.WeaponFirst.
+  ArcadeWeaponLoopSounds: array[0..17] of WideString; // @addr $81CC84 ABSound.WeaponLoop entries, after the time value.
+  ArcadeWeaponLoopTicks: array[0..17] of Integer; // @addr $81CCCC First configured value divided by 20; -1 when absent.
+  RaceShipTemplates: array[TOwnerId] of array[hull_ranger..hull_diplomat] of TObjectSE; // @addr $81CD14 @note "Retained SE.Ship templates indexed by owner and six ordinary hull kinds."
+  BlazerShipTemplates: array[TDominatorKind] of TObjectSE; // @addr $81CDD4
+  KellerShipTemplates: array[TDominatorKind] of TObjectSE; // @addr $81CDF4
+  TerronShipTemplates: array[TDominatorKind] of TObjectSE; // @addr $81CE14
+  PirateClanShipTemplates: array[TOwnerId] of TObjectSE; // @addr $81CE34
+  PlanetSpaceTemplates: array of TPlanetSpaceTemplate; // @addr $81CE54
 
 type
-  // Native record RTTI at $526870.
   TRobotMap = record // @size $50
     Id: Integer; // @offset $00
     Name: WideString; // @offset $04
@@ -335,12 +267,12 @@ type
   end;
 
 var
-  UselessItemRemainsCount: Integer; // @addr $88A76C UselessItems.CntRemains.
-  RobotMapDefinitions: array of TRobotMap; // @addr $88A770
+  UselessItemRemainsCount: Integer; // @addr $81CE58 UselessItems.CntRemains.
+  RobotMapDefinitions: array of TRobotMap; // @addr $81CE5C
 
 type
-  // Native record RTTI at $5268F4.
-  TShipGreetingsInfo = record // @size $84
+  PPlanetAdvertDefinition = ^TPlanetAdvtGroup;
+  TShipGreetingsInfo = record // @size $88
     Name: WideString; // @offset $00
     Priority: Integer; // @offset $04
     AutoTalk: TGreetingCondition; // @offset $08
@@ -358,92 +290,94 @@ type
     ShipFlyToPlayer: TGreetingCondition; // @offset $14
     PlayerFlyToShip: TGreetingCondition; // @offset $15
     PlayerIsShipBad: TGreetingCondition; // @offset $16
-    ShipTurnBeforeEndOrder: TGreetingCountMask; // @offset $17
-    PlayerTurnBeforeEndOrder: TGreetingCountMask; // @offset $19
-    ShipBadTurnBeforeEndOrder: TGreetingCountMask; // @offset $1B
-    ShipStatus: TRangerCareerSet; // @offset $1D
-    PlayerStatus: TRangerCareerSet; // @offset $1E
-    ShipStrength: TGreetingMask; // @offset $1F
-    PlayerStrength: TGreetingMask; // @offset $20
-    ShipStructure: TGreetingMask; // @offset $21
-    PlayerStructure: TGreetingMask; // @offset $22
-    ShipRating: TGreetingMask; // @offset $23
-    PlayerRating: TGreetingMask; // @offset $24
-    ShipRank: TGreetingMask; // @offset $25
-    PlayerRank: TGreetingMask; // @offset $26
-    RatingShipWithPlayer: TGreetingMask; // @offset $27
-    RankShipWithPlayer: TGreetingMask; // @offset $28
-    StrengthShipWithPlayer: TGreetingMask; // @offset $29
-    Goods: Byte; // @offset $2A
-    ShipGoodsCnt: TGreetingMask; // @offset $2B
-    PlayerGoodsCnt: TGreetingMask; // @offset $2C
-    ShipHaveGoods: TGreetingCondition; // @offset $2D
-    PlayerHaveGoods: TGreetingCondition; // @offset $2E
-    ShipGoodsTypeCnt: TGreetingCountMask; // @offset $2F
-    PlayerGoodsTypeCnt: TGreetingCountMask; // @offset $31
-    ShipMayScanPlayer: TGreetingCondition; // @offset $33
-    RangerInCurStar: TGreetingCountMask; // @offset $34
-    PirateInCurStar: TGreetingCountMask; // @offset $36
-    KlingInCurStar: TGreetingCountMask; // @offset $38
-    WarriorInCurStar: TGreetingCountMask; // @offset $3A
-    TransportInCurStar: TGreetingCountMask; // @offset $3C
-    LastPlanetRace: TOwnerMask; // @offset $3E
-    LastPlanetRelations: TRelationLevels; // @offset $3F
-    LastPlanetGoodsCnt: TGreetingMask; // @offset $40
-    LastPlanetGoodsSale: TGreetingMask; // @offset $41
-    LastPlanetGoodsBuy: TGreetingMask; // @offset $42
-    LastPlanetIsHomePlanet: TGreetingCondition; // @offset $43
-    LastPlanetRaceIsShipRace: TGreetingCondition; // @offset $44
-    LastPlanetRaceIsPlayerRace: TGreetingCondition; // @offset $45
-    LastPlanetEconomy: TPlanetEconomies; // @offset $46
-    LastPlanetGovernment: TPlanetGovernments; // @offset $47
-    LastPlanetInCurStar: TGreetingCondition; // @offset $48
-    LastPlanetDistToShipInTurn: TGreetingCountMask; // @offset $49
-    RangerInLastPlanetStar: TGreetingCountMask; // @offset $4B
-    PirateInLastPlanetStar: TGreetingCountMask; // @offset $4D
-    KlingInLastPlanetStar: TGreetingCountMask; // @offset $4F
-    WarriorInLastPlanetStar: TGreetingCountMask; // @offset $51
-    TransportInLastPlanetStar: TGreetingCountMask; // @offset $53
-    ToPlanetRace: TOwnerMask; // @offset $55
-    ToPlanetRelations: TRelationLevels; // @offset $56
-    ToPlanetGoodsCnt: TGreetingMask; // @offset $57
-    ToPlanetGoodsSale: TGreetingMask; // @offset $58
-    ToPlanetGoodsBuy: TGreetingMask; // @offset $59
-    ToPlanetIsHomePlanet: TGreetingCondition; // @offset $5A
-    ToPlanetRaceIsShipRace: TGreetingCondition; // @offset $5B
-    ToPlanetRaceIsPlayerRace: TGreetingCondition; // @offset $5C
-    ToPlanetEconomy: TPlanetEconomies; // @offset $5D
-    ToPlanetGovernment: TPlanetGovernments; // @offset $5E
-    ToPlanetIsLastPlanet: TGreetingCondition; // @offset $5F
-    ToPlanetRaceIsLastPlanetRace: TGreetingCondition; // @offset $60
-    HomePlanetInToStar: TGreetingCondition; // @offset $61
-    HomePlanetInCurStar: TGreetingCondition; // @offset $62
-    ToStarControlByKling: TGreetingCondition; // @offset $63
-    ToStarInBattle: TGreetingCondition; // @offset $64
-    RangerInToStar: TGreetingCountMask; // @offset $65
-    PirateInToStar: TGreetingCountMask; // @offset $67
-    KlingInToStar: TGreetingCountMask; // @offset $69
-    WarriorInToStar: TGreetingCountMask; // @offset $6B
-    TransportInToStar: TGreetingCountMask; // @offset $6D
-    ItemType: WideString; // @offset $70
-    ShipNeedInItem: TGreetingCondition; // @offset $74
-    ToShipType: TGreetingShipCategories; // @offset $75
-    ToShipRace: TOwnerMask; // @offset $76
-    ToShipInPlanet: TGreetingCondition; // @offset $77
-    ToShipBad: TGreetingCondition; // @offset $78
-    ToShipRelations: TRelationLevels; // @offset $79
-    RankShipWithPlayerExtra: TGreetingMask; // @offset $7A Second field loaded from RankShipWithPlayer; the normal-ship consumer compares PirateRank.
-    PlayerPirateRank: TGreetingMask; // @offset $7B
-    Female: Byte; // @offset $7C
-    ToStarControlByPirates: TGreetingCondition; // @offset $7D
-    PirateClanInCurStar: TGreetingCountMask; // @offset $7E
-    PirateClanInToStar: TGreetingCountMask; // @offset $80
-    CoalitionAlreadyDefeated: TGreetingCondition; // @offset $82
-    DominatorsAlreadyDefeated: TGreetingCondition; // @offset $83
+    Gap17: array[0..0] of Byte; { @offset 23 }
+    ShipTurnBeforeEndOrder: TGreetingCountMask; // @offset $18
+    PlayerTurnBeforeEndOrder: TGreetingCountMask; // @offset $1A
+    ShipBadTurnBeforeEndOrder: TGreetingCountMask; // @offset $1C
+    ShipStatus: TRangerCareerSet; // @offset $1E
+    PlayerStatus: TRangerCareerSet; // @offset $1F
+    ShipStrength: TGreetingMask; // @offset $20
+    PlayerStrength: TGreetingMask; // @offset $21
+    ShipStructure: TGreetingMask; // @offset $22
+    PlayerStructure: TGreetingMask; // @offset $23
+    ShipRating: TGreetingMask; // @offset $24
+    PlayerRating: TGreetingMask; // @offset $25
+    ShipRank: TGreetingMask; // @offset $26
+    PlayerRank: TGreetingMask; // @offset $27
+    RatingShipWithPlayer: TGreetingMask; // @offset $28
+    RankShipWithPlayer: TGreetingMask; // @offset $29
+    StrengthShipWithPlayer: TGreetingMask; // @offset $2A
+    Goods: Byte; // @offset $2B
+    ShipGoodsCnt: TGreetingMask; // @offset $2C
+    PlayerGoodsCnt: TGreetingMask; // @offset $2D
+    ShipHaveGoods: TGreetingCondition; // @offset $2E
+    PlayerHaveGoods: TGreetingCondition; // @offset $2F
+    ShipGoodsTypeCnt: TGreetingCountMask; // @offset $30
+    PlayerGoodsTypeCnt: TGreetingCountMask; // @offset $32
+    ShipMayScanPlayer: TGreetingCondition; // @offset $34
+    Gap35: array[0..0] of Byte; { @offset 53 }
+    RangerInCurStar: TGreetingCountMask; // @offset $36
+    PirateInCurStar: TGreetingCountMask; // @offset $38
+    KlingInCurStar: TGreetingCountMask; // @offset $3A
+    WarriorInCurStar: TGreetingCountMask; // @offset $3C
+    TransportInCurStar: TGreetingCountMask; // @offset $3E
+    LastPlanetRace: TOwnerMask; // @offset $40
+    LastPlanetRelations: TRelationLevels; // @offset $41
+    LastPlanetGoodsCnt: TGreetingMask; // @offset $42
+    LastPlanetGoodsSale: TGreetingMask; // @offset $43
+    LastPlanetGoodsBuy: TGreetingMask; // @offset $44
+    LastPlanetIsHomePlanet: TGreetingCondition; // @offset $45
+    LastPlanetRaceIsShipRace: TGreetingCondition; // @offset $46
+    LastPlanetRaceIsPlayerRace: TGreetingCondition; // @offset $47
+    LastPlanetEconomy: TPlanetEconomies; // @offset $48
+    LastPlanetGovernment: TPlanetGovernments; // @offset $49
+    LastPlanetInCurStar: TGreetingCondition; // @offset $4A
+    Gap4B: array[0..0] of Byte; { @offset 75 }
+    LastPlanetDistToShipInTurn: TGreetingCountMask; // @offset $4C
+    RangerInLastPlanetStar: TGreetingCountMask; // @offset $4E
+    PirateInLastPlanetStar: TGreetingCountMask; // @offset $50
+    KlingInLastPlanetStar: TGreetingCountMask; // @offset $52
+    WarriorInLastPlanetStar: TGreetingCountMask; // @offset $54
+    TransportInLastPlanetStar: TGreetingCountMask; // @offset $56
+    ToPlanetRace: TOwnerMask; // @offset $58
+    ToPlanetRelations: TRelationLevels; // @offset $59
+    ToPlanetGoodsCnt: TGreetingMask; // @offset $5A
+    ToPlanetGoodsSale: TGreetingMask; // @offset $5B
+    ToPlanetGoodsBuy: TGreetingMask; // @offset $5C
+    ToPlanetIsHomePlanet: TGreetingCondition; // @offset $5D
+    ToPlanetRaceIsShipRace: TGreetingCondition; // @offset $5E
+    ToPlanetRaceIsPlayerRace: TGreetingCondition; // @offset $5F
+    ToPlanetEconomy: TPlanetEconomies; // @offset $60
+    ToPlanetGovernment: TPlanetGovernments; // @offset $61
+    ToPlanetIsLastPlanet: TGreetingCondition; // @offset $62
+    ToPlanetRaceIsLastPlanetRace: TGreetingCondition; // @offset $63
+    HomePlanetInToStar: TGreetingCondition; // @offset $64
+    HomePlanetInCurStar: TGreetingCondition; // @offset $65
+    ToStarControlByKling: TGreetingCondition; // @offset $66
+    ToStarInBattle: TGreetingCondition; // @offset $67
+    RangerInToStar: TGreetingCountMask; // @offset $68
+    PirateInToStar: TGreetingCountMask; // @offset $6A
+    KlingInToStar: TGreetingCountMask; // @offset $6C
+    WarriorInToStar: TGreetingCountMask; // @offset $6E
+    TransportInToStar: TGreetingCountMask; // @offset $70
+    ItemType: WideString; // @offset $74
+    ShipNeedInItem: TGreetingCondition; // @offset $78
+    ToShipType: TGreetingShipCategories; // @offset $79
+    ToShipRace: TOwnerMask; // @offset $7A
+    ToShipInPlanet: TGreetingCondition; // @offset $7B
+    ToShipBad: TGreetingCondition; // @offset $7C
+    ToShipRelations: TRelationLevels; // @offset $7D
+    RankShipWithPlayerExtra: TGreetingMask; // @offset $7E Second field loaded from RankShipWithPlayer; the normal-ship consumer compares PirateRank.
+    PlayerPirateRank: TGreetingMask; // @offset $7F
+    Female: Byte; // @offset $80
+    ToStarControlByPirates: TGreetingCondition; // @offset $81
+    PirateClanInCurStar: TGreetingCountMask; // @offset $82
+    PirateClanInToStar: TGreetingCountMask; // @offset $84
+    CoalitionAlreadyDefeated: TGreetingCondition; // @offset $86
+    DominatorsAlreadyDefeated: TGreetingCondition; // @offset $87
   end;
 
   // Three-valued predicates preserve each rule's omitted-field default.
-  // Native record RTTI at $526924.
   TGovGreetingsInfo = record // @size $44
     Name: WideString; // @offset $00
     Priority: Integer; // @offset $04
@@ -495,24 +429,21 @@ type
     PlayerPirateRank: TGreetingMask; // @offset $41
   end;
 
-  // Native record RTTI at $52694C.
   TPlanetAdvtUnit = record // @size $14
     Name: WideString; // @offset $00
     Image1: WideString; // @offset $04
     Image2: WideString; // @offset $08
     War: Integer; // @offset $0C Clamped to -1..1.
-    Goods: Byte; // @offset $10 0..7, or UnspecifiedGoods when absent/unrecognized.
+    Goods: Byte; // @offset $10 0..7, or goods_unspecified when absent/unrecognized.
     Owner: TOwnerMask; // @offset $11
   end;
 
-  // Native RTTI at $5269A8 names TPlanetAdvtList: a weighted advert sequence.
-  // Field-only object preserves anonymous numbering; original record/object syntax is uncertain.
+  // Weighted planet advert sequence.
   TPlanetAdvtList = object // @size $08
     Weight: Integer; // @offset $00 Numeric PlanetAdvt.List parameter name; weighted selection in TPlanetSE.StartRandomSurfaceAnimation.
     Indices: array of Integer; // @offset $04
   end;
 
-  // Native record RTTI at $526A18.
   TPlanetAdvtGroup = record // @size $18
     Image1: WideString; // @offset $00
     Image2: WideString; // @offset $04
@@ -521,18 +452,57 @@ type
     Lists: array of TPlanetAdvtList; // @offset $14
   end;
 
-  PPlanetAdvertDefinition = ^TPlanetAdvtGroup;
+var
+  ShipGreetingDefinitions: array of TShipGreetingsInfo; // @addr $81CE60
+  ShipGreetingCount: Integer; // @addr $81CE64
+  GovernmentGreetingDefinitions: array of TGovGreetingsInfo; // @addr $81CE68
+  GovernmentGreetingCount: Integer; // @addr $81CE6C
+  PlanetAdvertDefinitions: array of TPlanetAdvtGroup; // @addr $81CE70
+procedure InitializeScriptHostRuntime; // @addr 0x00790794
+procedure FinalizeScriptHostRuntime; // @addr 0x007908D4
+procedure InitializeGlobalUiRuntime; // @addr 0x00790B70
+function FindMessageLoop(Name: WideString): TMessageLoopGI; // @addr 0x007954B0 @note "Case-sensitive; returns nil when absent."
+procedure FinalizeGlobalUiRuntime; // @addr 0x00795544
+procedure ResetScriptHostRuntimeState; // @addr 0x00795BF8
+procedure RecreateSpaceProcess(const ConfigName: WideString); // @addr $795DD8
+procedure RunMainScreenStateLoop; // @addr 0x00795E0C @note "Consumes RequestedScreenId before each run; zero ends dispatch. StarMap, Film and arcade battle use RunContinuous."
 
-var
-  ShipGreetingDefinitions: array of TShipGreetingsInfo; // @addr $88A774
-var
-  ShipGreetingCount: Integer; // @addr $88A778
-  GovernmentGreetingDefinitions: array of TGovGreetingsInfo; // @addr $88A77C
-var
-  GovernmentGreetingCount: Integer; // @addr $88A780
-  PlanetAdvertDefinitions: array of TPlanetAdvtGroup; // @addr $88A784
+procedure SwapTurnFilms; // @addr $795E8C Exchanges the producer and playback films.
+procedure ClearPersistentPlayerMessages; // @addr 0x0079615C
+function CountPersistentPlayerMessages: Integer; // @addr 0x007961C4
+function IsPersistentPlayerMessageQueued(MessageEntry: TMessagePlayer; SkipLock: Boolean): Boolean; // @addr 0x0079621C
+procedure RemovePersistentPlayerMessage(MessageEntry: TMessagePlayer; SkipLock: Boolean); // @addr 0x00796294 @note "Requires a queued node; unlinks and frees it."
+function RemovePlayerMessagesExceptKinds(Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): Boolean; // @addr $796328 @ida "bool __usercall $name@<al>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Returns whether any queued message was removed.
+function FindPlayerBubbleByText(const Text: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x007963E4 @note "Returns a borrowed queue node or nil."
+function FindPlayerBubbleByKey(const Key: WideString; SkipLock: Boolean): TMessagePlayer; // @addr 0x0079646C @note "Returns a borrowed queue node or nil."
+procedure RemovePlayerBubbleByKey(const Key: WideString); // @addr 0x007964F4 @note "Removes only the first exact match."
+procedure RemovePlayerBubblePages(const Prefix: WideString; FirstPage: Integer); // @addr $7965A0 @note "Removes matching prefix keys whose integer suffix is at least FirstPage; leaves unnumbered keys alone."
+function FindPlayerMessageExceptKinds(const Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): TMessagePlayer; // @addr $7966D0 @ida "TMessagePlayer *__usercall $name@<eax>(unsigned __int16 *Key@<eax>, unsigned __int16 ExcludedKinds@<dx>, bool SkipLock@<cl>);" Key is an optional substring; returned queue node is borrowed.
+function CreatePersistentPlayerMessage: TMessagePlayer; // @addr 0x00796778 @note "Appends a new node owned by the global message queue."
+function AddOrUpdatePlayerBubble(Kind: TPlayerMessageKind; Turn: Integer; const Text: WideString; const Key: WideString): TMessagePlayer; // @addr 0x0079680C @note "Returns a borrowed queue node. An existing key updates kind/turn and nonempty text; otherwise an exact text match is returned unchanged."
+procedure PruneExpiredPersistentPlayerMessages; // @addr 0x00796948
+function FindScriptTemplateIndex(const Name: WideString): Integer; // @addr $796AB4 @note "Case-sensitive; returns -1 when absent. Requires the template list. Native callers include UI loading and script builtins."
 
+procedure CollectInactiveScriptTemplates(Dest: TList); // @addr $796AF8 @note "Clears Dest, borrows templates with ActiveScriptIndex < 0, then performs twice Count seeded swaps. Chaotic RNG mode ignores the seeds."
+function ShowPlayerTipOnce(Index: Integer): Boolean; // @addr $796BF0 @note "Sets the shown bit and enqueues localized Tips.00-style player text; returns whether a new tip was shown."
+function HasShownPlayerTip(Index: Integer): Boolean; // @addr $796D38
+
+function SelectSpaceImageTemplateFromSeed(Kind: Integer; Seed: Cardinal): Integer; // @addr $796D48 @note "Weighted selection restricted to Kind; returns 0 if no weight is available."
+function SelectSpaceImageTemplate(Kind: Integer): Integer; // @addr $796DE4
+procedure HandleRuntimeExitCheck1; // @addr $796E00 @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
+procedure HandleRuntimeExitCheck2; // @addr $796E0C @note "Retained empty ExitScreenLoop test; assigned by Rangers.start to an otherwise unread hook."
+function ParseRobotMapRaceMask(Text: WideString): TOwnerMask; // @addr $796E18 @ida "unsigned __int8 __usercall $name@<al>(unsigned __int16 *Text@<eax>);"
+procedure InitializeRobotMapDefinitions; // @addr $797040
+function FindRobotMapById(MapId: Integer): Integer; // @addr $797880 Returns -1 for an unknown map.
+function FindPlanetSpaceTemplateIndex(Style: Integer; StyleVariant: Integer): Integer; // @addr $7978B4 @note "Raises when no template matches the two SE.Planet.Style values."
+procedure InitializeShipGreetingDefinitions; // @addr $797958
+procedure InitializeGovernmentGreetingDefinitions; // @addr $79D8F4
+procedure InitializePlanetAdvertDefinitions; // @addr $7A081C
+function GetInnermostScreenLoop: TMessageLoopGI; // @addr $7A1170 Follows ChildLoop from the current registered screen.
+
+{$IFDEF DECOMP_METADATA}
 type
+  TPlayerMessagePresentations = array[TPlayerMessageKind] of TMessagePlayerTypeGraph;
   TGovernmentGreetingDefinitions = array of TGovGreetingsInfo;
 
   TShipGreetingDefinitions = array of TShipGreetingsInfo;
@@ -548,15 +518,16 @@ type
   TRobotMapDefinitions = array of TRobotMap;
 
   TPlanetSpaceTemplates = array of TPlanetSpaceTemplate;
+{$ENDIF}
 
 implementation
 
-// @unit-initialization $87784C
-// @unit-finalization $538C4C
+// @unit-initialization $8079C8
+// @unit-finalization $7A1190
 
 uses aPacket, aSaveLoad, aScript, aPath, Robot, aConst, aPlayer, GI_Main, PopUp, EC_CacheGAI, EC_Thread, EC_Cache, aGalaxy, aMyFunction, EC_BlockPar, GR_Main, EC_Str, GlobalsV, Math, SysUtils, Windows, ab_Global;
 
-{ @routine $526AC4 InitializeScriptHostRuntime }
+{ @routine $790794 InitializeScriptHostRuntime }
 procedure InitializeScriptHostRuntime;
 begin
   PersistentPlayerMessageLock := TCriticalSection.Create;
@@ -569,20 +540,20 @@ begin
   ScriptUiRequestEvent := CreateEvent(nil, True, False, nil);
   ScriptUiAbortEvent := CreateEvent(nil, True, False, nil);
   TurnCalculationThread := TThreadCalc.Create;
-  TurnCalculationThread.SetPriority(2);
+  TurnCalculationThread.SetPriority(priority_below_normal);
   ScriptTemplates := TList.Create;
   GlobalScriptVariables := TVarArrayEC.Create;
   SharedScriptVariables := TVarArrayEC.Create;
-  GlobalScriptVariables.Add('GRunFrom', vkInt).SetInt(0);
-  GlobalScriptVariables.Add('GRunStar', vkDword).SetInt(0);
+  GlobalScriptVariables.Add('GRunFrom', value_int32).SetInt(0);
+  GlobalScriptVariables.Add('GRunStar', value_uint32).SetInt(0);
   InitializeScriptEngine;
 end;
-{ @end $526AC4 }
+{ @end $790794 }
 
-{ @routine $526C04 FinalizeScriptHostRuntime }
+{ @routine $7908D4 FinalizeScriptHostRuntime }
 procedure FinalizeScriptHostRuntime;
 var
-  Race: TOwnerId; Kind: THullType; KlingKind: TKlingType;
+  Race: TOwnerId; Kind: THullType; KlingKind: TDominatorKind;
   Item: TObject;
   Index: Integer;
 begin
@@ -632,16 +603,16 @@ begin
     CloseHandle(ScriptUiAbortEvent);
     ScriptUiAbortEvent := 0;
   end;
-  for Race := oiMaloc to oiPirate do
+  for Race := owner_maloc to owner_pirate do
   begin
-    for Kind := htRanger to htDiplomat do
+    for Kind := hull_ranger to hull_diplomat do
       if RaceShipTemplates[Race, Kind] <> nil then
         ReleaseSpaceObject(RaceShipTemplates[Race, Kind]);
     if PirateClanShipTemplates[Race] <> nil then
       ReleaseSpaceObject(PirateClanShipTemplates[Race]);
   end;
-  for KlingKind := Low(TKlingType) to High(TKlingType) do
-    if KlingKind <> ktBoss then
+  for KlingKind := Low(TDominatorKind) to High(TDominatorKind) do
+    if KlingKind <> dominator_boss then
     begin
       if BlazerShipTemplates[KlingKind] <> nil then ReleaseSpaceObject(BlazerShipTemplates[KlingKind]);
       if KellerShipTemplates[KlingKind] <> nil then ReleaseSpaceObject(KellerShipTemplates[KlingKind]);
@@ -664,14 +635,14 @@ begin
     PersistentPlayerMessageLock := nil;
   end;
 end;
-{ @end $526C04 }
+{ @end $7908D4 }
 
 var
-  ScriptVariableTypeNames: array[0..10] of WideString = (
+  ScriptVariableTypeNames: TScriptVariableTypeNames = (
     'Unknown', 'Int', 'DW', 'Float', 'Str', 'ExternFun', 'LibraryFun',
-    'Fun', 'Class', 'Array', 'Ref'); // @addr $87AEA8 Native initialization descriptors at $538D8C..$538DDC.
+    'Fun', 'Class', 'Array', 'Ref'); // @addr $812E90
 
-{ @routine $526F10 InitializeGlobalUiRuntime }
+{ @routine $790B70 InitializeGlobalUiRuntime }
 procedure InitializeGlobalUiRuntime;
 var
   Race: TOwnerId;
@@ -679,7 +650,7 @@ var
   SatelliteTemplate: TSputnikTempl;
   PlanetTemplate: TPlanetTempl;
   Section: TBlockParEC;
-  KlingKind: TKlingType; Kind: THullType;
+  KlingKind: TDominatorKind; Kind: THullType;
   ScriptTemplate: TScriptTemplUnit;
   Text, WarningText: WideString;
   ShipBlock: TBlockParEC;
@@ -783,13 +754,13 @@ begin
   if UserSettingsConfig.CountParamsByPath('StaticBackground') > 0 then
     StaticBackground := ParseEnabledNameGI(UserSettingsConfig.GetParamByPathOrMarker('StaticBackground'));
   if UserSettingsConfig.CountParamsByPath('ScrollTime') > 0 then
-    ScrollTime := StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('ScrollTime')));
+    ScrollTime := StrToInt(UserSettingsConfig.GetParamByPathOrMarker('ScrollTime'));
   if UserSettingsConfig.CountParamsByPath('ScrollStep') > 0 then
-    ScrollStep := StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('ScrollStep')));
+    ScrollStep := StrToInt(UserSettingsConfig.GetParamByPathOrMarker('ScrollStep'));
   if UserSettingsConfig.CountParamsByPath('ScrollSense') > 0 then
-    ScrollSense := StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('ScrollSense')));
+    ScrollSense := StrToInt(UserSettingsConfig.GetParamByPathOrMarker('ScrollSense'));
   if UserSettingsConfig.CountParamsByPath('FilmSpeed') > 0 then
-    FilmSpeed := StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('FilmSpeed')));
+    FilmSpeed := StrToInt(UserSettingsConfig.GetParamByPathOrMarker('FilmSpeed'));
   ScrollInteriorRect := Classes.Rect(ScrollSense, ScrollSense, GameScreenWidth - ScrollSense, GameScreenHeight - ScrollSense);
   if not IsInstallFeatureEnabled('AnimGov') then AnimGov := 0;
   if not IsInstallFeatureEnabled('AnimCaptain') then AnimCaptain := False;
@@ -799,13 +770,13 @@ begin
     SkipIntro := True;
   end;
   if UserSettingsConfig.CountParamsByPath('BGOCount') > 0 then
-    BGOCount := StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('BGOCount')));
+    BGOCount := StrToInt(UserSettingsConfig.GetParamByPathOrMarker('BGOCount'));
   if UserSettingsConfig.CountParamsByPath('BGOTime') > 0 then
-    BGOTime := StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('BGOTime')));
+    BGOTime := StrToInt(UserSettingsConfig.GetParamByPathOrMarker('BGOTime'));
   if UserSettingsConfig.CountParamsByPath('MaxFilmStepSkip') > 0 then
-    MaxFilmStepSkip := StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('MaxFilmStepSkip')));
+    MaxFilmStepSkip := StrToInt(UserSettingsConfig.GetParamByPathOrMarker('MaxFilmStepSkip'));
   if UserSettingsConfig.CountParamsByPath('CountFilmSave') > 0 then
-    FilmHistoryLimit := Max(1, StrToInt(AnsiString(UserSettingsConfig.GetParamByPathOrMarker('CountFilmSave'))));
+    FilmHistoryLimit := Max(1, StrToInt(UserSettingsConfig.GetParamByPathOrMarker('CountFilmSave')));
   if UserSettingsConfig.CountParamsByPath('SputnikShow') > 0 then
     SputnikShow := ParseEnabledNameGI(UserSettingsConfig.GetParamByPathOrMarker('SputnikShow'));
   if UserSettingsConfig.CountParamsByPath('SpaceImage') > 0 then
@@ -879,14 +850,14 @@ begin
   if ReloadScriptTemplates then
   begin
     Section := GameDataConfig.GetBlockByPath('Script');
-    Count := Section.GetParamCount;
+    Count := Section.ParamCount;
     for Index := 0 to Count - 1 do
     begin
-      if FindScriptTemplateIndex(Section.GetParamName(Index)) >= 0 then
+      if FindScriptTemplateIndex(Section.ParamNames[Index]) >= 0 then
         raise Exception.Create('Script name not unique');
       ScriptTemplate := TScriptTemplUnit.Create;
-      ScriptTemplate.Name := Section.GetParamName(Index);
-      Text := Section.GetParamValue(Index);
+      ScriptTemplate.Name := Section.ParamNames[Index];
+      Text := Section.ParamValues[Index];
       ScriptTemplate.ClassId := ExtractDigitsToIntW(ExtractDelimitedPartW(Text, 0, ','));
       ScriptTemplate.FileName := ExtractDelimitedPartW(Text, 1, ',');
       ScriptTemplates.Add(ScriptTemplate);
@@ -901,28 +872,28 @@ begin
         if Variable.RealVType <> Other.RealVType then
         begin
           WarningText := 'Warning! Mismatching global variables with same name <' + Variable.Name + '> found! Types are ' +
-            ScriptVariableTypeNames[Ord(Variable.RealVType)] + ' and ' +
-            ScriptVariableTypeNames[Ord(Other.RealVType)];
-          if Variable.RealVType = vkEmpty then
+            ScriptVariableTypeNames[Variable.RealVType] + ' and ' +
+            ScriptVariableTypeNames[Other.RealVType];
+          if Variable.RealVType = value_empty then
           begin
-            WarningText := WarningText + ', ' + ScriptVariableTypeNames[Ord(Variable.RealVType)] + ' will be discarded';
+            WarningText := WarningText + ', ' + ScriptVariableTypeNames[Variable.RealVType] + ' will be discarded';
             GlobalScriptVariables.Remove(Variable);
           end
           else
           begin
-            WarningText := WarningText + ', ' + ScriptVariableTypeNames[Ord(Other.RealVType)] + ' will be discarded';
+            WarningText := WarningText + ', ' + ScriptVariableTypeNames[Other.RealVType] + ' will be discarded';
             GlobalScriptVariables.Remove(Other);
           end;
-          AppendLogLineThreadSafe(AnsiString(WarningText));
+          AppendLogLineThreadSafe(WarningText);
         end
         else
         begin
-          if Variable.EqualsValue(Other) or not (Variable.RealVType in [vkInt, vkDword, vkFloat, vkString]) then
+          if Variable.EqualsValue(Other) or not (Variable.RealVType in [value_int32, value_uint32, value_float64, value_string]) then
             GlobalScriptVariables.Remove(Other)
           else
           begin
             WarningText := 'Warning! Mismatching global variables with same name <' + Variable.Name + '> found! Initial values are ' +
-              Variable.GetString + ' and ' + Other.GetString + '. Value ' + Variable.GetString + ' will be used';
+              Variable.AsString + ' and ' + Other.AsString + '. Value ' + Variable.AsString + ' will be used';
             GlobalScriptVariables.Remove(Other);
           end;
         end;
@@ -931,32 +902,32 @@ begin
   end;
   if ReloadScriptTemplates then
   begin
-    for Race := oiMaloc to oiPirate do
+    for Race := owner_maloc to owner_pirate do
     begin
       ShipBlock := GameDataConfig.GetBlockByPath('SE.Ship').FindBlock(OwnerInfo[Race].InternalName);
-      for Kind := htRanger to htDiplomat do RaceShipTemplates[Race, Kind] := nil;
+      for Kind := hull_ranger to hull_diplomat do RaceShipTemplates[Race, Kind] := nil;
       PirateClanShipTemplates[Race] := nil;
       if ShipBlock <> nil then
       begin
         if ShipBlock.CountBlocks('Ranger') > 0 then
-          RetainSpaceObject(RaceShipTemplates[Race, htRanger], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Ranger', Classes.Point(0, 0)));
+          RetainSpaceObject(RaceShipTemplates[Race, hull_ranger], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Ranger', Classes.Point(0, 0)));
         if ShipBlock.CountBlocks('Warrior') > 0 then
-          RetainSpaceObject(RaceShipTemplates[Race, htWarrior], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Warrior', Classes.Point(0, 0)));
+          RetainSpaceObject(RaceShipTemplates[Race, hull_warrior], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Warrior', Classes.Point(0, 0)));
         if ShipBlock.CountBlocks('Pirate') > 0 then
-          RetainSpaceObject(RaceShipTemplates[Race, htPirate], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Pirate', Classes.Point(0, 0)));
+          RetainSpaceObject(RaceShipTemplates[Race, hull_pirate], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Pirate', Classes.Point(0, 0)));
         if ShipBlock.CountBlocks('Transport') > 0 then
-          RetainSpaceObject(RaceShipTemplates[Race, htTransport], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Transport', Classes.Point(0, 0)));
+          RetainSpaceObject(RaceShipTemplates[Race, hull_transport], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Transport', Classes.Point(0, 0)));
         if ShipBlock.CountBlocks('Liner') > 0 then
-          RetainSpaceObject(RaceShipTemplates[Race, htLiner], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Liner', Classes.Point(0, 0)));
+          RetainSpaceObject(RaceShipTemplates[Race, hull_liner], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Liner', Classes.Point(0, 0)));
         if ShipBlock.CountBlocks('Diplomat') > 0 then
-          RetainSpaceObject(RaceShipTemplates[Race, htDiplomat], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Diplomat', Classes.Point(0, 0)));
+          RetainSpaceObject(RaceShipTemplates[Race, hull_diplomat], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.Diplomat', Classes.Point(0, 0)));
         if ShipBlock.CountBlocks('PirateClan') > 0 then
           RetainSpaceObject(PirateClanShipTemplates[Race], CreateSpaceObjectByName('Ship2', 'Ship.' + OwnerInfo[Race].InternalName + '.PirateClan', Classes.Point(0, 0)));
       end;
     end;
     Index := 1;
-    for KlingKind := Low(TKlingType) to High(TKlingType) do
-      if KlingKind <> ktBoss then
+    for KlingKind := Low(TDominatorKind) to High(TDominatorKind) do
+      if KlingKind <> dominator_boss then
       begin
         RetainSpaceObject(BlazerShipTemplates[KlingKind], CreateSpaceObjectByName('Ship2', WideString('Ship.Blazer.B' + IntToStr(Index)), Classes.Point(0, 0)));
         RetainSpaceObject(KellerShipTemplates[KlingKind], CreateSpaceObjectByName('Ship2', WideString('Ship.Keller.K' + IntToStr(Index)), Classes.Point(0, 0)));
@@ -964,144 +935,142 @@ begin
         Inc(Index);
       end;
   end;
-  Count := GameDataConfig.GetBlockByPath('SE.Planet').GetBlockCount;
+  Count := GameDataConfig.GetBlockByPath('SE.Planet').BlockCount;
   for Index := 0 to Count - 1 do
   begin
-    Section := GameDataConfig.GetBlockByPath('SE.Planet').GetBlockByIndex(Index);
+    Section := GameDataConfig.GetBlockByPath('SE.Planet').Blocks[Index];
     if Section.CountParams('Image') <= 0 then Dec(Count);
   end;
   SetLength(PlanetSpaceTemplates, Count);
-  Count := GameDataConfig.GetBlockByPath('SE.Planet').GetBlockCount;
+  Count := GameDataConfig.GetBlockByPath('SE.Planet').BlockCount;
   TemplateIndex := 0;
   for Index := 0 to Count - 1 do
   begin
-    Section := GameDataConfig.GetBlockByPath('SE.Planet').GetBlockByIndex(Index);
-    if Section.CountParams('Image') > 0 then
+    Section := GameDataConfig.GetBlockByPath('SE.Planet').Blocks[Index];
+    if Section.CountParams('Image') <= 0 then Continue;
+    RetainSpaceObject(PlanetSpaceTemplates[TemplateIndex].SpaceObject,
+      CreateSpaceObjectByName('Planet', 'Planet.' + GameDataConfig.GetBlockByPath('SE.Planet').BlockNames[Index], Classes.Point(0, 0)));
+    PlanetSpaceTemplates[TemplateIndex].Radius := StrToInt(Section.Params['Radius']);
+    PlanetSpaceTemplates[TemplateIndex].Style := 0;
+    PlanetSpaceTemplates[TemplateIndex].StyleVariant := 0;
+    if Section.CountParams('Style') > 0 then
     begin
-      RetainSpaceObject(PlanetSpaceTemplates[TemplateIndex].SpaceObject,
-        CreateSpaceObjectByName('Planet', 'Planet.' + GameDataConfig.GetBlockByPath('SE.Planet').GetBlockNameByIndex(Index), Classes.Point(0, 0)));
-      PlanetSpaceTemplates[TemplateIndex].Radius := StrToInt(AnsiString(Section.GetParam('Radius')));
-      PlanetSpaceTemplates[TemplateIndex].Style := 0;
-      PlanetSpaceTemplates[TemplateIndex].StyleVariant := 0;
-      if Section.CountParams('Style') > 0 then
-      begin
-        Text := Section.GetParam('Style');
-        PlanetSpaceTemplates[TemplateIndex].Style := ExtractDigitsToIntW(ExtractDelimitedPartW(Text, 0, ','));
-        if CountDelimitedPartsW(Text, ',') >= 2 then
-          PlanetSpaceTemplates[TemplateIndex].StyleVariant := ExtractDigitsToIntW(ExtractDelimitedPartW(Text, 1, ','));
-      end;
-      Inc(TemplateIndex);
+      Text := Section.Params['Style'];
+      PlanetSpaceTemplates[TemplateIndex].Style := ExtractDigitsToIntW(ExtractDelimitedPartW(Text, 0, ','));
+      if CountDelimitedPartsW(Text, ',') >= 2 then
+        PlanetSpaceTemplates[TemplateIndex].StyleVariant := ExtractDigitsToIntW(ExtractDelimitedPartW(Text, 1, ','));
     end;
+    Inc(TemplateIndex);
   end;
   PopupController := TfPopUpController.Create;
   LoadScreen := TfLoad.Create;
-  RegisteredScreens[screenLoad] := LoadScreen;
+  RegisteredScreens[screen_asset_loading] := LoadScreen;
   LoadScreen.InitializeFromConfig(UiStyleConfig, 'Load', True);
   LoadScreen.InitializeLayout;
   MainMenuScreen := TfMainForm.Create;
-  RegisteredScreens[screenMainMenu] := MainMenuScreen;
+  RegisteredScreens[screen_main_menu] := MainMenuScreen;
   MainMenuScreen.InitializeFromConfig(UiStyleConfig, 'MainForm', True);
   PlanetQuestScreen := TfPlanetQuest.Create;
-  RegisteredScreens[screenPlanetQuest] := PlanetQuestScreen;
+  RegisteredScreens[screen_text_quest] := PlanetQuestScreen;
   PlanetQuestScreen.InitializeFromConfig(UiStyleConfig, 'PlanetQuest', True);
   GameLoadScreen := TfGameLoad.Create;
-  RegisteredScreens[screenGameLoad] := GameLoadScreen;
+  RegisteredScreens[screen_save_loading] := GameLoadScreen;
   GameLoadScreen.InitializeFromConfig(UiStyleConfig, 'GameLoad', True);
   NewGameScreen := TfGameSettings2.Create;
-  RegisteredScreens[screenNewGame] := NewGameScreen;
+  RegisteredScreens[screen_new_game] := NewGameScreen;
   NewGameScreen.InitializeFromConfig(UiStyleConfig, 'GameSettings', True);
   IntroductionScreen := TfIntroduction.Create;
-  RegisteredScreens[screenIntroduction] := IntroductionScreen;
+  RegisteredScreens[screen_introduction] := IntroductionScreen;
   IntroductionScreen.InitializeFromConfig(UiStyleConfig, 'Introduction', True);
   HangarScreen := TfHangar.Create;
-  RegisteredScreens[screenHangar] := HangarScreen;
+  RegisteredScreens[screen_hangar] := HangarScreen;
   HangarScreen.InitializeFromConfig(UiStyleConfig, 'Hangar', True);
   PlanetScreen := TfPlanet.Create;
-  RegisteredScreens[screenPlanet] := PlanetScreen;
+  RegisteredScreens[screen_planet] := PlanetScreen;
   PlanetScreen.InitializeFromConfig(UiStyleConfig, 'Planet', True);
   UninhabitedPlanetScreen := TfPlanetNO.Create;
-  RegisteredScreens[screenPlanetNO] := UninhabitedPlanetScreen;
+  RegisteredScreens[screen_uninhabited_planet] := UninhabitedPlanetScreen;
   UninhabitedPlanetScreen.InitializeFromConfig(UiStyleConfig, 'PlanetNO', True);
   RuinsTalkScreen := TfRuinsTalk.Create;
-  RegisteredScreens[screenRuinsTalk] := RuinsTalkScreen;
+  RegisteredScreens[screen_ruins_talk] := RuinsTalkScreen;
   RuinsTalkScreen.InitializeFromConfig(UiStyleConfig, 'RuinsTalk', True);
   ArcadeBattleScreen := TfAB.Create;
-  RegisteredScreens[screenArcadeBattle] := ArcadeBattleScreen;
+  RegisteredScreens[screen_arcade_battle] := ArcadeBattleScreen;
   ArcadeBattleScreen.InitializeFromConfig(UiStyleConfig, 'AB', True);
   GovernmentScreen := TfGov.Create;
-  RegisteredScreens[screenGovernment] := GovernmentScreen;
+  RegisteredScreens[screen_government] := GovernmentScreen;
   GovernmentScreen.InitializeFromConfig(UiStyleConfig, 'Gov', True);
   InfoScreen := TfInfo.Create;
-  RegisteredScreens[screenInfo] := InfoScreen;
+  RegisteredScreens[screen_info] := InfoScreen;
   InfoScreen.InitializeFromConfig(UiStyleConfig, 'Info', True);
   RangerRatingScreen := TfRating2.Create;
-  RegisteredScreens[screenRating] := RangerRatingScreen;
+  RegisteredScreens[screen_ranger_ranking] := RangerRatingScreen;
   RangerRatingScreen.InitializeFromConfig(UiStyleConfig, 'Rating', True);
   RewardsScreen := TfRewards.Create;
-  RegisteredScreens[screenRewards] := RewardsScreen;
+  RegisteredScreens[screen_rewards] := RewardsScreen;
   RewardsScreen.InitializeFromConfig(UiStyleConfig, 'Rewards', True);
   ShipScreen := TfShip2.Create;
-  RegisteredScreens[screenShip] := ShipScreen;
+  RegisteredScreens[screen_ship] := ShipScreen;
   ShipScreen.InitializeFromConfig(UiStyleConfig, 'Ship', True);
   TalkScreen := TfTalk.Create;
-  RegisteredScreens[screenTalk] := TalkScreen;
+  RegisteredScreens[screen_talk] := TalkScreen;
   TalkScreen.InitializeFromConfig(UiStyleConfig, 'Talk', True);
   ScannerScreen := TfScaner.Create;
-  RegisteredScreens[screenScanner] := ScannerScreen;
+  RegisteredScreens[screen_scanner] := ScannerScreen;
   ScannerScreen.InitializeFromConfig(UiStyleConfig, 'Scaner', True);
   StarMapScreen := TfStarMap.Create;
-  RegisteredScreens[screenStarMap] := StarMapScreen;
+  RegisteredScreens[screen_star_map] := StarMapScreen;
   StarMapScreen.InitializeFromConfig(UiStyleConfig, 'StarMap', True);
   FilmScreen := TfFilm.Create;
-  RegisteredScreens[screenFilm] := FilmScreen;
+  RegisteredScreens[screen_turn_replay] := FilmScreen;
   FilmScreen.InitializeFromConfig(UiStyleConfig, 'Film', True);
   GalaxyScreen := TfGalaxy2.Create;
-  RegisteredScreens[screenGalaxy] := GalaxyScreen;
+  RegisteredScreens[screen_galaxy_map] := GalaxyScreen;
   GalaxyScreen.InitializeFromConfig(UiStyleConfig, 'Galaxy', True);
   JumpScreen := TfJump.Create;
-  RegisteredScreens[screenJump] := JumpScreen;
+  RegisteredScreens[screen_jump] := JumpScreen;
   JumpScreen.InitializeFromConfig(UiStyleConfig, 'Jump', True);
   EquipmentShopScreen := TfEquipmentShop.Create;
-  RegisteredScreens[screenEquipmentShop] := EquipmentShopScreen;
+  RegisteredScreens[screen_equipment_shop] := EquipmentShopScreen;
   EquipmentShopScreen.InitializeFromConfig(UiStyleConfig, 'EquipmentShop', True);
   GoodsShopScreen := TfGoodsShop2.Create;
-  RegisteredScreens[screenGoodsShop] := GoodsShopScreen;
+  RegisteredScreens[screen_goods_shop] := GoodsShopScreen;
   GoodsShopScreen.InitializeFromConfig(UiStyleConfig, 'GoodsShop', True);
   SaveManagerScreen := TfSaveManager.Create;
-  RegisteredScreens[screenSaveManager] := SaveManagerScreen;
+  RegisteredScreens[screen_save_manager] := SaveManagerScreen;
   SaveManagerScreen.InitializeFromConfig(UiStyleConfig, 'SaveManager', True);
   GameMenuScreen := TfGameMenu.Create;
-  RegisteredScreens[screenGameMenu] := GameMenuScreen;
+  RegisteredScreens[screen_game_menu] := GameMenuScreen;
   GameMenuScreen.InitializeFromConfig(UiStyleConfig, 'GameMenu', True);
   SettingsScreen := TfCfgSettings.Create;
-  RegisteredScreens[screenSettings] := SettingsScreen;
+  RegisteredScreens[screen_settings] := SettingsScreen;
   SettingsScreen.InitializeFromConfig(UiStyleConfig, 'CfgSettings', True);
   GameEndScreen := TfGameEnd.Create;
-  RegisteredScreens[screenGameEnd] := GameEndScreen;
+  RegisteredScreens[screen_game_end] := GameEndScreen;
   GameEndScreen.InitializeFromConfig(UiStyleConfig, 'GameEnd', True);
   AboutScreen := TfAbout.Create;
-  RegisteredScreens[screenAbout] := AboutScreen;
+  RegisteredScreens[screen_about] := AboutScreen;
   AboutScreen.InitializeFromConfig(UiStyleConfig, 'About', True);
   ScoreScreen := TfScore.Create;
-  RegisteredScreens[screenScores] := ScoreScreen;
+  RegisteredScreens[screen_scores] := ScoreScreen;
   ScoreScreen.InitializeFromConfig(UiStyleConfig, 'Score', True);
   SelectFaceScreen := TfSelectFace.Create;
-  RegisteredScreens[screenSelectFace] := SelectFaceScreen;
+  RegisteredScreens[screen_portrait_selection] := SelectFaceScreen;
   SelectFaceScreen.InitializeFromConfig(UiStyleConfig, 'SelectFace', True);
   JournalScreen := TfJournal.Create;
-  RegisteredScreens[screenJournal] := JournalScreen;
+  RegisteredScreens[screen_journal] := JournalScreen;
   JournalScreen.InitializeFromConfig(UiStyleConfig, 'Journal', True);
   LoadRobotScreen := TfLoadRobot.Create;
-  RegisteredScreens[screenLoadRobot] := LoadRobotScreen;
+  RegisteredScreens[screen_planet_battle_selection] := LoadRobotScreen;
   LoadRobotScreen.InitializeFromConfig(UiStyleConfig, 'LoadRobot', True);
   LoadQuestScreen := TfLoadQuest.Create;
-  RegisteredScreens[screenLoadQuest] := LoadQuestScreen;
+  RegisteredScreens[screen_quest_selection] := LoadQuestScreen;
   LoadQuestScreen.InitializeFromConfig(UiStyleConfig, 'LoadQuest', True);
   LoadArcadeScreen := TfLoadAB.Create;
-  RegisteredScreens[screenLoadArcade] := LoadArcadeScreen;
+  RegisteredScreens[screen_arcade_selection] := LoadArcadeScreen;
   LoadArcadeScreen.InitializeFromConfig(UiStyleConfig, 'LoadAB', True);
   AchievementsScreen := TfAchievements.Create;
-  RegisteredScreens[screenAchievements] := AchievementsScreen;
+  RegisteredScreens[screen_achievements] := AchievementsScreen;
   AchievementsScreen.InitializeFromConfig(UiStyleConfig, 'Achievements', True);
   SpaceObjectUiLoop := TMessageLoopGI.Create;
   SpaceObjectUiLoop.InitializeDefaults;
@@ -1161,18 +1130,18 @@ begin
   begin
     SatelliteTemplate := TSputnikTempl.Create;
     SatelliteRenderTemplates.Add(SatelliteTemplate);
-    SatelliteTemplate.MaskName := WideString('Bm.Planet.S.Mask0' + IntToStr(Index) + '?' + IntToStr(SatelliteTemplateParameter1) + ',' + IntToStr(SatelliteTemplateParameter2));
+    SatelliteTemplate.MaskName := WideString('Bm.Planet.S.Mask0' + IntToStr(Index) + '?' + IntToStr(SatelliteSurfaceTextureWidth) + ',' + IntToStr(SatelliteSurfaceTextureHeight));
     SatelliteTemplate.Radius := Index;
     Inc(Index);
   end;
   Section := GameDataConfig.GetBlock('SpaceImg');
-  Count := Section.GetParamCount;
+  Count := Section.ParamCount;
   SetLength(SpaceImageTemplates, Count);
   for Index := 0 to Count - 1 do
   begin
-    Text := Section.GetParamValue(Index);
+    Text := Section.ParamValues[Index];
     if CountDelimitedPartsW(Text, ',') < 2 then raise Exception.Create('Error in GlobalsInit');
-    SpaceImageTemplates[Index].Kind := ExtractDigitsToIntW(Section.GetParamName(Index));
+    SpaceImageTemplates[Index].Kind := ExtractDigitsToIntW(Section.ParamNames[Index]);
     SpaceImageTemplates[Index].Weight := ExtractDigitsToIntW(ExtractDelimitedPartW(Text, 0, ','));
     SpaceImageTemplates[Index].CacheControl := TCGaiControlEC.Create;
     SpaceImageTemplates[Index].CachedData := nil;
@@ -1180,15 +1149,15 @@ begin
     TCGaiControlEC(SpaceImageTemplates[Index].CacheControl).SetCacheKey(ExtractDelimitedPartW(Text, 1, ','));
   end;
   Section := GameDataConfig.GetBlock('StarFieldImg');
-  Count := Section.GetParamCount;
+  Count := Section.ParamCount;
   SetLength(StarFieldImageTemplates, Count);
   for Index := 0 to Count - 1 do
   begin
-    StarFieldImageTemplates[Index].Weight := ExtractDigitsToIntW(Section.GetParamName(Index));
+    StarFieldImageTemplates[Index].Weight := ExtractDigitsToIntW(Section.ParamNames[Index]);
     StarFieldImageTemplates[Index].CacheControl := TCGaiControlEC.Create;
     StarFieldImageTemplates[Index].CachedData := nil;
     GlobalCache.ResetControl(TCGaiControlEC(StarFieldImageTemplates[Index].CacheControl));
-    TCGaiControlEC(StarFieldImageTemplates[Index].CacheControl).SetCacheKey(Section.GetParamValue(Index));
+    TCGaiControlEC(StarFieldImageTemplates[Index].CacheControl).SetCacheKey(Section.ParamValues[Index]);
   end;
   ReloadScriptTemplates := False;
   InitializeGameplayConfig;
@@ -1196,58 +1165,58 @@ begin
   InitializeGovernmentGreetingDefinitions;
   InitializePlanetAdvertDefinitions;
   InitializeRobotMapDefinitions;
-  UselessItemRemainsCount := StrToInt(AnsiString(LookupLocalizedTextByKey('UselessItems.CntRemains')));
+  UselessItemRemainsCount := StrToInt(LookupLocalizedTextByKey('UselessItems.CntRemains'));
   Section := GameDataConfig.GetBlock('ABSound').GetBlock('Explosion');
-  Count := Section.GetParamCount;
+  Count := Section.ParamCount;
   SetLength(ArcadeExplosionSounds, Count);
-  for Index := 0 to Count - 1 do ArcadeExplosionSounds[Index] := Section.GetParamValue(Index);
+  for Index := 0 to Count - 1 do ArcadeExplosionSounds[Index] := Section.ParamValues[Index];
   Section := GameDataConfig.GetBlock('ABSound').GetBlock('Hit');
-  Count := Section.GetParamCount;
+  Count := Section.ParamCount;
   SetLength(ArcadeHitSounds, Count);
-  for Index := 0 to Count - 1 do ArcadeHitSounds[Index] := Section.GetParamValue(Index);
+  for Index := 0 to Count - 1 do ArcadeHitSounds[Index] := Section.ParamValues[Index];
   Section := GameDataConfig.GetBlock('ABSound').GetBlock('Item');
-  Count := Section.GetParamCount;
+  Count := Section.ParamCount;
   SetLength(ArcadeItemSounds, Count);
-  for Index := 0 to Count - 1 do ArcadeItemSounds[Index] := Section.GetParamValue(Index);
+  for Index := 0 to Count - 1 do ArcadeItemSounds[Index] := Section.ParamValues[Index];
   Section := GameDataConfig.GetBlock('ABSound').GetBlock('WeaponFirst');
-  for Index := 0 to 17 do
-    if Section.CountParams(WideString(IntToStr(Index))) <= 0 then
+  for Index := Low(ArcadeWeaponFirstSounds) to High(ArcadeWeaponFirstSounds) do
+    if Section.CountParams(IntToStr(Index)) <= 0 then
       ArcadeWeaponFirstSounds[Index] := ''
-    else ArcadeWeaponFirstSounds[Index] := Section.GetParam(WideString(IntToStr(Index)));
+    else ArcadeWeaponFirstSounds[Index] := Section.Params[IntToStr(Index)];
   Section := GameDataConfig.GetBlock('ABSound').GetBlock('WeaponLoop');
-  for Index := 0 to 17 do
-    if Section.CountParams(WideString(IntToStr(Index))) <= 0 then
+  for Index := Low(ArcadeWeaponLoopSounds) to High(ArcadeWeaponLoopSounds) do
+    if Section.CountParams(IntToStr(Index)) <= 0 then
     begin
       ArcadeWeaponLoopSounds[Index] := '';
       ArcadeWeaponLoopTicks[Index] := -1;
     end
     else
     begin
-      Text := Section.GetParam(WideString(IntToStr(Index)));
+      Text := Section.Params[IntToStr(Index)];
       ArcadeWeaponLoopTicks[Index] := ExtractDigitsToIntW(ExtractDelimitedPartW(Text, 0, ',')) div ArcadeTickMs;
       ArcadeWeaponLoopSounds[Index] := ExtractDelimitedPartW(Text, 1, ',');
     end;
 end;
-{ @end $526F10 }
+{ @end $790B70 }
 
-{ @routine $52BE1C FindMessageLoop }
+{ @routine $7954B0 FindMessageLoop }
 function FindMessageLoop(Name: WideString): TMessageLoopGI;
 var
   Index: TGameScreenId;
 begin
   Result := nil;
   for Index := Low(TGameScreenId) to High(TGameScreenId) do
-    if (TMessageLoopGI(RegisteredScreens[Index]) <> nil) and
-       (TObject(RegisteredScreens[Index]) is TMessageLoopGI) and
-       ((TObject(RegisteredScreens[Index]) as TMessageLoopGI).RegisteredLoopName = Name) then
+    if (RegisteredScreens[Index] <> nil) and
+       (RegisteredScreens[Index] is TMessageLoopGI) and
+       ((RegisteredScreens[Index] as TMessageLoopGI).RegisteredLoopName = Name) then
     begin
       Result := TMessageLoopGI(RegisteredScreens[Index]);
       Break;
     end;
 end;
-{ @end $52BE1C }
+{ @end $7954B0 }
 
-{ @routine $52BED8 FinalizeGlobalUiRuntime }
+{ @routine $795544 FinalizeGlobalUiRuntime }
 procedure FinalizeGlobalUiRuntime;
 var
   Index, Count: Integer;
@@ -1261,17 +1230,17 @@ begin
   ArcadeItemSounds := nil;
   Count := High(SpaceImageTemplates) + 1;
   for Index := 0 to Count - 1 do
-    if TCGaiControlEC(SpaceImageTemplates[Index].CacheControl) <> nil then
+    if SpaceImageTemplates[Index].CacheControl <> nil then
     begin
-      TCGaiControlEC(SpaceImageTemplates[Index].CacheControl).Free;
+      SpaceImageTemplates[Index].CacheControl.Free;
       SpaceImageTemplates[Index].CacheControl := nil;
     end;
   SpaceImageTemplates := nil;
   Count := High(StarFieldImageTemplates) + 1;
   for Index := 0 to Count - 1 do
-    if TCGaiControlEC(StarFieldImageTemplates[Index].CacheControl) <> nil then
+    if StarFieldImageTemplates[Index].CacheControl <> nil then
     begin
-      TCGaiControlEC(StarFieldImageTemplates[Index].CacheControl).Free;
+      StarFieldImageTemplates[Index].CacheControl.Free;
       StarFieldImageTemplates[Index].CacheControl := nil;
     end;
   StarFieldImageTemplates := nil;
@@ -1557,12 +1526,12 @@ begin
     CacheLoader := nil;
   end;
 end;
-{ @end $52BED8 }
+{ @end $795544 }
 
-{ @routine $52C68C ResetScriptHostRuntimeState }
+{ @routine $795BF8 ResetScriptHostRuntimeState }
 procedure ResetScriptHostRuntimeState;
 var
-  Race: TOwnerId; Kind: THullType; KlingKind: TKlingType;
+  Race: TOwnerId; Kind: THullType; KlingKind: TDominatorKind;
   Index: Integer;
 begin
   if ScriptTemplates <> nil then
@@ -1574,8 +1543,8 @@ begin
   if GlobalScriptVariables <> nil then
   begin
     GlobalScriptVariables.Clear;
-    GlobalScriptVariables.Add('GRunFrom', vkInt).SetInt(0);
-    GlobalScriptVariables.Add('GRunStar', vkDword).SetInt(0);
+    GlobalScriptVariables.Add('GRunFrom', value_int32).SetInt(0);
+    GlobalScriptVariables.Add('GRunStar', value_uint32).SetInt(0);
   end;
   if ArtefactScriptCache <> nil then
   begin
@@ -1602,16 +1571,16 @@ begin
     ScriptLibraryCache.Free;
     ScriptLibraryCache := nil;
   end;
-  for Race := oiMaloc to oiPirate do
+  for Race := owner_maloc to owner_pirate do
   begin
-    for Kind := htRanger to htDiplomat do
+    for Kind := hull_ranger to hull_diplomat do
       if RaceShipTemplates[Race, Kind] <> nil then
         ReleaseSpaceObject(RaceShipTemplates[Race, Kind]);
     if PirateClanShipTemplates[Race] <> nil then
       ReleaseSpaceObject(PirateClanShipTemplates[Race]);
   end;
-  for KlingKind := Low(TKlingType) to High(TKlingType) do
-    if KlingKind <> ktBoss then
+  for KlingKind := Low(TDominatorKind) to High(TDominatorKind) do
+    if KlingKind <> dominator_boss then
     begin
       if BlazerShipTemplates[KlingKind] <> nil then ReleaseSpaceObject(BlazerShipTemplates[KlingKind]);
       if KellerShipTemplates[KlingKind] <> nil then ReleaseSpaceObject(KellerShipTemplates[KlingKind]);
@@ -1619,9 +1588,9 @@ begin
     end;
   ReloadScriptTemplates := True;
 end;
-{ @end $52C68C }
+{ @end $795BF8 }
 
-{ @routine $52C8D0 RecreateSpaceProcess }
+{ @routine $795DD8 RecreateSpaceProcess }
 procedure RecreateSpaceProcess(const ConfigName: WideString);
 begin
   if SpaceProcess <> nil then
@@ -1631,38 +1600,38 @@ begin
   end;
   SpaceProcess := TProcessSE.Create(ConfigName);
 end;
-{ @end $52C8D0 }
+{ @end $795DD8 }
 
-{ @routine $52C908 RunMainScreenStateLoop }
+{ @routine $795E0C RunMainScreenStateLoop }
 procedure RunMainScreenStateLoop;
 begin
   while True do
   begin
-    if ExitScreenLoop then Break;
-    if (RequestedScreenId = screenStarMap) or
-       (RequestedScreenId = screenFilm) or
-       (RequestedScreenId = screenArcadeBattle) then
+    if ExitScreenLoop then Exit;
+    if (RequestedScreenId = screen_star_map) or
+       (RequestedScreenId = screen_turn_replay) or
+       (RequestedScreenId = screen_arcade_battle) then
     begin
       CurrentScreenId := RequestedScreenId;
-      RequestedScreenId := screenNone;
+      RequestedScreenId := screen_none;
       TMessageLoopGI(RegisteredScreens[CurrentScreenId]).RunContinuous;
       PreviousScreenId := CurrentScreenId;
-      CurrentScreenId := screenNone;
+      CurrentScreenId := screen_none;
     end
     else
     begin
-      if RequestedScreenId = screenNone then Exit;
+      if RequestedScreenId = screen_none then Exit;
       CurrentScreenId := RequestedScreenId;
-      RequestedScreenId := screenNone;
+      RequestedScreenId := screen_none;
       TMessageLoopGI(RegisteredScreens[CurrentScreenId]).Run;
       PreviousScreenId := CurrentScreenId;
-      CurrentScreenId := screenNone;
+      CurrentScreenId := screen_none;
     end;
   end;
 end;
-{ @end $52C908 }
+{ @end $795E0C }
 
-{ @routine $52C9D0 SwapTurnFilms }
+{ @routine $795E8C SwapTurnFilms }
 procedure SwapTurnFilms;
 var
   Film: TEFilm;
@@ -1671,18 +1640,18 @@ begin
   PrimaryFilm := SecondaryFilm;
   SecondaryFilm := Film;
 end;
-{ @end $52C9D0 }
+{ @end $795E8C }
 
-{ @routine $52C9F4 TMessagePlayer_Create }
+{ @routine $795EA4 TMessagePlayer_Create }
 constructor TMessagePlayer.Create;
 begin
   inherited Create;
   Button := nil;
   ImageNameOverride := '';
 end;
-{ @end $52C9F4 }
+{ @end $795EA4 }
 
-{ @routine $52CA48 TMessagePlayer_SaveToBuffer }
+{ @routine $795EE8 TMessagePlayer_SaveToBuffer }
 procedure TMessagePlayer.SaveToBuffer(Buffer: TBufEC);
 begin
   Buffer.AddWideStringZ(Key);
@@ -1701,9 +1670,9 @@ begin
   Buffer.AddBoolean(NotificationSoundPlayed);
   Buffer.AddWideStringZ(ImageNameOverride);
 end;
-{ @end $52CA48 }
+{ @end $795EE8 }
 
-{ @routine $52CB28 TMessagePlayer_LoadFromBuffer }
+{ @routine $795F8C TMessagePlayer_LoadFromBuffer }
 procedure TMessagePlayer.LoadFromBuffer(Buffer: TBufEC);
 begin
   Key := Buffer.ReadWideString;
@@ -1722,33 +1691,33 @@ begin
   NotificationSoundPlayed := Buffer.GetBoolean;
   if LoadedSaveVersion >= 109 then ImageNameOverride := Buffer.ReadWideString;
 end;
-{ @end $52CB28 }
+{ @end $795F8C }
 
-{ @routine $52CC64 TMessagePlayer_GetNormalImageName }
+{ @routine $796090 TMessagePlayer_GetNormalImageName }
 function TMessagePlayer.GetNormalImageName: WideString;
 begin
   if ImageNameOverride = '' then Result := PlayerMessagePresentations[Kind].NormalImage
   else Result := ImageNameOverride + 'N';
 end;
-{ @end $52CC64 }
+{ @end $796090 }
 
-{ @routine $52CCB8 TMessagePlayer_GetActiveImageName }
+{ @routine $7960D4 TMessagePlayer_GetActiveImageName }
 function TMessagePlayer.GetActiveImageName: WideString;
 begin
   if ImageNameOverride = '' then Result := PlayerMessagePresentations[Kind].ActiveImage
   else Result := ImageNameOverride + 'A';
 end;
-{ @end $52CCB8 }
+{ @end $7960D4 }
 
-{ @routine $52CD0C TMessagePlayer_GetPressedImageName }
+{ @routine $796118 TMessagePlayer_GetPressedImageName }
 function TMessagePlayer.GetPressedImageName: WideString;
 begin
   if ImageNameOverride = '' then Result := PlayerMessagePresentations[Kind].PressedImage
   else Result := ImageNameOverride + 'D';
 end;
-{ @end $52CD0C }
+{ @end $796118 }
 
-{ @routine $52CD60 ClearPersistentPlayerMessages }
+{ @routine $79615C ClearPersistentPlayerMessages }
 procedure ClearPersistentPlayerMessages;
 var Next, Entry: TMessagePlayer;
 begin
@@ -1767,9 +1736,9 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52CD60 }
+{ @end $79615C }
 
-{ @routine $52CDDC CountPersistentPlayerMessages }
+{ @routine $7961C4 CountPersistentPlayerMessages }
 function CountPersistentPlayerMessages: Integer;
 var Entry: TMessagePlayer; Count: Integer;
 begin
@@ -1787,9 +1756,9 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52CDDC }
+{ @end $7961C4 }
 
-{ @routine $52CE4C IsPersistentPlayerMessageQueued }
+{ @routine $79621C IsPersistentPlayerMessageQueued }
 function IsPersistentPlayerMessageQueued(MessageEntry: TMessagePlayer; SkipLock: Boolean): Boolean;
 var Entry: TMessagePlayer;
 begin
@@ -1810,9 +1779,9 @@ begin
     if not SkipLock then PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52CE4C }
+{ @end $79621C }
 
-{ @routine $52CED8 RemovePersistentPlayerMessage }
+{ @routine $796294 RemovePersistentPlayerMessage }
 procedure RemovePersistentPlayerMessage(MessageEntry: TMessagePlayer; SkipLock: Boolean);
 begin
   if not SkipLock then PersistentPlayerMessageLock.Enter;
@@ -1826,9 +1795,9 @@ begin
     if not SkipLock then PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52CED8 }
+{ @end $796294 }
 
-{ @routine $52CF90 RemovePlayerMessagesExceptKinds }
+{ @routine $796328 RemovePlayerMessagesExceptKinds }
 function RemovePlayerMessagesExceptKinds(Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): Boolean;
 var
   MessageEntry: TMessagePlayer;
@@ -1848,9 +1817,9 @@ begin
     if not SkipLock then PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52CF90 }
+{ @end $796328 }
 
-{ @routine $52D04C FindPlayerBubbleByText }
+{ @routine $7963E4 FindPlayerBubbleByText }
 function FindPlayerBubbleByText(const Text: WideString; SkipLock: Boolean): TMessagePlayer;
 var Entry: TMessagePlayer;
 begin
@@ -1871,9 +1840,9 @@ begin
     if not SkipLock then PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52D04C }
+{ @end $7963E4 }
 
-{ @routine $52D0E4 FindPlayerBubbleByKey }
+{ @routine $79646C FindPlayerBubbleByKey }
 function FindPlayerBubbleByKey(const Key: WideString; SkipLock: Boolean): TMessagePlayer;
 var Entry: TMessagePlayer;
 begin
@@ -1894,9 +1863,9 @@ begin
     if not SkipLock then PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52D0E4 }
+{ @end $79646C }
 
-{ @routine $52D17C RemovePlayerBubbleByKey }
+{ @routine $7964F4 RemovePlayerBubbleByKey }
 procedure RemovePlayerBubbleByKey(const Key: WideString);
 var Entry: TMessagePlayer;
 begin
@@ -1920,9 +1889,9 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52D17C }
+{ @end $7964F4 }
 
-{ @routine $52D260 RemovePlayerBubblePages }
+{ @routine $7965A0 RemovePlayerBubblePages }
 procedure RemovePlayerBubblePages(const Prefix: WideString; FirstPage: Integer);
 var Entry, Next: TMessagePlayer; PrefixLength: Integer; Suffix: WideString;
 begin
@@ -1952,9 +1921,9 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52D260 }
+{ @end $7965A0 }
 
-{ @routine $52D3C8 FindPlayerMessageExceptKinds }
+{ @routine $7966D0 FindPlayerMessageExceptKinds }
 function FindPlayerMessageExceptKinds(const Key: WideString; ExcludedKinds: TPlayerMessageKindSet; SkipLock: Boolean): TMessagePlayer;
 var
   MessageEntry: TMessagePlayer;
@@ -1976,9 +1945,9 @@ begin
     if not SkipLock then PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52D3C8 }
+{ @end $7966D0 }
 
-{ @routine $52D484 CreatePersistentPlayerMessage }
+{ @routine $796778 CreatePersistentPlayerMessage }
 function CreatePersistentPlayerMessage: TMessagePlayer;
 var Entry: TMessagePlayer;
 begin
@@ -1995,9 +1964,9 @@ begin
   end;
   Result := Entry;
 end;
-{ @end $52D484 }
+{ @end $796778 }
 
-{ @routine $52D520 AddOrUpdatePlayerBubble }
+{ @routine $79680C AddOrUpdatePlayerBubble }
 function AddOrUpdatePlayerBubble(Kind: TPlayerMessageKind; Turn: Integer; const Text, Key: WideString): TMessagePlayer;
 var Entry: TMessagePlayer;
 begin
@@ -2043,9 +2012,9 @@ begin
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52D520 }
+{ @end $79680C }
 
-{ @routine $52D698 PruneExpiredPersistentPlayerMessages }
+{ @routine $796948 PruneExpiredPersistentPlayerMessages }
 procedure PruneExpiredPersistentPlayerMessages;
 var Next, Entry: TMessagePlayer;
 begin
@@ -2056,40 +2025,40 @@ begin
     begin
       Entry := Next;
       Next := Next.Next;
-      if Entry.WasRead and (Entry.Kind in [pmTip]) and (Galaxy.CurrentTurn - Entry.Turn >= 7) then
+      if Entry.WasRead and (Entry.Kind in [message_tip]) and (Galaxy.CurrentTurn - Entry.Turn >= 7) then
         RemovePersistentPlayerMessage(Entry, True)
       else if Galaxy.CurrentTurn - Entry.Turn >= PlayerMessagePresentations[Entry.Kind].LifetimeTurns then
         RemovePersistentPlayerMessage(Entry, True)
-      else if Entry.WasRead and (Entry.Kind in [pmGalaxyNews..pmShipPositive, pmQuestSucceeded, pmQuestCancelled, pmShipNegative]) then
+      else if Entry.WasRead and (Entry.Kind in [message_galaxy_news..message_ship_positive, message_quest_succeeded, message_quest_cancelled, message_ship_negative]) then
         RemovePersistentPlayerMessage(Entry, True)
-      else if not GetPlayer.InNormalSpace and (Entry.Kind = pmRadio) then
+      else if not GetPlayer.InNormalSpace and (Entry.Kind = message_radio) then
         RemovePersistentPlayerMessage(Entry, True);
     end;
   finally
     PersistentPlayerMessageLock.Leave;
   end;
 end;
-{ @end $52D698 }
+{ @end $796948 }
 
-{ @routine $52D7B0 TScriptTemplUnit_Create }
+{ @routine $796A34 TScriptTemplUnit_Create }
 constructor TScriptTemplUnit.Create;
 begin
   inherited Create;
   ConditionCode := TCodeEC.Create;
   ActiveScriptIndex := -1;
 end;
-{ @end $52D7B0 }
+{ @end $796A34 }
 
-{ @routine $52D810 TScriptTemplUnit_Destroy }
+{ @routine $796A80 TScriptTemplUnit_Destroy }
 destructor TScriptTemplUnit.Destroy;
 begin
   ConditionCode.Free;
   ConditionCode := nil;
   inherited Destroy;
 end;
-{ @end $52D810 }
+{ @end $796A80 }
 
-{ @routine $52D854 FindScriptTemplateIndex }
+{ @routine $796AB4 FindScriptTemplateIndex }
 function FindScriptTemplateIndex(const Name: WideString): Integer;
 var
   Item: TScriptTemplUnit;
@@ -2107,9 +2076,9 @@ begin
   end;
   Result := -1;
 end;
-{ @end $52D854 }
+{ @end $796AB4 }
 
-{ @routine $52D8BC CollectInactiveScriptTemplates }
+{ @routine $796AF8 CollectInactiveScriptTemplates }
 procedure CollectInactiveScriptTemplates(Dest: TList);
 var
   Item: TScriptTemplUnit;
@@ -2122,48 +2091,44 @@ begin
     Item := ScriptTemplates[Index];
     if Item.ActiveScriptIndex < 0 then Dest.Add(Item);
   end;
-  if Dest.Count >= 2 then
+  if Dest.Count < 2 then Exit;
+  Count := Dest.Count * 2;
+  for Index := 0 to Count - 1 do
   begin
-    Count := Dest.Count * 2;
-    for Index := 0 to Count - 1 do
+    First := SeededRandomIntRange(0, Dest.Count - 1,
+      Galaxy.GenerationSeed * Galaxy.CurrentTurn * Index);
+    Second := SeededRandomIntRange(0, Dest.Count - 1,
+      Galaxy.GenerationSeed * (Galaxy.CurrentTurn + Index));
+    if First <> Second then
     begin
-      First := SeededRandomIntRange(0, Dest.Count - 1,
-        Galaxy.GenerationSeed * Cardinal(Galaxy.CurrentTurn) * Cardinal(Index));
-      Second := SeededRandomIntRange(0, Dest.Count - 1,
-        Galaxy.GenerationSeed * Cardinal(Galaxy.CurrentTurn + Index));
-      if First <> Second then
-      begin
-        Item := Dest[First];
-        Dest[First] := Dest[Second];
-        Dest[Second] := Item;
-      end;
+      Item := Dest[First];
+      Dest[First] := Dest[Second];
+      Dest[Second] := Item;
     end;
   end;
 end;
-{ @end $52D8BC }
+{ @end $796AF8 }
 
-{ @routine $52D9E8 ShowPlayerTipOnce }
+{ @routine $796BF0 ShowPlayerTipOnce }
 function ShowPlayerTipOnce(Index: Integer): Boolean;
 begin
   Result := False;
-  if ShownPlayerTips shr Index and 1 = 0 then
-  begin
-    ShownPlayerTips := ShownPlayerTips or (1 shl Index);
-    if Index < 10 then AddOrUpdatePlayerBubble(pmTip, Galaxy.CurrentTurn, LocalizedColorText('Tips.0' + SysUtils.IntToStr(Index)), '')
-    else AddOrUpdatePlayerBubble(pmTip, Galaxy.CurrentTurn, LocalizedColorText('Tips.' + SysUtils.IntToStr(Index)), '');
-    Result := True;
-  end;
+  if ShownPlayerTips shr Index and 1 <> 0 then Exit;
+  ShownPlayerTips := ShownPlayerTips or (1 shl Index);
+  if Index < 10 then AddOrUpdatePlayerBubble(message_tip, Galaxy.CurrentTurn, LocalizedColorText('Tips.0' + SysUtils.IntToStr(Index)), '')
+  else AddOrUpdatePlayerBubble(message_tip, Galaxy.CurrentTurn, LocalizedColorText('Tips.' + SysUtils.IntToStr(Index)), '');
+  Result := True;
 end;
-{ @end $52D9E8 }
+{ @end $796BF0 }
 
-{ @routine $52DB38 HasShownPlayerTip }
+{ @routine $796D38 HasShownPlayerTip }
 function HasShownPlayerTip(Index: Integer): Boolean;
 begin
   Result := ShownPlayerTips shr Index and 1 <> 0;
 end;
-{ @end $52DB38 }
+{ @end $796D38 }
 
-{ @routine $52DB58 SelectSpaceImageTemplateFromSeed }
+{ @routine $796D48 SelectSpaceImageTemplateFromSeed }
 function SelectSpaceImageTemplateFromSeed(Kind: Integer; Seed: Cardinal): Integer;
 var
   Index, Weight: Integer;
@@ -2190,55 +2155,53 @@ begin
     end;
   Result := 0;
 end;
-{ @end $52DB58 }
+{ @end $796D48 }
 
-{ @routine $52DC3C SelectSpaceImageTemplate }
+{ @routine $796DE4 SelectSpaceImageTemplate }
 function SelectSpaceImageTemplate(Kind: Integer): Integer;
 begin
   Result := SelectSpaceImageTemplateFromSeed(Kind, RandomIntRange(0, 2000000000));
 end;
-{ @end $52DC3C }
+{ @end $796DE4 }
 
-{ @routine $52DC68 HandleRuntimeExitCheck1 }
+{ @routine $796E00 HandleRuntimeExitCheck1 }
 procedure HandleRuntimeExitCheck1;
 begin
   if ExitScreenLoop then;
 end;
-{ @end $52DC68 }
+{ @end $796E00 }
 
-{ @routine $52DC74 HandleRuntimeExitCheck2 }
+{ @routine $796E0C HandleRuntimeExitCheck2 }
 procedure HandleRuntimeExitCheck2;
 begin
   if ExitScreenLoop then;
 end;
-{ @end $52DC74 }
+{ @end $796E0C }
 
-{ @routine $52DC80 ParseRobotMapRaceMask }
+{ @routine $796E18 ParseRobotMapRaceMask }
 function ParseRobotMapRaceMask(Text: WideString): TOwnerMask;
 var Names: AnsiString;
 begin
   Result := [];
-  if (Text <> '') and (Text <> 'Any') then
-  begin
-    Names := AnsiString(Text);
-    if Pos('Maloc', Names) > 0 then Include(Result, oiMaloc);
-    if Pos('Peleng', Names) > 0 then Include(Result, oiPeleng);
-    if Pos('People', Names) > 0 then Include(Result, oiHuman);
-    if Pos('Fei', Names) > 0 then Include(Result, oiFeyan);
-    if Pos('Gaal', Names) > 0 then Include(Result, oiGaal);
-  end;
+  if (Text = '') or (Text = 'Any') then Exit;
+  Names := AnsiString(Text);
+  if Pos('Maloc', Names) > 0 then Include(Result, owner_maloc);
+  if Pos('Peleng', Names) > 0 then Include(Result, owner_peleng);
+  if Pos('People', Names) > 0 then Include(Result, owner_human);
+  if Pos('Fei', Names) > 0 then Include(Result, owner_feyan);
+  if Pos('Gaal', Names) > 0 then Include(Result, owner_gaal);
 end;
-{ @end $52DC80 }
+{ @end $796E18 }
 
-{ @routine $52DED4 InitializeRobotMapDefinitions }
+{ @routine $797040 InitializeRobotMapDefinitions }
 procedure InitializeRobotMapDefinitions;
 var
   Block, Root: TBlockParEC;
   Previous, Index, Count: Integer;
   Text: WideString;
 
-  // @nested $52DDC8 ReadMapText
-  function ReadMapText(const Path: WideString): WideString; // @addr $52DDC8 @calls "0x52DFCB,0x52dff4,0x52e01d,0x52e043,0x52e084,0x52e0ad,0x52e168,0x52e191,0x52e1c5,0x52e1f9,0x52e2db,0x52e304,0x52e32d,0x52e356,0x52e37f,0x52e3a8,0x52e3d1,0x52e3fd,0x52e42c,0x52e45b,0x52e48a,0x52e4b9,0x52e4e8,0x52e517" @note "Nested in InitializeRobotMapDefinitions; joins repeated fields with CRLF."
+  // @nested $796F58 ReadMapText
+  function ReadMapText(const Path: WideString): WideString; // @addr $796F58 @calls "0x00797119,0x0079713D,0x0079715A,0x00797180,0x007971A9,0x007971C6,0x00797251,0x0079726E,0x00797296,0x007972BE,0x00797382,0x007973A6,0x007973C3,0x007973E0,0x007973FD,0x0079741A,0x00797437,0x00797454,0x00797471,0x0079748E,0x007974AE,0x007974D1,0x007974F4,0x00797517" @note "Nested in InitializeRobotMapDefinitions; joins repeated fields with CRLF."
   var Part, PartCount: Integer;
   begin
     Result := '';
@@ -2246,21 +2209,21 @@ var
     for Part := 0 to PartCount - 1 do
     begin
       if Result <> '' then Result := Result + #13#10;
-      Result := Result + Block.GetParamByPath(Path + ':' + WideString(IntToStr(Part)));
+      Result := Result + Block.GetParamByPath(Path + ':' + IntToStr(Part));
     end;
   end;
 
 begin
   Root := LanguageDataConfig.GetBlock('RobotsMap');
-  Count := Root.GetBlockCount;
+  Count := Root.BlockCount;
   SetLength(RobotMapDefinitions, Count);
   for Index := 0 to Count - 1 do
   begin
-    RobotMapDefinitions[Index].Id := ExtractDigitsToIntW(Root.GetBlockNameByIndex(Index));
+    RobotMapDefinitions[Index].Id := ExtractDigitsToIntW(Root.BlockNames[Index]);
     for Previous := 0 to Index - 1 do
       if RobotMapDefinitions[Index].Id = RobotMapDefinitions[Previous].Id then
         RaiseWideMessage('RobotMap.Id');
-    Block := Root.GetBlockByIndex(Index);
+    Block := Root.Blocks[Index];
     RobotMapDefinitions[Index].Name := ReadMapText('Name');
     RobotMapDefinitions[Index].Map := ReadMapText('Map');
     Text := ReadMapText('Group');
@@ -2282,9 +2245,9 @@ begin
     RobotMapDefinitions[Index].PlayerStatus := [];
     if (Text <> '') and (Text <> 'Any') then
     begin
-      if Pos('Trader', AnsiString(Text)) > 0 then Include(RobotMapDefinitions[Index].PlayerStatus, rcTrader);
-      if Pos('Pirate', AnsiString(Text)) > 0 then Include(RobotMapDefinitions[Index].PlayerStatus, rcPirate);
-      if Pos('Warrior', AnsiString(Text)) > 0 then Include(RobotMapDefinitions[Index].PlayerStatus, rcWarrior);
+      if Pos('Trader', AnsiString(Text)) > 0 then Include(RobotMapDefinitions[Index].PlayerStatus, career_trader);
+      if Pos('Pirate', AnsiString(Text)) > 0 then Include(RobotMapDefinitions[Index].PlayerStatus, career_pirate);
+      if Pos('Warrior', AnsiString(Text)) > 0 then Include(RobotMapDefinitions[Index].PlayerStatus, career_warrior);
     end;
     RobotMapDefinitions[Index].MinWins := ExtractSignedDigitsToIntW(ReadMapText('MinWins'));
     RobotMapDefinitions[Index].MaxWins := ExtractSignedDigitsToIntW(ReadMapText('MaxWins'));
@@ -2302,9 +2265,9 @@ begin
     RobotMapDefinitions[Index].FromAuthor := ReadMapText('FromAuthor');
   end;
 end;
-{ @end $52DED4 }
+{ @end $797040 }
 
-{ @routine $52E88C FindRobotMapById }
+{ @routine $797880 FindRobotMapById }
 function FindRobotMapById(MapId: Integer): Integer;
 var
   Index: Integer;
@@ -2317,9 +2280,9 @@ begin
     end;
   Result := -1;
 end;
-{ @end $52E88C }
+{ @end $797880 }
 
-{ @routine $52E8E4 FindPlanetSpaceTemplateIndex }
+{ @routine $7978B4 FindPlanetSpaceTemplateIndex }
 function FindPlanetSpaceTemplateIndex(Style, StyleVariant: Integer): Integer;
 var
   Index: Integer;
@@ -2334,125 +2297,125 @@ begin
   Result := -1;
   RaiseWideMessage('find planet');
 end;
-{ @end $52E8E4 }
+{ @end $7978B4 }
 
-{ @routine $52E9B4 InitializeShipGreetingDefinitions }
+{ @routine $797958 InitializeShipGreetingDefinitions }
 procedure InitializeShipGreetingDefinitions;
 var
   Block: TBlockParEC;
   Index, EntryIndex, Item, Count: Integer;
   Text: WideString;
 
-  // @nested $52E974 ReadShipGreetingField
+  // @nested $797920 ReadShipGreetingField
   function ReadShipGreetingField(const FieldName: WideString): WideString {
-    @addr $52E974
-    @calls "0x52eb43,0x52eb8e,0x52EBEB,0x52ec91,0x52edf2,0x52ef0b,0x52ef39,0x52EF67,0x52efbe,0x52f015,0x52f06c,0x52f0c3,0x52f25a,0x52f288,0x52f2df,0x52f336,0x52f38d,0x52f455,0x52f51d,0x52f5e5,0x52f6ab,0x52f771,0x52f88d,0x52f9a9,0x52fac5,0x52fbe1,0x52fcfd,0x52fe19,0x52ffb0,0x530147,0x530263,0x53037f,0x53049b,0x5305a0,0x5306e5,0x53082a,0x530881,0x5308d8,0x530971,0x530a0a,0x530a61,0x530b29,0x530bf1,0x530cb9,0x530d81,0x530e49,0x530e94,0x530fb0,0x5310f5,0x531211,0x53132d,0x531384,0x5313db,0x531432,0x5314f8,0x531614,0x53166b,0x531735,0x5317fd,0x5318c5,0x53198d,0x531a55,0x531b1d,0x531b4b,0x531c67,0x531dac,0x531ec8,0x531fe4,0x53203b,0x532092,0x5320e9,0x5321af,0x5322cb,0x532322,0x532379,0x5323d0,0x532427,0x53247e,0x5324d5,0x53259d,0x532665,0x53272d,0x5327f5,0x5328bd,0x5328e0,0x5329fc,0x532a53,0x532bc1,0x532bef,0x532c46,0x532c9d,0x532db9,0x532f50,0x53306c,0x5330ab,0x533180,0x5331d7,0x53329f,0x533367,0x5333c7"
+    @addr $797920
+
   };
   begin
-    if Block.CountParams(FieldName) > 0 then Result := Block.GetParam(FieldName)
+    if Block.CountParams(FieldName) > 0 then Result := Block.Params[FieldName]
     else Result := '';
   end;
 
 begin
   ShipGreetingCount := 0;
-  Count := StrToInt(AnsiString(LookupLocalizedTextByKey('ShipGreetings.CountShipGreetings')));
+  Count := StrToInt(LookupLocalizedTextByKey('ShipGreetings.CountShipGreetings'));
   for Index := 0 to Count - 1 do
-    if LanguageDataConfig.GetBlock('ShipGreetings').CountBlocks(WideString(IntToStr(Index))) > 0 then
+    if LanguageDataConfig.GetBlock('ShipGreetings').CountBlocks(IntToStr(Index)) > 0 then
       Inc(ShipGreetingCount);
   SetLength(ShipGreetingDefinitions, ShipGreetingCount);
   ShipGreetingCount := 0;
   for Index := 0 to Count - 1 do
-    if LanguageDataConfig.GetBlock('ShipGreetings').CountBlocks(WideString(IntToStr(Index))) <> 0 then
+    if LanguageDataConfig.GetBlock('ShipGreetings').CountBlocks(IntToStr(Index)) <> 0 then
     begin
       Inc(ShipGreetingCount);
       EntryIndex := ShipGreetingCount - 1;
       Block := LanguageDataConfig.GetBlockByPath(WideString('ShipGreetings.' + IntToStr(Index)));
       with ShipGreetingDefinitions[EntryIndex] do
       begin
-        Name := WideString(IntToStr(Index));
+        Name := IntToStr(Index);
         Text := ReadShipGreetingField('Priority');
-        if Text = '' then Priority := 10 else Priority := StrToInt(AnsiString(Text));
+        if Text = '' then Priority := 10 else Priority := StrToInt(Text);
         Text := ReadShipGreetingField('AutoTalk');
-        if (Text = '') or (Text = 'No') then AutoTalk := gcNo
-        else if Text = 'Any' then AutoTalk := gcAny
-        else AutoTalk := gcYes;
+        if (Text = '') or (Text = 'No') then AutoTalk := greeting_match_false
+        else if Text = 'Any' then AutoTalk := greeting_match_any
+        else AutoTalk := greeting_match_true;
         Text := ReadShipGreetingField('FlyType');
-        if (Text = 'Any') or (Text = '') then FlyType := gfAny
-        else if Text = 'ToPlanet' then FlyType := gfToPlanet
-        else if Text = 'ToStar' then FlyType := gfToStar
-        else if Text = 'ToItem' then FlyType := gfToItem
-        else if Text = 'ToShip' then FlyType := gfToShip
+        if (Text = 'Any') or (Text = '') then FlyType := greeting_flight_any
+        else if Text = 'ToPlanet' then FlyType := greeting_flight_to_planet
+        else if Text = 'ToStar' then FlyType := greeting_flight_to_star
+        else if Text = 'ToItem' then FlyType := greeting_flight_to_item
+        else if Text = 'ToShip' then FlyType := greeting_flight_to_ship
         else RaiseWideMessage(Text);
         Text := ReadShipGreetingField('ShipType');
         ShipType := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Transport', AnsiString(Text)) > 0 then Include(ShipType, gscTransport);
-          if Pos('Liner', AnsiString(Text)) > 0 then Include(ShipType, gscLiner);
-          if Pos('Diplomat', AnsiString(Text)) > 0 then Include(ShipType, gscDiplomat);
-          if Pos('Ranger', AnsiString(Text)) > 0 then Include(ShipType, gscRanger);
-          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ShipType, gscPirate);
-          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ShipType, gscWarrior);
-          if Pos('Kling', AnsiString(Text)) > 0 then Include(ShipType, gscKling);
-          if Pos('Pirat', AnsiString(Text)) > 0 then Include(ShipType, gscPirateClan);
+          if Pos('Transport', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_transport);
+          if Pos('Liner', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_liner);
+          if Pos('Diplomat', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_diplomat);
+          if Pos('Ranger', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_ranger);
+          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_pirate);
+          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_warrior);
+          if Pos('Kling', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_dominator);
+          if Pos('Pirat', AnsiString(Text)) > 0 then Include(ShipType, greeting_ship_clan_pirate);
         end;
         Text := ReadShipGreetingField('Relations');
         Relations := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('War', AnsiString(Text)) > 0 then Include(Relations, rlHostile);
-          if Pos('Bad', AnsiString(Text)) > 0 then Include(Relations, rlBad);
-          if Pos('Normal', AnsiString(Text)) > 0 then Include(Relations, rlNormal);
-          if Pos('Good', AnsiString(Text)) > 0 then Include(Relations, rlGood);
-          if Pos('Best', AnsiString(Text)) > 0 then Include(Relations, rlExcellent);
+          if Pos('War', AnsiString(Text)) > 0 then Include(Relations, relation_level_hostile);
+          if Pos('Bad', AnsiString(Text)) > 0 then Include(Relations, relation_level_bad);
+          if Pos('Normal', AnsiString(Text)) > 0 then Include(Relations, relation_level_normal);
+          if Pos('Good', AnsiString(Text)) > 0 then Include(Relations, relation_level_good);
+          if Pos('Best', AnsiString(Text)) > 0 then Include(Relations, relation_level_excellent);
         end;
         Text := ReadShipGreetingField('ShipRace');
         ShipRace := ParseRobotMapRaceMask(Text);
         Text := ReadShipGreetingField('PlayerRace');
         PlayerRace := ParseRobotMapRaceMask(Text);
         Text := ReadShipGreetingField('ShipRaceIsPlayerRace');
-        if Text = 'Yes' then ShipRaceIsPlayerRace := gcYes
-        else if Text = 'No' then ShipRaceIsPlayerRace := gcNo
-        else ShipRaceIsPlayerRace := gcAny;
+        if Text = 'Yes' then ShipRaceIsPlayerRace := greeting_match_true
+        else if Text = 'No' then ShipRaceIsPlayerRace := greeting_match_false
+        else ShipRaceIsPlayerRace := greeting_match_any;
         Text := ReadShipGreetingField('PlayerAttackGoodShip');
-        if Text = 'Yes' then PlayerAttackGoodShip := gcYes
-        else if Text = 'No' then PlayerAttackGoodShip := gcNo
-        else PlayerAttackGoodShip := gcAny;
+        if Text = 'Yes' then PlayerAttackGoodShip := greeting_match_true
+        else if Text = 'No' then PlayerAttackGoodShip := greeting_match_false
+        else PlayerAttackGoodShip := greeting_match_any;
         Text := ReadShipGreetingField('InFear');
-        if Text = 'Yes' then InFear := gcYes
-        else if Text = 'Any' then InFear := gcAny
-        else InFear := gcNo;
+        if Text = 'Yes' then InFear := greeting_match_true
+        else if Text = 'Any' then InFear := greeting_match_any
+        else InFear := greeting_match_false;
         Text := ReadShipGreetingField('ShipBadFlyToShip');
-        if Text = 'Yes' then ShipBadFlyToShip := gcYes
-        else if Text = 'Any' then ShipBadFlyToShip := gcAny
-        else ShipBadFlyToShip := gcNo;
+        if Text = 'Yes' then ShipBadFlyToShip := greeting_match_true
+        else if Text = 'Any' then ShipBadFlyToShip := greeting_match_any
+        else ShipBadFlyToShip := greeting_match_false;
         Text := ReadShipGreetingField('ShipBadType');
         ShipBadType := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Transport', AnsiString(Text)) > 0 then Include(ShipBadType, gscTransport);
-          if Pos('Liner', AnsiString(Text)) > 0 then Include(ShipBadType, gscLiner);
-          if Pos('Diplomat', AnsiString(Text)) > 0 then Include(ShipBadType, gscDiplomat);
-          if Pos('Ranger', AnsiString(Text)) > 0 then Include(ShipBadType, gscRanger);
-          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ShipBadType, gscPirate);
-          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ShipBadType, gscWarrior);
-          if Pos('Kling', AnsiString(Text)) > 0 then Include(ShipBadType, gscKling);
-          if Pos('PirateClan', AnsiString(Text)) > 0 then Include(ShipBadType, gscPirateClan);
+          if Pos('Transport', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_transport);
+          if Pos('Liner', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_liner);
+          if Pos('Diplomat', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_diplomat);
+          if Pos('Ranger', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_ranger);
+          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_pirate);
+          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_warrior);
+          if Pos('Kling', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_dominator);
+          if Pos('PirateClan', AnsiString(Text)) > 0 then Include(ShipBadType, greeting_ship_clan_pirate);
         end;
         Text := ReadShipGreetingField('ShipBadRace');
         ShipBadRace := ParseRobotMapRaceMask(Text);
         Text := ReadShipGreetingField('ShipFlyToPlayer');
-        if Text = 'Yes' then ShipFlyToPlayer := gcYes
-        else if Text = 'No' then ShipFlyToPlayer := gcNo
-        else ShipFlyToPlayer := gcAny;
+        if Text = 'Yes' then ShipFlyToPlayer := greeting_match_true
+        else if Text = 'No' then ShipFlyToPlayer := greeting_match_false
+        else ShipFlyToPlayer := greeting_match_any;
         Text := ReadShipGreetingField('PlayerFlyToShip');
-        if Text = 'Yes' then PlayerFlyToShip := gcYes
-        else if Text = 'No' then PlayerFlyToShip := gcNo
-        else PlayerFlyToShip := gcAny;
+        if Text = 'Yes' then PlayerFlyToShip := greeting_match_true
+        else if Text = 'No' then PlayerFlyToShip := greeting_match_false
+        else PlayerFlyToShip := greeting_match_any;
         Text := ReadShipGreetingField('PlayerIsShipBad');
-        if Text = 'Yes' then PlayerIsShipBad := gcYes
-        else if Text = 'No' then PlayerIsShipBad := gcNo
-        else PlayerIsShipBad := gcAny;
+        if Text = 'Yes' then PlayerIsShipBad := greeting_match_true
+        else if Text = 'No' then PlayerIsShipBad := greeting_match_false
+        else PlayerIsShipBad := greeting_match_any;
         Text := ReadShipGreetingField('ShipTurnBeforeEndOrder');
         ShipTurnBeforeEndOrder := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -2481,17 +2444,17 @@ begin
         ShipStatus := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Trader', AnsiString(Text)) > 0 then Include(ShipStatus, rcTrader);
-          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ShipStatus, rcPirate);
-          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ShipStatus, rcWarrior);
+          if Pos('Trader', AnsiString(Text)) > 0 then Include(ShipStatus, career_trader);
+          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ShipStatus, career_pirate);
+          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ShipStatus, career_warrior);
         end;
         Text := ReadShipGreetingField('PlayerStatus');
         PlayerStatus := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Trader', AnsiString(Text)) > 0 then Include(PlayerStatus, rcTrader);
-          if Pos('Pirate', AnsiString(Text)) > 0 then Include(PlayerStatus, rcPirate);
-          if Pos('Warrior', AnsiString(Text)) > 0 then Include(PlayerStatus, rcWarrior);
+          if Pos('Trader', AnsiString(Text)) > 0 then Include(PlayerStatus, career_trader);
+          if Pos('Pirate', AnsiString(Text)) > 0 then Include(PlayerStatus, career_pirate);
+          if Pos('Warrior', AnsiString(Text)) > 0 then Include(PlayerStatus, career_warrior);
         end;
         Text := ReadShipGreetingField('ShipStrength');
         ShipStrength := [];
@@ -2611,7 +2574,7 @@ begin
           if Pos('Huge', AnsiString(Text)) > 0 then Include(StrengthShipWithPlayer, 5);
         end;
         Text := ReadShipGreetingField('Goods');
-        if Text = '' then Goods := UnspecifiedGoods
+        if Text = '' then Goods := goods_unspecified
         else if Text = 'Food' then Goods := 0
         else if Text = 'Medicine' then Goods := 1
         else if Text = 'Technics' then Goods := 2
@@ -2620,7 +2583,7 @@ begin
         else if Text = 'Alcohol' then Goods := 5
         else if Text = 'Arms' then Goods := 6
         else if Text = 'Narcotics' then Goods := 7
-        else Goods := UnspecifiedGoods;
+        else Goods := goods_unspecified;
         Text := ReadShipGreetingField('ShipGoodsCnt');
         ShipGoodsCnt := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -2644,13 +2607,13 @@ begin
           if Pos('Huge', AnsiString(Text)) > 0 then Include(PlayerGoodsCnt, 5);
         end;
         Text := ReadShipGreetingField('ShipHaveGoods');
-        if Text = 'Yes' then ShipHaveGoods := gcYes
-        else if Text = 'No' then ShipHaveGoods := gcNo
-        else ShipHaveGoods := gcAny;
+        if Text = 'Yes' then ShipHaveGoods := greeting_match_true
+        else if Text = 'No' then ShipHaveGoods := greeting_match_false
+        else ShipHaveGoods := greeting_match_any;
         Text := ReadShipGreetingField('PlayerHaveGoods');
-        if Text = 'Yes' then PlayerHaveGoods := gcYes
-        else if Text = 'No' then PlayerHaveGoods := gcNo
-        else PlayerHaveGoods := gcAny;
+        if Text = 'Yes' then PlayerHaveGoods := greeting_match_true
+        else if Text = 'No' then PlayerHaveGoods := greeting_match_false
+        else PlayerHaveGoods := greeting_match_any;
         Text := ReadShipGreetingField('ShipGoodsTypeCnt');
         ShipGoodsTypeCnt := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -2666,9 +2629,9 @@ begin
             if Pos(IntToStr(Item), AnsiString(Text)) > 0 then Include(PlayerGoodsTypeCnt, Item);
         end;
         Text := ReadShipGreetingField('ShipMayScanPlayer');
-        if Text = 'Yes' then ShipMayScanPlayer := gcYes
-        else if Text = 'No' then ShipMayScanPlayer := gcNo
-        else ShipMayScanPlayer := gcAny;
+        if Text = 'Yes' then ShipMayScanPlayer := greeting_match_true
+        else if Text = 'No' then ShipMayScanPlayer := greeting_match_false
+        else ShipMayScanPlayer := greeting_match_any;
         Text := ReadShipGreetingField('RangerInCurStar');
         RangerInCurStar := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -2710,16 +2673,16 @@ begin
           if Pos('Many', AnsiString(Text)) > 0 then Include(TransportInCurStar, 10);
         end;
         Text := ReadShipGreetingField('LastPlanetRace');
-        if Text = 'Any' then LastPlanetRace := [oiMaloc..oiGaal] else LastPlanetRace := ParseRobotMapRaceMask(Text);
+        if Text = 'Any' then LastPlanetRace := [owner_maloc..owner_gaal] else LastPlanetRace := ParseRobotMapRaceMask(Text);
         Text := ReadShipGreetingField('LastPlanetRelations');
         LastPlanetRelations := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('War', AnsiString(Text)) > 0 then Include(LastPlanetRelations, rlHostile);
-          if Pos('Bad', AnsiString(Text)) > 0 then Include(LastPlanetRelations, rlBad);
-          if Pos('Normal', AnsiString(Text)) > 0 then Include(LastPlanetRelations, rlNormal);
-          if Pos('Good', AnsiString(Text)) > 0 then Include(LastPlanetRelations, rlGood);
-          if Pos('Best', AnsiString(Text)) > 0 then Include(LastPlanetRelations, rlExcellent);
+          if Pos('War', AnsiString(Text)) > 0 then Include(LastPlanetRelations, relation_level_hostile);
+          if Pos('Bad', AnsiString(Text)) > 0 then Include(LastPlanetRelations, relation_level_bad);
+          if Pos('Normal', AnsiString(Text)) > 0 then Include(LastPlanetRelations, relation_level_normal);
+          if Pos('Good', AnsiString(Text)) > 0 then Include(LastPlanetRelations, relation_level_good);
+          if Pos('Best', AnsiString(Text)) > 0 then Include(LastPlanetRelations, relation_level_excellent);
         end;
         Text := ReadShipGreetingField('LastPlanetGoodsCnt');
         LastPlanetGoodsCnt := [];
@@ -2753,39 +2716,39 @@ begin
           if Pos('Huge', AnsiString(Text)) > 0 then Include(LastPlanetGoodsBuy, 5);
         end;
         Text := ReadShipGreetingField('LastPlanetIsHomePlanet');
-        if Text = 'Yes' then LastPlanetIsHomePlanet := gcYes
-        else if Text = 'No' then LastPlanetIsHomePlanet := gcNo
-        else LastPlanetIsHomePlanet := gcAny;
+        if Text = 'Yes' then LastPlanetIsHomePlanet := greeting_match_true
+        else if Text = 'No' then LastPlanetIsHomePlanet := greeting_match_false
+        else LastPlanetIsHomePlanet := greeting_match_any;
         Text := ReadShipGreetingField('LastPlanetRaceIsShipRace');
-        if Text = 'Yes' then LastPlanetRaceIsShipRace := gcYes
-        else if Text = 'No' then LastPlanetRaceIsShipRace := gcNo
-        else LastPlanetRaceIsShipRace := gcAny;
+        if Text = 'Yes' then LastPlanetRaceIsShipRace := greeting_match_true
+        else if Text = 'No' then LastPlanetRaceIsShipRace := greeting_match_false
+        else LastPlanetRaceIsShipRace := greeting_match_any;
         Text := ReadShipGreetingField('LastPlanetRaceIsPlayerRace');
-        if Text = 'Yes' then LastPlanetRaceIsPlayerRace := gcYes
-        else if Text = 'No' then LastPlanetRaceIsPlayerRace := gcNo
-        else LastPlanetRaceIsPlayerRace := gcAny;
+        if Text = 'Yes' then LastPlanetRaceIsPlayerRace := greeting_match_true
+        else if Text = 'No' then LastPlanetRaceIsPlayerRace := greeting_match_false
+        else LastPlanetRaceIsPlayerRace := greeting_match_any;
         Text := ReadShipGreetingField('LastPlanetEconomy');
         LastPlanetEconomy := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(LastPlanetEconomy, peAgricultural);
-          if Pos('Mixed', AnsiString(Text)) > 0 then Include(LastPlanetEconomy, peMixed);
-          if Pos('Industrial', AnsiString(Text)) > 0 then Include(LastPlanetEconomy, peIndustrial);
+          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(LastPlanetEconomy, economy_agricultural);
+          if Pos('Mixed', AnsiString(Text)) > 0 then Include(LastPlanetEconomy, economy_mixed);
+          if Pos('Industrial', AnsiString(Text)) > 0 then Include(LastPlanetEconomy, economy_industrial);
         end;
         Text := ReadShipGreetingField('LastPlanetGoverment');
         LastPlanetGovernment := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, pgAnarchy);
-          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, pgDictatorship);
-          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, pgMonarchy);
-          if Pos('Republic', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, pgRepublic);
-          if Pos('Democracy', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, pgDemocracy);
+          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, government_anarchy);
+          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, government_dictatorship);
+          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, government_monarchy);
+          if Pos('Republic', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, government_republic);
+          if Pos('Democracy', AnsiString(Text)) > 0 then Include(LastPlanetGovernment, government_democracy);
         end;
         Text := ReadShipGreetingField('LastPlanetInCurStar');
-        if Text = 'Yes' then LastPlanetInCurStar := gcYes
-        else if Text = 'No' then LastPlanetInCurStar := gcNo
-        else LastPlanetInCurStar := gcAny;
+        if Text = 'Yes' then LastPlanetInCurStar := greeting_match_true
+        else if Text = 'No' then LastPlanetInCurStar := greeting_match_false
+        else LastPlanetInCurStar := greeting_match_any;
         Text := ReadShipGreetingField('LastPlanetDistToShipInTurn');
         LastPlanetDistToShipInTurn := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -2840,11 +2803,11 @@ begin
         ToPlanetRelations := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('War', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlHostile);
-          if Pos('Bad', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlBad);
-          if Pos('Normal', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlNormal);
-          if Pos('Good', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlGood);
-          if Pos('Best', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlExcellent);
+          if Pos('War', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_hostile);
+          if Pos('Bad', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_bad);
+          if Pos('Normal', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_normal);
+          if Pos('Good', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_good);
+          if Pos('Best', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_excellent);
         end;
         Text := ReadShipGreetingField('ToPlanetGoodsCnt');
         ToPlanetGoodsCnt := [];
@@ -2878,59 +2841,59 @@ begin
           if Pos('Huge', AnsiString(Text)) > 0 then Include(ToPlanetGoodsBuy, 5);
         end;
         Text := ReadShipGreetingField('ToPlanetIsHomePlanet');
-        if Text = 'Yes' then ToPlanetIsHomePlanet := gcYes
-        else if Text = 'No' then ToPlanetIsHomePlanet := gcNo
-        else ToPlanetIsHomePlanet := gcAny;
+        if Text = 'Yes' then ToPlanetIsHomePlanet := greeting_match_true
+        else if Text = 'No' then ToPlanetIsHomePlanet := greeting_match_false
+        else ToPlanetIsHomePlanet := greeting_match_any;
         Text := ReadShipGreetingField('ToPlanetRaceIsShipRace');
-        if Text = 'Yes' then ToPlanetRaceIsShipRace := gcYes
-        else if Text = 'No' then ToPlanetRaceIsShipRace := gcNo
-        else ToPlanetRaceIsShipRace := gcAny;
+        if Text = 'Yes' then ToPlanetRaceIsShipRace := greeting_match_true
+        else if Text = 'No' then ToPlanetRaceIsShipRace := greeting_match_false
+        else ToPlanetRaceIsShipRace := greeting_match_any;
         Text := ReadShipGreetingField('ToPlanetRaceIsPlayerRace');
-        if Text = 'Yes' then ToPlanetRaceIsPlayerRace := gcYes
-        else if Text = 'No' then ToPlanetRaceIsPlayerRace := gcNo
-        else ToPlanetRaceIsPlayerRace := gcAny;
+        if Text = 'Yes' then ToPlanetRaceIsPlayerRace := greeting_match_true
+        else if Text = 'No' then ToPlanetRaceIsPlayerRace := greeting_match_false
+        else ToPlanetRaceIsPlayerRace := greeting_match_any;
         Text := ReadShipGreetingField('ToPlanetEconomy');
         ToPlanetEconomy := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, peAgricultural);
-          if Pos('Mixed', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, peMixed);
-          if Pos('Industrial', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, peIndustrial);
+          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, economy_agricultural);
+          if Pos('Mixed', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, economy_mixed);
+          if Pos('Industrial', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, economy_industrial);
         end;
         Text := ReadShipGreetingField('ToPlanetGoverment');
         ToPlanetGovernment := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgAnarchy);
-          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgDictatorship);
-          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgMonarchy);
-          if Pos('Republic', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgRepublic);
-          if Pos('Democracy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgDemocracy);
+          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_anarchy);
+          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_dictatorship);
+          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_monarchy);
+          if Pos('Republic', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_republic);
+          if Pos('Democracy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_democracy);
         end;
         Text := ReadShipGreetingField('ToPlanetIsLastPlanet');
-        if Text = 'Yes' then ToPlanetIsLastPlanet := gcYes
-        else if Text = 'Any' then ToPlanetIsLastPlanet := gcAny
-        else ToPlanetIsLastPlanet := gcNo;
+        if Text = 'Yes' then ToPlanetIsLastPlanet := greeting_match_true
+        else if Text = 'Any' then ToPlanetIsLastPlanet := greeting_match_any
+        else ToPlanetIsLastPlanet := greeting_match_false;
         Text := ReadShipGreetingField('ToPlanetRaceIsLastPlanetRace');
-        if Text = 'Yes' then ToPlanetRaceIsLastPlanetRace := gcYes
-        else if Text = 'No' then ToPlanetRaceIsLastPlanetRace := gcNo
-        else ToPlanetRaceIsLastPlanetRace := gcAny;
+        if Text = 'Yes' then ToPlanetRaceIsLastPlanetRace := greeting_match_true
+        else if Text = 'No' then ToPlanetRaceIsLastPlanetRace := greeting_match_false
+        else ToPlanetRaceIsLastPlanetRace := greeting_match_any;
         Text := ReadShipGreetingField('HomePlanetInToStar');
-        if Text = 'Yes' then HomePlanetInToStar := gcYes
-        else if Text = 'No' then HomePlanetInToStar := gcNo
-        else HomePlanetInToStar := gcAny;
+        if Text = 'Yes' then HomePlanetInToStar := greeting_match_true
+        else if Text = 'No' then HomePlanetInToStar := greeting_match_false
+        else HomePlanetInToStar := greeting_match_any;
         Text := ReadShipGreetingField('HomePlanetInCurStar');
-        if Text = 'Yes' then HomePlanetInCurStar := gcYes
-        else if Text = 'No' then HomePlanetInCurStar := gcNo
-        else HomePlanetInCurStar := gcAny;
+        if Text = 'Yes' then HomePlanetInCurStar := greeting_match_true
+        else if Text = 'No' then HomePlanetInCurStar := greeting_match_false
+        else HomePlanetInCurStar := greeting_match_any;
         Text := ReadShipGreetingField('ToStarControlByKling');
-        if Text = 'Yes' then ToStarControlByKling := gcYes
-        else if Text = 'Any' then ToStarControlByKling := gcAny
-        else ToStarControlByKling := gcNo;
+        if Text = 'Yes' then ToStarControlByKling := greeting_match_true
+        else if Text = 'Any' then ToStarControlByKling := greeting_match_any
+        else ToStarControlByKling := greeting_match_false;
         Text := ReadShipGreetingField('ToStarInBattle');
-        if Text = 'Yes' then ToStarInBattle := gcYes
-        else if Text = 'Any' then ToStarInBattle := gcAny
-        else ToStarInBattle := gcNo;
+        if Text = 'Yes' then ToStarInBattle := greeting_match_true
+        else if Text = 'Any' then ToStarInBattle := greeting_match_any
+        else ToStarInBattle := greeting_match_false;
         Text := ReadShipGreetingField('RangerInToStar');
         RangerInToStar := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -2977,47 +2940,47 @@ begin
         ToPlanetGovernment := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgAnarchy);
-          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgDictatorship);
-          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgMonarchy);
-          if Pos('Republic', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgRepublic);
-          if Pos('Democracy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgDemocracy);
+          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_anarchy);
+          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_dictatorship);
+          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_monarchy);
+          if Pos('Republic', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_republic);
+          if Pos('Democracy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_democracy);
         end;
         Text := ReadShipGreetingField('ShipNeedInItem');
-        if Text = 'Yes' then ShipNeedInItem := gcYes
-        else if Text = 'No' then ShipNeedInItem := gcNo
-        else ShipNeedInItem := gcAny;
+        if Text = 'Yes' then ShipNeedInItem := greeting_match_true
+        else if Text = 'No' then ShipNeedInItem := greeting_match_false
+        else ShipNeedInItem := greeting_match_any;
         Text := ReadShipGreetingField('ToShipType');
         ToShipType := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Transport', AnsiString(Text)) > 0 then Include(ToShipType, gscTransport);
-          if Pos('Liner', AnsiString(Text)) > 0 then Include(ToShipType, gscLiner);
-          if Pos('Diplomat', AnsiString(Text)) > 0 then Include(ToShipType, gscDiplomat);
-          if Pos('Ranger', AnsiString(Text)) > 0 then Include(ToShipType, gscRanger);
-          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ToShipType, gscPirate);
-          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ToShipType, gscWarrior);
-          if Pos('Kling', AnsiString(Text)) > 0 then Include(ToShipType, gscKling);
+          if Pos('Transport', AnsiString(Text)) > 0 then Include(ToShipType, greeting_ship_transport);
+          if Pos('Liner', AnsiString(Text)) > 0 then Include(ToShipType, greeting_ship_liner);
+          if Pos('Diplomat', AnsiString(Text)) > 0 then Include(ToShipType, greeting_ship_diplomat);
+          if Pos('Ranger', AnsiString(Text)) > 0 then Include(ToShipType, greeting_ship_ranger);
+          if Pos('Pirate', AnsiString(Text)) > 0 then Include(ToShipType, greeting_ship_pirate);
+          if Pos('Warrior', AnsiString(Text)) > 0 then Include(ToShipType, greeting_ship_warrior);
+          if Pos('Kling', AnsiString(Text)) > 0 then Include(ToShipType, greeting_ship_dominator);
         end;
         Text := ReadShipGreetingField('ToShipRace');
         ToShipRace := ParseRobotMapRaceMask(Text);
         Text := ReadShipGreetingField('ToShipInPlanet');
-        if Text = 'Yes' then ToShipInPlanet := gcYes
-        else if Text = 'No' then ToShipInPlanet := gcNo
-        else ToShipInPlanet := gcAny;
+        if Text = 'Yes' then ToShipInPlanet := greeting_match_true
+        else if Text = 'No' then ToShipInPlanet := greeting_match_false
+        else ToShipInPlanet := greeting_match_any;
         Text := ReadShipGreetingField('ToShipBad');
-        if Text = 'Yes' then ToShipBad := gcYes
-        else if Text = 'No' then ToShipBad := gcNo
-        else ToShipBad := gcAny;
+        if Text = 'Yes' then ToShipBad := greeting_match_true
+        else if Text = 'No' then ToShipBad := greeting_match_false
+        else ToShipBad := greeting_match_any;
         Text := ReadShipGreetingField('ToShipRelations');
         ToShipRelations := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('War', AnsiString(Text)) > 0 then Include(ToShipRelations, rlHostile);
-          if Pos('Bad', AnsiString(Text)) > 0 then Include(ToShipRelations, rlBad);
-          if Pos('Normal', AnsiString(Text)) > 0 then Include(ToShipRelations, rlNormal);
-          if Pos('Good', AnsiString(Text)) > 0 then Include(ToShipRelations, rlGood);
-          if Pos('Best', AnsiString(Text)) > 0 then Include(ToShipRelations, rlExcellent);
+          if Pos('War', AnsiString(Text)) > 0 then Include(ToShipRelations, relation_level_hostile);
+          if Pos('Bad', AnsiString(Text)) > 0 then Include(ToShipRelations, relation_level_bad);
+          if Pos('Normal', AnsiString(Text)) > 0 then Include(ToShipRelations, relation_level_normal);
+          if Pos('Good', AnsiString(Text)) > 0 then Include(ToShipRelations, relation_level_good);
+          if Pos('Best', AnsiString(Text)) > 0 then Include(ToShipRelations, relation_level_excellent);
         end;
         Text := ReadShipGreetingField('PlayerPirateRank');
         PlayerPirateRank := [];
@@ -3053,9 +3016,9 @@ begin
           if Pos('Many', AnsiString(Text)) > 0 then Include(PirateClanInToStar, 10);
         end;
         Text := ReadShipGreetingField('ToStarControlByPirates');
-        if Text = 'Yes' then ToStarControlByPirates := gcYes
-        else if Text = 'Any' then ToStarControlByPirates := gcAny
-        else ToStarControlByPirates := gcNo;
+        if Text = 'Yes' then ToStarControlByPirates := greeting_match_true
+        else if Text = 'Any' then ToStarControlByPirates := greeting_match_any
+        else ToStarControlByPirates := greeting_match_false;
         Text := ReadShipGreetingField('PirateClanInCurStar');
         PirateClanInCurStar := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -3074,60 +3037,60 @@ begin
           if Pos('Many', AnsiString(Text)) > 0 then Include(PirateInToStar, 10);
         end;
         Text := ReadShipGreetingField('CoalitionAlreadyDefeated');
-        if Text = 'Yes' then CoalitionAlreadyDefeated := gcYes
-        else if Text = 'No' then CoalitionAlreadyDefeated := gcNo
-        else CoalitionAlreadyDefeated := gcAny;
+        if Text = 'Yes' then CoalitionAlreadyDefeated := greeting_match_true
+        else if Text = 'No' then CoalitionAlreadyDefeated := greeting_match_false
+        else CoalitionAlreadyDefeated := greeting_match_any;
         Text := ReadShipGreetingField('DominatorsAlreadyDefeated');
-        if Text = 'Yes' then DominatorsAlreadyDefeated := gcYes
-        else if Text = 'No' then DominatorsAlreadyDefeated := gcNo
-        else DominatorsAlreadyDefeated := gcAny;
+        if Text = 'Yes' then DominatorsAlreadyDefeated := greeting_match_true
+        else if Text = 'No' then DominatorsAlreadyDefeated := greeting_match_false
+        else DominatorsAlreadyDefeated := greeting_match_any;
       end;
     end;
 end;
-{ @end $52E9B4 }
+{ @end $797958 }
 
-{ @routine $534F34 InitializeGovernmentGreetingDefinitions }
+{ @routine $79D8F4 InitializeGovernmentGreetingDefinitions }
 procedure InitializeGovernmentGreetingDefinitions;
 var
   Block: TBlockParEC;
   Index, EntryIndex, Item, Count: Integer;
   Text: WideString;
 
-  // @nested $534EC4 ReadGovernmentGreetingField
-  function ReadGovernmentGreetingField(FieldName: WideString): WideString; // @addr $534EC4 @calls "0x5350c2,0x53510d,0x535135,0x5351df,0x5352d7,0x53546b,0x535570,0x53559e,0x5355f5,0x535711,0x535768,0x5358AD,0x5359C9,0x535ae5,0x535BAB,0x535cc7,0x535D8F,0x535e57,0x535f1f,0x535fe7,0x5360af,0x536106,0x536151,0x5361a8,0x5361ff,0x53631b,0x536372,0x5364b7,0x5365d3,0x5366ef,0x5367b5,0x5368D1,0x536928,0x5369f0,0x536AB8,0x536B80,0x536C48,0x536d10,0x536d67,0x536DBE,0x536e15,0x536E6C,0x536f34,0x536ffc,0x537053,0x5370aa,0x537101"
+  // @nested $79D888 ReadGovernmentGreetingField
+  function ReadGovernmentGreetingField(FieldName: WideString): WideString; // @addr $79D888 @calls "0x0079DA68,0x0079DAAD,0x0079DAD2,0x0079DB71,0x0079DC58,0x0079DDB4,0x0079DE9B,0x0079DEC6,0x0079DF14,0x0079E01F,0x0079E06D,0x0079E19E,0x0079E2A9,0x0079E3B4,0x0079E46F,0x0079E57A,0x0079E62D,0x0079E6E0,0x0079E793,0x0079E846,0x0079E8F9,0x0079E947,0x0079E98D,0x0079E9DB,0x0079EA29,0x0079EB34,0x0079EB82,0x0079ECB3,0x0079EDBE,0x0079EEC9,0x0079EF84,0x0079F08F,0x0079F0DD,0x0079F190,0x0079F243,0x0079F2F6,0x0079F3A9,0x0079F45C,0x0079F4AA,0x0079F4F8,0x0079F546,0x0079F594,0x0079F647,0x0079F6FA,0x0079F748,0x0079F796,0x0079F7E4"
   begin
-    if Block.CountParams(FieldName) > 0 then Result := Block.GetParam(FieldName)
+    if Block.CountParams(FieldName) > 0 then Result := Block.Params[FieldName]
     else Result := '';
   end;
 
 begin
   GovernmentGreetingCount := 0;
-  Count := StrToInt(AnsiString(LookupLocalizedTextByKey('GovGreetings.CountGovGreetings')));
+  Count := StrToInt(LookupLocalizedTextByKey('GovGreetings.CountGovGreetings'));
   for Index := 0 to Count - 1 do
-    if LanguageDataConfig.GetBlock('GovGreetings').CountBlocks(WideString(IntToStr(Index))) > 0 then
+    if LanguageDataConfig.GetBlock('GovGreetings').CountBlocks(IntToStr(Index)) > 0 then
       Inc(GovernmentGreetingCount);
   SetLength(GovernmentGreetingDefinitions, GovernmentGreetingCount);
   GovernmentGreetingCount := 0;
   for Index := 0 to Count - 1 do
-    if LanguageDataConfig.GetBlock('GovGreetings').CountBlocks(WideString(IntToStr(Index))) <> 0 then
+    if LanguageDataConfig.GetBlock('GovGreetings').CountBlocks(IntToStr(Index)) <> 0 then
     begin
       Inc(GovernmentGreetingCount);
       EntryIndex := GovernmentGreetingCount - 1;
       Block := LanguageDataConfig.GetBlockByPath(WideString('GovGreetings.' + IntToStr(Index)));
       with GovernmentGreetingDefinitions[EntryIndex] do
       begin
-        Name := WideString(IntToStr(Index));
+        Name := IntToStr(Index);
         Text := ReadGovernmentGreetingField('Priority');
-        if Text = '' then Priority := 10 else Priority := StrToInt(AnsiString(Text));
+        if Text = '' then Priority := 10 else Priority := StrToInt(Text);
         Text := ReadGovernmentGreetingField('PlayerRace');
         PlayerRace := ParseRobotMapRaceMask(Text);
         Text := ReadGovernmentGreetingField('PlayerStatus');
         PlayerStatus := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Trader', AnsiString(Text)) > 0 then Include(PlayerStatus, rcTrader);
-          if Pos('Pirate', AnsiString(Text)) > 0 then Include(PlayerStatus, rcPirate);
-          if Pos('Warrior', AnsiString(Text)) > 0 then Include(PlayerStatus, rcWarrior);
+          if Pos('Trader', AnsiString(Text)) > 0 then Include(PlayerStatus, career_trader);
+          if Pos('Pirate', AnsiString(Text)) > 0 then Include(PlayerStatus, career_pirate);
+          if Pos('Warrior', AnsiString(Text)) > 0 then Include(PlayerStatus, career_warrior);
         end;
         Text := ReadGovernmentGreetingField('PlayerRating');
         PlayerRating := [];
@@ -3153,7 +3116,7 @@ begin
           if Pos('Admiral', AnsiString(Text)) > 0 then Include(PlayerRank, 7);
         end;
         Text := ReadGovernmentGreetingField('Goods');
-        if Text = '' then Goods := UnspecifiedGoods
+        if Text = '' then Goods := goods_unspecified
         else if Text = 'Food' then Goods := 0
         else if Text = 'Medicine' then Goods := 1
         else if Text = 'Technics' then Goods := 2
@@ -3162,27 +3125,27 @@ begin
         else if Text = 'Alcohol' then Goods := 5
         else if Text = 'Arms' then Goods := 6
         else if Text = 'Narcotics' then Goods := 7
-        else Goods := UnspecifiedGoods;
+        else Goods := goods_unspecified;
         Text := ReadGovernmentGreetingField('CurPlanetRace');
         CurPlanetRace := ParseRobotMapRaceMask(Text);
         Text := ReadGovernmentGreetingField('CurPlanetRaceIsPlayerRace');
-        if Text = 'Yes' then CurPlanetRaceIsPlayerRace := gcYes
-        else if Text = 'No' then CurPlanetRaceIsPlayerRace := gcNo
-        else CurPlanetRaceIsPlayerRace := gcAny;
+        if Text = 'Yes' then CurPlanetRaceIsPlayerRace := greeting_match_true
+        else if Text = 'No' then CurPlanetRaceIsPlayerRace := greeting_match_false
+        else CurPlanetRaceIsPlayerRace := greeting_match_any;
         Text := ReadGovernmentGreetingField('CurPlanetRelations');
         CurPlanetRelations := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('War', AnsiString(Text)) > 0 then Include(CurPlanetRelations, rlHostile);
-          if Pos('Bad', AnsiString(Text)) > 0 then Include(CurPlanetRelations, rlBad);
-          if Pos('Normal', AnsiString(Text)) > 0 then Include(CurPlanetRelations, rlNormal);
-          if Pos('Good', AnsiString(Text)) > 0 then Include(CurPlanetRelations, rlGood);
-          if Pos('Best', AnsiString(Text)) > 0 then Include(CurPlanetRelations, rlExcellent);
+          if Pos('War', AnsiString(Text)) > 0 then Include(CurPlanetRelations, relation_level_hostile);
+          if Pos('Bad', AnsiString(Text)) > 0 then Include(CurPlanetRelations, relation_level_bad);
+          if Pos('Normal', AnsiString(Text)) > 0 then Include(CurPlanetRelations, relation_level_normal);
+          if Pos('Good', AnsiString(Text)) > 0 then Include(CurPlanetRelations, relation_level_good);
+          if Pos('Best', AnsiString(Text)) > 0 then Include(CurPlanetRelations, relation_level_excellent);
         end;
         Text := ReadGovernmentGreetingField('CurPlanetGoodsPermit');
-        if Text = 'Yes' then CurPlanetGoodsPermit := gcYes
-        else if Text = 'No' then CurPlanetGoodsPermit := gcNo
-        else CurPlanetGoodsPermit := gcAny;
+        if Text = 'Yes' then CurPlanetGoodsPermit := greeting_match_true
+        else if Text = 'No' then CurPlanetGoodsPermit := greeting_match_false
+        else CurPlanetGoodsPermit := greeting_match_any;
         Text := ReadGovernmentGreetingField('CurPlanetGoodsCnt');
         CurPlanetGoodsCnt := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -3218,19 +3181,19 @@ begin
         CurPlanetEconomy := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(CurPlanetEconomy, peAgricultural);
-          if Pos('Mixed', AnsiString(Text)) > 0 then Include(CurPlanetEconomy, peMixed);
-          if Pos('Industrial', AnsiString(Text)) > 0 then Include(CurPlanetEconomy, peIndustrial);
+          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(CurPlanetEconomy, economy_agricultural);
+          if Pos('Mixed', AnsiString(Text)) > 0 then Include(CurPlanetEconomy, economy_mixed);
+          if Pos('Industrial', AnsiString(Text)) > 0 then Include(CurPlanetEconomy, economy_industrial);
         end;
         Text := ReadGovernmentGreetingField('CurPlanetGoverment');
         CurPlanetGovernment := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, pgAnarchy);
-          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, pgDictatorship);
-          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, pgMonarchy);
-          if Pos('Republic', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, pgRepublic);
-          if Pos('Democracy', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, pgDemocracy);
+          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, government_anarchy);
+          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, government_dictatorship);
+          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, government_monarchy);
+          if Pos('Republic', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, government_republic);
+          if Pos('Democracy', AnsiString(Text)) > 0 then Include(CurPlanetGovernment, government_democracy);
         end;
         Text := ReadGovernmentGreetingField('RangerInCurStar');
         RangerInCurStar := [];
@@ -3273,33 +3236,33 @@ begin
           if Pos('Many', AnsiString(Text)) > 0 then Include(TransportInCurStar, 10);
         end;
         Text := ReadGovernmentGreetingField('CurStarInBattle');
-        if Text = 'Yes' then CurStarInBattle := gcYes
-        else if Text = 'Any' then CurStarInBattle := gcAny
-        else CurStarInBattle := gcNo;
+        if Text = 'Yes' then CurStarInBattle := greeting_match_true
+        else if Text = 'Any' then CurStarInBattle := greeting_match_any
+        else CurStarInBattle := greeting_match_false;
         Text := ReadGovernmentGreetingField('ToPlanetRace');
-        if Text = 'Any' then ToPlanetRace := [oiMaloc..oiGaal] else ToPlanetRace := ParseRobotMapRaceMask(Text);
+        if Text = 'Any' then ToPlanetRace := [owner_maloc..owner_gaal] else ToPlanetRace := ParseRobotMapRaceMask(Text);
         Text := ReadGovernmentGreetingField('ToPlanetRaceIsPlayerRace');
-        if Text = 'Yes' then ToPlanetRaceIsPlayerRace := gcYes
-        else if Text = 'No' then ToPlanetRaceIsPlayerRace := gcNo
-        else ToPlanetRaceIsPlayerRace := gcAny;
+        if Text = 'Yes' then ToPlanetRaceIsPlayerRace := greeting_match_true
+        else if Text = 'No' then ToPlanetRaceIsPlayerRace := greeting_match_false
+        else ToPlanetRaceIsPlayerRace := greeting_match_any;
         Text := ReadGovernmentGreetingField('ToPlanetRaceIsCurPlanetRace');
-        if Text = 'Yes' then ToPlanetRaceIsCurPlanetRace := gcYes
-        else if Text = 'No' then ToPlanetRaceIsCurPlanetRace := gcNo
-        else ToPlanetRaceIsCurPlanetRace := gcAny;
+        if Text = 'Yes' then ToPlanetRaceIsCurPlanetRace := greeting_match_true
+        else if Text = 'No' then ToPlanetRaceIsCurPlanetRace := greeting_match_false
+        else ToPlanetRaceIsCurPlanetRace := greeting_match_any;
         Text := ReadGovernmentGreetingField('ToPlanetRelations');
         ToPlanetRelations := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('War', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlHostile);
-          if Pos('Bad', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlBad);
-          if Pos('Normal', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlNormal);
-          if Pos('Good', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlGood);
-          if Pos('Best', AnsiString(Text)) > 0 then Include(ToPlanetRelations, rlExcellent);
+          if Pos('War', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_hostile);
+          if Pos('Bad', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_bad);
+          if Pos('Normal', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_normal);
+          if Pos('Good', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_good);
+          if Pos('Best', AnsiString(Text)) > 0 then Include(ToPlanetRelations, relation_level_excellent);
         end;
         Text := ReadGovernmentGreetingField('ToPlanetGoodsPermit');
-        if Text = 'Yes' then ToPlanetGoodsPermit := gcYes
-        else if Text = 'No' then ToPlanetGoodsPermit := gcNo
-        else ToPlanetGoodsPermit := gcAny;
+        if Text = 'Yes' then ToPlanetGoodsPermit := greeting_match_true
+        else if Text = 'No' then ToPlanetGoodsPermit := greeting_match_false
+        else ToPlanetGoodsPermit := greeting_match_any;
         Text := ReadGovernmentGreetingField('ToPlanetGoodsCnt');
         ToPlanetGoodsCnt := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -3335,24 +3298,24 @@ begin
         ToPlanetEconomy := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, peAgricultural);
-          if Pos('Mixed', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, peMixed);
-          if Pos('Industrial', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, peIndustrial);
+          if Pos('Agriculture', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, economy_agricultural);
+          if Pos('Mixed', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, economy_mixed);
+          if Pos('Industrial', AnsiString(Text)) > 0 then Include(ToPlanetEconomy, economy_industrial);
         end;
         Text := ReadGovernmentGreetingField('ToPlanetGoverment');
         ToPlanetGovernment := [];
         if (Text <> '') and (Text <> 'Any') then
         begin
-          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgAnarchy);
-          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgDictatorship);
-          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgMonarchy);
-          if Pos('Republic', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgRepublic);
-          if Pos('Democracy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, pgDemocracy);
+          if Pos('Anarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_anarchy);
+          if Pos('Dictatorship', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_dictatorship);
+          if Pos('Monarchy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_monarchy);
+          if Pos('Republic', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_republic);
+          if Pos('Democracy', AnsiString(Text)) > 0 then Include(ToPlanetGovernment, government_democracy);
         end;
         Text := ReadGovernmentGreetingField('ToPlanetInCurStar');
-        if Text = 'Any' then ToPlanetInCurStar := gcAny
-        else if Text = 'No' then ToPlanetInCurStar := gcNo
-        else ToPlanetInCurStar := gcYes;
+        if Text = 'Any' then ToPlanetInCurStar := greeting_match_any
+        else if Text = 'No' then ToPlanetInCurStar := greeting_match_false
+        else ToPlanetInCurStar := greeting_match_true;
         Text := ReadGovernmentGreetingField('RangerInToStar');
         RangerInToStar := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -3394,21 +3357,21 @@ begin
           if Pos('Many', AnsiString(Text)) > 0 then Include(TransportInToStar, 10);
         end;
         Text := ReadGovernmentGreetingField('ToStarControlByKling');
-        if Text = 'Yes' then ToStarControlByKling := gcYes
-        else if Text = 'Any' then ToStarControlByKling := gcAny
-        else ToStarControlByKling := gcNo;
+        if Text = 'Yes' then ToStarControlByKling := greeting_match_true
+        else if Text = 'Any' then ToStarControlByKling := greeting_match_any
+        else ToStarControlByKling := greeting_match_false;
         Text := ReadGovernmentGreetingField('ToStarInBattle');
-        if Text = 'Yes' then ToStarInBattle := gcYes
-        else if Text = 'Any' then ToStarInBattle := gcAny
-        else ToStarInBattle := gcNo;
+        if Text = 'Yes' then ToStarInBattle := greeting_match_true
+        else if Text = 'Any' then ToStarInBattle := greeting_match_any
+        else ToStarInBattle := greeting_match_false;
         Text := ReadGovernmentGreetingField('CurPlanetPirateClan');
-        if Text = 'Yes' then CurPlanetPirateClan := gcYes
-        else if Text = 'No' then CurPlanetPirateClan := gcNo
-        else CurPlanetPirateClan := gcAny;
+        if Text = 'Yes' then CurPlanetPirateClan := greeting_match_true
+        else if Text = 'No' then CurPlanetPirateClan := greeting_match_false
+        else CurPlanetPirateClan := greeting_match_any;
         Text := ReadGovernmentGreetingField('CurStarInBattlePirates');
-        if Text = 'Yes' then CurStarInBattlePirates := gcYes
-        else if Text = 'Any' then CurStarInBattlePirates := gcAny
-        else CurStarInBattlePirates := gcNo;
+        if Text = 'Yes' then CurStarInBattlePirates := greeting_match_true
+        else if Text = 'Any' then CurStarInBattlePirates := greeting_match_any
+        else CurStarInBattlePirates := greeting_match_false;
         Text := ReadGovernmentGreetingField('PirateClanInCurStar');
         PirateClanInCurStar := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -3426,17 +3389,17 @@ begin
           if Pos('Many', AnsiString(Text)) > 0 then Include(PirateClanInToStar, 10);
         end;
         Text := ReadGovernmentGreetingField('ToStarControlByPirates');
-        if Text = 'Yes' then ToStarControlByPirates := gcYes
-        else if Text = 'Any' then ToStarControlByPirates := gcAny
-        else ToStarControlByPirates := gcNo;
+        if Text = 'Yes' then ToStarControlByPirates := greeting_match_true
+        else if Text = 'Any' then ToStarControlByPirates := greeting_match_any
+        else ToStarControlByPirates := greeting_match_false;
         Text := ReadGovernmentGreetingField('CoalitionAlreadyDefeated');
-        if Text = 'Yes' then CoalitionAlreadyDefeated := gcYes
-        else if Text = 'No' then CoalitionAlreadyDefeated := gcNo
-        else CoalitionAlreadyDefeated := gcAny;
+        if Text = 'Yes' then CoalitionAlreadyDefeated := greeting_match_true
+        else if Text = 'No' then CoalitionAlreadyDefeated := greeting_match_false
+        else CoalitionAlreadyDefeated := greeting_match_any;
         Text := ReadGovernmentGreetingField('DominatorsAlreadyDefeated');
-        if Text = 'Yes' then DominatorsAlreadyDefeated := gcYes
-        else if Text = 'No' then DominatorsAlreadyDefeated := gcNo
-        else DominatorsAlreadyDefeated := gcAny;
+        if Text = 'Yes' then DominatorsAlreadyDefeated := greeting_match_true
+        else if Text = 'No' then DominatorsAlreadyDefeated := greeting_match_false
+        else DominatorsAlreadyDefeated := greeting_match_any;
         Text := ReadGovernmentGreetingField('PlayerPirateRank');
         PlayerPirateRank := [];
         if (Text <> '') and (Text <> 'Any') then
@@ -3453,9 +3416,9 @@ begin
       end;
     end;
 end;
-{ @end $534F34 }
+{ @end $79D8F4 }
 
-{ @routine $538150 InitializePlanetAdvertDefinitions }
+{ @routine $7A081C InitializePlanetAdvertDefinitions }
 procedure InitializePlanetAdvertDefinitions;
 var
   Root, GroupBlock, Block: TBlockParEC;
@@ -3463,72 +3426,70 @@ var
   Text, Name: WideString;
 begin
   Root := MainDataConfig.GetBlockByPath('Data\PlanetAdvt');
-  SetLength(PlanetAdvertDefinitions, Root.GetBlockCount);
+  SetLength(PlanetAdvertDefinitions, Root.BlockCount);
   for GroupIndex := 0 to High(PlanetAdvertDefinitions) do
   begin
-    GroupBlock := Root.GetBlockByIndex(GroupIndex);
+    GroupBlock := Root.Blocks[GroupIndex];
     PlanetAdvertDefinitions[GroupIndex].Position := GetPointGI(GroupBlock.GetParamByPathOrMarker('Info.Pos'));
     if GroupBlock.GetBlock('Info').CountParams('Image1') > 0 then
       PlanetAdvertDefinitions[GroupIndex].Image1 := GroupBlock.GetParamByPathOrMarker('Info.Image1');
     if GroupBlock.GetBlock('Info').CountParams('Image2') > 0 then
       PlanetAdvertDefinitions[GroupIndex].Image2 := GroupBlock.GetParamByPathOrMarker('Info.Image2');
-    Count := GroupBlock.GetBlockCount;
+    Count := GroupBlock.BlockCount;
     SetLength(PlanetAdvertDefinitions[GroupIndex].Adverts, Count - 2);
     AdvertIndex := 0;
     for BlockIndex := 0 to Count - 1 do
     begin
-      Text := GroupBlock.GetBlockNameByIndex(BlockIndex);
-      if (Text <> 'List') and (Text <> 'Info') then
+      Text := GroupBlock.BlockNames[BlockIndex];
+      if (Text = 'List') or (Text = 'Info') then Continue;
+      Block := GroupBlock.Blocks[BlockIndex];
+      PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Name := Text;
+      if Block.CountParams('Image1') > 0 then
+        PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Image1 := Block.Params['Image1'];
+      if Block.CountParams('Image2') > 0 then
+        PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Image2 := Block.Params['Image2'];
+      PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := 0;
+      if Block.CountParams('War') > 0 then
       begin
-        Block := GroupBlock.GetBlockByIndex(BlockIndex);
-        PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Name := Text;
-        if Block.CountParams('Image1') > 0 then
-          PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Image1 := Block.GetParam('Image1');
-        if Block.CountParams('Image2') > 0 then
-          PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Image2 := Block.GetParam('Image2');
-        PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := 0;
-        if Block.CountParams('War') > 0 then
-        begin
-          PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := ExtractSignedDigitsToIntW(Block.GetParam('War'));
-          if PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War < -1 then
-            PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := -1
-          else if PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War > 1 then
-            PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := 1;
-        end;
-        PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := UnspecifiedGoods;
-        if Block.CountParams('Goods') > 0 then
-        begin
-          Text := Block.GetParam('Goods');
-          if Text = 'Food' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 0
-          else if Text = 'Medicine' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 1
-          else if Text = 'Technics' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 2
-          else if Text = 'Luxury' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 3
-          else if Text = 'Minerals' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 4
-          else if Text = 'Alcohol' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 5
-          else if Text = 'Arms' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 6
-          else if Text = 'Narcotics' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 7
-          else PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := UnspecifiedGoods;
-        end;
-        PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner := [];
-        if Block.CountParams('Owner') > 0 then
-        begin
-          Text := Block.GetParam('Owner');
-          if Pos('Maloc', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, oiMaloc);
-          if Pos('Peleng', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, oiPeleng);
-          if Pos('People', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, oiHuman);
-          if Pos('Fei', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, oiFeyan);
-          if Pos('Gaal', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, oiGaal);
-        end;
-        Inc(AdvertIndex);
-        if AdvertIndex >= Count - 1 then Break;
+        PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := ExtractSignedDigitsToIntW(Block.Params['War']);
+        if PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War < -1 then
+          PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := -1
+        else if PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War > 1 then
+          PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].War := 1;
       end;
+      PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := goods_unspecified;
+      if Block.CountParams('Goods') > 0 then
+      begin
+        Text := Block.Params['Goods'];
+        if Text = 'Food' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 0
+        else if Text = 'Medicine' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 1
+        else if Text = 'Technics' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 2
+        else if Text = 'Luxury' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 3
+        else if Text = 'Minerals' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 4
+        else if Text = 'Alcohol' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 5
+        else if Text = 'Arms' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 6
+        else if Text = 'Narcotics' then PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := 7
+        else PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Goods := goods_unspecified;
+      end;
+      PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner := [];
+      if Block.CountParams('Owner') > 0 then
+      begin
+        Text := Block.Params['Owner'];
+        if Pos('Maloc', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, owner_maloc);
+        if Pos('Peleng', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, owner_peleng);
+        if Pos('People', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, owner_human);
+        if Pos('Fei', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, owner_feyan);
+        if Pos('Gaal', AnsiString(Text)) > 0 then Include(PlanetAdvertDefinitions[GroupIndex].Adverts[AdvertIndex].Owner, owner_gaal);
+      end;
+      Inc(AdvertIndex);
+      if AdvertIndex >= Count - 1 then Break;
     end;
     Block := GroupBlock.GetBlock('List');
-    SetLength(PlanetAdvertDefinitions[GroupIndex].Lists, Block.GetParamCount);
+    SetLength(PlanetAdvertDefinitions[GroupIndex].Lists, Block.ParamCount);
     for BlockIndex := 0 to High(PlanetAdvertDefinitions[GroupIndex].Lists) do
     begin
-      PlanetAdvertDefinitions[GroupIndex].Lists[BlockIndex].Weight := ExtractDigitsToIntW(Block.GetParamName(BlockIndex));
-      Text := Block.GetParamValue(BlockIndex);
+      PlanetAdvertDefinitions[GroupIndex].Lists[BlockIndex].Weight := ExtractDigitsToIntW(Block.ParamNames[BlockIndex]);
+      Text := Block.ParamValues[BlockIndex];
       Count := CountDelimitedPartsW(Text, ',');
       SetLength(PlanetAdvertDefinitions[GroupIndex].Lists[BlockIndex].Indices, Count);
       for AdvertIndex := 0 to Count - 1 do
@@ -3548,14 +3509,14 @@ begin
     end;
   end;
 end;
-{ @end $538150 }
+{ @end $7A081C }
 
-{ @routine $538C18 GetInnermostScreenLoop }
+{ @routine $7A1170 GetInnermostScreenLoop }
 function GetInnermostScreenLoop: TMessageLoopGI;
 begin
   Result := TMessageLoopGI(RegisteredScreens[CurrentScreenId]);
   while Result.ChildLoop <> nil do Result := Result.ChildLoop;
 end;
-{ @end $538C18 }
+{ @end $7A1170 }
 
 end.

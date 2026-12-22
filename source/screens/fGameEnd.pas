@@ -1,5 +1,4 @@
 unit fGameEnd;
-// Unit bracket (inferred): .text 0x005E4DE4..0x005E8117; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -8,33 +7,28 @@ uses GI_MessageLoop, Types;
 type
   TfGameEnd = class(TMessageLoopGI) // @size $E4
   public
-    TextScrollTimer: PCallbackTimerGI; // @offset $D0
+    TextScrollTimer: TCallbackTimerIdGI; // @offset $D0
     TextPanelTop: Integer; // @offset $D4
     TextPanelHeight: Integer; // @offset $D8
-    BackgroundTimer: PCallbackTimerGI; // @offset $DC
+    BackgroundTimer: TCallbackTimerIdGI; // @offset $DC
     BackgroundScrollOffset: Integer; // @offset $E0
-
-    procedure ScrollBackground(Timer: PCallbackTimerGI; UserData: Integer); // @addr $5E7C28
-    procedure ScrollEndingText(Timer: PCallbackTimerGI; UserData: Integer); // @addr $5E7CEC
-    procedure ContinueClicked(Sender: TObjectGI); // @addr $5E7DF4
-    procedure LoadClicked(Sender: TObjectGI); // @addr $5E7E98
-    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr $5E7F08
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $5E7FA0
-
-    procedure OnOpen; override; // @addr $5E60E0
-    procedure OnClose; override; // @addr $5E7B8C
-    procedure SelectMusic; override; // @addr $5E8008
-    procedure InitializeLayout; override; // @addr $5E4E7C
+    procedure OnOpen; override; // @addr $5347FC
+    procedure OnClose; override; // @addr $5360DC
+    procedure SelectMusic; override; // @addr $5364AC
+    procedure InitializeLayout; override; // @addr $533888
+    procedure ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $536150
+    procedure ScrollEndingText(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $5361EC
+    procedure ContinueClicked(Sender: TObjectGI); // @addr $5362D8
+    procedure LoadClicked(Sender: TObjectGI); // @addr $536370
+    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr $5363D0
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $536454
   end;
 
 implementation
 
-uses aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Frame,
-  GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_Music,
-  Globals, GlobalsV, aMyFunction, aPlayer, aGalaxy, aGalaxyEvent,
-  fScore, fAbout, fSaveManager, ThreadCalc, SimpleSteamApi, Achievements;
+uses aConst, aSaveLoad, aGalaxyStruct, Classes, Windows, SysUtils, EC_Str, EC_Struct, GI_Main, GI_Frame, GI_Image, GI_Label, GI_GraphButton, GI_GraphBuf, GR_Main, GR_Music, Globals, GlobalsV, aMyFunction, aPlayer, aGalaxy, aGalaxyEvent, fScore, fAbout, fSaveManager, ThreadCalc, SimpleSteamApi, Achievements;
 
-{ @routine $5E4E7C TfGameEnd_InitializeLayout }
+{ @routine $533888 TfGameEnd_InitializeLayout }
 procedure TfGameEnd.InitializeLayout;
 var Unused: Integer; Control: TObjectGI;
 begin
@@ -43,10 +37,10 @@ begin
   ViewportRect := Classes.Rect(ExtraScreenWidth div 2,ExtraScreenHeight div 2,ViewportRect.Left + ExtraScreenWidth div 2,ViewportRect.Top + ExtraScreenHeight div 2);
   with TFrameGI.Create(GetByName('MainPanel')) do
   begin
-    SetName('FrameLoad');
+    Name := 'FrameLoad';
     SetFillColor(0);
     SetFill(True);
-    SetKind(fkRect);
+    SetKind(frame_rect_border);
     SetPosition(Classes.Point(0,0));
     SetDepth(1);
     SetSize(Classes.Point(0,0));
@@ -117,9 +111,9 @@ begin
   (GetByName('Ok') as TGraphButtonGI).UpCallback := ContinueClicked;
   (GetByName('Load') as TGraphButtonGI).UpCallback := LoadClicked;
 end;
-{ @end $5E4E7C }
+{ @end $533888 }
 
-{ @routine $5E60E0 TfGameEnd_OnOpen }
+{ @routine $5347FC TfGameEnd_OnOpen }
 procedure TfGameEnd.OnOpen;
 var
   Text, DeathCause: WideString;
@@ -137,7 +131,7 @@ begin
   CustomPicture := '';
   CustomWin := False;
   CustomLoss := False;
-  if GameEndReason = gerDefault then
+  if GameEndReason = game_end_default then
     for I := Galaxy.GalaxyEvents.Count - 1 downto 0 do
     begin
       Event := Galaxy.GalaxyEvents[I];
@@ -158,52 +152,52 @@ begin
     end;
   if (GameEndReason > 4) or CustomWin then
   begin
-    (GetByName('ImageFon1') as TImageGI).SetImagePath('GI,Bm.FormIntro2.2bg');
-    (GetByName('ImageFon2') as TImageGI).SetImagePath('GI,Bm.FormIntro2.2bg');
+    (GetByName('ImageFon1') as TImageGI).ImageSourcePath := 'GI,Bm.FormIntro2.2bg';
+    (GetByName('ImageFon2') as TImageGI).ImageSourcePath := 'GI,Bm.FormIntro2.2bg';
   end
   else
   begin
-    (GetByName('ImageFon1') as TImageGI).SetImagePath('GI,Bm.FormEnd2.2bg');
-    (GetByName('ImageFon2') as TImageGI).SetImagePath('GI,Bm.FormEnd2.2bg');
+    (GetByName('ImageFon1') as TImageGI).ImageSourcePath := 'GI,Bm.FormEnd2.2bg';
+    (GetByName('ImageFon2') as TImageGI).ImageSourcePath := 'GI,Bm.FormEnd2.2bg';
   end;
   BackgroundScrollOffset := 0;
-  if BackgroundTimer <> nil then
+  if BackgroundTimer <> 0 then
   begin
     CancelCallbackTimer(BackgroundTimer);
-    BackgroundTimer := nil;
+    BackgroundTimer := 0;
   end;
   if AnimMainFon then BackgroundTimer := ScheduleCallbackTimer(40,40,ScrollBackground);
-  ScrollBackground(nil,0);
+  ScrollBackground(0,0);
   SelectMusic;
   if GetPlayer <> nil then
-    ScoreScreen.RecordPlayerResult((GetPlayer <> nil) and (GameEndReason <> gerPlayerDeath) and not CustomLoss);
+    ScoreScreen.RecordPlayerResult((GetPlayer <> nil) and (GameEndReason <> game_end_player_death) and not CustomLoss);
   Score := ScoreScreen.Entries[ScoreScreen.SelectedIndex];
   DefaultLoss := (GameEndReason <= 4) and not CustomWin and (CustomPicture = '');
-  GetByName('Maloc').SetActive((Score.PilotRace = oiMaloc) and DefaultLoss);
-  GetByName('Peleng').SetActive((Score.PilotRace = oiPeleng) and DefaultLoss);
-  GetByName('Fei').SetActive((Score.PilotRace = oiFeyan) and DefaultLoss);
-  GetByName('Gaal').SetActive((Score.PilotRace = oiGaal) and DefaultLoss);
-  GetByName('PirateWin1Maloc').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = oiMaloc));
-  GetByName('PirateWin1Peleng').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = oiPeleng));
-  GetByName('PirateWin1People').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = oiHuman));
-  GetByName('PirateWin1Fei').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = oiFeyan));
-  GetByName('PirateWin1Gaal').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = oiGaal));
+  GetByName('Maloc').SetActive((Score.PilotRace = owner_maloc) and DefaultLoss);
+  GetByName('Peleng').SetActive((Score.PilotRace = owner_peleng) and DefaultLoss);
+  GetByName('Fei').SetActive((Score.PilotRace = owner_feyan) and DefaultLoss);
+  GetByName('Gaal').SetActive((Score.PilotRace = owner_gaal) and DefaultLoss);
+  GetByName('PirateWin1Maloc').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = owner_maloc));
+  GetByName('PirateWin1Peleng').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = owner_peleng));
+  GetByName('PirateWin1People').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = owner_human));
+  GetByName('PirateWin1Fei').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = owner_feyan));
+  GetByName('PirateWin1Gaal').SetActive((GameEndReason in [5,9,11]) and (Score.PilotRace = owner_gaal));
   GetByName('PirateWin2').SetActive(GameEndReason in [6,10]);
-  GetByName('PirateWin3Maloc').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = oiMaloc));
-  GetByName('PirateWin3Peleng').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = oiPeleng));
-  GetByName('PirateWin3People').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = oiHuman));
-  GetByName('PirateWin3Fei').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = oiFeyan));
-  GetByName('PirateWin3Gaal').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = oiGaal));
-  GetByName('PirateWin4Maloc').SetActive((GameEndReason = 8) and (Score.PilotRace = oiMaloc));
-  GetByName('PirateWin4Peleng').SetActive((GameEndReason = 8) and (Score.PilotRace = oiPeleng));
-  GetByName('PirateWin4People').SetActive((GameEndReason = 8) and (Score.PilotRace = oiHuman));
-  GetByName('PirateWin4Fei').SetActive((GameEndReason = 8) and (Score.PilotRace = oiFeyan));
-  GetByName('PirateWin4Gaal').SetActive((GameEndReason = 8) and (Score.PilotRace = oiGaal));
-  GetByName('PirateWin5Maloc').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = oiMaloc));
-  GetByName('PirateWin5Peleng').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = oiPeleng));
-  GetByName('PirateWin5People').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = oiHuman));
-  GetByName('PirateWin5Fei').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = oiFeyan));
-  GetByName('PirateWin5Gaal').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = oiGaal));
+  GetByName('PirateWin3Maloc').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = owner_maloc));
+  GetByName('PirateWin3Peleng').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = owner_peleng));
+  GetByName('PirateWin3People').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = owner_human));
+  GetByName('PirateWin3Fei').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = owner_feyan));
+  GetByName('PirateWin3Gaal').SetActive((GameEndReason in [7,18]) and (Score.PilotRace = owner_gaal));
+  GetByName('PirateWin4Maloc').SetActive((GameEndReason = 8) and (Score.PilotRace = owner_maloc));
+  GetByName('PirateWin4Peleng').SetActive((GameEndReason = 8) and (Score.PilotRace = owner_peleng));
+  GetByName('PirateWin4People').SetActive((GameEndReason = 8) and (Score.PilotRace = owner_human));
+  GetByName('PirateWin4Fei').SetActive((GameEndReason = 8) and (Score.PilotRace = owner_feyan));
+  GetByName('PirateWin4Gaal').SetActive((GameEndReason = 8) and (Score.PilotRace = owner_gaal));
+  GetByName('PirateWin5Maloc').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = owner_maloc));
+  GetByName('PirateWin5Peleng').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = owner_peleng));
+  GetByName('PirateWin5People').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = owner_human));
+  GetByName('PirateWin5Fei').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = owner_feyan));
+  GetByName('PirateWin5Gaal').SetActive((GameEndReason in [12..14]) and (Score.PilotRace = owner_gaal));
   GetByName('PirateWin6').SetActive(GameEndReason = 15);
   GetByName('PirateWin7').SetActive(GameEndReason = 16);
   GetByName('PirateWin8').SetActive(GameEndReason = 17);
@@ -242,7 +236,7 @@ begin
     TextPanelHeight := ClientSize.Y;
   end;
   if GameEndReason > 4 then Text := LookupLocalizedTextByKey(AnsiString('FormGameEnd.WinPirate') + IntToStr(GameEndReason))
-  else if GameEndReason = gerTerronConversion then
+  else if GameEndReason = game_end_terron_conversion then
   begin
     if Galaxy.CoalitionDefeatedTurn <> 0 then Text := LocalizedColorText('FormGameEnd.LossConvertToTerron3')
     else if Galaxy.PirateWinType <> 3 then Text := LocalizedColorText('FormGameEnd.LossConvertToTerron2')
@@ -274,9 +268,9 @@ begin
           if (GetPlayer.CurrentPlanet.CustomFaction <> '') and
             (LocalizedColorText('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CustomFaction) <> '') then
             Text := PickLocalizedTextVariant('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CustomFaction,Random(100000))
-          else if (GetPlayer.CurrentPlanet.CurrentStar.Status.CustomFaction <> '') and
-            (LocalizedColorText('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.CustomFaction) <> '') then
-            Text := PickLocalizedTextVariant('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.CustomFaction,Random(100000));
+          else if (GetPlayer.CurrentPlanet.CurrentStar.Status.HostileFaction <> '') and
+            (LocalizedColorText('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.HostileFaction) <> '') then
+            Text := PickLocalizedTextVariant('FormGameEnd.LossInPlanet' + GetPlayer.CurrentPlanet.CurrentStar.Status.HostileFaction,Random(100000));
           ReplaceTextToken(Text,'<Planet>',GetPlayer.CurrentPlanet.Name,TextHighlightColorTag);
         end
         else ReplaceTextToken(Text,'<Planet>','','');
@@ -294,12 +288,14 @@ begin
   ReplaceTextToken(Text,'<Player>',LastLoadedPlayerName,TextHighlightColorTag);
   ReplaceTextToken(Text,'<Date>',FormatGameTurnDate(Galaxy.CurrentTurn),TextHighlightColorTag);
   if FindTextOffsetW(Text,'<Money>') >= 0 then
+  begin
     if LastMedicalPolicyTicks = 0 then ReplaceTextToken(Text,'<Money>','10.000',TextHighlightColorTag)
     else
     begin
       ReplaceTextToken(Text,'<Money>','20.000',TextHighlightColorTag);
       TryUnlockAchievement('INSURANCE');
     end;
+  end;
   ReplaceTextToken(Text,'<br>',#13#10,'');
   with GetByName('GBText') as TGraphBufGI do
   begin
@@ -310,34 +306,34 @@ begin
     SetSize(Classes.Point(ClientSize.X,GraphBuf.Height));
     SetPosition(Classes.Point(LocalPosition.X,TextPanelHeight));
   end;
-  if TextScrollTimer <> nil then
+  if TextScrollTimer <> 0 then
   begin
     CancelCallbackTimer(TextScrollTimer);
-    TextScrollTimer := nil;
+    TextScrollTimer := 0;
   end;
   TextScrollTimer := ScheduleCallbackTimer(20,20,ScrollEndingText);
 end;
-{ @end $5E60E0 }
+{ @end $5347FC }
 
-{ @routine $5E7B8C TfGameEnd_OnClose }
+{ @routine $5360DC TfGameEnd_OnClose }
 procedure TfGameEnd.OnClose;
 begin
-  if TextScrollTimer <> nil then
+  if TextScrollTimer <> 0 then
   begin
     CancelCallbackTimer(TextScrollTimer);
-    TextScrollTimer := nil;
+    TextScrollTimer := 0;
   end;
   with GetByName('GBText') as TGraphBufGI do GraphBuf.Clear;
-  if BackgroundTimer <> nil then
+  if BackgroundTimer <> 0 then
   begin
     CancelCallbackTimer(BackgroundTimer);
-    BackgroundTimer := nil;
+    BackgroundTimer := 0;
   end;
 end;
-{ @end $5E7B8C }
+{ @end $5360DC }
 
-{ @routine $5E7C28 TfGameEnd_ScrollBackground }
-procedure TfGameEnd.ScrollBackground(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $536150 TfGameEnd_ScrollBackground }
+procedure TfGameEnd.ScrollBackground(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Offset: Integer;
 begin
   Inc(BackgroundScrollOffset);
@@ -348,10 +344,10 @@ begin
   end;
   with GetByName('ImageFon2') do SetPosition(Classes.Point(ClientSize.X - Offset,LocalPosition.Y));
 end;
-{ @end $5E7C28 }
+{ @end $536150 }
 
-{ @routine $5E7CEC TfGameEnd_ScrollEndingText }
-procedure TfGameEnd.ScrollEndingText(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $5361EC TfGameEnd_ScrollEndingText }
+procedure TfGameEnd.ScrollEndingText(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Limit: Single;
 begin
   with GetByName('GBText') as TGraphBufGI do
@@ -359,17 +355,16 @@ begin
     SetPosition(AddPoints(LocalPosition,Classes.Point(0,-1)));
     Limit := (TextPanelTop + TextPanelHeight) * 0.45 - ClientSize.Y * 0.5;
     if Limit < 0 then Limit := 2 * Limit;
-    if LocalPosition.Y < Limit then
-      if TextScrollTimer <> nil then
-      begin
-        CancelCallbackTimer(TextScrollTimer);
-        TextScrollTimer := nil;
-      end;
+    if (LocalPosition.Y < Limit) and (TextScrollTimer <> 0) then
+    begin
+      CancelCallbackTimer(TextScrollTimer);
+      TextScrollTimer := 0;
+    end;
   end;
 end;
-{ @end $5E7CEC }
+{ @end $5361EC }
 
-{ @routine $5E7DF4 TfGameEnd_ContinueClicked }
+{ @routine $5362D8 TfGameEnd_ContinueClicked }
 procedure TfGameEnd.ContinueClicked(Sender: TObjectGI);
 begin
   if MemorySnapshotBuffer <> nil then MemorySnapshotBuffer.Free;
@@ -377,33 +372,33 @@ begin
   MemorySnapshotActive := False;
   if (Galaxy <> nil) and not Galaxy.Destroying then Galaxy.Free;
   Galaxy := nil;
-  if GameEndReason <= 4 then RequestedScreenId := screenScores
+  if GameEndReason <= 4 then RequestedScreenId := screen_scores
   else
   begin
     AboutScreen.ReturnToScores := True;
-    RequestedScreenId := screenAbout;
+    RequestedScreenId := screen_about;
   end;
   RequestClose(1);
   BreakUiMessage;
 end;
-{ @end $5E7DF4 }
+{ @end $5362D8 }
 
-{ @routine $5E7E98 TfGameEnd_LoadClicked }
+{ @routine $536370 TfGameEnd_LoadClicked }
 procedure TfGameEnd.LoadClicked(Sender: TObjectGI);
 begin
   ShowControlHelp(nil,False);
-  SetCursorActive(False);
+  Self.ShowCursor := False;
   Present;
   CaptureScreenBackground(True,0);
-  SetCursorActive(True);
+  Self.ShowCursor := True;
   SaveManagerReturnScreenId := FormToId(Self);
-  SaveManagerMode := smmLoad;
-  RequestedScreenId := screenSaveManager;
+  SaveManagerMode := save_dialog_load;
+  RequestedScreenId := screen_save_manager;
   RequestClose(1);
 end;
-{ @end $5E7E98 }
+{ @end $536370 }
 
-{ @routine $5E7F08 TfGameEnd_ShowControlHelp }
+{ @routine $5363D0 TfGameEnd_ShowControlHelp }
 procedure TfGameEnd.ShowControlHelp(Sender: TObjectGI; Show: Boolean);
 var LabelControl: TLabelGI;
 begin
@@ -412,18 +407,18 @@ begin
   LabelControl.SetActive(Show);
   if Sender <> nil then LabelControl.SetText(Sender.HelpText);
 end;
-{ @end $5E7F08 }
+{ @end $5363D0 }
 
-{ @routine $5E7FA0 TfGameEnd_MainPanelKeyDown }
+{ @routine $536454 TfGameEnd_MainPanelKeyDown }
 procedure TfGameEnd.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
-  if not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_MENU) then
-    if Key = VK_F3 then LoadClicked(nil)
-    else if (Key = VK_ESCAPE) or (Key = VK_RETURN) then ContinueClicked(nil);
+  if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
+  if Key = VK_F3 then LoadClicked(nil)
+  else if (Key = VK_ESCAPE) or (Key = VK_RETURN) then ContinueClicked(nil);
 end;
-{ @end $5E7FA0 }
+{ @end $536454 }
 
-{ @routine $5E8008 TfGameEnd_SelectMusic }
+{ @routine $5364AC TfGameEnd_SelectMusic }
 procedure TfGameEnd.SelectMusic;
 var I: Integer; Event: TGalaxyEvent;
 begin
@@ -432,29 +427,29 @@ begin
     MusicManager.PlayCategory('Win');
     Exit;
   end;
-  if (GameEndReason <> gerDefault) or (Galaxy = nil) then
+  if (GameEndReason <> game_end_default) or (Galaxy = nil) then
   begin
     MusicManager.PlayCategory('Loss');
     Exit;
   end;
-  if GameEndReason = gerDefault then
-      for I := Galaxy.GalaxyEvents.Count - 1 downto 0 do
+  if GameEndReason = game_end_default then
+    for I := Galaxy.GalaxyEvents.Count - 1 downto 0 do
+    begin
+      Event := Galaxy.GalaxyEvents[I];
+      if Galaxy.CurrentTurn > Event.Turn then Break;
+      if Event.EventType = 'CustomLose' then
       begin
-        Event := Galaxy.GalaxyEvents[I];
-        if Galaxy.CurrentTurn > Event.Turn then Break;
-        if Event.EventType = 'CustomLose' then
-        begin
-          MusicManager.PlayCategory('Loss');
-          Exit;
-        end;
-        if Event.EventType = 'CustomWin' then
-        begin
-          MusicManager.PlayCategory('Win');
-          Exit;
-        end;
+        MusicManager.PlayCategory('Loss');
+        Exit;
       end;
+      if Event.EventType = 'CustomWin' then
+      begin
+        MusicManager.PlayCategory('Win');
+        Exit;
+      end;
+    end;
   MusicManager.PlayCategory('Loss');
 end;
-{ @end $5E8008 }
+{ @end $5364AC }
 
 end.

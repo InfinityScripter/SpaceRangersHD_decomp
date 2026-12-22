@@ -1,9 +1,8 @@
 unit fInfo;
-// Unit bracket (inferred): .text 0x0059776C..0x005A5EFE; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
-uses aGalaxy, aPlanet, GI_Label, aItem, GI_MessageLoop, EC_BlockPar, GI_PanelScrollBar, Types, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
+uses GI_Main, aGalaxy, aPlanet, GI_Label, aItem, GI_MessageLoop, EC_BlockPar, GI_PanelScrollBar, Types, fPanelLoad, fPanelMain, fPanelPlanet, fPanelRuins;
 
 type
   TfInfo = class(TMessageLoopGIWithMainPanel) // @size 0xF8
@@ -18,116 +17,105 @@ type
 
     PreviousSearchCategory: Integer; // @offset $F0
     HasSearchResults: Boolean; // @offset $F4
-
-    procedure RefreshNewsAnimation(Sender: TObjectGI); // @addr $598EC4
-    procedure FocusSearchField(Force: Boolean); // @addr $59B36C
-    procedure ToggleSearchMode(Sender: TObjectGI); // @addr $59B770
-    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $59B878
-    procedure SearchClicked(Sender: TObjectGI); // @addr $59C648
-    procedure RunSearch(Sender: TObjectGI); // @addr $5A09B4
-    procedure CategoryStateChanged(Sender: TObjectGI); // @addr $5A47A8
-    procedure CategoryClicked(Sender: TObjectGI); // @addr $5A487C
-    procedure NextSearchPageClicked(Sender: TObjectGI); // @addr $5A4EA0
-    procedure BindFilterLabels(Parent: TObjectGI); // @addr $5A5080
-    procedure ShowNews; // @addr $59C0D0
-    procedure ShowSearch; // @addr $59C390
-
-    procedure EndTurnClicked(Sender: TObjectGI); // @addr $5991A0
-    procedure ShipClicked(Sender: TObjectGI); // @addr $599404
-    function GetSearchResultLimit: Integer; // @addr $5A5DF4
-    procedure ClearInfoContents; // @addr $599454
-    procedure FinishInfoLayout; // @addr $5994AC
-    procedure AddInfoSeparator; // @addr $599604
-    procedure AddInfoHeading(Title, BookmarkText: WideString; LayoutKind, BookmarkIndex, GoodsReference: Integer); // @addr $599758 LayoutKind zero centers the heading; nonzero aligns it to the right.
-    procedure AddSearchPriceLabel(Text: WideString); // @addr $599E2C
-    procedure AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString); // @addr $59A080
-    procedure AddPlanetInfoText(Planet: TPlanet; Text: WideString); // @addr $59A5B8
-    procedure AddEquipmentInfoText(Item: TItem; Text: WideString); // @addr $5A402C
-    procedure AddItemInfoText(Item: TItem; Text: WideString); // @addr $59A9C0
-    procedure AddStarInfoText(Star: TStar; Text: WideString); // @addr $59AF2C
-    procedure ToggleVisibleBookmark; // @addr $5A45BC
-    function IsAtBusinessCenter: Boolean; // @addr $5A476C
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $59B8A4
-    procedure AddInfoImageText(ImagePath, Text: WideString); // @addr $59A29C
-    procedure BookmarkClicked(Sender: TObjectGI); // @addr $59BD48
-    procedure AddInfoSpacing(Pixels: Integer); // @addr $5995E0
-    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $59BC80
-
-    procedure FilterLabelMouseEnter(Sender: TObjectGI); // @addr $5A526C
-    procedure FilterLabelMouseLeave(Sender: TObjectGI); // @addr $5A5294
-    procedure FilterLabelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5A52BC
-    procedure FilterLabelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $5A52E0
-    procedure ClearSearchText(Sender: TObjectGI); // @addr $5A5324
-    procedure CopySearchText(Sender: TObjectGI); // @addr $5A5378
-    procedure PasteSearchText(Sender: TObjectGI); // @addr $5A53D0
-    procedure ClearSearch12Name(Sender: TObjectGI); // @addr $5A545C
-    procedure CopySearch12Name(Sender: TObjectGI); // @addr $5A54A8
-    procedure PasteSearch12Name(Sender: TObjectGI); // @addr $5A54F8
-    procedure ClearSearch15Name(Sender: TObjectGI); // @addr $5A557C
-    procedure CopySearch15Name(Sender: TObjectGI); // @addr $5A55C8
-    procedure PasteSearch15Name(Sender: TObjectGI); // @addr $5A5618
-    procedure ClearSearchField(Name: WideString); // @addr $5A569C
-    procedure ClearSearch01Filters(Sender: TObjectGI); // @addr $5A56FC
-    procedure ClearSearch02Filters(Sender: TObjectGI); // @addr $5A5798
-    procedure ClearSearch03Filters(Sender: TObjectGI); // @addr $5A5814
-    procedure ClearSearch04Filters(Sender: TObjectGI); // @addr $5A588C
-    procedure ClearSearch05Filters(Sender: TObjectGI); // @addr $5A5904
-    procedure ClearSearch06Filters(Sender: TObjectGI); // @addr $5A597C
-    procedure ClearSearch07Filters(Sender: TObjectGI); // @addr $5A59F8
-    procedure ClearSearch09Filters(Sender: TObjectGI); // @addr $5A5A70
-    procedure ClearSearch10Filters(Sender: TObjectGI); // @addr $5A5AEC
-    procedure ClearSearch11Filters(Sender: TObjectGI); // @addr $5A5B68
-    procedure ClearSearch12Filters(Sender: TObjectGI); // @addr $5A5BDC
-    procedure ClearSearch13Filters(Sender: TObjectGI); // @addr $5A5CD0
-    procedure ClearSearch15Filters(Sender: TObjectGI); // @addr $5A5D7C
-
-    constructor Create; // @addr 0x597AB0
-    destructor Destroy; override; // @addr 0x597B30
-    procedure OnOpen; override; // @addr 0x5980CC
-    procedure OnClose; override; // @addr 0x598D8C
-    procedure SelectMusic; override; // @addr 0x59BE68
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x59BC94
-    procedure InitializeLayout; override; // @addr 0x597BD0
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x5A5E3C
+    procedure OnOpen; override; // @addr 0x0057C980
+    procedure OnClose; override; // @addr 0x0057D55C
+    procedure SelectMusic; override; // @addr 0x00580068
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x0057FEF0
+    procedure InitializeLayout; override; // @addr 0x0057C51C
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005897B0
+    constructor Create; // @addr 0x0057C444
+    destructor Destroy; override; // @addr 0x0057C4B0
+    procedure RefreshNewsAnimation(Sender: TObjectGI); // @addr $57D680
+    procedure EndTurnClicked(Sender: TObjectGI); // @addr $57D928
+    procedure ShipClicked(Sender: TObjectGI); // @addr $57DB70
+    procedure ClearInfoContents; // @addr $57DBA8
+    procedure FinishInfoLayout; // @addr $57DBF0
+    procedure AddInfoSpacing(Pixels: Integer); // @addr $57DCD8
+    procedure AddInfoSeparator; // @addr $57DCF0
+    procedure AddInfoHeading(Title: WideString; BookmarkText: WideString; LayoutKind: Integer; BookmarkIndex: Integer; GoodsReference: Integer); // @addr $57DE2C LayoutKind zero centers the heading; nonzero aligns it to the right.
+    procedure AddSearchPriceLabel(Text: WideString); // @addr $57E498
+    procedure AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString); // @addr $57E6C4
+    procedure AddInfoImageText(ImagePath: WideString; Text: WideString); // @addr $57E8C8
+    procedure AddPlanetInfoText(Planet: TPlanet; Text: WideString); // @addr $57EB80
+    procedure AddItemInfoText(Item: TItem; Text: WideString); // @addr $57EF00
+    procedure AddStarInfoText(Star: TStar; Text: WideString); // @addr $57F3EC
+    procedure FocusSearchField(Force: Boolean); // @addr $57F7A4
+    procedure ToggleSearchMode(Sender: TObjectGI); // @addr $57FB10
+    procedure MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $57FBF8
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr $57FC18
+    procedure MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal); // @addr $57FEEC
+    procedure BookmarkClicked(Sender: TObjectGI); // @addr $57FF54
+    procedure ShowNews; // @addr $5802D4
+    procedure ShowSearch; // @addr $580550
+    procedure SearchClicked(Sender: TObjectGI); // @addr $5807C0
+    procedure RunSearch(Sender: TObjectGI); // @addr $5848D0
+    procedure AddEquipmentInfoText(Item: TItem; Text: WideString); // @addr $587D3C
+    procedure ToggleVisibleBookmark; // @addr $588250
+    function IsAtBusinessCenter: Boolean; // @addr $5883CC
+    procedure CategoryStateChanged(Sender: TObjectGI); // @addr $5883F8
+    procedure CategoryClicked(Sender: TObjectGI); // @addr $5884B4
+    procedure NextSearchPageClicked(Sender: TObjectGI); // @addr $588A48
+    procedure BindFilterLabels(Parent: TObjectGI); // @addr $588BEC
+    procedure FilterLabelMouseEnter(Sender: TObjectGI); // @addr $588D84
+    procedure FilterLabelMouseLeave(Sender: TObjectGI); // @addr $588D94
+    procedure FilterLabelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $588DA4
+    procedure FilterLabelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr $588DBC
+    procedure ClearSearchText(Sender: TObjectGI); // @addr $588DEC
+    procedure CopySearchText(Sender: TObjectGI); // @addr $588E2C
+    procedure PasteSearchText(Sender: TObjectGI); // @addr $588E70
+    procedure ClearSearch12Name(Sender: TObjectGI); // @addr $588EF0
+    procedure CopySearch12Name(Sender: TObjectGI); // @addr $588F28
+    procedure PasteSearch12Name(Sender: TObjectGI); // @addr $588F64
+    procedure ClearSearch15Name(Sender: TObjectGI); // @addr $588FDC
+    procedure CopySearch15Name(Sender: TObjectGI); // @addr $589014
+    procedure PasteSearch15Name(Sender: TObjectGI); // @addr $589050
+    procedure ClearSearchField(Name: WideString); // @addr $5890C8
+    procedure ClearSearch01Filters(Sender: TObjectGI); // @addr $589128
+    procedure ClearSearch02Filters(Sender: TObjectGI); // @addr $5891B8
+    procedure ClearSearch03Filters(Sender: TObjectGI); // @addr $589228
+    procedure ClearSearch04Filters(Sender: TObjectGI); // @addr $589294
+    procedure ClearSearch05Filters(Sender: TObjectGI); // @addr $589300
+    procedure ClearSearch06Filters(Sender: TObjectGI); // @addr $58936C
+    procedure ClearSearch07Filters(Sender: TObjectGI); // @addr $5893DC
+    procedure ClearSearch09Filters(Sender: TObjectGI); // @addr $589448
+    procedure ClearSearch10Filters(Sender: TObjectGI); // @addr $5894B8
+    procedure ClearSearch11Filters(Sender: TObjectGI); // @addr $589528
+    procedure ClearSearch12Filters(Sender: TObjectGI); // @addr $589590
+    procedure ClearSearch13Filters(Sender: TObjectGI); // @addr $589674
+    procedure ClearSearch15Filters(Sender: TObjectGI); // @addr $589714
+    function GetSearchResultLimit: Integer; // @addr $589780
   end;
-
-function FindLowercaseInfoTextFrom(const Search, Text: WideString; StartPosition: Integer): Integer; // @addr $597800 Search is already lowercase; positions are one-based, zero means absent.
-function FindLowercaseInfoText(const Search, Text: WideString): Integer; // @addr $597868
-
-function ItemMatchesInfoSearch(Item: TItem; Search: WideString): Boolean; // @addr $597A00 Search terms must already be lowercase.
-
-const
-
-// The native finalizer at $5A5EB0 clears ReservedInfoText and the animation
-// name array. The descriptor at $5A5F00 initializes all twenty names above.
+function FindLowercaseInfoTextFrom(const Search: WideString; const Text: WideString; StartPosition: Integer): Integer; // @addr $57C1E8 Search is already lowercase; positions are one-based, zero means absent.
+function FindLowercaseInfoText(const Search: WideString; const Text: WideString): Integer; // @addr $57C244
+function ItemMatchesInfoSearch(Item: TItem; Search: WideString): Boolean; // @addr $57C3A4 Search terms must already be lowercase.
 
 implementation
 
-// @unit-initialization $8778B0
-// @unit-finalization $5A5EB0
+// @unit-initialization $80689C
+// @unit-finalization $589814
 
-uses Classes, aTransport, Messages, EC_Data, Windows, SE_Star, SE_Planet, GI_Image, GI_GraphBuf, GR_GraphBuf, GI_GI, aRuins, fRuinsTalk, fEquipmentShop, aGalaxyStruct, GI_GAI, fShip2, Math, GI_Label, fGov, aPlanet, aConst, EC_Struct, GI_Main, GR_Music, GI_Edit, GI_GraphButton, SysUtils, EC_Str, GR_Main, aPlayer, aShip, aGalaxy, aMyFunction, ThreadCalc, Globals, GlobalsV;
+uses aCalc, aScript, Classes, aTransport, Messages, EC_Data, Windows, SE_Star, SE_Planet, GI_Image, GI_GraphBuf, GR_GraphBuf, GI_GI, aRuins, fRuinsTalk, fEquipmentShop, aGalaxyStruct, GI_GAI, fShip2, Math, fGov, aConst, EC_Struct, GR_Music, GI_Edit, GI_GraphButton, SysUtils, EC_Str, GR_Main, aPlayer, aShip, aMyFunction, ThreadCalc, Globals, GlobalsV;
 
-{ @routine $597800 FindLowercaseInfoTextFrom }
+{ @routine $57C1E8 FindLowercaseInfoTextFrom }
 function FindLowercaseInfoTextFrom(const Search, Text: WideString; StartPosition: Integer): Integer;
 begin
   Result := FindTextOffsetW(WideLowerCase(Text),Search,StartPosition - 1) + 1;
 end;
-{ @end $597800 }
+{ @end $57C1E8 }
 
-{ @routine $597868 FindLowercaseInfoText }
+{ @routine $57C244 FindLowercaseInfoText }
 function FindLowercaseInfoText(const Search, Text: WideString): Integer;
 begin
   Result := FindLowercaseInfoTextFrom(Search,Text,1);
 end;
-{ @end $597868 }
+{ @end $57C244 }
 
-{ @routine $597A00 ItemMatchesInfoSearch }
+{ @routine $57C3A4 ItemMatchesInfoSearch }
 function ItemMatchesInfoSearch(Item: TItem; Search: WideString): Boolean;
 var I, Count: Integer;
 
-  // @nested $597890 ItemMatchesInfoSearchTerm
-  function ItemMatchesInfoSearchTerm(Term: WideString): Boolean; // @addr $597890 @calls "0x597A66" Nested helper captures Item.
+  // @nested $57C250 ItemMatchesInfoSearchTerm
+  function ItemMatchesInfoSearchTerm(Term: WideString): Boolean; // @addr $57C250 @calls "0x0057C3FE" Nested helper captures Item.
   begin
     Result := True;
     if FindTextOffsetW(WideLowerCase(RemoveTextTagsW(Item.GetDisplayName)),Term) >= 0 then Exit;
@@ -145,9 +133,9 @@ begin
     if not ItemMatchesInfoSearchTerm(ExtractDelimitedPartW(Search,I,' ')) then Exit;
   Result := True;
 end;
-{ @end $597A00 }
+{ @end $57C3A4 }
 
-{ @routine $597AB0 TfInfo_Create }
+{ @routine $57C444 TfInfo_Create }
 constructor TfInfo.Create;
 begin
   inherited Create;
@@ -155,9 +143,9 @@ begin
   StationPanel := TfPanelRuins.Create;
   LoadPanel := TfPanelLoad.Create;
 end;
-{ @end $597AB0 }
+{ @end $57C444 }
 
-{ @routine $597B30 TfInfo_Destroy }
+{ @routine $57C4B0 TfInfo_Destroy }
 destructor TfInfo.Destroy;
 begin
   if PlanetPanel <> nil then
@@ -177,9 +165,9 @@ begin
   end;
   inherited Destroy;
 end;
-{ @end $597B30 }
+{ @end $57C4B0 }
 
-{ @routine $597BD0 TfInfo_InitializeLayout }
+{ @routine $57C51C TfInfo_InitializeLayout }
 procedure TfInfo.InitializeLayout;
 var ExtraHeight: Integer;
 begin
@@ -224,9 +212,9 @@ begin
   InfoPanel := GetByName('PanelInfo') as TPanelScrollBarGI;
   (GetByName('TextSearch') as TEditGI).ClearFocusOnEnter := False;
 end;
-{ @end $597BD0 }
+{ @end $57C51C }
 
-{ @routine $5980CC TfInfo_OnOpen }
+{ @routine $57C980 TfInfo_OnOpen }
 procedure TfInfo.OnOpen;
 var I: Integer; Path: WideString;
 begin
@@ -292,25 +280,25 @@ begin
   GetByName('PanelSearch').SetActive(SearchMode);
   with GetByName('BGCity2') as TImageGI do
   begin
-    SetActive(GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstMilitaryBase));
+    SetActive(GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_military_base));
     if Active then
     begin
-      SetImagePath('GAI,' + GetPlayer.CurrentStar.GetBackgroundImagePath(I));
+      ImageSourcePath := 'GAI,' + GetPlayer.CurrentStar.GetBackgroundImagePath(I);
       GaiImageControl.LoadFrameSequenceFromText(SingleFrameAnimationSpec);
-      SetImageKindX(ikxCenter);
-      SetImageKindY(ikyCenter);
+      KindX := image_x_center;
+      KindY := image_y_center;
     end;
   end;
   with GetByName('BGCity') as TImageGI do
     if GetPlayer.IsOnPlanet then
     begin
       SetActive(True);
-      (FindByNameRecursive('BGCity') as TImageGI).SetImagePath(GetPlayer.CurrentPlanet.GetGovernmentBackgroundGraph);
+      (FindByNameRecursive('BGCity') as TImageGI).ImageSourcePath := GetPlayer.CurrentPlanet.GetGovernmentBackgroundGraph;
     end
     else if GetPlayer.IsDockedToShip then
     begin
       SetActive(True);
-      if GetPlayer.DockedTo.TypeNameOverrideKey <> WideString('') then
+      if GetPlayer.DockedTo.TypeNameOverrideKey <> '' then
       begin
         Path := 'Bm.FormRuins.' + GiResourceSuffix + GetPlayer.DockedTo.TypeNameOverrideKey + 'bg';
         if CacheDataRoot.FileExistsByPath(Path) then SetImagePath('GI,' + Path)
@@ -329,36 +317,34 @@ begin
   RefreshNewsAnimation(nil);
   SetFocusedControl(nil);
   ShowNews;
-  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnEnteringForm,nil,nil,0);
+  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form,nil,nil,0);
   Galaxy.PrimeIntegrityChecksum(201);
 end;
-{ @end $5980CC }
+{ @end $57C980 }
 
-{ @routine $598D8C TfInfo_OnClose }
+{ @routine $57D55C TfInfo_OnClose }
 procedure TfInfo.OnClose;
 begin
   Galaxy.CheckIntegrityChecksum(202);
-  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnLeavingForm,nil,nil,0);
+  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_leave_form,nil,nil,0);
   InfoPanel.FreeOwnedChildren;
   MainPanel.OnClose;
   LoadPanel.OnClose;
   if (GetPlayer <> nil) and GetPlayer.IsOnPlanet then PlanetPanel.OnClose
   else StationPanel.OnClose;
 end;
-{ @end $598D8C }
+{ @end $57D55C }
 
 var
-  ReservedInfoText: WideString = ''; // @addr $87B350 Retained empty managed variable, cleared before the names array.
+  ReservedInfoText: WideString = ''; // @addr $80E97C Retained empty managed variable, cleared before the names array.
   InfoNewsAnimationNames: array[0..19] of WideString =
-    ('a','b','c','d','e','f','g','h','k','l','m','n','o','p','q','r','s','t','u','v'); // @addr $87B354
+    ('a','b','c','d','e','f','g','h','k','l','m','n','o','p','q','r','s','t','u','v'); // @addr $80E980
 var
   InfoNewsAnimationWeights: array[0..19] of Integer =
-    (9,5,9,9,7,5,7,1,3,1,0,3,3,2,3,2,3,4,5,3); // @addr $87B3A4 Native selection adds one to each weight.
-  // $59C69A initializes I=1; $59C6CC..$59C6D3 increments and repeats until I=7.
-  // The indexed FLD therefore reads these six remaining grades, not PirateSlotBonusWeights[-13+I].
-  InfoQualityGrades: array[0..6] of Single = (0.7,0.8,0.9,1.0,1.2,1.4,1.6); // @addr $87B3F4 @indexrefs "$59C6A4"
+    (9,5,9,9,7,5,7,1,3,1,0,3,3,2,3,2,3,4,5,3); // @addr $80E9D0 Native selection adds one to each weight.
+  InfoQualityGrades: array[0..6] of Single = (0.7,0.8,0.9,1.0,1.2,1.4,1.6); // @addr $80EA20
 
-{ @routine $598EC4 TfInfo_RefreshNewsAnimation }
+{ @routine $57D680 TfInfo_RefreshNewsAnimation }
 procedure TfInfo.RefreshNewsAnimation(Sender: TObjectGI);
 var I, Weight: Integer;
 begin
@@ -391,20 +377,20 @@ begin
     RestartPlayback;
   end;
 end;
-{ @end $598EC4 }
+{ @end $57D680 }
 
-{ @routine $5991A0 TfInfo_EndTurnClicked }
+{ @routine $57D928 TfInfo_EndTurnClicked }
 procedure TfInfo.EndTurnClicked(Sender: TObjectGI);
 begin
   if (GetPlayer = nil) or (GetPlayer.QueuedTravelTarget <> nil) then Exit;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstDominion) and
-    (GetPlayer.DockedTo.Order = soTeleport) and (Cardinal(GetPlayer.DockedTo.OrderStateData) > 0) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_dominion) and
+    (GetPlayer.DockedTo.Order = order_teleport) and (Cardinal(GetPlayer.DockedTo.OrderStateData) > 0) and
     not GetPlayer.DockedTo.InHyperspace then
   begin
     RuinsTalkScreen.DepartWithStation(1);
     Exit;
   end;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstDominion) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_dominion) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and
     ((GetPlayer.DockedTo as TRuins).FlyDate <= Galaxy.CurrentTurn) then
@@ -412,7 +398,7 @@ begin
     RuinsTalkScreen.DepartWithStation(1);
     Exit;
   end;
-  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = rstMilitaryBase) and
+  if GetPlayer.IsDockedToShip and (GetPlayer.DockedTo.TypeId = station_military_base) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> nil) and
     ((GetPlayer.DockedTo as TRuins).FlyToStar <> GetPlayer.CurrentStar) and
     ((GetPlayer.DockedTo as TRuins).FlyDate <= Galaxy.CurrentTurn) then
@@ -433,9 +419,9 @@ begin
     Galaxy.PrimeIntegrityChecksum(204);
   end;
 end;
-{ @end $5991A0 }
+{ @end $57D928 }
 
-{ @routine $599404 TfInfo_ShipClicked }
+{ @routine $57DB70 TfInfo_ShipClicked }
 procedure TfInfo.ShipClicked(Sender: TObjectGI);
 begin
   MainPanel.ShipClicked(Sender);
@@ -445,9 +431,9 @@ begin
     MainPanel.RefreshMoneyAndCargo;
   end;
 end;
-{ @end $599404 }
+{ @end $57DB70 }
 
-{ @routine $599454 TfInfo_ClearInfoContents }
+{ @routine $57DBA8 TfInfo_ClearInfoContents }
 procedure TfInfo.ClearInfoContents;
 begin
   InfoContentHeight := 0;
@@ -455,30 +441,30 @@ begin
   InfoPanel.SetScrollOffset(Types.Point(0,0));
   InfoPanel.Invalidate;
 end;
-{ @end $599454 }
+{ @end $57DBA8 }
 
-{ @routine $5994AC TfInfo_FinishInfoLayout }
+{ @routine $57DBF0 TfInfo_FinishInfoLayout }
 procedure TfInfo.FinishInfoLayout;
 begin
   InfoPanel.UpdateScrollRanges;
   InfoPanel.VerticalScrollBar.SetRange(0,InfoPanel.VerticalScrollBar.Maximum);
-  InfoPanel.VerticalScrollBar.SetActive(InfoPanel.ClientSize.Y < InfoContentHeight);
+  InfoPanel.VerticalScrollBar.IsActive := InfoPanel.ClientSize.Y < InfoContentHeight;
   InfoPanel.VerticalScrollBar.SetSmallChange((GovernmentScreen.GetByName('TalkText') as TLabelGI).GetLineHeight);
   InfoPanel.VerticalScrollBar.SetLargeChange(InfoPanel.ClientSize.Y);
   InfoPanel.VerticalScrollBar.SetPageSize(InfoPanel.ClientSize.Y);
   InfoPanel.SetScrollOffset(Types.Point(0,0));
   InfoPanel.Invalidate;
 end;
-{ @end $5994AC }
+{ @end $57DBF0 }
 
-{ @routine $5995E0 TfInfo_AddInfoSpacing }
+{ @routine $57DCD8 TfInfo_AddInfoSpacing }
 procedure TfInfo.AddInfoSpacing(Pixels: Integer);
 begin
   Inc(InfoContentHeight,GiScalePixels(Pixels));
 end;
-{ @end $5995E0 }
+{ @end $57DCD8 }
 
-{ @routine $599604 TfInfo_AddInfoSeparator }
+{ @routine $57DCF0 TfInfo_AddInfoSeparator }
 procedure TfInfo.AddInfoSeparator;
 var Image: TImageGI;
 begin
@@ -487,14 +473,14 @@ begin
   Image.SetSize(Image.GetContentSize);
   Image.SetPosition(Types.Point(InfoPanel.ClientSize.X div 2 - Image.ClientSize.X div 2,InfoContentHeight));
   Image.SetDepth(1);
-  Image.SetImageKindX(ikxLeftFill);
-  Image.SetImageKindY(ikyCenter);
+  Image.SetImageKindX(image_x_tile_left);
+  Image.SetImageKindY(image_y_center);
   Inc(InfoContentHeight,Image.ClientSize.Y);
   Image.SetPositionModeW(True);
 end;
-{ @end $599604 }
+{ @end $57DCF0 }
 
-{ @routine $599758 TfInfo_AddInfoHeading }
+{ @routine $57DE2C TfInfo_AddInfoHeading }
 procedure TfInfo.AddInfoHeading(Title, BookmarkText: WideString; LayoutKind, BookmarkIndex, GoodsReference: Integer);
 var
   Image: TImageGI;
@@ -510,8 +496,8 @@ begin
   if LayoutKind = 0 then Image.SetPosition(Types.Point(InfoPanel.ClientSize.X div 2 - Image.ClientSize.X div 2,InfoContentHeight))
   else Image.SetPosition(Types.Point(InfoPanel.ClientSize.X - Image.ClientSize.X,InfoContentHeight));
   Image.SetDepth(1);
-  Image.SetImageKindX(ikxLeftFill);
-  Image.SetImageKindY(ikyCenter);
+  Image.SetImageKindX(image_x_tile_left);
+  Image.SetImageKindY(image_y_center);
   Inc(InfoContentHeight,Image.ClientSize.Y);
   Image.SetPositionModeW(True);
   Caption := TLabelGI.Create(InfoPanel);
@@ -525,11 +511,11 @@ begin
   Caption.SetPosition(Types.Point(Image.LocalPosition.X + Image.ClientSize.X - Caption.ClientSize.X,Image.LocalPosition.Y));
   Caption.SetWordWrapEnabled(False);
   Caption.SetPositionModeW(True);
-  Caption.SetTextAlignX(taxCenter);
-  Caption.SetTextAlignY(tayCenterEx);
+  Caption.SetTextAlignX(text_x_center);
+  Caption.SetTextAlignY(text_y_font_center);
   Caption.SetText(Title);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
-  if BookmarkText <> WideString('') then
+  if BookmarkText <> '' then
   begin
     Button := TGraphButtonGI.Create(InfoPanel);
     Button.SetImageNormalPath('GI,Bm.FormInfo2.' + GiResourceSuffix + 'MemN');
@@ -539,11 +525,11 @@ begin
     Button.SetSize(Button.GetMaxStateImageSize);
     if LayoutKind = 0 then Button.SetPosition(Types.Point(Image.LocalPosition.X + Image.ClientSize.X - Button.ClientSize.X - GiScalePixels(10),Image.LocalPosition.Y))
     else Button.SetPosition(Types.Point(Image.LocalPosition.X + Image.ClientSize.X - Button.ClientSize.X - GiScalePixels(10),Image.LocalPosition.Y - GiScalePixels(5)));
-    Button.SetKind(gbkDisable);
+    Button.SetKind(button_push_can_disable);
     Button.SetPositionModeW(True);
     Button.HelpText := BookmarkText;
     Button.UpCallback := BookmarkClicked;
-    Button.SetName('MemBtn' + IntToStr(BookmarkIndex));
+    Button.Name := 'MemBtn' + IntToStr(BookmarkIndex);
     Button.SetDown(False);
     Button.SetDisabled(FindPlayerBubbleByText(BookmarkText,False) <> nil);
     Button.UserValue := GoodsReference;
@@ -552,9 +538,9 @@ begin
     Button.SetHovered(False);
   end;
 end;
-{ @end $599758 }
+{ @end $57DE2C }
 
-{ @routine $599E2C TfInfo_AddSearchPriceLabel }
+{ @routine $57E498 TfInfo_AddSearchPriceLabel }
 procedure TfInfo.AddSearchPriceLabel(Text: WideString);
 var Image: TImageGI; Caption: TLabelGI;
 begin
@@ -563,8 +549,8 @@ begin
   Image.SetSize(Image.GetContentSize);
   Image.SetPosition(Types.Point(InfoPanel.ClientSize.X - Image.ClientSize.X - GiScalePixels(40),InfoContentHeight));
   Image.SetDepth(1);
-  Image.SetImageKindX(ikxLeftFill);
-  Image.SetImageKindY(ikyCenter);
+  Image.SetImageKindX(image_x_tile_left);
+  Image.SetImageKindY(image_y_center);
   Inc(InfoContentHeight,Image.ClientSize.Y);
   Image.SetPositionModeW(True);
   Caption := TLabelGI.Create(InfoPanel);
@@ -574,20 +560,20 @@ begin
   Caption.SetPosition(Types.Point(0,Image.LocalPosition.Y));
   Caption.SetWordWrapEnabled(False);
   Caption.SetPositionModeW(True);
-  Caption.SetTextAlignX(taxRight);
-  Caption.SetTextAlignY(tayCenterEx);
+  Caption.SetTextAlignX(text_x_right);
+  Caption.SetTextAlignY(text_y_font_center);
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
 end;
-{ @end $599E2C }
+{ @end $57E498 }
 
-{ @routine $59A080 TfInfo_AddInfoText }
+{ @routine $57E6C4 TfInfo_AddInfoText }
 procedure TfInfo.AddInfoText(Text: WideString; Alignment: TTextAlignXGI; Font: WideString);
 var Caption: TLabelGI;
 begin
   Text := ReplaceAllWideString(Text,TextHighlightColorTag,DialogHighlightColorTag);
   Caption := TLabelGI.Create(InfoPanel);
-  if Font = WideString('') then
+  if Font = '' then
   begin
     if FontDialog = 0 then Caption.SetFontName(NormalFontName)
     else if FontDialog = 1 then Caption.SetFontName(SmoothBigFontName)
@@ -600,14 +586,14 @@ begin
   Caption.SetWordWrapEnabled(True);
   Caption.SetPositionModeW(True);
   Caption.SetTextAlignX(Alignment);
-  Caption.SetTextAlignY(tayAuto);
+  Caption.SetTextAlignY(text_y_fit_height);
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   Inc(InfoContentHeight,Caption.ClientSize.Y);
 end;
-{ @end $59A080 }
+{ @end $57E6C4 }
 
-{ @routine $59A29C TfInfo_AddInfoImageText }
+{ @routine $57E8C8 TfInfo_AddInfoImageText }
 procedure TfInfo.AddInfoImageText(ImagePath, Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Caption: TLabelGI;
 begin
@@ -619,25 +605,25 @@ begin
   Image.SetSize(Types.Point(Size,Size));
   Image.SourceHasPerPixelAlpha := True;
   LoadGiByPathIntoGraphBuf(ImagePath,Image.GraphBuf);
-  if Cardinal(Image.GraphBuf.Width) >= Cardinal(Image.GraphBuf.Height) then
-    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Cardinal(Image.GraphBuf.Width) * Cardinal(Image.GraphBuf.Height)),5)
-  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Cardinal(Image.GraphBuf.Height) * Cardinal(Image.GraphBuf.Width)),Image.ClientSize.Y,5);
+  if Image.GraphBuf.Width >= Image.GraphBuf.Height then
+    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Image.GraphBuf.Width * Image.GraphBuf.Height),5)
+  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Image.GraphBuf.Height * Image.GraphBuf.Width),Image.ClientSize.Y,5);
   Caption := TLabelGI.Create(InfoPanel);
   Caption.SetFontName(NormalFontName);
   Caption.SetPosition(Types.Point(Size + 10,InfoContentHeight));
   Caption.SetSize(Types.Point(InfoPanel.ClientSize.X - Caption.LocalPosition.X,Size));
   Caption.SetWordWrapEnabled(True);
   Caption.SetPositionModeW(True);
-  Caption.SetTextAlignX(taxLeft);
-  Caption.SetTextAlignY(tayAuto);
+  Caption.SetTextAlignX(text_x_left);
+  Caption.SetTextAlignY(text_y_fit_height);
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   Size := Max(Size,Caption.ClientSize.Y);
   InfoContentHeight := InfoContentHeight + Size + 5;
 end;
-{ @end $59A29C }
+{ @end $57E8C8 }
 
-{ @routine $59A5B8 TfInfo_AddPlanetInfoText }
+{ @routine $57EB80 TfInfo_AddPlanetInfoText }
 procedure TfInfo.AddPlanetInfoText(Planet: TPlanet; Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Emblem: TImageGI; Caption: TLabelGI;
 begin
@@ -649,18 +635,18 @@ begin
   Image.SetSize(Types.Point(Size,Size));
   Image.SourceHasPerPixelAlpha := True;
   Planet.Graphic.RenderToBuffer(Self,Image.GraphBuf,False);
-  if Cardinal(Image.GraphBuf.Width) >= Cardinal(Image.GraphBuf.Height) then
-    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Cardinal(Image.GraphBuf.Width) * Cardinal(Image.GraphBuf.Height)),5)
-  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Cardinal(Image.GraphBuf.Height) * Cardinal(Image.GraphBuf.Width)),Image.ClientSize.Y,5);
-  if Planet.OwnerId <> oiUninhabited then
+  if Image.GraphBuf.Width >= Image.GraphBuf.Height then
+    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Image.GraphBuf.Width * Image.GraphBuf.Height),5)
+  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Image.GraphBuf.Height * Image.GraphBuf.Width),Image.ClientSize.Y,5);
+  if Planet.OwnerId <> owner_uninhabited then
   begin
     Emblem := TImageGI.Create(InfoPanel);
     Emblem.SetPositionModeW(True);
     Emblem.SetImagePath(GetFactionEmblemPath(Planet.GetFactionResourceName));
     Emblem.SetSize(Emblem.GetContentSize);
     Emblem.SetPosition(Types.Point(InfoPanel.ClientSize.X - Emblem.ClientSize.X - GiScalePixels(10),InfoContentHeight));
-    Emblem.SetImageKindX(ikxCenter);
-    Emblem.SetImageKindY(ikyCenter);
+    Emblem.SetImageKindX(image_x_center);
+    Emblem.SetImageKindY(image_y_center);
   end;
   Caption := TLabelGI.Create(InfoPanel);
   Caption.SetFontName(NormalFontName);
@@ -668,18 +654,18 @@ begin
   Caption.SetSize(Types.Point(InfoPanel.ClientSize.X - Caption.LocalPosition.X,Size));
   Caption.SetWordWrapEnabled(True);
   Caption.SetPositionModeW(True);
-  Caption.SetTextAlignX(taxLeft);
-  Caption.SetTextAlignY(tayAuto);
+  Caption.SetTextAlignX(text_x_left);
+  Caption.SetTextAlignY(text_y_fit_height);
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   Size := Max(Size,Caption.ClientSize.Y);
-  Caption.SetTextAlignY(tayCenter);
+  Caption.SetTextAlignY(text_y_center);
   Caption.SetSize(Types.Point(Caption.ClientSize.X,Size));
   InfoContentHeight := InfoContentHeight + Size + 5;
 end;
-{ @end $59A5B8 }
+{ @end $57EB80 }
 
-{ @routine $59A9C0 TfInfo_AddItemInfoText }
+{ @routine $57EF00 TfInfo_AddItemInfoText }
 procedure TfInfo.AddItemInfoText(Item: TItem; Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Caption: TLabelGI; Emblem: TImageGI;
 begin
@@ -693,17 +679,17 @@ begin
   Image.SetSize(Types.Point(Size,Size));
   Image.SourceHasPerPixelAlpha := True;
   LoadGiByPathIntoGraphBuf(Item.GetBitmapResourceName + 'i',Image.GraphBuf);
-  if Cardinal(Image.GraphBuf.Width) >= Cardinal(Image.GraphBuf.Height) then
-    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Cardinal(Image.GraphBuf.Width) * Cardinal(Image.GraphBuf.Height)),5)
-  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Cardinal(Image.GraphBuf.Height) * Cardinal(Image.GraphBuf.Width)),Image.ClientSize.Y,5);
+  if Image.GraphBuf.Width >= Image.GraphBuf.Height then
+    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Image.GraphBuf.Width * Image.GraphBuf.Height),5)
+  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Image.GraphBuf.Height * Image.GraphBuf.Width),Image.ClientSize.Y,5);
   Caption := TLabelGI.Create(InfoPanel);
   Caption.SetFontName(NormalFontName);
   Caption.SetPosition(Types.Point(Size + 10,InfoContentHeight));
   Caption.SetSize(Types.Point(InfoPanel.ClientSize.X - Caption.LocalPosition.X,Size + 20));
   Caption.SetWordWrapEnabled(True);
   Caption.SetPositionModeW(True);
-  Caption.SetTextAlignX(taxLeft);
-  Caption.SetTextAlignY(tayCenter);
+  Caption.SetTextAlignX(text_x_left);
+  Caption.SetTextAlignY(text_y_center);
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   if Item is TEquipment then
@@ -713,23 +699,23 @@ begin
     Emblem.SetImagePath(GetFactionEmblemPath((Item as TEquipment).GetOwnerConfigName));
     Emblem.SetSize(Emblem.GetContentSize);
     Emblem.SetPosition(Types.Point(InfoPanel.ClientSize.X - Emblem.ClientSize.X - GiScalePixels(10),InfoContentHeight));
-    Emblem.SetImageKindX(ikxCenter);
-    Emblem.SetImageKindY(ikyCenter);
+    Emblem.SetImageKindX(image_x_center);
+    Emblem.SetImageKindY(image_y_center);
   end;
   InfoContentHeight := InfoContentHeight + Size + 21;
 end;
-{ @end $59A9C0 }
+{ @end $57EF00 }
 
-{ @routine $59AF2C TfInfo_AddStarInfoText }
+{ @routine $57F3EC TfInfo_AddStarInfoText }
 procedure TfInfo.AddStarInfoText(Star: TStar; Text: WideString);
 var Size: Integer; Image: TGraphBufGI; Emblem: TImageGI; Caption: TLabelGI;
-  // @nested $59AEA4 GetInfoStarFactionName
-  function GetInfoStarFactionName(Star: TStar): WideString; // @addr $59AEA4 @calls "0x59B12B" Nested in AddStarInfoText; static link unused.
+  // @nested $57F378 GetInfoStarFactionName
+  function GetInfoStarFactionName(Star: TStar): WideString; // @addr $57F378 @calls "0x0057F5A7" Nested in AddStarInfoText; static link unused.
   begin
-    if Star.Status.CustomFaction <> WideString('') then Result := Star.Status.CustomFaction
-    else if Star.ControlFaction = sfDominators then Result := DominatorSeriesNames[Star.DominatorSeries]
-    else if Star.ControlFaction = sfPirates then Result := OwnerInfo[oiPirate].InternalName
-    else Result := OwnerInfo[oiUninhabited].InternalName;
+    if Star.CustomFaction <> '' then Result := Star.CustomFaction
+    else if Star.ControlFaction = faction_dominators then Result := DominatorSeriesNames[Star.DominatorSeries]
+    else if Star.ControlFaction = faction_pirates then Result := OwnerInfo[owner_pirate].InternalName
+    else Result := OwnerInfo[owner_uninhabited].InternalName;
   end;
 begin
   Text := ReplaceAllWideString(Text,TextHighlightColorTag,DialogHighlightColorTag);
@@ -740,18 +726,18 @@ begin
   Image.SetSize(Types.Point(Size,Size));
   Image.SourceHasPerPixelAlpha := True;
   LoadGiByPathIntoGraphBuf(ExtractDelimitedPartW(TStarSE(Star.Graphic).StaticImagePath,1,','),Image.GraphBuf);
-  if Cardinal(Image.GraphBuf.Width) >= Cardinal(Image.GraphBuf.Height) then
-    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Cardinal(Image.GraphBuf.Width) * Cardinal(Image.GraphBuf.Height)),5)
-  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Cardinal(Image.GraphBuf.Height) * Cardinal(Image.GraphBuf.Width)),Image.ClientSize.Y,5);
-  if (Star.ControlFaction <> sfCoalition) or (Star.Status.CustomFaction <> WideString('')) then
+  if Image.GraphBuf.Width >= Image.GraphBuf.Height then
+    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Image.GraphBuf.Width * Image.GraphBuf.Height),5)
+  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Image.GraphBuf.Height * Image.GraphBuf.Width),Image.ClientSize.Y,5);
+  if (Star.ControlFaction <> faction_coalition) or (Star.CustomFaction <> '') then
   begin
     Emblem := TImageGI.Create(InfoPanel);
     Emblem.SetPositionModeW(True);
     Emblem.SetImagePath(GetFactionEmblemPath(GetInfoStarFactionName(Star)));
     Emblem.SetSize(Emblem.GetContentSize);
     Emblem.SetPosition(Types.Point(InfoPanel.ClientSize.X - Emblem.ClientSize.X - GiScalePixels(10),InfoContentHeight));
-    Emblem.SetImageKindX(ikxCenter);
-    Emblem.SetImageKindY(ikyCenter);
+    Emblem.SetImageKindX(image_x_center);
+    Emblem.SetImageKindY(image_y_center);
   end;
   Caption := TLabelGI.Create(InfoPanel);
   Caption.SetFontName(NormalFontName);
@@ -759,18 +745,18 @@ begin
   Caption.SetSize(Types.Point(InfoPanel.ClientSize.X - Caption.LocalPosition.X,Size));
   Caption.SetWordWrapEnabled(True);
   Caption.SetPositionModeW(True);
-  Caption.SetTextAlignX(taxLeft);
-  Caption.SetTextAlignY(tayAuto);
+  Caption.SetTextAlignX(text_x_left);
+  Caption.SetTextAlignY(text_y_fit_height);
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   Size := Max(Size,Caption.ClientSize.Y);
-  Caption.SetTextAlignY(tayCenter);
+  Caption.SetTextAlignY(text_y_center);
   Caption.SetSize(Types.Point(Caption.ClientSize.X,Size));
   InfoContentHeight := InfoContentHeight + Size + 5;
 end;
-{ @end $59AF2C }
+{ @end $57F3EC }
 
-{ @routine $59B36C TfInfo_FocusSearchField }
+{ @routine $57F7A4 TfInfo_FocusSearchField }
 procedure TfInfo.FocusSearchField(Force: Boolean);
 begin
   if SearchMode then
@@ -796,9 +782,9 @@ begin
   end
   else SetFocusedControl(nil);
 end;
-{ @end $59B36C }
+{ @end $57F7A4 }
 
-{ @routine $59B770 TfInfo_ToggleSearchMode }
+{ @routine $57FB10 TfInfo_ToggleSearchMode }
 procedure TfInfo.ToggleSearchMode(Sender: TObjectGI);
 begin
   SearchMode := not SearchMode;
@@ -809,16 +795,16 @@ begin
   FocusSearchField(True);
   if not SearchMode then ShowNews else ShowSearch;
 end;
-{ @end $59B770 }
+{ @end $57FB10 }
 
-{ @routine $59B878 TfInfo_MainPanelMouseDown }
+{ @routine $57FBF8 TfInfo_MainPanelMouseDown }
 procedure TfInfo.MainPanelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   FocusSearchField(False);
 end;
-{ @end $59B878 }
+{ @end $57FBF8 }
 
-{ @routine $59B8A4 TfInfo_MainPanelKeyDown }
+{ @routine $57FC18 TfInfo_MainPanelKeyDown }
 procedure TfInfo.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 var NewPosition: Integer; Msg: TMsg;
 begin
@@ -880,39 +866,39 @@ begin
     end;
   end;
 end;
-{ @end $59B8A4 }
+{ @end $57FC18 }
 
-{ @routine $59BC80 TfInfo_MainPanelKeyUp }
+{ @routine $57FEEC TfInfo_MainPanelKeyUp }
 procedure TfInfo.MainPanelKeyUp(Sender: TObjectGI; Key: Cardinal);
 begin
 end;
-{ @end $59BC80 }
+{ @end $57FEEC }
 
-{ @routine $59BC94 TfInfo_ProcessMouseWheel }
+{ @routine $57FEF0 TfInfo_ProcessMouseWheel }
 procedure TfInfo.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   if Delta = WHEEL_DELTA then InfoPanel.VerticalScrollBar.SetPosition(InfoPanel.VerticalScrollBar.Position - InfoPanel.VerticalScrollBar.SmallChange * 5)
   else if Delta = -WHEEL_DELTA then InfoPanel.VerticalScrollBar.SetPosition(InfoPanel.VerticalScrollBar.Position + InfoPanel.VerticalScrollBar.SmallChange * 5);
 end;
-{ @end $59BC94 }
+{ @end $57FEF0 }
 
-{ @routine $59BD48 TfInfo_BookmarkClicked }
+{ @routine $57FF54 TfInfo_BookmarkClicked }
 procedure TfInfo.BookmarkClicked(Sender: TObjectGI);
 var Key: WideString;
 begin
   SoundManager.PlaySound('Sound.UserMsgAdd');
   if Sender.UserValue <> 0 then Key := 'GOODS ' + IntToStr(Cardinal(Sender.UserValue)) else Key := '';
-  AddOrUpdatePlayerBubble(pmUserNote,Galaxy.CurrentTurn,Sender.HelpText,Key);
+  AddOrUpdatePlayerBubble(message_user_note,Galaxy.CurrentTurn,Sender.HelpText,Key);
   MainPanel.RebuildMessageButtons(False);
   (Sender as TGraphButtonGI).SetDisabled(True);
   BreakUiMessage;
 end;
-{ @end $59BD48 }
+{ @end $57FF54 }
 
-{ @routine $59BE68 TfInfo_SelectMusic }
+{ @routine $580068 TfInfo_SelectMusic }
 procedure TfInfo.SelectMusic;
 begin
-  if ((ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1)) then Exit;
+  if (ActiveLoadPanel <> nil) and (ActiveLoadPanel.GetShutterDirection = -1) then Exit;
   if not MusicInPlanetEnabled then
   begin
     MusicManager.RequestFadeOut;
@@ -920,7 +906,7 @@ begin
   end;
   if GetPlayer.IsOnPlanet then
   begin
-    if GetPlayer.CurrentPlanet.OwnerId = oiPirate then
+    if GetPlayer.CurrentPlanet.OwnerId = owner_pirate then
     begin
       if not GetPlayer.CurrentPlanet.IsMainPiratePlanet then
         MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.CurrentPlanet.RaceId)].InternalName + 'Pirate')
@@ -935,14 +921,14 @@ begin
       MusicManager.RequestFadeOut;
       Exit;
     end;
-    if GetPlayer.DockedTo.TypeId in [rstPirateBase,rstDominion] then
+    if GetPlayer.DockedTo.TypeId in [station_pirate_base,station_dominion] then
       MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName + 'Pirate')
     else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
   end;
 end;
-{ @end $59BE68 }
+{ @end $580068 }
 
-{ @routine $59C0D0 TfInfo_ShowNews }
+{ @routine $5802D4 TfInfo_ShowNews }
 procedure TfInfo.ShowNews;
 var I: Integer; Entry: PPlanetNewsEntry; Source: WideString;
 begin
@@ -960,16 +946,16 @@ begin
     // Native retains this empty local string in the heading expression.
     AddInfoHeading(WrapTextInColor(Galaxy.FormatTurnDate(Entry.Turn) + Source,TextHighlightColorTag),
       WrapTextInColor(Galaxy.FormatTurnDate(Entry.Turn),TextHighlightColorTag) + #13#10 + ' ' + #13#10 + Entry.Text,1,0,0);
-    AddInfoText(' .',taxCenter,'');
-    AddInfoText(Entry.Text,taxAuto,'');
-    AddInfoText(' .',taxCenter,'');
+    AddInfoText(' .',text_x_center,'');
+    AddInfoText(Entry.Text,text_x_fit_or_justify,'');
+    AddInfoText(' .',text_x_center,'');
     AddInfoSpacing(10);
   end;
   FinishInfoLayout;
 end;
-{ @end $59C0D0 }
+{ @end $5802D4 }
 
-{ @routine $59C390 TfInfo_ShowSearch }
+{ @routine $580550 TfInfo_ShowSearch }
 procedure TfInfo.ShowSearch;
 var I: Integer;
 begin
@@ -1002,16 +988,16 @@ begin
   ClearInfoContents;
   FinishInfoLayout;
 end;
-{ @end $59C390 }
+{ @end $580550 }
 
-{ @routine $59C648 TfInfo_SearchClicked }
+{ @routine $5807C0 TfInfo_SearchClicked }
 procedure TfInfo.SearchClicked(Sender: TObjectGI);
 begin
   RunSearch(Sender);
 end;
-{ @end $59C648 }
+{ @end $5807C0 }
 
-{ @routine $5A09B4 TfInfo_RunSearch }
+{ @routine $5848D0 TfInfo_RunSearch }
 procedure TfInfo.RunSearch(Sender: TObjectGI);
 var
   Ship: TShip;
@@ -1045,8 +1031,8 @@ var
   GoodsSelected: array[0..7] of Boolean;
   Good: Byte;
 
-  // @nested $59C664 GetInfoQualityGrade
-  function GetInfoQualityGrade(Quality: Single): WideString; // @addr $59C664 @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, float Quality@<^0>, void *ParentFrame@<^4>);" @stackpop 4 @calls "0x59CDCC" Nested in RunSearch.
+  // @nested $5807C8 GetInfoQualityGrade
+  function GetInfoQualityGrade(Quality: Single): WideString; // @addr $5807C8 @calls "0x00580EFB" @ida "void __userpurge $name(unsigned __int16 **Result@<eax>, float Quality@<^0>, void *ParentFrame@<^4>);" @stackpop 4 Nested in RunSearch.
   var
     I, Grade: Integer;
     Distance, BestDistance: Single;
@@ -1065,13 +1051,13 @@ var
     Result := LocalizedText('FormInfo.Equipment.QualityGrade' + IntToStr(Grade));
   end;
 
-  // @nested $59C760 GetInfoEquipmentSummary
-  function GetInfoEquipmentSummary(Item: TItem): WideString; // @addr $59C760 @calls "0x59eada" Nested in RunSearch.
+  // @nested $5808BC GetInfoEquipmentSummary
+  function GetInfoEquipmentSummary(Item: TObject): WideString; // @addr $5808BC @calls "0x00582BE0" Nested in RunSearch.
   var Detail, Text: WideString;
   begin
     Text := '';
-    Text := Text + FormatText1(LocalizedText('FormInfo.Equipment.Cost'),TextHighlightColorTag,'<val>',IntToStr(Item.GetConditionAdjustedCost));
-    if Item.ItemType in [t_Hull..t_CustomWeapon] then Text := Text + ', ';
+    Text := Text + FormatText1(LocalizedText('FormInfo.Equipment.Cost'),TextHighlightColorTag,'<val>',IntToStr(TItem(Item).GetConditionAdjustedCost));
+    if TItem(Item).ItemType in [item_hull..item_custom_weapon] then Text := Text + ', ';
     if Item is TScaner then
     begin
       Detail := FormatText1(LocalizedText('FormInfo.Equipment.Scaner'),'','<val>','<Percent>');
@@ -1121,10 +1107,10 @@ var
           FormatText1(LocalizedText('FormInfo.Equipment.Radius'),'','<val>','<Radius>')
       else Detail := FormatText2(LocalizedText('FormInfo.Equipment.Damage'),'','<min>','<MinDamage>','<max>','<MaxDamage><Bonus>') + ', ' +
           FormatText1(LocalizedText('FormInfo.Equipment.Radius'),'','<val>','<Radius>');
-      TEquipment(Item).ReplaceInfoTokens(Detail,TextHighlightColorTag,nil);
+      TWeapon(Item).ReplaceInfoTokens(Detail,TextHighlightColorTag,nil);
       Text := Text + Detail;
       if ((Item as TWeapon).SpecialModuleIndex <> 0) and
-        (MicroModuleTemplates[(Item as TWeapon).SpecialModuleIndex - 1].TextReplace = WideString('')) then
+        (MicroModuleTemplates[(Item as TWeapon).SpecialModuleIndex - 1].TextReplace = '') then
         Text := Text + #13#10 + LocalizedText('Items.Weapon.WSpecial') + ' ' +
           WrapTextInColor(TEquipment(Item).GetSpecialModuleName,TextHighlightColorTag);
     end
@@ -1137,99 +1123,99 @@ var
       if THull(Item).HullSeries <> -1 then
         Text := Text + #13#10 + FormatText1(LocalizedText('FormInfo.Equipment.Series'),TextHighlightColorTag,'<val>',HullSeriesDefinitions[THull(Item).HullSeries].Name);
     end;
-    if (Item is TEquipment) and (Item.ItemType in [t_FuelTanks..t_CustomWeapon,t_Satellite]) then
+    if (Item is TEquipment) and (TItem(Item).ItemType in [item_fuel_tanks..item_custom_weapon,item_satellite]) then
       Text := Text + #13#10 + FormatText1(LocalizedText('FormInfo.Equipment.Reliability'),TextHighlightColorTag,'<val>',
         GetInfoQualityGrade(TEquipment(Item).GetFragilityFactor([])));
     Result := Text;
   end;
 
-  // @nested $59D3F4 AddInfoSearchResult
-  procedure AddInfoSearchResult(Value: TObject); // @addr $59D3F4 @calls "0x59f5c5,0x59f67f,0x59f738,0x59f7f2,0x59f8ac,0x59f965,0x59fa2d,0x59fb38,0x59fd60,0x59fecc,0x5a010e,0x5a038b,0x5a065f,0x5a2a95,0x5a2b79,0x5a2c1a,0x5a2cf4,0x5a2da9,0x5a2e6f,0x5a2efb,0x5a2ff1" Nested in RunSearch; captures location, count, and displayed objects.
-  var GoodsText, Color: WideString; Good, GoodIndex: Byte;
+  // @nested $581530 AddInfoSearchResult
+  procedure AddInfoSearchResult(Value: TObject); // @addr $581530 @calls "0x005836BC,0x00583762,0x00583807,0x005838AD,0x00583953,0x005839F8,0x00583AAC,0x00583B9D,0x00583D93,0x00583EE2,0x005840F6,0x00584308,0x00584595,0x005868AD,0x0058698C,0x00586A00,0x00586AA2,0x00586B49,0x00586BDE,0x00586C3B,0x00586D11" Nested in RunSearch; captures location, count, and displayed objects.
+  var GoodsText, Color: WideString; Good, GoodIndex: TGoodsIndex;
   begin
-    if (Value is TShip) and (Ship <> nil) and not (Ship.OwnerId in [oiMaloc..oiGaal,oiPirate]) then Exit;
+    if (Value is TShip) and (Ship <> nil) and not (Ship.OwnerId in [owner_maloc..owner_gaal,owner_pirate]) then Exit;
     if (ResultCount < GetSearchResultLimit) and (Shown.IndexOf(Value) < 0) then
     begin
       Shown.Add(Value);
       if not Found then
       begin
-        AddInfoText(FormatText1(LocalizedText('FormInfo.ObjectFoundStart'),TextHighlightColorTag,'<Count>',IntToStr(GetSearchResultLimit)),taxCenter,'');
-        AddInfoText(' .',taxCenter,'');
+        AddInfoText(FormatText1(LocalizedText('FormInfo.ObjectFoundStart'),TextHighlightColorTag,'<Count>',IntToStr(GetSearchResultLimit)),text_x_center,'');
+        AddInfoText(' .',text_x_center,'');
       end;
       if (Value is TRuins) and not TRuins(Value).NoLanding then
       begin
         Station := Value as TRuins;
-      Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Station.CurrentStar.Constellation.GetName);
-      Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Station.CurrentStar.Name);
-      GoodsText := '';
-      for GoodIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
-      begin
-        Good := GoodsTextOrder[GoodIndex];
-        GoodsText := GoodsText + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodIndex + 1),'') + '.' + '</align>';
-        Color := '';
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,Color) + WideString('');
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Station.ShopGoods[Good].Count),'') + '</align>';
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Station)),'') + '</align>';
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Station)),'') + '</align>';
-      end;
+        Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Station.CurrentStar.Constellation.GetName);
+        Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Station.CurrentStar.Name);
+        GoodsText := '';
+        for GoodIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
+        begin
+          Good := GoodsTextOrder[GoodIndex];
+          GoodsText := GoodsText + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodIndex + 1),'') + '.' + '</align>';
+          Color := '';
+          GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,Color) + WideString('');
+          GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Station.ShopGoods[Good].Count),'') + '</align>';
+          GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Station)),'') + '</align>';
+          GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
+          GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Station)),'') + '</align>';
+        end;
         Description := Description + GoodsText;
         Heading := WrapTextInColor('- ' + WrapTextInColor(Station.GetFullName(' '),TextHighlightColorTag) + ' -',TextHighlightColorTag);
-        AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,Integer(Cardinal(Station.Id) or $80000000));
-        AddInfoText(' .',taxCenter,'');
+        AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,Integer(Station.Id or $80000000));
+        AddInfoText(' .',text_x_center,'');
         AddInfoImageText(ExtractDelimitedPartW(Station.GetShipPortraitImagePath,1,','),Description);
       end
       else if Value is TShip then
       begin
-      Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Ship.CurrentStar.Constellation.GetName);
-      Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Ship.CurrentStar.Name);
+        Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Ship.CurrentStar.Constellation.GetName);
+        Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Ship.CurrentStar.Name);
         if Ship.CurrentPlanet <> nil then
           Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Planet'),TextHighlightColorTag,'<PlanetName>',Ship.CurrentPlanet.Name);
         if Ship.IsInPrison then Description := Description + #13#10 + LocalizedText('FormInfo.InPrison');
         Ship.DaysSincePlayerSeen := 0;
         Heading := WrapTextInColor('- ' + WrapTextInColor(Ship.GetFullName(' '),TextHighlightColorTag) + ' -',TextHighlightColorTag);
         AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,0);
-        AddInfoText(' .',taxCenter,'');
+        AddInfoText(' .',text_x_center,'');
         AddInfoImageText(ExtractDelimitedPartW(Ship.GetShipPortraitImagePath,1,','),Description);
       end
       else if Value is TPlanet then
       begin
-      Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Planet.CurrentStar.Constellation.GetName);
-      Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Planet.CurrentStar.Name);
+        Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Planet.CurrentStar.Constellation.GetName);
+        Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Planet.CurrentStar.Name);
         Description := Description + #13#10 + Planet.GetInfoText(True);
         GoodsText := '';
-        if (Planet.IsCoalitionOwned or (Planet.OwnerId = oiPirate)) and (Planet.CurrentStar.Status.CustomFaction = WideString('')) then
+        if (Planet.IsCoalitionOwned or (Planet.OwnerId = owner_pirate)) and (Planet.CurrentStar.Status.HostileFaction = '') then
         begin
-      for GoodIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
-      begin
-        Good := GoodsTextOrder[GoodIndex];
-        GoodsText := GoodsText + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodIndex + 1),'') + '.' + '</align>';
-        if GoodsLegalOnPlanet[Good,Planet.RaceId, Planet.Government] or (Planet.OwnerId = oiPirate) then Color := ''
-        else Color := RedColorTag;
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,Color) + WideString('');
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Planet.Goods[Good].Count),'') + '</align>';
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Planet)),'') + '</align>';
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
-        GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Planet)),'') + '</align>';
-      end;
+          for GoodIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
+          begin
+            Good := GoodsTextOrder[GoodIndex];
+            GoodsText := GoodsText + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodIndex + 1),'') + '.' + '</align>';
+            if GoodsLegalOnPlanet[Good,Planet.RaceId, Planet.Government] or (Planet.OwnerId = owner_pirate) then Color := ''
+            else Color := RedColorTag;
+            GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,Color) + WideString('');
+            GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Planet.Goods[Good].Count),'') + '</align>';
+            GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Planet)),'') + '</align>';
+            GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
+            GoodsText := GoodsText + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Planet)),'') + '</align>';
+          end;
         end;
         Description := Description + GoodsText;
         Heading := WrapTextInColor('- ' + WrapTextInColor(Planet.GetFullName(' '),TextHighlightColorTag) + ' -',TextHighlightColorTag);
         AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,Planet.Id);
-        AddInfoText(' .',taxCenter,'');
+        AddInfoText(' .',text_x_center,'');
         AddPlanetInfoText(Value as TPlanet,Description);
       end
       else if Value is TStar then
       begin
         Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Star.Constellation.GetName);
         Heading := FormatText1('- ' + LocalizedText('FormInfo.StarInfo.StarName') + ' -',TextHighlightColorTag,'<StarName>',(Value as TStar).Name);
-        if TStar(Value).Status.CustomFaction <> WideString('') then
-          Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledBy' + TStar(Value).Status.CustomFaction)
+        if TStar(Value).CustomFaction <> '' then
+          Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledBy' + TStar(Value).CustomFaction)
         else
           case TStar(Value).ControlFaction of
-            sfCoalition: Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledByCoalition');
-            sfPirates: Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledByPirates');
-            sfDominators: Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledByDominators');
+            faction_coalition: Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledByCoalition');
+            faction_pirates: Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledByPirates');
+            faction_dominators: Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.ControlledByDominators');
           end;
         if GetPlayer.CurrentStar <> Value then
         begin
@@ -1248,28 +1234,28 @@ var
         end;
         if (Value as TStar).Battle <> 0 then Description := Description + #13#10 + LocalizedText('FormInfo.StarInfo.BattleInSystem');
         AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,0);
-        AddInfoText(' .',taxCenter,'');
+        AddInfoText(' .',text_x_center,'');
         AddStarInfoText(Value as TStar,Description);
       end
       else if Value is TEquipment then
       begin
         if Planet <> nil then
         begin
-      Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Planet.CurrentStar.Constellation.GetName);
-      Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Planet.CurrentStar.Name);
+          Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Planet.CurrentStar.Constellation.GetName);
+          Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Planet.CurrentStar.Name);
           Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Planet'),TextHighlightColorTag,'<PlanetName>',Planet.Name);
         end
         else
         begin
-      Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Ship.CurrentStar.Constellation.GetName);
-      Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Ship.CurrentStar.Name);
+          Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Ship.CurrentStar.Constellation.GetName);
+          Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Ship.CurrentStar.Name);
           Description := Description + #13#10 + WrapTextInColor(Ship.GetFullName(' '),TextHighlightColorTag);
         end;
         Heading := WrapTextInColor('- ' + WrapTextInColor(RemoveTextTagsW(TItem(Value).GetDisplayName),TextHighlightColorTag) + ' [' +
           WrapTextInColor(IntToStr(TItem(Value).Weight),GreenColorTag) + ']' + ' -',TextHighlightColorTag);
-        Description := Description + #13#10 + GetInfoEquipmentSummary(TItem(Value));
+        Description := Description + #13#10 + GetInfoEquipmentSummary(Value);
         AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,0);
-        AddInfoText(' .',taxCenter,'');
+        AddInfoText(' .',text_x_center,'');
         if Value is THull then AddEquipmentInfoText(Value as TItem,Description)
         else AddItemInfoText(Value as TItem,Description);
       end;
@@ -1278,8 +1264,8 @@ var
     end;
   end;
 
-  // @nested $59F4D8 CheckInfoSearchResult
-  procedure CheckInfoSearchResult(Value: TObject); // @addr $59F4D8 @calls "0x5a2aa1,0x5a2b85,0x5a2c29,0x5a2d03,0x5a2db5,0x5a2e7e,0x5a2f0a,0x5a2ffd" Nested in RunSearch; applies the active category filters.
+  // @nested $5835DC CheckInfoSearchResult
+  procedure CheckInfoSearchResult(Value: TObject); // @addr $5835DC @calls "0x005868B9,0x00586998,0x00586A0B,0x00586AAD,0x00586B55,0x00586BE9,0x00586C46,0x00586D1D" Nested in RunSearch; applies the active category filters.
   var
     Engine: TEngine; Fuel: TFuelTanks; Radar: TRadar; Scanner: TScaner;
     Droid: TRepairRobot; Hook: TCargoHook; Defense: TDefGenerator;
@@ -1289,234 +1275,216 @@ var
   begin
     if SelectedSearchCategory = 1 then
     begin
-      if Value is TEngine then
-      begin
-        Engine := Value as TEngine;
-        if ((MinSpeed = 0) or (MinSpeed <= Engine.Speed)) and
-          ((RangeFilter = 0) or (Engine.JumpRange >= RangeFilter)) and
-          ((SizeFilter = 0) or (SizeFilter >= Engine.Weight)) and
-          ((MaxCost = 0) or (Engine.GetConditionAdjustedCost <= MaxCost)) and
-          (Engine.OwnerId in Owners) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TEngine) then Exit;
+      Engine := Value as TEngine;
+      if (MinSpeed <> 0) and (Engine.Speed < MinSpeed) then Exit;
+      if (RangeFilter <> 0) and (Engine.JumpRange < RangeFilter) then Exit;
+      if (SizeFilter <> 0) and (Engine.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Engine.GetConditionAdjustedCost > MaxCost) then Exit;
+      if not (Engine.OwnerId in Owners) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 2 then
     begin
-      if Value is TFuelTanks then
-      begin
-        Fuel := Value as TFuelTanks;
-        if ((MinFuel = 0) or (Fuel.Capacity >= MinFuel)) and
-          ((SizeFilter = 0) or (Fuel.Weight <= SizeFilter)) and
-          ((MaxCost = 0) or (Fuel.GetConditionAdjustedCost <= MaxCost)) and
-          (Fuel.OwnerId in Owners) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TFuelTanks) then Exit;
+      Fuel := Value as TFuelTanks;
+      if (MinFuel <> 0) and (Fuel.Capacity < MinFuel) then Exit;
+      if (SizeFilter <> 0) and (Fuel.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Fuel.GetConditionAdjustedCost > MaxCost) then Exit;
+      if not (Fuel.OwnerId in Owners) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 3 then
     begin
-      if Value is TRadar then
-      begin
-        Radar := Value as TRadar;
-        if ((RangeFilter = 0) or (Radar.Range >= RangeFilter)) and
-          ((SizeFilter = 0) or (Radar.Weight <= SizeFilter)) and
-          ((MaxCost = 0) or (Radar.GetConditionAdjustedCost <= MaxCost)) and
-          (Radar.OwnerId in Owners) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TRadar) then Exit;
+      Radar := Value as TRadar;
+      if (RangeFilter <> 0) and (Radar.Range < RangeFilter) then Exit;
+      if (SizeFilter <> 0) and (Radar.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Radar.GetConditionAdjustedCost > MaxCost) then Exit;
+      if not (Radar.OwnerId in Owners) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 4 then
     begin
-      if Value is TScaner then
-      begin
-        Scanner := Value as TScaner;
-        if ((MinPower = 0) or (Scanner.ScanPower >= MinPower)) and
-          ((SizeFilter = 0) or (Scanner.Weight <= SizeFilter)) and
-          ((MaxCost = 0) or (Scanner.GetConditionAdjustedCost <= MaxCost)) and
-          (Scanner.OwnerId in Owners) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TScaner) then Exit;
+      Scanner := Value as TScaner;
+      if (MinPower <> 0) and (Scanner.ScanPower < MinPower) then Exit;
+      if (SizeFilter <> 0) and (Scanner.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Scanner.GetConditionAdjustedCost > MaxCost) then Exit;
+      if not (Scanner.OwnerId in Owners) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 5 then
     begin
-      if Value is TRepairRobot then
-      begin
-        Droid := Value as TRepairRobot;
-        if ((MinPower = 0) or (Droid.RepairPoints >= MinPower)) and
-          ((SizeFilter = 0) or (Droid.Weight <= SizeFilter)) and
-          ((MaxCost = 0) or (Droid.GetConditionAdjustedCost <= MaxCost)) and
-          (Droid.OwnerId in Owners) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TRepairRobot) then Exit;
+      Droid := Value as TRepairRobot;
+      if (MinPower <> 0) and (Droid.RepairPoints < MinPower) then Exit;
+      if (SizeFilter <> 0) and (Droid.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Droid.GetConditionAdjustedCost > MaxCost) then Exit;
+      if not (Droid.OwnerId in Owners) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 6 then
     begin
-      if Value is TCargoHook then
-      begin
-        Hook := Value as TCargoHook;
-        if ((MinPickup = 0) or (Hook.PickupPower >= MinPickup)) and
-          ((SizeFilter = 0) or (Hook.Weight <= SizeFilter)) and
-          ((MaxCost = 0) or (Hook.GetConditionAdjustedCost <= MaxCost)) and
-          (Hook.OwnerId in Owners) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TCargoHook) then Exit;
+      Hook := Value as TCargoHook;
+      if (MinPickup <> 0) and (Hook.PickupPower < MinPickup) then Exit;
+      if (SizeFilter <> 0) and (Hook.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Hook.GetConditionAdjustedCost > MaxCost) then Exit;
+      if not (Hook.OwnerId in Owners) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 7 then
     begin
-      if Value is TDefGenerator then
-      begin
-        Defense := Value as TDefGenerator;
-        if ((MinDefense = 0) or (DefenseDamageFactorToPercent(Defense.DamageFactor) >= MinDefense)) and
-          ((SizeFilter = 0) or (Defense.Weight <= SizeFilter)) and
-          ((MaxCost = 0) or (Defense.GetConditionAdjustedCost <= MaxCost)) and
-          (Defense.OwnerId in Owners) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TDefGenerator) then Exit;
+      Defense := Value as TDefGenerator;
+      if (MinDefense <> 0) and (DefenseDamageFactorToPercent(Defense.DamageFactor) < MinDefense) then Exit;
+      if (SizeFilter <> 0) and (Defense.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Defense.GetConditionAdjustedCost > MaxCost) then Exit;
+      if not (Defense.OwnerId in Owners) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 8 then
     begin
-      if Value is TStar then
-      begin
-        CandidateStar := Value as TStar;
-        if (CandidateStar.ControlFaction = sfDominators) and not IncludeDominators then Exit;
-        if (CandidateStar.ControlFaction = sfCoalition) and not IncludeCoalition then Exit;
-        if (CandidateStar.ControlFaction = sfPirates) and not IncludePirates then Exit;
-        if (CandidateStar.Status.CustomFaction <> WideString('')) and (not IncludeDominators or not IncludeCoalition or not IncludePirates) then Exit;
-        if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidateStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
-        AddInfoSearchResult(Value);
-      end;
+      if not (Value is TStar) then Exit;
+      CandidateStar := Value as TStar;
+      if (CandidateStar.ControlFaction = faction_dominators) and not IncludeDominators then Exit;
+      if (CandidateStar.ControlFaction = faction_coalition) and not IncludeCoalition then Exit;
+      if (CandidateStar.ControlFaction = faction_pirates) and not IncludePirates then Exit;
+      if (CandidateStar.Status.HostileFaction <> '') and (not IncludeDominators or not IncludeCoalition or not IncludePirates) then Exit;
+      if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidateStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 9 then
     begin
-      if Value is TPlanet then
+      if not (Value is TPlanet) then Exit;
+      CandidatePlanet := Value as TPlanet;
+      if (CandidatePlanet.OwnerId = owner_dominator) and (CandidatePlanet.CurrentStar.Status.HostileFaction = '') and not IncludeDominators then Exit;
+      if (CandidatePlanet.OwnerId in [owner_maloc..owner_gaal,owner_pirate]) and (CandidatePlanet.CurrentStar.Status.HostileFaction = '') and not IncludeCoalition then Exit;
+      if (CandidatePlanet.CurrentStar.Status.HostileFaction <> '') and (not IncludeDominators or not IncludeCoalition) then Exit;
+      if (CandidatePlanet.OwnerId = owner_uninhabited) and not IncludeUninhabited then Exit;
+      if ((CandidatePlanet.OwnerId = owner_pirate) and (CandidatePlanet.CurrentStar.Status.HostileFaction = '') and
+        (CandidatePlanet.OwnerId in Owners) and IncludeCoalition) or
+        (RaceToOwner(CandidatePlanet.RaceId) in Owners) or (CandidatePlanet.CurrentStar.Status.HostileFaction <> '') or
+        (not IncludeDominators and not IncludeCoalition) then
       begin
-        CandidatePlanet := Value as TPlanet;
-        if (CandidatePlanet.OwnerId = oiDominator) and (CandidatePlanet.CurrentStar.Status.CustomFaction = WideString('')) and not IncludeDominators then Exit;
-        if (CandidatePlanet.OwnerId in [oiMaloc..oiGaal,oiPirate]) and (CandidatePlanet.CurrentStar.Status.CustomFaction = WideString('')) and not IncludeCoalition then Exit;
-        if (CandidatePlanet.CurrentStar.Status.CustomFaction <> WideString('')) and (not IncludeDominators or not IncludeCoalition) then Exit;
-        if (CandidatePlanet.OwnerId = oiUninhabited) and not IncludeUninhabited then Exit;
-        if (((CandidatePlanet.OwnerId = oiPirate) and (CandidatePlanet.CurrentStar.Status.CustomFaction = WideString('')) and
-          (CandidatePlanet.OwnerId in Owners) and IncludeCoalition) or
-          (RaceToOwner(CandidatePlanet.RaceId) in Owners) or (CandidatePlanet.CurrentStar.Status.CustomFaction <> WideString('')) or
-          (not IncludeDominators and not IncludeCoalition)) then
-        begin
-          if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidatePlanet.CurrentStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
-          if (ConstellationFilter <> WideString('')) and (FindLowercaseInfoText(ConstellationFilter,WideLowerCase(CandidatePlanet.CurrentStar.Constellation.GetName)) <= 0) then Exit;
-          if (StarFilter <> WideString('')) and (FindLowercaseInfoText(StarFilter,WideLowerCase(CandidatePlanet.CurrentStar.Name)) <= 0) then Exit;
-          AddInfoSearchResult(Value);
-        end;
+        if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidatePlanet.CurrentStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
+        if (ConstellationFilter <> '') and (FindLowercaseInfoText(ConstellationFilter,WideLowerCase(CandidatePlanet.CurrentStar.Constellation.GetName)) <= 0) then Exit;
+        if (StarFilter <> '') and (FindLowercaseInfoText(StarFilter,WideLowerCase(CandidatePlanet.CurrentStar.Name)) <= 0) then Exit;
+        AddInfoSearchResult(Value);
       end;
     end
     else if SelectedSearchCategory = 10 then
     begin
-      if Value is TRuins then
+      if not (Value is TRuins) then Exit;
+      CandidateStation := Value as TRuins;
+      if CandidateStation.TypeNameOverrideKey <> '' then
       begin
-        CandidateStation := Value as TRuins;
-        if CandidateStation.TypeNameOverrideKey <> WideString('') then
-        begin
-          if StationTypes <> [] then Exit;
-        end
-        else if not (CandidateStation.TypeId in StationTypes) then Exit;
-        if CandidateStation.OwnerId = oiDominator then Exit;
-        if CandidateStation.HasIndependentScriptFaction then Exit;
-        if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidateStation.CurrentStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
-        if (ConstellationFilter <> WideString('')) and (FindLowercaseInfoText(ConstellationFilter,WideLowerCase(CandidateStation.CurrentStar.Constellation.GetName)) <= 0) then Exit;
-        if (StarFilter <> WideString('')) and (FindLowercaseInfoText(StarFilter,WideLowerCase(CandidateStation.CurrentStar.Name)) <= 0) then Exit;
-        AddInfoSearchResult(Value);
-      end;
+        if StationTypes <> [] then Exit;
+      end
+      else if not (CandidateStation.TypeId in StationTypes) then Exit;
+      if CandidateStation.OwnerId = owner_dominator then Exit;
+      if CandidateStation.HasIndependentScriptFaction then Exit;
+      if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(CandidateStation.CurrentStar.Position,GetPlayer.CurrentStar.Position))) then Exit;
+      if (ConstellationFilter <> '') and (FindLowercaseInfoText(ConstellationFilter,WideLowerCase(CandidateStation.CurrentStar.Constellation.GetName)) <= 0) then Exit;
+      if (StarFilter <> '') and (FindLowercaseInfoText(StarFilter,WideLowerCase(CandidateStation.CurrentStar.Name)) <= 0) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 11 then
     begin
-      if Value is THull then
-      begin
-        Hull := Value as THull;
-        if (Hull.OwnerId in Owners) and
-          ((Hull.HullType <> htRanger) or IncludeRangerType) and
-          ((Hull.HullType <> htWarrior) or IncludeWarriorType) and
-          ((Hull.HullType <> htPirate) or IncludePirateType) and
-          ((Hull.HullType <> htTransport) or IncludeTransportType) and
-          ((Hull.HullType <> htLiner) or IncludeLinerType) and
-          ((Hull.HullType <> htDiplomat) or IncludeDiplomatType) and
-          ((SizeFilter = 0) or (Hull.Weight >= SizeFilter)) and
-          ((MinArmor = 0) or (Hull.Armor >= MinArmor)) and
-          ((MaxCost = 0) or (Hull.GetConditionAdjustedCost <= MaxCost)) and
-          ((WeaponSlots = 0) or (Hull.GetSlotCount(sskWeapon) >= WeaponSlots)) and
-          ((ScannerSlots = 0) or (Hull.GetSlotCount(sskScanner) >= ScannerSlots)) and
-          ((RadarSlots = 0) or (Hull.GetSlotCount(sskRadar) >= RadarSlots)) and
-          ((DroidSlots = 0) or (Hull.GetSlotCount(sskRepairRobot) >= DroidSlots)) and
-          ((HookSlots = 0) or (Hull.GetSlotCount(sskCargoHook) >= HookSlots)) and
-          ((DefenseSlots = 0) or (Hull.GetSlotCount(sskDefGenerator) >= DefenseSlots)) and
-          ((ArtifactSlots = 0) or (Hull.GetSlotCount(sskArtefact) >= ArtifactSlots)) and
-          ((AfterburnerSlots = 0) or (Hull.GetSlotCount(sskAfterburner) >= AfterburnerSlots)) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is THull) then Exit;
+      Hull := Value as THull;
+      if not (Hull.OwnerId in Owners) then Exit;
+      if (Hull.HullType = hull_ranger) and not IncludeRangerType then Exit;
+      if (Hull.HullType = hull_warrior) and not IncludeWarriorType then Exit;
+      if (Hull.HullType = hull_pirate) and not IncludePirateType then Exit;
+      if (Hull.HullType = hull_transport) and not IncludeTransportType then Exit;
+      if (Hull.HullType = hull_liner) and not IncludeLinerType then Exit;
+      if (Hull.HullType = hull_diplomat) and not IncludeDiplomatType then Exit;
+      if (SizeFilter <> 0) and (Hull.Weight < SizeFilter) then Exit;
+      if (MinArmor <> 0) and (Hull.Armor < MinArmor) then Exit;
+      if (MaxCost <> 0) and (Hull.GetConditionAdjustedCost > MaxCost) then Exit;
+      if (WeaponSlots <> 0) and (Hull.GetSlotCount(slot_weapon) < WeaponSlots) then Exit;
+      if (ScannerSlots <> 0) and (Hull.GetSlotCount(slot_scanner) < ScannerSlots) then Exit;
+      if (RadarSlots <> 0) and (Hull.GetSlotCount(slot_radar) < RadarSlots) then Exit;
+      if (DroidSlots <> 0) and (Hull.GetSlotCount(slot_repair_robot) < DroidSlots) then Exit;
+      if (HookSlots <> 0) and (Hull.GetSlotCount(slot_cargo_hook) < HookSlots) then Exit;
+      if (DefenseSlots <> 0) and (Hull.GetSlotCount(slot_defense_generator) < DefenseSlots) then Exit;
+      if (ArtifactSlots <> 0) and (Hull.GetSlotCount(slot_artefact) < ArtifactSlots) then Exit;
+      if (AfterburnerSlots <> 0) and (Hull.GetSlotCount(slot_afterburner) < AfterburnerSlots) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 12 then
     begin
-      if Value is TWeapon then
+      if not (Value is TWeapon) then Exit;
+      Weapon := Value as TWeapon;
+      if not (Weapon.OwnerId in Owners) then Exit;
+      if RangeFilter <> 0 then
       begin
-        Weapon := Value as TWeapon;
-        if not (Weapon.OwnerId in Owners) then Exit;
-        if RangeFilter <> 0 then
-        begin
-          EffectiveRange := Weapon.Range;
-          if Weapon.ExtraSpecials <> nil then
-            for I := 0 to Weapon.ExtraSpecials.Count - 1 do
-            begin
-              Entry := Weapon.ExtraSpecials[I];
-              Inc(EffectiveRange,MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonWRadius] * Entry.Count);
-            end;
-          if Weapon.GetWeaponInfo.ShotType in [wstTorpedo..wstRocket] then
-            EffectiveRange := Min(EffectiveRange - Weapon.CalculateGeneratedRange + Weapon.GetWeaponInfo.MissileRange,Weapon.GetWeaponInfo.MissileRange);
-          if RangeFilter > EffectiveRange then Exit;
-        end;
-        if (SizeFilter <> 0) and (Weapon.Weight > SizeFilter) then Exit;
-        if (MaxCost <> 0) and (Weapon.GetConditionAdjustedCost > MaxCost) then Exit;
-        if ((Cardinal(Weapon.GetDamageFlags) and 1) <> 0) and not IncludeEnergy then Exit;
-        if ((Cardinal(Weapon.GetDamageFlags) and 2) <> 0) and not IncludeSplinter then Exit;
-        if (Weapon.GetWeaponInfo.ShotType in [wstTorpedo..wstRocket]) and not IncludeMissile then Exit;
-        if MinDamage <> 0 then
-        begin
-          if (Cardinal(Weapon.GetDamageFlags) and $100000) <> 0 then
+        EffectiveRange := Weapon.Range;
+        if Weapon.ExtraSpecials <> nil then
+          for I := 0 to Weapon.ExtraSpecials.Count - 1 do
           begin
-            if MinDamage > Max(Weapon.MaxDamage,Weapon.MinDamage) then Exit;
-          end
-          else if Weapon.MinDamage < MinDamage then Exit;
-        end;
-        if (MaxDamage <> 0) and (Weapon.MaxDamage < MaxDamage) then Exit;
-        if (NameFilter <> WideString('')) and not ItemMatchesInfoSearch(Weapon,NameFilter) then Exit;
-        AddInfoSearchResult(Value);
+            Entry := Weapon.ExtraSpecials[I];
+            Inc(EffectiveRange,MicroModuleTemplates[Entry.ModuleIndexPlusOne - 1].StatBonuses[bonus_weapon_range] * Entry.Count);
+          end;
+        if Weapon.GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket] then
+          EffectiveRange := Min(EffectiveRange - Weapon.CalculateGeneratedRange + Weapon.GetWeaponInfo.MissileRange,Weapon.GetWeaponInfo.MissileRange);
+        if RangeFilter > EffectiveRange then Exit;
       end;
+      if (SizeFilter <> 0) and (Weapon.Weight > SizeFilter) then Exit;
+      if (MaxCost <> 0) and (Weapon.GetConditionAdjustedCost > MaxCost) then Exit;
+      if ((Cardinal(Weapon.GetDamageFlags) and 1) <> 0) and not IncludeEnergy then Exit;
+      if ((Cardinal(Weapon.GetDamageFlags) and 2) <> 0) and not IncludeSplinter then Exit;
+      if (Weapon.GetWeaponInfo.ShotType in [shot_torpedo..shot_rocket]) and not IncludeMissile then Exit;
+      if MinDamage <> 0 then
+      begin
+        if (Cardinal(Weapon.GetDamageFlags) and $100000) <> 0 then
+        begin
+          if MinDamage > Max(Weapon.MaxDamage,Weapon.MinDamage) then Exit;
+        end
+        else if Weapon.MinDamage < MinDamage then Exit;
+      end;
+      if (MaxDamage <> 0) and (Weapon.MaxDamage < MaxDamage) then Exit;
+      if (NameFilter <> '') and not ItemMatchesInfoSearch(Weapon,NameFilter) then Exit;
+      AddInfoSearchResult(Value);
     end
     else if SelectedSearchCategory = 15 then
     begin
-      if Value is TShip then
-      begin
-        CandidateShip := Value as TShip;
-        // The native category tests these four TypeId values and the six
-        // checkbox slots directly, including their historical UI mapping.
-        if (CandidateShip.OwnerId in Owners) and
-          ((RaceToOwner(CandidateShip.PilotRace) in Owners) or (Owners = [oiPirate])) and
-          not CandidateShip.HasScriptStateText and (CandidateShip.TypeId in [stRanger..stWarrior]) and
-          ((CandidateShip.TypeNameOverrideKey = WideString('')) or
-            (IncludeRangerType and IncludeWarriorType and IncludePirateType and IncludeTransportType and IncludeLinerType and IncludeDiplomatType)) and
-          ((CandidateShip.TypeId <> stRanger) or IncludeRangerType) and
-          ((CandidateShip.TypeId <> stWarrior) or IncludeWarriorType) and
-          ((CandidateShip.TypeId <> stPirate) or IncludePirateType) and
-          ((CandidateShip.TypeId <> stTransport) or ((CandidateShip as TTransport).TransportType <> ttTransport) or IncludeTransportType) and
-          ((CandidateShip.TypeId <> stTransport) or ((CandidateShip as TTransport).TransportType <> ttLiner) or IncludeLinerType) and
-          ((CandidateShip.TypeId <> stTransport) or ((CandidateShip as TTransport).TransportType <> ttDiplomat) or IncludeDiplomatType) and
-          ((ConstellationFilter = WideString('')) or (FindLowercaseInfoText(ConstellationFilter,WideLowerCase(CandidateShip.CurrentStar.Constellation.GetName)) > 0)) and
-          ((StarFilter = WideString('')) or (FindLowercaseInfoText(StarFilter,WideLowerCase(CandidateShip.CurrentStar.Name)) > 0)) and
-          ((NameFilter = WideString('')) or (FindLowercaseInfoText(NameFilter,WideLowerCase(CandidateShip.GetFullName(' '))) > 0) or
-            (FindLowercaseInfoText(NameFilter,WideLowerCase(CandidateShip.GetLocalizedTypeName)) > 0)) then AddInfoSearchResult(Value);
-      end;
+      if not (Value is TShip) then Exit;
+      CandidateShip := Value as TShip;
+      if not (CandidateShip.OwnerId in Owners) then Exit;
+      if not (RaceToOwner(CandidateShip.PilotRace) in Owners) and (Owners <> [owner_pirate]) then Exit;
+      if CandidateShip.HasScriptStateText then Exit;
+      if not (CandidateShip.TypeId in [ship_ranger..ship_warrior]) then Exit;
+      if (CandidateShip.TypeNameOverrideKey <> '') and
+        not (IncludeRangerType and IncludeWarriorType and IncludePirateType and IncludeTransportType and IncludeLinerType and IncludeDiplomatType) then Exit;
+      if (CandidateShip.TypeId = ship_ranger) and not IncludeRangerType then Exit;
+      if (CandidateShip.TypeId = ship_warrior) and not IncludeWarriorType then Exit;
+      if (CandidateShip.TypeId = ship_pirate) and not IncludePirateType then Exit;
+      if (CandidateShip.TypeId = ship_transport) and ((CandidateShip as TTransport).TransportType = transport_standard) and not IncludeTransportType then Exit;
+      if (CandidateShip.TypeId = ship_transport) and ((CandidateShip as TTransport).TransportType = transport_liner) and not IncludeLinerType then Exit;
+      if (CandidateShip.TypeId = ship_transport) and ((CandidateShip as TTransport).TransportType = transport_diplomat) and not IncludeDiplomatType then Exit;
+      if (ConstellationFilter <> '') and (FindLowercaseInfoText(ConstellationFilter,WideLowerCase(CandidateShip.CurrentStar.Constellation.GetName)) <= 0) then Exit;
+      if (StarFilter <> '') and (FindLowercaseInfoText(StarFilter,WideLowerCase(CandidateShip.CurrentStar.Name)) <= 0) then Exit;
+      if (NameFilter <> '') and (FindLowercaseInfoText(NameFilter,WideLowerCase(CandidateShip.GetFullName(' '))) <= 0) and
+        (FindLowercaseInfoText(NameFilter,WideLowerCase(CandidateShip.GetLocalizedTypeName)) <= 0) then Exit;
+      AddInfoSearchResult(Value);
     end;
   end;
 
-  // @nested $5A06A0 ReadInfoSearchOwners
-  procedure ReadInfoSearchOwners(Category: Integer); // @addr $5A06A0 @calls "0x5a0ccd,0x5a0d60,0x5a0df3,0x5a0e86,0x5a0f19,0x5a0fac,0x5a103f,0x5a11f5,0x5a1770,0x5a18fb,0x5a29f9" Nested in RunSearch; captures the owner filter set.
+  // @nested $5845D4 ReadInfoSearchOwners
+  procedure ReadInfoSearchOwners(Category: Integer); // @addr $5845D4 @calls "0x00584BC9,0x00584C55,0x00584CE1,0x00584D6D,0x00584DF9,0x00584E85,0x00584F11,0x005850BF,0x00585613,0x0058579A,0x00586811" Nested in RunSearch; captures the owner filter set.
   begin
     Owners := [];
-    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Maloc') as TGraphButtonGI).Down then Include(Owners, oiMaloc);
-    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Peleng') as TGraphButtonGI).Down then Include(Owners, oiPeleng);
-    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'People') as TGraphButtonGI).Down then Include(Owners, oiHuman);
-    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Fei') as TGraphButtonGI).Down then Include(Owners, oiFeyan);
-    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Gaal') as TGraphButtonGI).Down then Include(Owners, oiGaal);
+    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Maloc') as TGraphButtonGI).Down then Include(Owners, owner_maloc);
+    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Peleng') as TGraphButtonGI).Down then Include(Owners, owner_peleng);
+    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'People') as TGraphButtonGI).Down then Include(Owners, owner_human);
+    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Fei') as TGraphButtonGI).Down then Include(Owners, owner_feyan);
+    if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Gaal') as TGraphButtonGI).Down then Include(Owners, owner_gaal);
     if FindControlByPath('M' + IntToFixedWidthWideString(Category,2) + 'Pirate') <> nil then
-      if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Pirate') as TGraphButtonGI).Down then Include(Owners, oiPirate);
-    if Owners = [] then Owners := [oiPirate];
+      if not (GetByName('M' + IntToFixedWidthWideString(Category,2) + 'Pirate') as TGraphButtonGI).Down then Include(Owners, owner_pirate);
+    if Owners = [] then Owners := [owner_pirate];
   end;
 
 begin
@@ -1532,7 +1500,7 @@ begin
   if GetPlayer.Money < 3 then
   begin
     ClearInfoContents;
-    AddInfoText(FormatText1(LocalizedText('FormInfo.NotMoney'),TextHighlightColorTag,'<Money>',IntToStr(3)),taxCenter,'');
+    AddInfoText(FormatText1(LocalizedText('FormInfo.NotMoney'),TextHighlightColorTag,'<Money>',IntToStr(3)),text_x_center,'');
     FinishInfoLayout;
     MainPanel.FlashMoneyWarning;
   end
@@ -1545,7 +1513,7 @@ begin
     ClearInfoContents;
     AddInfoSpacing(10);
     SearchText := TrimWideString(WideLowerCase((GetByName('TextSearch') as TEditGI).Text));
-    if SearchText = WideString('') then SearchText := '   ';
+    if SearchText = '' then SearchText := '   ';
     if SelectedSearchCategory = 1 then
     begin
       MinSpeed := ExtractDigitsToIntW((GetByName('M01Speed') as TEditGI).Text);
@@ -1618,7 +1586,7 @@ begin
       ConstellationFilter := TrimWideString(WideLowerCase((GetByName('M10Const') as TEditGI).Text));
       StarFilter := TrimWideString(WideLowerCase((GetByName('M10Star') as TEditGI).Text));
       StationTypes := [];
-      for StationType := rstRangerCenter to rstDominion do
+      for StationType := station_ranger_center to station_dominion do
       begin
         Control := FindControlByPath('M10Type' + ShipTypeNames[StationType].Name);
         if (Control <> nil) and (Control as TGraphButtonGI).Down then Include(StationTypes,StationType);
@@ -1657,7 +1625,7 @@ begin
       if (GetByName('M11S14') as TGraphButtonGI).Down then Inc(ArtifactSlots);
       if (GetByName('M11S15') as TGraphButtonGI).Down then Inc(ArtifactSlots);
       if (GetByName('M11S16') as TGraphButtonGI).Down then Inc(ArtifactSlots);
-      for I := 18 to DefaultHullSlotCounts[sskArtefact] + 13 do
+      for I := 18 to DefaultHullSlotCounts[slot_artefact] + 13 do
       begin
         Control := FindControlByPath('M11S' + IntToWideString(I));
         if (Control <> nil) and (Control as TGraphButtonGI).Down then Inc(ArtifactSlots);
@@ -1696,94 +1664,81 @@ begin
       for I := 0 to Galaxy.Stars.Count - 1 do
       begin
         if ResultCount >= GetSearchResultLimit then Break;
-        Star := TObject(GetPlayer.CurrentStar.StarDistances[I].Star) as TStar;
+        Star := GetPlayer.CurrentStar.StarDistances[I].Star as TStar;
         if (Star.Id = 71) or (Star.Id = 72) then Continue;
         if (RangeFilter <> 0) and (RangeFilter < Round(PointDistance(Star.Position,GetPlayer.CurrentStar.Position))) then Continue;
-        if Star.Status.CustomFaction = WideString('') then
-            begin
-              for Index := 0 to Star.Planets.Count - 1 do
-              begin
-                if ResultCount >= GetSearchResultLimit then Break;
-                Planet := TPlanet(Star.Planets[Index]);
-                if Planet.OwnerId in [oiMaloc..oiGaal,oiPirate] then
-                begin
-                  Heading := '';
-                  for GoodsIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
-                  begin
-                    Good := GoodsTextOrder[GoodsIndex];
-                    if ((MinGoodsCount = 0) or (Planet.Goods[Good].Count >= MinGoodsCount)) and GoodsSelected[Good] and
-                      ((MaxBuyPrice = 0) or (GetPlayer.ShopGoodsPurchasePrice(Good,Planet) <= MaxBuyPrice)) and
-                      ((MinSellPrice = 0) or (GetPlayer.ShopGoodsSellPrice(Good,Planet) >= MinSellPrice)) then
-                    begin
-                      Heading := Heading + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodsIndex + 1),'') + '.' + '</align>';
-                      if GoodsLegalOnPlanet[Good,Planet.RaceId, Planet.Government] or (Planet.OwnerId = oiPirate) then SearchText := ''
-                      else SearchText := RedColorTag;
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,SearchText) + WideString('');
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Planet.Goods[Good].Count),'') + '</align>';
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Planet)),'') + '</align>';
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Planet)),'') + '</align>';
-                    end;
-                  end;
-                  if Heading <> WideString('') then
-                  begin
-                    Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Planet.CurrentStar.Constellation.GetName);
-                    Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Planet.CurrentStar.Name);
-                    Description := Description + #13#10 + Planet.GetInfoText(False);
-                    Description := Description + Heading;
-                    Heading := WrapTextInColor('- ' + WrapTextInColor(Planet.GetFullName(' '),TextHighlightColorTag) + ' -',TextHighlightColorTag);
-                    AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,Planet.Id);
-                    AddInfoText(' .',taxCenter,'');
-                    AddPlanetInfoText(Planet,Description);
-                    Found := True;
-                    Inc(ResultCount);
-                  end;
-                end;
-              end;
-              Planet := nil;
-              for Index := 0 to Star.Ships.Count - 1 do
-              begin
-                Ship := TShip(Star.Ships[Index]);
-                if (Ship is TRuins) and ((Ship.CurrentPlanet = nil) or (Ship.CurrentPlanet.OwnerId <> oiUninhabited)) then
-                begin
-                  Station := Ship as TRuins;
-                  // Native exits here, bypassing the later list release and checksum.
-                  if (Station.OwnerId = oiDominator) or Station.HasIndependentScriptFaction then Exit;
-                  if not Station.NoLanding then
-                  begin
-                    Heading := '';
-                    for GoodsIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
-                    begin
-                      Good := GoodsTextOrder[GoodsIndex];
-                      if ((MinGoodsCount = 0) or (Station.ShopGoods[Good].Count >= MinGoodsCount)) and GoodsSelected[Good] and
-                        ((MaxBuyPrice = 0) or (GetPlayer.ShopGoodsPurchasePrice(Good,Station) <= MaxBuyPrice)) and
-                        ((MinSellPrice = 0) or (GetPlayer.ShopGoodsSellPrice(Good,Station) >= MinSellPrice)) then
-                      begin
-                      Heading := Heading + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodsIndex + 1),'') + '.' + '</align>';
-                      SearchText := '';
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,SearchText) + WideString('');
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Station.ShopGoods[Good].Count),'') + '</align>';
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Station)),'') + '</align>';
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
-                      Heading := Heading + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Station)),'') + '</align>';
-                      end;
-                    end;
-                    if Heading <> WideString('') then
-                    begin
-                      Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Station.CurrentStar.Constellation.GetName);
-                      Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Station.CurrentStar.Name);
-                      Description := Description + Heading;
-                      Heading := WrapTextInColor('- ' + WrapTextInColor(Station.GetFullName(' '),TextHighlightColorTag) + ' -',TextHighlightColorTag);
-                      AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,Integer(Cardinal(Station.Id) or $80000000));
-                      AddInfoText(' .',taxCenter,'');
-                      AddInfoImageText(ExtractDelimitedPartW(Station.GetShipPortraitImagePath,1,','),Description);
-                      Found := True;
-                      Inc(ResultCount);
-                    end;
-                  end;
-                end;
-              end;
-            end;
+        if Star.Status.HostileFaction <> '' then Continue;
+        for Index := 0 to Star.Planets.Count - 1 do
+        begin
+          if ResultCount >= GetSearchResultLimit then Break;
+          Planet := Star.Planets[Index];
+          if not (Planet.OwnerId in [owner_maloc..owner_gaal,owner_pirate]) then Continue;
+          Heading := '';
+          for GoodsIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
+          begin
+            Good := GoodsTextOrder[GoodsIndex];
+            if (MinGoodsCount <> 0) and (Planet.Goods[Good].Count < MinGoodsCount) then Continue;
+            if not GoodsSelected[Good] then Continue;
+            if (MaxBuyPrice <> 0) and (GetPlayer.ShopGoodsPurchasePrice(Good,Planet) > MaxBuyPrice) then Continue;
+            if (MinSellPrice <> 0) and (GetPlayer.ShopGoodsSellPrice(Good,Planet) < MinSellPrice) then Continue;
+            Heading := Heading + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodsIndex + 1),'') + '.' + '</align>';
+            if GoodsLegalOnPlanet[Good,Planet.RaceId, Planet.Government] or (Planet.OwnerId = owner_pirate) then SearchText := ''
+            else SearchText := RedColorTag;
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,SearchText) + WideString('');
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Planet.Goods[Good].Count),'') + '</align>';
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Planet)),'') + '</align>';
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Planet)),'') + '</align>';
+          end;
+          if Heading = '' then Continue;
+          Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Planet.CurrentStar.Constellation.GetName);
+          Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Planet.CurrentStar.Name);
+          Description := Description + #13#10 + Planet.GetInfoText(False);
+          Description := Description + Heading;
+          Heading := WrapTextInColor('- ' + WrapTextInColor(Planet.GetFullName(' '),TextHighlightColorTag) + ' -',TextHighlightColorTag);
+          AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,Planet.Id);
+          AddInfoText(' .',text_x_center,'');
+          AddPlanetInfoText(Planet,Description);
+          Found := True;
+          Inc(ResultCount);
+        end;
+        Planet := nil;
+        for Index := 0 to Star.Ships.Count - 1 do
+        begin
+          Ship := Star.Ships[Index];
+          if not (Ship is TRuins) then Continue;
+          if (Ship.CurrentPlanet <> nil) and (Ship.CurrentPlanet.OwnerId = owner_uninhabited) then Continue;
+          Station := Ship as TRuins;
+          // Native exits here, bypassing the later list release and checksum.
+          if (Station.OwnerId = owner_dominator) or Station.HasIndependentScriptFaction then Exit;
+          if Station.NoLanding then Continue;
+          Heading := '';
+          for GoodsIndex := Low(GoodsTextOrder) to High(GoodsTextOrder) do
+          begin
+            Good := GoodsTextOrder[GoodsIndex];
+            if (MinGoodsCount <> 0) and (Station.ShopGoods[Good].Count < MinGoodsCount) then Continue;
+            if not GoodsSelected[Good] then Continue;
+            if (MaxBuyPrice <> 0) and (GetPlayer.ShopGoodsPurchasePrice(Good,Station) > MaxBuyPrice) then Continue;
+            if (MinSellPrice <> 0) and (GetPlayer.ShopGoodsSellPrice(Good,Station) < MinSellPrice) then Continue;
+            Heading := Heading + #13#10 + '<td=' + IntToStr(GiScalePixels(5)) + '>' + '<align=center>' + WrapTextInColor(IntToStr(GoodsIndex + 1),'') + '.' + '</align>';
+            SearchText := '';
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(15)) + '>' + WideString('') + WrapTextInColor(GoodsMarket[Good].DisplayName,SearchText) + WideString('');
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(160)) + '>' + '<align=right>' + WrapTextInColor(IntToStr(Station.ShopGoods[Good].Count),'') + '</align>';
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(205)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsPurchasePrice(Good,Station)),'') + '</align>';
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(215)) + '><align=center>' + WrapTextInColor('/','') + '</align>';
+            Heading := Heading + '<td=' + IntToStr(GiScalePixels(255)) + '><align=right>' + WrapTextInColor(IntToStr(GetPlayer.ShopGoodsSellPrice(Good,Station)),'') + '</align>';
+          end;
+          if Heading = '' then Continue;
+          Description := FormatText1(LocalizedText('FormInfo.Sector'),TextHighlightColorTag,'<SectorName>',Station.CurrentStar.Constellation.GetName);
+          Description := Description + #13#10 + FormatText1(LocalizedText('FormInfo.Star'),TextHighlightColorTag,'<StarName>',Station.CurrentStar.Name);
+          Description := Description + Heading;
+          Heading := WrapTextInColor('- ' + WrapTextInColor(Station.GetFullName(' '),TextHighlightColorTag) + ' -',TextHighlightColorTag);
+          AddInfoHeading(Heading,Heading + #13#10 + Description,0,0,Integer(Station.Id or $80000000));
+          AddInfoText(' .',text_x_center,'');
+          AddInfoImageText(ExtractDelimitedPartW(Station.GetShipPortraitImagePath,1,','),Description);
+          Found := True;
+          Inc(ResultCount);
+        end;
       end;
     end
     else if SelectedSearchCategory = 15 then
@@ -1801,104 +1756,92 @@ begin
     end;
     for I := 0 to Galaxy.Stars.Count - 1 do
     begin
-      Star := TObject(GetPlayer.CurrentStar.StarDistances[I].Star) as TStar;
-      if Star.Constellation.Id <> 20 then
+      Star := GetPlayer.CurrentStar.StarDistances[I].Star as TStar;
+      if Star.Constellation.Id = 20 then Continue;
+      if SelectedSearchCategory = 0 then
       begin
+        if FindLowercaseInfoText(SearchText,WideLowerCase(Star.Name)) > 0 then AddInfoSearchResult(Star);
+      end
+      else CheckInfoSearchResult(Star);
+      Planet := nil;
+      for Index := 0 to Star.Ships.Count - 1 do
+      begin
+        Ship := Star.Ships[Index];
+        if (Ship.CurrentPlanet <> nil) and (Ship.CurrentPlanet.OwnerId = owner_uninhabited) then Continue;
         if SelectedSearchCategory = 0 then
         begin
-          if FindLowercaseInfoText(SearchText,WideLowerCase(Star.Name)) > 0 then AddInfoSearchResult(Star);
+          if (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetFullName(' '))) > 0) or
+            (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetLocalizedTypeName)) > 0) then AddInfoSearchResult(Ship);
         end
-        else CheckInfoSearchResult(Star);
-        Planet := nil;
-        for Index := 0 to Star.Ships.Count - 1 do
+        else CheckInfoSearchResult(Ship);
+        if (GetPlayer.DockedTo = Ship) and (TemporaryShopSlots <> nil) then
         begin
-          Ship := TShip(Star.Ships[Index]);
-          if (Ship.CurrentPlanet = nil) or (Ship.CurrentPlanet.OwnerId <> oiUninhabited) then
+          for ItemIndex := 0 to TemporaryShopSlots.Count - 1 do
           begin
+            Item := TShopSlot(TemporaryShopSlots[ItemIndex]).Item;
+            if Item = nil then Continue;
             if SelectedSearchCategory = 0 then
             begin
-              if (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetFullName(' '))) > 0) or
-                (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetLocalizedTypeName)) > 0) then AddInfoSearchResult(Ship);
+              if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
             end
-            else CheckInfoSearchResult(Ship);
-            if (GetPlayer.DockedTo = Ship) and (TemporaryShopSlots <> nil) then
+            else CheckInfoSearchResult(Item);
+          end;
+        end
+        else if (Ship is TRuins) and (Ship.OwnerId <> owner_dominator) and not Ship.HasIndependentScriptFaction and not TRuins(Ship).NoLanding then
+        begin
+          for ItemIndex := 0 to (Ship as TRuins).EquipmentShop.Count - 1 do
+          begin
+            Item := TRuins(Ship).EquipmentShop[ItemIndex];
+            if SelectedSearchCategory = 0 then
             begin
-              for ItemIndex := 0 to TemporaryShopSlots.Count - 1 do
-              begin
-                Item := TShopSlot(TemporaryShopSlots[ItemIndex]).Item;
-                if Item <> nil then
-                begin
-                  if SelectedSearchCategory = 0 then
-                  begin
-                    if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
-                  end
-                  else CheckInfoSearchResult(Item);
-                end;
-              end;
+              if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
             end
-            else if (Ship is TRuins) and (Ship.OwnerId <> oiDominator) and not Ship.HasIndependentScriptFaction and not TRuins(Ship).NoLanding then
-            begin
-              for ItemIndex := 0 to (Ship as TRuins).EquipmentShop.Count - 1 do
-              begin
-                Item := TItem(TRuins(Ship).EquipmentShop[ItemIndex]);
-                if SelectedSearchCategory = 0 then
-                begin
-                  if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
-                end
-                else CheckInfoSearchResult(Item);
-              end;
-            end;
+            else CheckInfoSearchResult(Item);
           end;
         end;
-        for Index := 0 to Star.Planets.Count - 1 do
+      end;
+      for Index := 0 to Star.Planets.Count - 1 do
+      begin
+        Planet := Star.Planets[Index];
+        if SelectedSearchCategory = 0 then
         begin
-          Planet := TPlanet(Star.Planets[Index]);
+          if FindLowercaseInfoText(SearchText,WideLowerCase(Planet.GetFullName(' '))) > 0 then AddInfoSearchResult(Planet);
+        end
+        else CheckInfoSearchResult(Planet);
+        if not Planet.IsCoalitionOwned and (Planet.OwnerId <> owner_pirate) then Continue;
+        if (GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet = Planet) and (TemporaryShopSlots <> nil) then
+        begin
+          for ItemIndex := 0 to TemporaryShopSlots.Count - 1 do
+          begin
+            Item := TShopSlot(TemporaryShopSlots[ItemIndex]).Item;
+            if Item = nil then Continue;
+            if SelectedSearchCategory = 0 then
+            begin
+              if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
+            end
+            else CheckInfoSearchResult(Item);
+          end;
+        end
+        else
+          for ItemIndex := 0 to Planet.EquipmentShop.Count - 1 do
+          begin
+            Item := Planet.EquipmentShop[ItemIndex];
+            if SelectedSearchCategory = 0 then
+            begin
+              if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
+            end
+            else CheckInfoSearchResult(Item);
+          end;
+        for ItemIndex := 0 to Planet.Warriors.Count - 1 do
+        begin
+          Ship := Planet.Warriors[ItemIndex];
+          if Ship.CurrentStar.Ships.IndexOf(Ship) >= 0 then Continue;
           if SelectedSearchCategory = 0 then
           begin
-            if FindLowercaseInfoText(SearchText,WideLowerCase(Planet.GetFullName(' '))) > 0 then AddInfoSearchResult(Planet);
+            if (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetFullName(' '))) > 0) or
+              (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetLocalizedTypeName)) > 0) then AddInfoSearchResult(Ship);
           end
-          else CheckInfoSearchResult(Planet);
-          if Planet.IsCoalitionOwned or (Planet.OwnerId = oiPirate) then
-          begin
-            if (GetPlayer.CurrentPlanet <> nil) and (GetPlayer.CurrentPlanet = Planet) and (TemporaryShopSlots <> nil) then
-            begin
-              for ItemIndex := 0 to TemporaryShopSlots.Count - 1 do
-              begin
-                Item := TShopSlot(TemporaryShopSlots[ItemIndex]).Item;
-                if Item <> nil then
-                begin
-                  if SelectedSearchCategory = 0 then
-                  begin
-                    if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
-                  end
-                  else CheckInfoSearchResult(Item);
-                end;
-              end;
-            end
-            else
-              for ItemIndex := 0 to Planet.EquipmentShop.Count - 1 do
-              begin
-                Item := TItem(Planet.EquipmentShop[ItemIndex]);
-                if SelectedSearchCategory = 0 then
-                begin
-                  if ItemMatchesInfoSearch(Item,SearchText) then AddInfoSearchResult(Item);
-                end
-                else CheckInfoSearchResult(Item);
-              end;
-            for ItemIndex := 0 to Planet.Warriors.Count - 1 do
-            begin
-              Ship := TShip(Planet.Warriors[ItemIndex]);
-              if Ship.CurrentStar.Ships.IndexOf(Ship) < 0 then
-              begin
-                if SelectedSearchCategory = 0 then
-                begin
-                  if (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetFullName(' '))) > 0) or
-                    (FindLowercaseInfoText(SearchText,WideLowerCase(Ship.GetLocalizedTypeName)) > 0) then AddInfoSearchResult(Ship);
-                end
-                else CheckInfoSearchResult(Ship);
-              end;
-            end;
-          end;
+          else CheckInfoSearchResult(Ship);
         end;
       end;
     end;
@@ -1906,8 +1849,8 @@ begin
     begin
       AddInfoSpacing(10);
       AddInfoSeparator;
-      AddInfoText(' .',taxCenter,'');
-      AddInfoText(FormatText1(LocalizedText('FormInfo.ObjectFoundEnd'),TextHighlightColorTag,'<Count>',IntToStr(ResultCount)),taxCenter,'');
+      AddInfoText(' .',text_x_center,'');
+      AddInfoText(FormatText1(LocalizedText('FormInfo.ObjectFoundEnd'),TextHighlightColorTag,'<Count>',IntToStr(ResultCount)),text_x_center,'');
       GetPlayer.SetMoney(GetPlayer.Money - 3);
       SoundManager.PlaySound('Sound.Sell');
       SetFocusedControl(nil);
@@ -1916,19 +1859,19 @@ begin
     begin
       ClearInfoContents;
       AddInfoSpacing(15);
-      AddInfoText(LookupLocalizedTextByKey('FormInfo.NotFound'),taxCenter,'');
+      AddInfoText(LookupLocalizedTextByKey('FormInfo.NotFound'),text_x_center,'');
       SoundManager.PlaySound('Sound.NoMoney');
     end;
     AddInfoSpacing(10);
-    AddInfoText(' .',taxCenter,'');
+    AddInfoText(' .',text_x_center,'');
     FinishInfoLayout;
     Galaxy.PrimeIntegrityChecksum(208);
     Shown.Free;
   end;
 end;
-{ @end $5A09B4 }
+{ @end $5848D0 }
 
-{ @routine $5A402C TfInfo_AddEquipmentInfoText }
+{ @routine $587D3C TfInfo_AddEquipmentInfoText }
 procedure TfInfo.AddEquipmentInfoText(Item: TItem; Text: WideString);
 var Size, Height: Integer; Slots, Image: TGraphBufGI; Caption: TLabelGI;
 begin
@@ -1955,9 +1898,9 @@ begin
   Image.SetSize(Types.Point(Size,Height));
   Image.SourceHasPerPixelAlpha := True;
   LoadGiByPathIntoGraphBuf(Item.GetBitmapResourceName + 'i',Image.GraphBuf);
-  if Cardinal(Image.GraphBuf.Width) >= Cardinal(Image.GraphBuf.Height) then
-    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Cardinal(Image.GraphBuf.Width) * Cardinal(Image.GraphBuf.Height)),5)
-  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Cardinal(Image.GraphBuf.Height) * Cardinal(Image.GraphBuf.Width)),Image.ClientSize.Y,5);
+  if Image.GraphBuf.Width >= Image.GraphBuf.Height then
+    Image.GraphBuf.RescaleRgba(Image.ClientSize.X,Round(Image.ClientSize.X / Image.GraphBuf.Width * Image.GraphBuf.Height),5)
+  else Image.GraphBuf.RescaleRgba(Round(Image.ClientSize.Y / Image.GraphBuf.Height * Image.GraphBuf.Width),Image.ClientSize.Y,5);
   Caption := TLabelGI.Create(InfoPanel);
   if (GiResourceVariant = 2) or (Item is THull) then Caption.SetFontName(NormalFontName)
   else Caption.SetFontName(SmallFontName);
@@ -1965,15 +1908,15 @@ begin
   Caption.SetSize(Types.Point(InfoPanel.ClientSize.X - Caption.LocalPosition.X - 70,Height));
   Caption.SetWordWrapEnabled(True);
   Caption.SetPositionModeW(True);
-  Caption.SetTextAlignX(taxLeft);
-  Caption.SetTextAlignY(tayCenter);
+  Caption.SetTextAlignX(text_x_left);
+  Caption.SetTextAlignY(text_y_center);
   Caption.SetText(Text);
   Caption.SetTextColor(CurrentPixelFormat.PackRgbBytes(0,0,0));
   InfoContentHeight := InfoContentHeight + Height + 5;
 end;
-{ @end $5A402C }
+{ @end $587D3C }
 
-{ @routine $5A45BC TfInfo_ToggleVisibleBookmark }
+{ @routine $588250 TfInfo_ToggleVisibleBookmark }
 procedure TfInfo.ToggleVisibleBookmark;
 var I, ScrollPosition: Integer; Button: TGraphButtonGI; Finished: Boolean; Entry: TMessagePlayer;
 begin
@@ -1989,31 +1932,29 @@ begin
     if Button.LocalPosition.Y >= ScrollPosition then Break;
     Inc(I);
   end;
-  if Button <> nil then
+  if Button = nil then Exit;
+  Entry := FindPlayerBubbleByText(Button.HelpText,False);
+  if Entry <> nil then
   begin
-    Entry := FindPlayerBubbleByText(Button.HelpText,False);
-    if Entry <> nil then
-    begin
-      RemovePersistentPlayerMessage(Entry,False);
-      MainPanel.Screen.GetByName('PM_WinMsg').SetActive(False);
-      MainPanel.RebuildMessageButtons(False);
-      Button.SetDisabled(False);
-      SoundManager.PlaySound('Sound.DelMsg');
-    end
-    else BookmarkClicked(Button);
-  end;
+    RemovePersistentPlayerMessage(Entry,False);
+    MainPanel.Screen.GetByName('PM_WinMsg').SetActive(False);
+    MainPanel.RebuildMessageButtons(False);
+    Button.SetDisabled(False);
+    SoundManager.PlaySound('Sound.DelMsg');
+  end
+  else BookmarkClicked(Button);
 end;
-{ @end $5A45BC }
+{ @end $588250 }
 
-{ @routine $5A476C TfInfo_IsAtBusinessCenter }
+{ @routine $5883CC TfInfo_IsAtBusinessCenter }
 function TfInfo.IsAtBusinessCenter: Boolean;
 begin
   Result := False;
-  if (GetPlayer <> nil) and (GetPlayer.DockedTo <> nil) and (GetPlayer.DockedTo.TypeId = rstRangerCenter) then Result := True;
+  if (GetPlayer <> nil) and (GetPlayer.DockedTo <> nil) and (GetPlayer.DockedTo.TypeId = station_ranger_center) then Result := True;
 end;
-{ @end $5A476C }
+{ @end $5883CC }
 
-{ @routine $5A47A8 TfInfo_CategoryStateChanged }
+{ @routine $5883F8 TfInfo_CategoryStateChanged }
 procedure TfInfo.CategoryStateChanged(Sender: TObjectGI);
 var I: Integer; Button: TGraphButtonGI;
 begin
@@ -2032,9 +1973,9 @@ begin
       SetActive(Button.IsHovered);
     end;
 end;
-{ @end $5A47A8 }
+{ @end $5883F8 }
 
-{ @routine $5A487C TfInfo_CategoryClicked }
+{ @routine $5884B4 TfInfo_CategoryClicked }
 procedure TfInfo.CategoryClicked(Sender: TObjectGI);
 var I: Integer;
 begin
@@ -2054,40 +1995,38 @@ begin
     SetDisabled(not (((SelectedSearchCategory = 0) and ((PreviousSearchCategory <> 0) or HasSearchResults)) or
       ((SelectedSearchCategory <> 0) and HasSearchResults)));
   FocusSearchField(True);
-  if SelectedSearchCategory = 14 then
-  begin
-    InfoPanel.SetActive(True);
-    InfoPanel.VerticalScrollBar.SetActive(True);
-    ClearInfoContents;
-    AddInfoSpacing(2);
-    AddInfoText(LocalizedColorText('FormInfo.SearchInfo1'),taxCenter,NormalBoldFontName);
-    AddInfoSpacing(10);
-    AddInfoSeparator;
-    AddInfoSpacing(5);
-    AddInfoText(LocalizedColorText('FormInfo.SearchInfo6'),taxCenter,SmallBoldFontName);
-    AddInfoSpacing(10);
-    AddInfoSeparator;
-    AddInfoSpacing(10);
-    AddSearchPriceLabel(LocalizedColorText('FormInfo.SearchInfo2'));
-    AddInfoSpacing(5);
-    AddInfoText(FormatText1(LocalizedColorText('FormInfo.SearchInfo3'),DialogHighlightColorTag,'<Count>',IntToStr(GetSearchResultLimit)),taxAuto,SmallFontName);
-    AddInfoSpacing(10);
-    AddInfoSeparator;
-    AddInfoSpacing(5);
-    AddInfoText(LocalizedColorText('FormInfo.SearchInfo7'),taxLeft,SmallBoldFontName);
-    AddInfoSpacing(5);
-    AddInfoText(LocalizedColorText('FormInfo.SearchInfo8'),taxLeft,SmallFontName);
-    AddInfoSpacing(10);
-    AddInfoSeparator;
-    AddInfoSpacing(10);
-    AddInfoText(LocalizedColorText('FormInfo.SearchInfo4'),taxCenter,NormalFontName);
-    AddInfoText(' .',taxCenter,'');
-    FinishInfoLayout;
-  end;
+  if SelectedSearchCategory <> 14 then Exit;
+  InfoPanel.SetActive(True);
+  InfoPanel.VerticalScrollBar.SetActive(True);
+  ClearInfoContents;
+  AddInfoSpacing(2);
+  AddInfoText(LocalizedColorText('FormInfo.SearchInfo1'),text_x_center,NormalBoldFontName);
+  AddInfoSpacing(10);
+  AddInfoSeparator;
+  AddInfoSpacing(5);
+  AddInfoText(LocalizedColorText('FormInfo.SearchInfo6'),text_x_center,SmallBoldFontName);
+  AddInfoSpacing(10);
+  AddInfoSeparator;
+  AddInfoSpacing(10);
+  AddSearchPriceLabel(LocalizedColorText('FormInfo.SearchInfo2'));
+  AddInfoSpacing(5);
+  AddInfoText(FormatText1(LocalizedColorText('FormInfo.SearchInfo3'),DialogHighlightColorTag,'<Count>',IntToStr(GetSearchResultLimit)),text_x_fit_or_justify,SmallFontName);
+  AddInfoSpacing(10);
+  AddInfoSeparator;
+  AddInfoSpacing(5);
+  AddInfoText(LocalizedColorText('FormInfo.SearchInfo7'),text_x_left,SmallBoldFontName);
+  AddInfoSpacing(5);
+  AddInfoText(LocalizedColorText('FormInfo.SearchInfo8'),text_x_left,SmallFontName);
+  AddInfoSpacing(10);
+  AddInfoSeparator;
+  AddInfoSpacing(10);
+  AddInfoText(LocalizedColorText('FormInfo.SearchInfo4'),text_x_center,NormalFontName);
+  AddInfoText(' .',text_x_center,'');
+  FinishInfoLayout;
 end;
-{ @end $5A487C }
+{ @end $5884B4 }
 
-{ @routine $5A4EA0 TfInfo_NextSearchPageClicked }
+{ @routine $588A48 TfInfo_NextSearchPageClicked }
 procedure TfInfo.NextSearchPageClicked(Sender: TObjectGI);
 var I: Integer;
 begin
@@ -2105,144 +2044,145 @@ begin
     FinishInfoLayout;
   end;
 end;
-{ @end $5A4EA0 }
+{ @end $588A48 }
 
-{ @routine $5A5080 TfInfo_BindFilterLabels }
+{ @routine $588BEC TfInfo_BindFilterLabels }
 procedure TfInfo.BindFilterLabels(Parent: TObjectGI);
 var Child, Caption: TObjectGI; Button: TGraphButtonGI; Y, X: Integer;
 begin
   Child := Parent.FirstChild;
   while Child <> nil do
   begin
-    if Child is TGraphButtonGI then
+    while True do
     begin
+      if not (Child is TGraphButtonGI) then Break;
       Button := Child as TGraphButtonGI;
-      if (Button.ImageNormal <> nil) and (FindTextOffsetW(Button.ImageNormal.GetImagePath,'Check') >= 0) then
+      if (Button.ImageNormal = nil) or (FindTextOffsetW(Button.ImageNormal.GetImagePath,'Check') < 0) then Break;
+      X := Button.LocalPosition.X + Button.ClientSize.X + GiScalePixels(20);
+      Y := Button.ClientSize.Y div 2 + Button.LocalPosition.Y;
+      Caption := Parent.FirstChild;
+      while Caption <> nil do
       begin
-        X := Button.LocalPosition.X + Button.ClientSize.X + GiScalePixels(20);
-        Y := Button.ClientSize.Y div 2 + Button.LocalPosition.Y;
-        Caption := Parent.FirstChild;
-        while Caption <> nil do
-        begin
-          if (Caption <> Child) and (Caption is TLabelGI) and
+        if Caption <> Child then
+          if (Caption is TLabelGI) and
             (X >= Caption.LocalPosition.X) and (X < Caption.LocalPosition.X + Caption.ClientSize.X) and
             (Y >= Caption.LocalPosition.Y) and (Y < Caption.LocalPosition.Y + Caption.ClientSize.Y) then Break;
-          Caption := Caption.NextSibling;
-        end;
-        if Caption <> nil then
-        begin
-          Caption.UserValue := Integer(Button);
-          Caption.MouseEnterCallback := FilterLabelMouseEnter;
-          Caption.MouseLeaveCallback := FilterLabelMouseLeave;
-          Caption.LeftButtonDownCallback := FilterLabelMouseDown;
-          Caption.LeftButtonUpCallback := FilterLabelMouseUp;
-        end;
+        Caption := Caption.NextSibling;
       end;
+      if Caption <> nil then
+      begin
+        Caption.UserValue := Integer(Button);
+        Caption.MouseEnterCallback := FilterLabelMouseEnter;
+        Caption.MouseLeaveCallback := FilterLabelMouseLeave;
+        Caption.LeftButtonDownCallback := FilterLabelMouseDown;
+        Caption.LeftButtonUpCallback := FilterLabelMouseUp;
+      end;
+      Break;
     end;
     BindFilterLabels(Child);
     Child := Child.NextSibling;
   end;
 end;
-{ @end $5A5080 }
+{ @end $588BEC }
 
-{ @routine $5A526C TfInfo_FilterLabelMouseEnter }
+{ @routine $588D84 TfInfo_FilterLabelMouseEnter }
 procedure TfInfo.FilterLabelMouseEnter(Sender: TObjectGI);
 begin
   with TGraphButtonGI(Sender.UserValue) do SetHovered(True);
 end;
-{ @end $5A526C }
+{ @end $588D84 }
 
-{ @routine $5A5294 TfInfo_FilterLabelMouseLeave }
+{ @routine $588D94 TfInfo_FilterLabelMouseLeave }
 procedure TfInfo.FilterLabelMouseLeave(Sender: TObjectGI);
 begin
   with TGraphButtonGI(Sender.UserValue) do SetHovered(False);
 end;
-{ @end $5A5294 }
+{ @end $588D94 }
 
-{ @routine $5A52BC TfInfo_FilterLabelMouseDown }
+{ @routine $588DA4 TfInfo_FilterLabelMouseDown }
 procedure TfInfo.FilterLabelMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
 end;
-{ @end $5A52BC }
+{ @end $588DA4 }
 
-{ @routine $5A52E0 TfInfo_FilterLabelMouseUp }
+{ @routine $588DBC TfInfo_FilterLabelMouseUp }
 procedure TfInfo.FilterLabelMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   with TGraphButtonGI(Sender.UserValue) do SetDown(not Down);
 end;
-{ @end $5A52E0 }
+{ @end $588DBC }
 
-{ @routine $5A5324 TfInfo_ClearSearchText }
+{ @routine $588DEC TfInfo_ClearSearchText }
 procedure TfInfo.ClearSearchText(Sender: TObjectGI);
 begin
   with GetByName('TextSearch') as TEditGI do SetText('');
 end;
-{ @end $5A5324 }
+{ @end $588DEC }
 
-{ @routine $5A5378 TfInfo_CopySearchText }
+{ @routine $588E2C TfInfo_CopySearchText }
 procedure TfInfo.CopySearchText(Sender: TObjectGI);
 begin
   with GetByName('TextSearch') as TEditGI do SetClipboardWideText(Text);
 end;
-{ @end $5A5378 }
+{ @end $588E2C }
 
-{ @routine $5A53D0 TfInfo_PasteSearchText }
+{ @routine $588E70 TfInfo_PasteSearchText }
 procedure TfInfo.PasteSearchText(Sender: TObjectGI);
 begin
   with GetByName('TextSearch') as TEditGI do SetText(GetClipboardWideText);
 end;
-{ @end $5A53D0 }
+{ @end $588E70 }
 
-{ @routine $5A545C TfInfo_ClearSearch12Name }
+{ @routine $588EF0 TfInfo_ClearSearch12Name }
 procedure TfInfo.ClearSearch12Name(Sender: TObjectGI);
 begin
   with GetByName('M12Name') as TEditGI do SetText('');
 end;
-{ @end $5A545C }
+{ @end $588EF0 }
 
-{ @routine $5A54A8 TfInfo_CopySearch12Name }
+{ @routine $588F28 TfInfo_CopySearch12Name }
 procedure TfInfo.CopySearch12Name(Sender: TObjectGI);
 begin
   with GetByName('M12Name') as TEditGI do SetClipboardWideText(Text);
 end;
-{ @end $5A54A8 }
+{ @end $588F28 }
 
-{ @routine $5A54F8 TfInfo_PasteSearch12Name }
+{ @routine $588F64 TfInfo_PasteSearch12Name }
 procedure TfInfo.PasteSearch12Name(Sender: TObjectGI);
 begin
   with GetByName('M12Name') as TEditGI do SetText(GetClipboardWideText);
 end;
-{ @end $5A54F8 }
+{ @end $588F64 }
 
-{ @routine $5A557C TfInfo_ClearSearch15Name }
+{ @routine $588FDC TfInfo_ClearSearch15Name }
 procedure TfInfo.ClearSearch15Name(Sender: TObjectGI);
 begin
   with GetByName('M15Name') as TEditGI do SetText('');
 end;
-{ @end $5A557C }
+{ @end $588FDC }
 
-{ @routine $5A55C8 TfInfo_CopySearch15Name }
+{ @routine $589014 TfInfo_CopySearch15Name }
 procedure TfInfo.CopySearch15Name(Sender: TObjectGI);
 begin
   with GetByName('M15Name') as TEditGI do SetClipboardWideText(Text);
 end;
-{ @end $5A55C8 }
+{ @end $589014 }
 
-{ @routine $5A5618 TfInfo_PasteSearch15Name }
+{ @routine $589050 TfInfo_PasteSearch15Name }
 procedure TfInfo.PasteSearch15Name(Sender: TObjectGI);
 begin
   with GetByName('M15Name') as TEditGI do SetText(GetClipboardWideText);
 end;
-{ @end $5A5618 }
+{ @end $589050 }
 
-{ @routine $5A569C TfInfo_ClearSearchField }
+{ @routine $5890C8 TfInfo_ClearSearchField }
 procedure TfInfo.ClearSearchField(Name: WideString);
 begin
   (GetByName(Name) as TEditGI).SetText('');
 end;
-{ @end $5A569C }
+{ @end $5890C8 }
 
-{ @routine $5A56FC TfInfo_ClearSearch01Filters }
+{ @routine $589128 TfInfo_ClearSearch01Filters }
 procedure TfInfo.ClearSearch01Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M01Speed');
@@ -2250,90 +2190,90 @@ begin
   ClearSearchField('M01Size');
   ClearSearchField('M01Cost');
 end;
-{ @end $5A56FC }
+{ @end $589128 }
 
-{ @routine $5A5798 TfInfo_ClearSearch02Filters }
+{ @routine $5891B8 TfInfo_ClearSearch02Filters }
 procedure TfInfo.ClearSearch02Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M02Capacity');
   ClearSearchField('M02Size');
   ClearSearchField('M02Cost');
 end;
-{ @end $5A5798 }
+{ @end $5891B8 }
 
-{ @routine $5A5814 TfInfo_ClearSearch03Filters }
+{ @routine $589228 TfInfo_ClearSearch03Filters }
 procedure TfInfo.ClearSearch03Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M03Range');
   ClearSearchField('M03Size');
   ClearSearchField('M03Cost');
 end;
-{ @end $5A5814 }
+{ @end $589228 }
 
-{ @routine $5A588C TfInfo_ClearSearch04Filters }
+{ @routine $589294 TfInfo_ClearSearch04Filters }
 procedure TfInfo.ClearSearch04Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M04Power');
   ClearSearchField('M04Size');
   ClearSearchField('M04Cost');
 end;
-{ @end $5A588C }
+{ @end $589294 }
 
-{ @routine $5A5904 TfInfo_ClearSearch05Filters }
+{ @routine $589300 TfInfo_ClearSearch05Filters }
 procedure TfInfo.ClearSearch05Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M05Power');
   ClearSearchField('M05Size');
   ClearSearchField('M05Cost');
 end;
-{ @end $5A5904 }
+{ @end $589300 }
 
-{ @routine $5A597C TfInfo_ClearSearch06Filters }
+{ @routine $58936C TfInfo_ClearSearch06Filters }
 procedure TfInfo.ClearSearch06Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M06ObjSize');
   ClearSearchField('M06Size');
   ClearSearchField('M06Cost');
 end;
-{ @end $5A597C }
+{ @end $58936C }
 
-{ @routine $5A59F8 TfInfo_ClearSearch07Filters }
+{ @routine $5893DC TfInfo_ClearSearch07Filters }
 procedure TfInfo.ClearSearch07Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M07Block');
   ClearSearchField('M07Size');
   ClearSearchField('M07Cost');
 end;
-{ @end $5A59F8 }
+{ @end $5893DC }
 
-{ @routine $5A5A70 TfInfo_ClearSearch09Filters }
+{ @routine $589448 TfInfo_ClearSearch09Filters }
 procedure TfInfo.ClearSearch09Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M09Const');
   ClearSearchField('M09Star');
   ClearSearchField('M09Range');
 end;
-{ @end $5A5A70 }
+{ @end $589448 }
 
-{ @routine $5A5AEC TfInfo_ClearSearch10Filters }
+{ @routine $5894B8 TfInfo_ClearSearch10Filters }
 procedure TfInfo.ClearSearch10Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M10Const');
   ClearSearchField('M10Star');
   ClearSearchField('M10Range');
 end;
-{ @end $5A5AEC }
+{ @end $5894B8 }
 
-{ @routine $5A5B68 TfInfo_ClearSearch11Filters }
+{ @routine $589528 TfInfo_ClearSearch11Filters }
 procedure TfInfo.ClearSearch11Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M11Size');
   ClearSearchField('M11Def');
   ClearSearchField('M11Cost');
 end;
-{ @end $5A5B68 }
+{ @end $589528 }
 
-{ @routine $5A5BDC TfInfo_ClearSearch12Filters }
+{ @routine $589590 TfInfo_ClearSearch12Filters }
 procedure TfInfo.ClearSearch12Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M12DamageMin');
@@ -2343,9 +2283,9 @@ begin
   ClearSearchField('M12Size');
   ClearSearchField('M12Cost');
 end;
-{ @end $5A5BDC }
+{ @end $589590 }
 
-{ @routine $5A5CD0 TfInfo_ClearSearch13Filters }
+{ @routine $589674 TfInfo_ClearSearch13Filters }
 procedure TfInfo.ClearSearch13Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M13Range');
@@ -2353,36 +2293,36 @@ begin
   ClearSearchField('M13Cnt');
   ClearSearchField('M13PriceBuy');
 end;
-{ @end $5A5CD0 }
+{ @end $589674 }
 
-{ @routine $5A5D7C TfInfo_ClearSearch15Filters }
+{ @routine $589714 TfInfo_ClearSearch15Filters }
 procedure TfInfo.ClearSearch15Filters(Sender: TObjectGI);
 begin
   ClearSearchField('M15Const');
   ClearSearchField('M15Star');
   ClearSearchField('M15Name');
 end;
-{ @end $5A5D7C }
+{ @end $589714 }
 
-{ @routine $5A5DF4 TfInfo_GetSearchResultLimit }
+{ @routine $589780 TfInfo_GetSearchResultLimit }
 function TfInfo.GetSearchResultLimit: Integer;
 begin
-  if (GetPlayer <> nil) and (GetPlayer.DockedTo <> nil) and (GetPlayer.DockedTo.TypeId = rstRangerCenter) then Result := MaxSearchResult
+  if (GetPlayer <> nil) and (GetPlayer.DockedTo <> nil) and (GetPlayer.DockedTo.TypeId = station_ranger_center) then Result := MaxSearchResult
   else Result := 30;
 end;
-{ @end $5A5DF4 }
+{ @end $589780 }
 
-{ @routine $5A5E3C TfInfo_ExecuteUiCode }
+{ @routine $5897B0 TfInfo_ExecuteUiCode }
 procedure TfInfo.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if not MainPanel.NavigationLocked and not ExitScreenLoop and
-    (TurnCalculationPhase in [tcpIdle,tcpGalaxyFinished,tcpPlayerStarFinished,tcpPlayerStarPrepared]) then
+    (TurnCalculationPhase in [turn_idle,turn_galaxy_finished,turn_player_star_finished,turn_player_star_prepared]) then
   begin
     Galaxy.CheckIntegrityChecksum(10010);
     ExecuteGameplayUiCode(Block,Key);
     Galaxy.PrimeIntegrityChecksum(20010);
   end;
 end;
-{ @end $5A5E3C }
+{ @end $5897B0 }
 
 end.

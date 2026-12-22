@@ -1,5 +1,4 @@
 unit fCfgSettings;
-// Unit bracket (inferred): .text 0x005F21BC..0x00602807; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -20,66 +19,62 @@ type
     ModeLeftPosition: TPoint; // @offset 0x114
     ModeRightPosition: TPoint; // @offset 0x11C
     GroupButtonTops: array[0..3] of Integer; // @offset 0x124
-    ModeLeaveTimer: PCallbackTimerGI; // @offset 0x134
+    ModeLeaveTimer: TCallbackTimerIdGI; // @offset 0x134
     RobotAvailability: Integer; // @offset 0x138
     HasInstalledPackages: Boolean; // @offset 0x13C
-
-    procedure InitializeLayout; override; // @addr 0x5F2344
-    procedure OnOpen; override; // @addr 0x5F2E88
-    procedure OnClose; override; // @addr 0x5F8E1C
-    procedure SelectMusic; override; // @addr 0x602480
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x6027B4
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5FF368
-    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5F8E6C
-    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x5F9048
-    procedure GroupClicked(Sender: TObjectGI); // @addr 0x5F90BC
-    procedure RefreshVisibleGroup; // @addr 0x5F9220
-    function AddOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x5F9420
-    procedure AddOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean); // @addr 0x5F9724
-    procedure OptionChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5F9BEC
-    procedure OptionChoiceMouseEnter(Sender: TObjectGI); // @addr 0x5F9DD4
-    procedure OptionChoiceMouseLeave(Sender: TObjectGI); // @addr 0x5F9F10
-    procedure AddOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TOptionSliderEvent); // @addr 0x5FA04C @note "Invokes Callback immediately with the new slider."
-    function HasOptionValue(OptionName: WideString): Boolean; // @addr 0x5FA7C4 @note "Searches only the active group."
-    function GetOptionValue(OptionName: WideString): Integer; // @addr 0x5FA924 @note "Searches only the active group; raises when no selected choice or slider exists."
-    procedure SetOptionValue(OptionName: WideString; Value: Integer); // @addr 0x5FAAE0 @note "Searches only the active group; missing options are ignored."
-    procedure FormatResolution(Sender: TCountBarGI); // @addr 0x5FABE8
-    procedure FormatRobotResolution(Sender: TCountBarGI); // @addr 0x5FADDC
-    procedure FormatRobotFsaaSamples(Sender: TCountBarGI); // @addr 0x5FAFD0
-    procedure PreviewBrightness(Sender: TCountBarGI); // @addr 0x5FB0D0 @note "Changes display gamma before settings are applied."
-    procedure PreviewContrast(Sender: TCountBarGI); // @addr 0x5FB264 @note "Changes display gamma before settings are applied."
-    procedure FormatInteger(Sender: TCountBarGI); // @addr 0x5FB3F8
-    procedure FormatTurnSaveStep(Sender: TCountBarGI); // @addr 0x5FB4E8
-    procedure FormatForsageDeactivatePercent(Sender: TCountBarGI); // @addr 0x5FB7C4
-    procedure HighPresetClicked(Sender: TObjectGI); // @addr 0x5FBA20
-    procedure MediumPresetClicked(Sender: TObjectGI); // @addr 0x5FC364
-    procedure LowPresetClicked(Sender: TObjectGI); // @addr 0x5FCC7C
-    procedure AutoPresetClicked(Sender: TObjectGI); // @addr 0x5FD560
-    procedure CancelClicked(Sender: TObjectGI); // @addr 0x5FE294
-    procedure ModeMouseEnter(Sender: TObjectGI); // @addr 0x5FF048
-    procedure ModeMouseLeave(Sender: TObjectGI); // @addr 0x5FF0F0
-    procedure RefreshModeUi; // @addr 0x5FE2C0
-    procedure ModeLeaveTimerTick(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x5FF158
-    procedure ModeMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5FF1FC
-    procedure ModeMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5FF28C
-    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x5FF330
-    procedure ApplyClicked(Sender: TObjectGI); // @addr 0x5FF420 @note "Persists CFG.TXT; changes requiring rebuilt resources request another runtime session."
-    function CreateWarningImage(Owner: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x60238C @note "Embedded-item data is ignored."
+    procedure OnOpen; override; // @addr 0x00524A94
+    procedure OnClose; override; // @addr 0x0052A820
+    procedure SelectMusic; override; // @addr 0x00533470
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x005305AC
+    procedure InitializeLayout; override; // @addr 0x00524150
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x005337A8
+    procedure MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0052A85C
+    procedure ShowControlHelp(Sender: TObjectGI; Show: Boolean); // @addr 0x0052AA04
+    procedure GroupClicked(Sender: TObjectGI); // @addr 0x0052AA68
+    procedure RefreshVisibleGroup; // @addr 0x0052ABA0
+    function AddOptionLabel(OptionName: WideString; Caption: WideString; UnusedFlag: Boolean): TLabelGI; // @addr 0x0052AD44
+    procedure AddOptionChoice(Value: Integer; Caption: WideString; Selected: Boolean; Disabled: Boolean); // @addr 0x0052AFCC
+    procedure OptionChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x0052B410
+    procedure OptionChoiceMouseEnter(Sender: TObjectGI); // @addr 0x0052B5C8
+    procedure OptionChoiceMouseLeave(Sender: TObjectGI); // @addr 0x0052B6FC
+    procedure AddOptionSlider(ValueLabel: TLabelGI; Minimum: Integer; Maximum: Integer; Position: Integer; UnusedStep: Integer; Callback: TOptionSliderEvent); // @addr 0x0052B830 @note "Invokes Callback immediately with the new slider."
+    function HasOptionValue(OptionName: WideString): Boolean; // @addr 0x0052BEF8 @note "Searches only the active group."
+    function GetOptionValue(OptionName: WideString): Integer; // @addr 0x0052C02C @note "Searches only the active group; raises when no selected choice or slider exists."
+    procedure SetOptionValue(OptionName: WideString; Value: Integer); // @addr 0x0052C1B0 @note "Searches only the active group; missing options are ignored."
+    procedure FormatResolution(Sender: TCountBarGI); // @addr 0x0052C298
+    procedure FormatRobotResolution(Sender: TCountBarGI); // @addr 0x0052C464
+    procedure FormatRobotFsaaSamples(Sender: TCountBarGI); // @addr 0x0052C630
+    procedure PreviewBrightness(Sender: TCountBarGI); // @addr 0x0052C710 @note "Changes display gamma before settings are applied."
+    procedure PreviewContrast(Sender: TCountBarGI); // @addr 0x0052C88C @note "Changes display gamma before settings are applied."
+    procedure FormatInteger(Sender: TCountBarGI); // @addr 0x0052CA08
+    procedure FormatTurnSaveStep(Sender: TCountBarGI); // @addr 0x0052CAE0
+    procedure FormatForsageDeactivatePercent(Sender: TCountBarGI); // @addr 0x0052CD9C
+    procedure HighPresetClicked(Sender: TObjectGI); // @addr 0x0052CFD4
+    procedure MediumPresetClicked(Sender: TObjectGI); // @addr 0x0052D8C8
+    procedure LowPresetClicked(Sender: TObjectGI); // @addr 0x0052E190
+    procedure AutoPresetClicked(Sender: TObjectGI); // @addr 0x0052EA24
+    procedure CancelClicked(Sender: TObjectGI); // @addr 0x0052F6D4
+    procedure RefreshModeUi; // @addr 0x0052F6F0
+    procedure ModeMouseEnter(Sender: TObjectGI); // @addr 0x00530340
+    procedure ModeMouseLeave(Sender: TObjectGI); // @addr 0x005303C8
+    procedure ModeLeaveTimerTick(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00530410
+    procedure ModeMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00530490
+    procedure ModeMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00530510
+    procedure MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal); // @addr 0x00530590
+    procedure ApplyClicked(Sender: TObjectGI); // @addr 0x00530630 @note "Persists CFG.TXT; changes requiring rebuilt resources request another runtime session."
+    function CreateWarningImage(Owner: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x00533390 @note "Embedded-item data is ignored."
   end;
 
-function EstimateCpuClockMHz: Double; // @addr 0x5F2268 @note "Uses the low 32 bits of a timestamp-counter delta across a 200 ms sleep; temporarily raises process/thread priority."
-
 var
-  SettingsModeColorNormal: Cardinal; // @addr $88AA08
-  SettingsModeColorHighlighted: Cardinal; // @addr $88AA0C
+  SettingsModeColorNormal: Cardinal; // @addr $81B5FC
+  SettingsModeColorHighlighted: Cardinal; // @addr $81B600
+function EstimateCpuClockMHz: Double; // @addr 0x00524074 @note "Uses the low 32 bits of a timestamp-counter delta across a 200 ms sleep; temporarily raises process/thread priority."
 
 implementation
 
-uses aGalaxyStruct, Windows, Classes, SysUtils, Math, GR_Main, GlobalsV, Globals, EC_Str,
-  aGalaxy, aPlayer, aPlanet, aShip, aItem, aConst, aMyFunction, aScript,
-  GI_GraphButton, GI_PanelScrollBar, GI_MessageBox, EC_Struct, GI_Main, Robot, EC_File, GR_DX, GR_Sound, fStarMap;
+uses SimpleSteamApi, aGalaxyStruct, Windows, Classes, SysUtils, Math, GR_Main, GlobalsV, Globals, EC_Str, aGalaxy, aPlayer, aPlanet, aShip, aItem, aConst, aMyFunction, aScript, GI_GraphButton, GI_PanelScrollBar, GI_MessageBox, EC_Struct, GI_Main, Robot, EC_File, GR_DX, GR_Sound, fStarMap;
 
-{ @routine $5F2268 EstimateCpuClockMHz }
+{ @routine $524074 EstimateCpuClockMHz }
 function EstimateCpuClockMHz: Double;
 var
   CounterLow, CounterHigh: Cardinal;
@@ -92,7 +87,6 @@ begin
   SetThreadPriority(GetCurrentThread, THREAD_PRIORITY_TIME_CRITICAL);
   try
     SysUtils.Sleep(10);
-    // The native source contains these timestamp-counter assembly blocks.
     asm
       rdtsc
       mov CounterLow, eax
@@ -113,9 +107,9 @@ begin
   SetThreadPriority(GetCurrentThread, ThreadPriority);
   SetPriorityClass(GetCurrentProcess, ProcessPriority);
 end;
-{ @end $5F2268 }
+{ @end $524074 }
 
-{ @routine $5F2344 TfCfgSettings_InitializeLayout }
+{ @routine $524150 TfCfgSettings_InitializeLayout }
 procedure TfCfgSettings.InitializeLayout;
 begin
   inherited InitializeLayout;
@@ -224,9 +218,9 @@ begin
   SettingsModeColorNormal := GetStyleColorGI('Settings.ModeColorNormal', 0, 44, 70);
   SettingsModeColorHighlighted := GetStyleColorGI('Settings.ModeColorHighlighted', 0, 255, 255);
 end;
-{ @end $5F2344 }
+{ @end $524150 }
 
-{ @routine $5F2E88 TfCfgSettings_OnOpen }
+{ @routine $524A94 TfCfgSettings_OnOpen }
 procedure TfCfgSettings.OnOpen;
 var
   Panel: TPanelScrollBarGI;
@@ -488,12 +482,12 @@ begin
   ValueLabel := AddOptionLabel('ScreenShotQuality', LocalizedText('FormCfgSettings.ScreenShotQuality'), False);
   AddOptionSlider(ValueLabel, 0, 100, ScreenshotJpegQuality, 1, FormatInteger);
   AddOptionLabel('FontGalaxy', LocalizedText('FormCfgSettings.FontGalaxy'), True);
-  AddOptionChoice(6, LocalizedText('FormCfgSettings.FontGalaxyNormalBold'), GalaxyMapFontChoice = gmfNormalBold, False);
-  AddOptionChoice(5, LocalizedText('FormCfgSettings.FontGalaxyNormal'), GalaxyMapFontChoice = gmfNormal, False);
-  AddOptionChoice(4, LocalizedText('FormCfgSettings.FontGalaxySmallBold'), GalaxyMapFontChoice = gmfSmallBold, False);
-  AddOptionChoice(3, LocalizedText('FormCfgSettings.FontGalaxySmall'), GalaxyMapFontChoice = gmfSmall, False);
-  AddOptionChoice(2, LocalizedText('FormCfgSettings.FontGalaxyMini'), GalaxyMapFontChoice = gmfMini, False);
-  AddOptionChoice(1, LocalizedText('FormCfgSettings.FontGalaxyRanger'), GalaxyMapFontChoice = gmfRanger, False);
+  AddOptionChoice(6, LocalizedText('FormCfgSettings.FontGalaxyNormalBold'), GalaxyMapFontChoice = map_font_normal_bold, False);
+  AddOptionChoice(5, LocalizedText('FormCfgSettings.FontGalaxyNormal'), GalaxyMapFontChoice = map_font_normal, False);
+  AddOptionChoice(4, LocalizedText('FormCfgSettings.FontGalaxySmallBold'), GalaxyMapFontChoice = map_font_small_bold, False);
+  AddOptionChoice(3, LocalizedText('FormCfgSettings.FontGalaxySmall'), GalaxyMapFontChoice = map_font_small, False);
+  AddOptionChoice(2, LocalizedText('FormCfgSettings.FontGalaxyMini'), GalaxyMapFontChoice = map_font_mini, False);
+  AddOptionChoice(1, LocalizedText('FormCfgSettings.FontGalaxyRanger'), GalaxyMapFontChoice = map_font_ranger, False);
   BuildGroupIndex := 2;
   AddOptionLabel('Sound', LocalizedText('FormCfgSettings.Sound'), True);
   AddOptionChoice(1, LocalizedText('FormCfgSettings.Yes'), SoundEnabled, not IsInstallFeatureEnabled('Sound'));
@@ -601,27 +595,28 @@ begin
   RefreshModeUi;
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum(131);
 end;
-{ @end $5F2E88 }
+{ @end $524A94 }
 
-{ @routine $5F8E1C TfCfgSettings_OnClose }
+{ @routine $52A820 TfCfgSettings_OnClose }
 procedure TfCfgSettings.OnClose;
 begin
   if Galaxy <> nil then Galaxy.CheckIntegrityChecksum(132);
-  if ModeLeaveTimer <> nil then
+  if ModeLeaveTimer <> 0 then
   begin
     CancelCallbackTimer(ModeLeaveTimer);
-    ModeLeaveTimer := nil;
+    ModeLeaveTimer := 0;
   end;
 end;
-{ @end $5F8E1C }
+{ @end $52A820 }
 
-{ @routine $5F8E6C TfCfgSettings_MainPanelMouseMove }
+{ @routine $52A85C TfCfgSettings_MainPanelMouseMove }
 procedure TfCfgSettings.MainPanelMouseMove(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Button: TGraphButtonGI; Show: Boolean;
 begin
   Button := nil;
   Show := False;
-  repeat
+  while True do
+  begin
     Button := GetByName('ButAUp') as TGraphButtonGI;
     Show := Button.HitTest(Point);
     if Show then Break;
@@ -640,24 +635,25 @@ begin
     Button := GetByName('Ok') as TGraphButtonGI;
     Show := Button.HitTest(Point);
     if Show then Break;
-  until True;
+    Break;
+  end;
   ShowControlHelp(Button, Show);
 end;
-{ @end $5F8E6C }
+{ @end $52A85C }
 
-{ @routine $5F9048 TfCfgSettings_ShowControlHelp }
+{ @routine $52AA04 TfCfgSettings_ShowControlHelp }
 procedure TfCfgSettings.ShowControlHelp(Sender: TObjectGI; Show: Boolean);
 begin
   with GetByName('LabelHelp') as TLabelGI do
   begin
     if Sender.HelpText = '' then Show := False;
     SetActive(Show);
-    SetText(Sender.HelpText);
+    Text := Sender.HelpText;
   end;
 end;
-{ @end $5F9048 }
+{ @end $52AA04 }
 
-{ @routine $5F90BC TfCfgSettings_GroupClicked }
+{ @routine $52AA68 TfCfgSettings_GroupClicked }
 procedure TfCfgSettings.GroupClicked(Sender: TObjectGI);
 var Group: Integer;
 begin
@@ -674,9 +670,9 @@ begin
     RefreshModeUi;
   end;
 end;
-{ @end $5F90BC }
+{ @end $52AA68 }
 
-{ @routine $5F9220 TfCfgSettings_RefreshVisibleGroup }
+{ @routine $52ABA0 TfCfgSettings_RefreshVisibleGroup }
 procedure TfCfgSettings.RefreshVisibleGroup;
 var I: Integer;
 begin
@@ -692,9 +688,9 @@ begin
     SetVerticalScrollbarEnabled(GroupNextY[ActiveGroupIndex] > ClientSize.Y);
   end;
 end;
-{ @end $5F9220 }
+{ @end $52ABA0 }
 
-{ @routine $5F9420 TfCfgSettings_AddOptionLabel }
+{ @routine $52AD44 TfCfgSettings_AddOptionLabel }
 function TfCfgSettings.AddOptionLabel(OptionName, Caption: WideString; UnusedFlag: Boolean): TLabelGI;
 begin
   CurrentOptionName := OptionName;
@@ -704,7 +700,7 @@ begin
     GroupNextY[BuildGroupIndex] := GroupNextY[BuildGroupIndex];
     with TImageGI.Create(GroupPanels[BuildGroupIndex]) do
     begin
-      SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'Line');
+      ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'Line';
       SetPosition(Classes.Point(0, GroupNextY[BuildGroupIndex]));
       SetSize(Classes.Point(GroupPanels[BuildGroupIndex].ClientSize.X, GetContentSize.Y + 2));
       Inc(GroupNextY[BuildGroupIndex], ClientSize.Y);
@@ -715,18 +711,18 @@ begin
   Result.SetPositionModeW(False);
   Result.SetPosition(Classes.Point(0, GroupNextY[BuildGroupIndex]));
   Result.SetSize(Classes.Point(GroupPanels[BuildGroupIndex].ClientSize.X, 1));
-  Result.SetTextAlignX(taxLeft);
-  Result.SetTextAlignY(tayAuto);
+  Result.SetTextAlignX(text_x_left);
+  Result.SetTextAlignY(text_y_fit_height);
   Result.SetTextColor(CurrentPixelFormat.PackRgbBytes(205, 205, 205));
   Result.SetText(Caption + '.');
   Result.HelpText := Caption;
-  Result.SetTextAlignY(tayTop);
+  Result.SetTextAlignY(text_y_top);
   Result.SetSize(Classes.Point(Result.ClientSize.X, Result.ClientSize.Y + 1));
   Inc(GroupNextY[BuildGroupIndex], 2);
 end;
-{ @end $5F9420 }
+{ @end $52AD44 }
 
-{ @routine $5F9724 TfCfgSettings_AddOptionChoice }
+{ @routine $52AFCC TfCfgSettings_AddOptionChoice }
 procedure TfCfgSettings.AddOptionChoice(Value: Integer; Caption: WideString; Selected, Disabled: Boolean);
 var Image: TImageGI; ValueLabel: TLabelGI; RightMargin: Integer;
 begin
@@ -736,8 +732,8 @@ begin
   ValueLabel.SetPositionModeW(False);
   ValueLabel.SetPosition(Classes.Point(0, GroupNextY[BuildGroupIndex]));
   ValueLabel.SetSize(Classes.Point(GroupPanels[BuildGroupIndex].ClientSize.X - RightMargin, 1));
-  ValueLabel.SetTextAlignX(taxRight);
-  ValueLabel.SetTextAlignY(tayAuto);
+  ValueLabel.SetTextAlignX(text_x_right);
+  ValueLabel.SetTextAlignY(text_y_fit_height);
   if Selected then ValueLabel.SetTextColor(CurrentPixelFormat.PackRgbBytes(255, 234, 118))
   else ValueLabel.SetTextColor(CurrentPixelFormat.PackRgbBytes(205, 205, 205));
   ValueLabel.SetText(Caption);
@@ -747,30 +743,30 @@ begin
     ValueLabel.MouseEnterCallback := OptionChoiceMouseEnter;
     ValueLabel.MouseLeaveCallback := OptionChoiceMouseLeave;
   end;
-  ValueLabel.SetTextAlignY(tayCenterEx);
+  ValueLabel.SetTextAlignY(text_y_font_center);
   Image := TImageGI.Create(GroupPanels[BuildGroupIndex]);
   if Selected then Image.SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchD')
   else if Disabled then Image.SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchH')
   else Image.SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN');
   Image.SetPosition(Classes.Point(GroupPanels[BuildGroupIndex].ClientSize.X - Image.GetContentSize.X - RightMargin, GroupNextY[BuildGroupIndex]));
   Image.SetSize(Image.GetContentSize);
-  Image.SetImageKindY(ikyCenter);
+  Image.SetImageKindY(image_y_center);
   if not Disabled then
   begin
     Image.LeftButtonDownCallback := OptionChoiceMouseDown;
     Image.MouseEnterCallback := OptionChoiceMouseEnter;
     Image.MouseLeaveCallback := OptionChoiceMouseLeave;
   end;
-  if not Disabled or (CurrentOptionName = 'Lang') then Image.SetName(CurrentOptionName);
+  if not Disabled or (CurrentOptionName = 'Lang') then Image.Name := CurrentOptionName;
   Image.UserValue := Value;
   ValueLabel.SetSize(Classes.Point(ValueLabel.ClientSize.X - Image.ClientSize.X - 10, Max(ValueLabel.ClientSize.Y, Image.ClientSize.Y)));
   Image.SetPosition(Classes.Point(Image.LocalPosition.X, Image.LocalPosition.Y + (Max(ValueLabel.ClientSize.Y, Image.ClientSize.Y) - ValueLabel.ClientSize.Y) div 2));
   GroupNextY[BuildGroupIndex] := GroupNextY[BuildGroupIndex] + ValueLabel.ClientSize.Y + GiScalePixels(5);
   ValueLabel.UserValue := Integer(Image);
 end;
-{ @end $5F9724 }
+{ @end $52AFCC }
 
-{ @routine $5F9BEC TfCfgSettings_OptionChoiceMouseDown }
+{ @routine $52B410 TfCfgSettings_OptionChoiceMouseDown }
 procedure TfCfgSettings.OptionChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var Control: TObjectGI;
 begin
@@ -779,34 +775,36 @@ begin
   while Control <> nil do
   begin
     if Control.ControlName = Sender.ControlName then
+    begin
       if Control = Sender then
-        (Control as TImageGI).SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchD')
-      else (Control as TImageGI).SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN');
+        (Control as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchD'
+      else (Control as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN';
+    end;
     Control := Control.NextSibling;
   end;
   if (Point.X <> -1000) or (Point.Y <> -1000) then SoundManager.PlaySound('Sound.ButtonClick');
 end;
-{ @end $5F9BEC }
+{ @end $52B410 }
 
-{ @routine $5F9DD4 TfCfgSettings_OptionChoiceMouseEnter }
+{ @routine $52B5C8 TfCfgSettings_OptionChoiceMouseEnter }
 procedure TfCfgSettings.OptionChoiceMouseEnter(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN' then
-    (Sender as TImageGI).SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA');
+    (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA';
 end;
-{ @end $5F9DD4 }
+{ @end $52B5C8 }
 
-{ @routine $5F9F10 TfCfgSettings_OptionChoiceMouseLeave }
+{ @routine $52B6FC TfCfgSettings_OptionChoiceMouseLeave }
 procedure TfCfgSettings.OptionChoiceMouseLeave(Sender: TObjectGI);
 begin
   if not (Sender is TImageGI) then Sender := TObjectGI(Sender.UserValue);
   if (Sender as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchA' then
-    (Sender as TImageGI).SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN');
+    (Sender as TImageGI).ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchN';
 end;
-{ @end $5F9F10 }
+{ @end $52B6FC }
 
-{ @routine $5FA04C TfCfgSettings_AddOptionSlider }
+{ @routine $52B830 TfCfgSettings_AddOptionSlider }
 procedure TfCfgSettings.AddOptionSlider(ValueLabel: TLabelGI; Minimum, Maximum, Position, UnusedStep: Integer; Callback: TOptionSliderEvent);
 var Slider: TCountBarGI;
 begin
@@ -815,8 +813,8 @@ begin
   Slider.SetPositionModeW(False);
   if GiResourceVariant = 2 then Slider.SetSize(Classes.Point(199, 20))
   else Slider.SetSize(Classes.Point(156, 20));
-  TObjectGI(Slider).SetPosition(Classes.Point(GroupPanels[BuildGroupIndex].ClientSize.X - Slider.ClientSize.X, GroupNextY[BuildGroupIndex]));
-  Slider.DecreaseButton.SetKind(gbkDisable);
+  Slider.Pos := Classes.Point(GroupPanels[BuildGroupIndex].ClientSize.X - Slider.ClientSize.X, GroupNextY[BuildGroupIndex]);
+  Slider.DecreaseButton.SetKind(button_push_can_disable);
   Slider.DecreaseButton.SetImageNormalPath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'TrackLeftN');
   Slider.DecreaseButton.SetImageNormalActivePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'TrackLeftA');
   Slider.DecreaseButton.SetImageDownPath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'TrackLeftD');
@@ -824,7 +822,7 @@ begin
   Slider.DecreaseButton.EnterSound := 'Sound.ButtonEnter';
   Slider.DecreaseButton.LeaveSound := 'Sound.ButtonLeave';
   Slider.DecreaseButton.ClickSound := 'Sound.ButtonClick';
-  Slider.IncreaseButton.SetKind(gbkDisable);
+  Slider.IncreaseButton.SetKind(button_push_can_disable);
   Slider.IncreaseButton.SetImageNormalPath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'TrackRightN');
   Slider.IncreaseButton.SetImageNormalActivePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'TrackRightA');
   Slider.IncreaseButton.SetImageDownPath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'TrackRightD');
@@ -844,14 +842,14 @@ begin
   Slider.UpdateLayout;
   Slider.SetRange(Minimum, Maximum);
   Slider.SetPositionInternal(Position);
-  Slider.SetName(CurrentOptionName);
+  Slider.Name := CurrentOptionName;
   Slider.UserIndex := Integer(ValueLabel);
   GroupNextY[BuildGroupIndex] := GroupNextY[BuildGroupIndex] + Slider.ClientSize.Y + GiScalePixels(6);
   Callback(Slider);
 end;
-{ @end $5FA04C }
+{ @end $52B830 }
 
-{ @routine $5FA7C4 TfCfgSettings_HasOptionValue }
+{ @routine $52BEF8 TfCfgSettings_HasOptionValue }
 function TfCfgSettings.HasOptionValue(OptionName: WideString): Boolean;
 var Control: TObjectGI;
 begin
@@ -859,6 +857,7 @@ begin
   while Control <> nil do
   begin
     if Control.ControlName = OptionName then
+    begin
       if Control is TImageGI then
       begin
         if (Control as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchD' then
@@ -872,13 +871,14 @@ begin
         Result := True;
         Exit;
       end;
+    end;
     Control := Control.NextSibling;
   end;
   Result := False;
 end;
-{ @end $5FA7C4 }
+{ @end $52BEF8 }
 
-{ @routine $5FA924 TfCfgSettings_GetOptionValue }
+{ @routine $52C02C TfCfgSettings_GetOptionValue }
 function TfCfgSettings.GetOptionValue(OptionName: WideString): Integer;
 var Control: TObjectGI;
 begin
@@ -887,6 +887,7 @@ begin
   while Control <> nil do
   begin
     if Control.ControlName = OptionName then
+    begin
       if Control is TImageGI then
       begin
         if (Control as TImageGI).GetImagePath = 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'SwitchD' then
@@ -900,13 +901,14 @@ begin
         Result := (Control as TCountBarGI).Position;
         Exit;
       end;
+    end;
     Control := Control.NextSibling;
   end;
   RaiseWideMessage('UnitGet Type=' + OptionName);
 end;
-{ @end $5FA924 }
+{ @end $52C02C }
 
-{ @routine $5FAAE0 TfCfgSettings_SetOptionValue }
+{ @routine $52C1B0 TfCfgSettings_SetOptionValue }
 procedure TfCfgSettings.SetOptionValue(OptionName: WideString; Value: Integer);
 var Control: TObjectGI;
 begin
@@ -929,9 +931,9 @@ begin
     Control := Control.NextSibling;
   end;
 end;
-{ @end $5FAAE0 }
+{ @end $52C1B0 }
 
-{ @routine $5FABE8 TfCfgSettings_FormatResolution }
+{ @routine $52C298 TfCfgSettings_FormatResolution }
 procedure TfCfgSettings.FormatResolution(Sender: TCountBarGI);
 var Index: Integer; ValueLabel: TLabelGI;
 begin
@@ -944,9 +946,9 @@ begin
     else ValueLabel.SetText(ValueLabel.HelpText + TextHighlightColorTag + ' ' + WideString(IntToStr(GameDisplayModes[Index].Width)) + 'x' + WideString(IntToStr(GameDisplayModes[Index].Height)) + EndColorTag);
   end;
 end;
-{ @end $5FABE8 }
+{ @end $52C298 }
 
-{ @routine $5FADDC TfCfgSettings_FormatRobotResolution }
+{ @routine $52C464 TfCfgSettings_FormatRobotResolution }
 procedure TfCfgSettings.FormatRobotResolution(Sender: TCountBarGI);
 var Index: Integer; ValueLabel: TLabelGI;
 begin
@@ -959,9 +961,9 @@ begin
     else ValueLabel.SetText(ValueLabel.HelpText + TextHighlightColorTag + ' ' + WideString(IntToStr(RobotDisplayModes[Index].Width)) + 'x' + WideString(IntToStr(RobotDisplayModes[Index].Height)) + EndColorTag);
   end;
 end;
-{ @end $5FADDC }
+{ @end $52C464 }
 
-{ @routine $5FAFD0 TfCfgSettings_FormatRobotFsaaSamples }
+{ @routine $52C630 TfCfgSettings_FormatRobotFsaaSamples }
 procedure TfCfgSettings.FormatRobotFsaaSamples(Sender: TCountBarGI);
 var Index: Integer; ValueLabel: TLabelGI;
 begin
@@ -969,12 +971,12 @@ begin
   begin
     ValueLabel := TLabelGI(Sender.UserIndex);
     Index := Sender.Position;
-    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', WideString(IntToStr(SupportedMultiSamples[Index])), TextHighlightColorTag));
+    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(SupportedMultiSamples[Index]), TextHighlightColorTag));
   end;
 end;
-{ @end $5FAFD0 }
+{ @end $52C630 }
 
-{ @routine $5FB0D0 TfCfgSettings_PreviewBrightness }
+{ @routine $52C710 TfCfgSettings_PreviewBrightness }
 procedure TfCfgSettings.PreviewBrightness(Sender: TCountBarGI);
 var ValueLabel: TLabelGI;
 begin
@@ -985,12 +987,12 @@ begin
   if Sender.UserIndex <> 0 then
   begin
     ValueLabel := TLabelGI(Sender.UserIndex);
-    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', WideString(IntToStr(Sender.Position)), TextHighlightColorTag));
+    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(Sender.Position), TextHighlightColorTag));
   end;
 end;
-{ @end $5FB0D0 }
+{ @end $52C710 }
 
-{ @routine $5FB264 TfCfgSettings_PreviewContrast }
+{ @routine $52C88C TfCfgSettings_PreviewContrast }
 procedure TfCfgSettings.PreviewContrast(Sender: TCountBarGI);
 var ValueLabel: TLabelGI;
 begin
@@ -1001,24 +1003,24 @@ begin
   if Sender.UserIndex <> 0 then
   begin
     ValueLabel := TLabelGI(Sender.UserIndex);
-    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', WideString(IntToStr(Sender.Position)), TextHighlightColorTag));
+    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(Sender.Position), TextHighlightColorTag));
   end;
 end;
-{ @end $5FB264 }
+{ @end $52C88C }
 
-{ @routine $5FB3F8 TfCfgSettings_FormatInteger }
+{ @routine $52CA08 TfCfgSettings_FormatInteger }
 procedure TfCfgSettings.FormatInteger(Sender: TCountBarGI);
 var ValueLabel: TLabelGI;
 begin
   if Sender.UserIndex <> 0 then
   begin
     ValueLabel := TLabelGI(Sender.UserIndex);
-    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', WideString(IntToStr(Sender.Position)), TextHighlightColorTag));
+    ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Value>', IntToStr(Sender.Position), TextHighlightColorTag));
   end;
 end;
-{ @end $5FB3F8 }
+{ @end $52CA08 }
 
-{ @routine $5FB4E8 TfCfgSettings_FormatTurnSaveStep }
+{ @routine $52CAE0 TfCfgSettings_FormatTurnSaveStep }
 procedure TfCfgSettings.FormatTurnSaveStep(Sender: TCountBarGI);
 var Value: Integer; Text: WideString; ValueLabel: TLabelGI;
 begin
@@ -1029,14 +1031,14 @@ begin
     if Value = 0 then Text := LocalizedText('FormCfgSettings.TurnSaveStepNever')
     else if Value = 1 then Text := LocalizedText('FormCfgSettings.TurnSaveStep1')
     else if (Value >= 2) and (Value <= 4) then
-      Text := ReplaceColoredToken(LocalizedText('FormCfgSettings.TurnSaveStep2'), '<Value>', WideString(IntToStr(Value)), TextHighlightColorTag)
-    else Text := ReplaceColoredToken(LocalizedText('FormCfgSettings.TurnSaveStep3'), '<Value>', WideString(IntToStr(Value)), TextHighlightColorTag);
+      Text := ReplaceColoredToken(LocalizedText('FormCfgSettings.TurnSaveStep2'), '<Value>', IntToStr(Value), TextHighlightColorTag)
+    else Text := ReplaceColoredToken(LocalizedText('FormCfgSettings.TurnSaveStep3'), '<Value>', IntToStr(Value), TextHighlightColorTag);
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Text>', Text, TextHighlightColorTag));
   end;
 end;
-{ @end $5FB4E8 }
+{ @end $52CAE0 }
 
-{ @routine $5FB7C4 TfCfgSettings_FormatForsageDeactivatePercent }
+{ @routine $52CD9C TfCfgSettings_FormatForsageDeactivatePercent }
 procedure TfCfgSettings.FormatForsageDeactivatePercent(Sender: TCountBarGI);
 var Value: Integer; Text: WideString; ValueLabel: TLabelGI;
 begin
@@ -1046,14 +1048,14 @@ begin
     Value := Sender.Position;
     if Value <= 0 then Text := LocalizedText('FormCfgSettings.ForsageTurnOffNever')
     else if Value < 100 then
-      Text := ReplaceColoredToken(LocalizedText('FormCfgSettings.ForsageTurnOffStep'), '<Value>', WideString(IntToStr(100 - Value)), TextHighlightColorTag)
+      Text := ReplaceColoredToken(LocalizedText('FormCfgSettings.ForsageTurnOffStep'), '<Value>', IntToStr(100 - Value), TextHighlightColorTag)
     else Text := LocalizedText('FormCfgSettings.ForsageTurnOffAlways');
     ValueLabel.SetText(ReplaceColoredToken(ValueLabel.HelpText, '<Text>', Text, TextHighlightColorTag));
   end;
 end;
-{ @end $5FB7C4 }
+{ @end $52CD9C }
 
-{ @routine $5FBA20 TfCfgSettings_HighPresetClicked }
+{ @routine $52CFD4 TfCfgSettings_HighPresetClicked }
 procedure TfCfgSettings.HighPresetClicked(Sender: TObjectGI);
 var SavedGroup: Integer;
 begin
@@ -1109,11 +1111,11 @@ begin
   SetOptionValue('RobotMusic', 1);
   SetOptionValue('RobotMusicVolume', 75);
   ActiveGroupIndex := SavedGroup;
-  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMax'), mbgOK or mbgUnused04);
+  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMax'), messagebox_ok or messagebox_info);
 end;
-{ @end $5FBA20 }
+{ @end $52CFD4 }
 
-{ @routine $5FC364 TfCfgSettings_MediumPresetClicked }
+{ @routine $52D8C8 TfCfgSettings_MediumPresetClicked }
 procedure TfCfgSettings.MediumPresetClicked(Sender: TObjectGI);
 var SavedGroup: Integer;
 begin
@@ -1169,11 +1171,11 @@ begin
   SetOptionValue('RobotMusic', 1);
   SetOptionValue('RobotMusicVolume', 75);
   ActiveGroupIndex := SavedGroup;
-  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMiddle'), mbgOK or mbgUnused04);
+  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMiddle'), messagebox_ok or messagebox_info);
 end;
-{ @end $5FC364 }
+{ @end $52D8C8 }
 
-{ @routine $5FCC7C TfCfgSettings_LowPresetClicked }
+{ @routine $52E190 TfCfgSettings_LowPresetClicked }
 procedure TfCfgSettings.LowPresetClicked(Sender: TObjectGI);
 var SavedGroup: Integer;
 begin
@@ -1229,11 +1231,11 @@ begin
   SetOptionValue('RobotMusic', 0);
   SetOptionValue('RobotMusicVolume', 75);
   ActiveGroupIndex := SavedGroup;
-  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMin'), mbgOK or mbgUnused04);
+  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.AutoMin'), messagebox_ok or messagebox_info);
 end;
-{ @end $5FCC7C }
+{ @end $52E190 }
 
-{ @routine $5FD560 TfCfgSettings_AutoPresetClicked }
+{ @routine $52EA24 TfCfgSettings_AutoPresetClicked }
 procedure TfCfgSettings.AutoPresetClicked(Sender: TObjectGI);
 var SavedGroup, ClockMHz, MemoryMB: Integer; ModernWindows: Boolean;
   Memory: TMemoryStatus;
@@ -1253,11 +1255,11 @@ begin
   SetOptionValue('CountFilmSave', 30);
   SetOptionValue('ScrollSpeed', 20);
   SetOptionValue('ScrollSense', 1);
-  if (ClockMHz < 1000) then
+  if ClockMHz < 1000 then
   begin
     SetOptionValue('FilmSpeed', 0);
   end
-  else if (ClockMHz < 2000) then
+  else if ClockMHz < 2000 then
   begin
     SetOptionValue('FilmSpeed', 1);
   end
@@ -1275,11 +1277,11 @@ begin
   SetOptionValue('AnimCaptain', Ord(ClockMHz >= 500));
   SetOptionValue('AnimShip', 1);
   SetOptionValue('AnimItem', Ord(ClockMHz >= 300));
-  if ((ClockMHz < 700) or (MemoryMB < 200)) then
+  if (ClockMHz < 700) or (MemoryMB < 200) then
   begin
     SetOptionValue('AnimGov', 0);
   end
-  else if ((ClockMHz < 1500) or ((MemoryMB < 300) and (ClockMHz < 2400))) then
+  else if (ClockMHz < 1500) or ((MemoryMB < 300) and (ClockMHz < 2400)) then
   begin
     SetOptionValue('AnimGov', 1);
   end
@@ -1287,7 +1289,7 @@ begin
   begin
     SetOptionValue('AnimGov', 2);
   end;
-  if ((ClockMHz < 1500) or ((MemoryMB < 300) and (ClockMHz < 2400))) then
+  if (ClockMHz < 1500) or ((MemoryMB < 300) and (ClockMHz < 2400)) then
   begin
     SetOptionValue('AnimMenuShip', 0);
   end
@@ -1298,11 +1300,11 @@ begin
   SetOptionValue('SoftwareCursor', Ord(ModernWindows));
   SetOptionValue('AnimHangar', Ord((ClockMHz >= 2000) or ((ClockMHz >= 1400) and (MemoryMB > 500))));
   SetOptionValue('AnimStar', Ord(ClockMHz >= 500));
-  if (ClockMHz < 500) then
+  if ClockMHz < 500 then
   begin
     SetOptionValue('SpaceImage', 0);
   end
-  else if (ClockMHz < 1900) then
+  else if ClockMHz < 1900 then
   begin
     SetOptionValue('SpaceImage', 1);
   end
@@ -1312,11 +1314,11 @@ begin
   end;
   SetOptionValue('SputnikShow', Ord(ClockMHz >= 500));
   SetOptionValue('CircleAction', 0);
-  if (ClockMHz < 500) then
+  if ClockMHz < 500 then
   begin
     SetOptionValue('Tail', 0);
   end
-  else if (ClockMHz < 1000) then
+  else if ClockMHz < 1000 then
   begin
     SetOptionValue('Tail', 1);
   end
@@ -1324,11 +1326,11 @@ begin
   begin
     SetOptionValue('Tail', 2);
   end;
-  if (ClockMHz < 500) then
+  if ClockMHz < 500 then
   begin
     SetOptionValue('Comet', 0);
   end
-  else if (ClockMHz < 1000) then
+  else if ClockMHz < 1000 then
   begin
     SetOptionValue('Comet', 1);
   end
@@ -1336,11 +1338,11 @@ begin
   begin
     SetOptionValue('Comet', 2);
   end;
-  if (ClockMHz < 500) then
+  if ClockMHz < 500 then
   begin
     SetOptionValue('Wind', 0);
   end
-  else if (ClockMHz < 1000) then
+  else if ClockMHz < 1000 then
   begin
     SetOptionValue('Wind', 1);
   end
@@ -1367,11 +1369,11 @@ begin
   SetOptionValue('RobotRobotShadow', Ord(ClockMHz >= 2400));
   SetOptionValue('RobotLandTexturesGloss', Ord(ClockMHz >= 2000));
   SetOptionValue('RobotObjTexturesGloss', Ord(ClockMHz >= 2000));
-  if (ClockMHz >= 2000) then
+  if ClockMHz >= 2000 then
   begin
     SetOptionValue('RobotSky', 2);
   end
-  else if (ClockMHz >= 1000) then
+  else if ClockMHz >= 1000 then
   begin
     SetOptionValue('RobotSky', 1);
   end
@@ -1386,29 +1388,29 @@ begin
   SetOptionValue('RobotMusic', Ord(ClockMHz >= 1500));
   SetOptionValue('RobotMusicVolume', 75);
   ActiveGroupIndex := SavedGroup;
-  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.Auto'), mbgOK or mbgUnused04);
+  ShowMessageBoxGI(Self, LookupLocalizedTextByKey('FormCfgSettings.Auto'), messagebox_ok or messagebox_info);
 end;
-{ @end $5FD560 }
+{ @end $52EA24 }
 
-{ @routine $5FE294 TfCfgSettings_CancelClicked }
+{ @routine $52F6D4 TfCfgSettings_CancelClicked }
 procedure TfCfgSettings.CancelClicked(Sender: TObjectGI);
 begin
   RequestedScreenId := SettingsReturnScreenId;
   RequestClose(1);
 end;
-{ @end $5FE294 }
+{ @end $52F6D4 }
 
-{ @routine $5FE2C0 TfCfgSettings_RefreshModeUi }
+{ @routine $52F6F0 TfCfgSettings_RefreshModeUi }
 procedure TfCfgSettings.RefreshModeUi;
 begin
   if SettingsMode = 0 then
   begin
     with GetByName('WarningMod') as TLabelGI do
     begin
-      SetText('');
-      if ActiveGroupIndex = 3 then SetText(LocalizedText('FormCfgSettings.WarningMod'));
+      Text := '';
+      if ActiveGroupIndex = 3 then Text := LocalizedText('FormCfgSettings.WarningMod');
     end;
-    with GetByName('Warning') as TLabelGI do SetText('');
+    with GetByName('Warning') as TLabelGI do Text := '';
     with GetByName('ButGroup0') as TGraphButtonGI do
     begin
       SetActive(True);
@@ -1459,15 +1461,15 @@ begin
   end
   else
   begin
-    with GetByName('WarningMod') as TLabelGI do SetText('');
+    with GetByName('WarningMod') as TLabelGI do Text := '';
     with GetByName('Warning') as TLabelGI do
     begin
-      SetText('');
+      Text := '';
       CreateEmbeddedControl := CreateWarningImage;
-      if RobotAvailability = 1 then SetText(WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningNoDX9'))
-      else if RobotAvailability = 2 then SetText(WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningDriverOld'))
-      else if RobotAvailability = 3 then SetText(WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningVideoUnsupported'))
-      else if RobotAvailability = 4 then SetText(WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningNoInstall'));
+      if RobotAvailability = 1 then Text := WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningNoDX9')
+      else if RobotAvailability = 2 then Text := WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningDriverOld')
+      else if RobotAvailability = 3 then Text := WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningVideoUnsupported')
+      else if RobotAvailability = 4 then Text := WideString('<Object=0,' + IntToStr(GiScalePixels(26)) + ',' + IntToStr(GiScalePixelsEx(24, 18)) + ',0>') + LocalizedText('FormCfgSettings.WarningNoInstall');
     end;
     with GetByName('ButGroup0') as TGraphButtonGI do SetActive(False);
     with GetByName('ButGroup1') as TGraphButtonGI do SetPosition(Classes.Point(LocalPosition.X, GroupButtonTops[0]));
@@ -1504,15 +1506,15 @@ begin
     GetByName('ModeLeftPanel').SetPosition(ModeLeftPosition);
   end;
 end;
-{ @end $5FE2C0 }
+{ @end $52F6F0 }
 
-{ @routine $5FF048 TfCfgSettings_ModeMouseEnter }
+{ @routine $530340 TfCfgSettings_ModeMouseEnter }
 procedure TfCfgSettings.ModeMouseEnter(Sender: TObjectGI);
 begin
-  if ModeLeaveTimer <> nil then
+  if ModeLeaveTimer <> 0 then
   begin
     CancelCallbackTimer(ModeLeaveTimer);
-    ModeLeaveTimer := nil;
+    ModeLeaveTimer := 0;
   end;
   if Sender.UserValue = SettingsMode then
   begin
@@ -1521,38 +1523,38 @@ begin
   end;
   RefreshModeUi;
 end;
-{ @end $5FF048 }
+{ @end $530340 }
 
-{ @routine $5FF0F0 TfCfgSettings_ModeMouseLeave }
+{ @routine $5303C8 TfCfgSettings_ModeMouseLeave }
 procedure TfCfgSettings.ModeMouseLeave(Sender: TObjectGI);
 begin
-  if ModeLeaveTimer <> nil then
+  if ModeLeaveTimer <> 0 then
   begin
     CancelCallbackTimer(ModeLeaveTimer);
-    ModeLeaveTimer := nil;
+    ModeLeaveTimer := 0;
   end;
   ModeLeaveTimer := ScheduleCallbackTimer(20, 20, ModeLeaveTimerTick, Sender.UserValue);
 end;
-{ @end $5FF0F0 }
+{ @end $5303C8 }
 
-{ @routine $5FF158 TfCfgSettings_ModeLeaveTimerTick }
-procedure TfCfgSettings.ModeLeaveTimerTick(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $530410 TfCfgSettings_ModeLeaveTimerTick }
+procedure TfCfgSettings.ModeLeaveTimerTick(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 begin
-  if ModeLeaveTimer <> nil then
+  if ModeLeaveTimer <> 0 then
   begin
     CancelCallbackTimer(ModeLeaveTimer);
-    ModeLeaveTimer := nil;
+    ModeLeaveTimer := 0;
   end;
-  if UserData = SettingsMode then
+  if Integer(UserData) = SettingsMode then
   begin
     if ModeButtonState <> 0 then SoundManager.PlaySound('Sound.ButtonLeave');
     ModeButtonState := 0;
   end;
   RefreshModeUi;
 end;
-{ @end $5FF158 }
+{ @end $530410 }
 
-{ @routine $5FF1FC TfCfgSettings_ModeMouseDown }
+{ @routine $530490 TfCfgSettings_ModeMouseDown }
 procedure TfCfgSettings.ModeMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if Sender.UserValue = SettingsMode then
@@ -1562,9 +1564,9 @@ begin
   end;
   RefreshModeUi;
 end;
-{ @end $5FF1FC }
+{ @end $530490 }
 
-{ @routine $5FF28C TfCfgSettings_ModeMouseUp }
+{ @routine $530510 TfCfgSettings_ModeMouseUp }
 procedure TfCfgSettings.ModeMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
   if Sender.UserValue = SettingsMode then
@@ -1584,26 +1586,26 @@ begin
     RefreshVisibleGroup;
   end;
 end;
-{ @end $5FF28C }
+{ @end $530510 }
 
-{ @routine $5FF330 TfCfgSettings_MainPanelKeyDown }
+{ @routine $530590 TfCfgSettings_MainPanelKeyDown }
 procedure TfCfgSettings.MainPanelKeyDown(Sender: TObjectGI; Key: Cardinal);
 begin
   if Key = VK_ESCAPE then CancelClicked(nil)
   else if Key = VK_RETURN then ApplyClicked(nil);
 end;
-{ @end $5FF330 }
+{ @end $530590 }
 
-{ @routine $5FF368 TfCfgSettings_ProcessMouseWheel }
+{ @routine $5305AC TfCfgSettings_ProcessMouseWheel }
 procedure TfCfgSettings.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 begin
   with GetByName('PanelSet') as TPanelScrollBarGI do
     if Delta = WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position - VerticalScrollBar.SmallChange)
     else if Delta = -WHEEL_DELTA then VerticalScrollBar.SetPosition(VerticalScrollBar.Position + VerticalScrollBar.SmallChange);
 end;
-{ @end $5FF368 }
+{ @end $5305AC }
 
-{ @routine $5FF420 TfCfgSettings_ApplyClicked }
+{ @routine $530630 TfCfgSettings_ApplyClicked }
 {$I-}
 procedure TfCfgSettings.ApplyClicked(Sender: TObjectGI);
 var
@@ -1617,40 +1619,41 @@ begin
   RestartNeeded := False;
   ResetNeeded := False;
   ActiveGroupIndex := 0;
-  if not SteamInitialized and (RequestedLanguage = '') then
-  begin
-    Language := ExtractDelimitedPartW(AvailableLanguageCodes, GetOptionValue('Lang'), ',');
-    if SelectedLanguage <> Language then
+  if not SteamInitialized then
+    if RequestedLanguage = '' then
     begin
-      SelectedLanguage := Language;
-      Text := GetGameUserDirectory + 'Lang.txt';
-      AssignFile(LanguageFile, AnsiString(Text));
-      Rewrite(LanguageFile);
-      Write(LanguageFile, 'Lang=');
-      Writeln(LanguageFile, SelectedLanguage);
-      CloseFile(LanguageFile);
-      RestartNeeded := True;
-      if LanguageInstallConfig <> nil then
+      Language := ExtractDelimitedPartW(AvailableLanguageCodes, GetOptionValue('Lang'), ',');
+      if SelectedLanguage <> Language then
       begin
-        LanguageInstallConfig.Free;
-        LanguageInstallConfig := nil;
+        SelectedLanguage := Language;
+        Text := GetGameUserDirectory + 'Lang.txt';
+        AssignFile(LanguageFile, AnsiString(Text));
+        Rewrite(LanguageFile);
+        Write(LanguageFile, 'Lang=');
+        Writeln(LanguageFile, SelectedLanguage);
+        CloseFile(LanguageFile);
+        RestartNeeded := True;
+        if LanguageInstallConfig <> nil then
+        begin
+          LanguageInstallConfig.Free;
+          LanguageInstallConfig := nil;
+        end;
+        if not FileExists(AnsiString('install_' + SelectedLanguage + '.txt')) then
+          raise Exception.Create(AnsiString('Not installed language: ' + SelectedLanguage))
+        else
+        begin
+          LanguageInstallConfig := TBlockParEC.Create;
+          LanguageInstallConfig.LoadFromTextFileWithEncodingProbe(PWideChar('install_' + SelectedLanguage + '.txt'), False);
+        end;
+        ReloadModsRequested := True;
       end;
-      if not FileExists(AnsiString('install_' + SelectedLanguage + '.txt')) then
-        raise Exception.Create(AnsiString('Not installed language: ' + SelectedLanguage))
-      else
-      begin
-        LanguageInstallConfig := TBlockParEC.Create;
-        LanguageInstallConfig.LoadFromTextFileWithEncodingProbe(PWideChar('install_' + SelectedLanguage + '.txt'), False);
-      end;
-      ReloadModsRequested := True;
     end;
-  end;
   MultiThreadEnabled := Boolean(GetOptionValue('MultiThread'));
   UserSettingsConfig.SetOrAddParam('MultiThread', BoolToWideString(MultiThreadEnabled));
   DefaultOrder := GetOptionValue('DefaultOrder');
-  UserSettingsConfig.SetOrAddParam('DefaultOrder', WideString(IntToStr(DefaultOrder)));
+  UserSettingsConfig.SetOrAddParam('DefaultOrder', IntToStr(DefaultOrder));
   RightClickOnShip := GetOptionValue('RightClickOnShip');
-  UserSettingsConfig.SetOrAddParam('RightClickOnShip', WideString(IntToStr(RightClickOnShip)));
+  UserSettingsConfig.SetOrAddParam('RightClickOnShip', IntToStr(RightClickOnShip));
   ViewFollowShip := Boolean(GetOptionValue('ViewFollowShip'));
   UserSettingsConfig.SetOrAddParam('ViewFollowShip', BoolToWideString(ViewFollowShip));
   ViewPathLength := Boolean(GetOptionValue('ViewPathLength'));
@@ -1660,27 +1663,27 @@ begin
   ClickAutoCloseForm := Boolean(GetOptionValue('ClickAutoCloseForm'));
   UserSettingsConfig.SetOrAddParam('ClickAutoCloseForm', BoolToWideString(ClickAutoCloseForm));
   TurnSaveStep := GetOptionValue('TurnSaveStep');
-  UserSettingsConfig.SetOrAddParam('TurnSaveStep', WideString(IntToStr(TurnSaveStep)));
+  UserSettingsConfig.SetOrAddParam('TurnSaveStep', IntToStr(TurnSaveStep));
   QuickSaveExtraSlots := GetOptionValue('QuickSaveExtraSlots');
-  UserSettingsConfig.SetOrAddParam('QuickSaveExtraSlots', WideString(IntToStr(QuickSaveExtraSlots)));
+  UserSettingsConfig.SetOrAddParam('QuickSaveExtraSlots', IntToStr(QuickSaveExtraSlots));
   FilmHistoryLimit := GetOptionValue('CountFilmSave');
-  UserSettingsConfig.SetOrAddParam('CountFilmSave', WideString(IntToStr(FilmHistoryLimit)));
+  UserSettingsConfig.SetOrAddParam('CountFilmSave', IntToStr(FilmHistoryLimit));
   ScrollStep := GetOptionValue('ScrollSpeed');
-  UserSettingsConfig.SetOrAddParam('ScrollStep', WideString(IntToStr(ScrollStep)));
+  UserSettingsConfig.SetOrAddParam('ScrollStep', IntToStr(ScrollStep));
   MaxPlayerNews := GetOptionValue('MaxPlayerNews');
-  UserSettingsConfig.SetOrAddParam('MaxPlayerNews', WideString(IntToStr(MaxPlayerNews)));
+  UserSettingsConfig.SetOrAddParam('MaxPlayerNews', IntToStr(MaxPlayerNews));
   MaxSearchResult := GetOptionValue('MaxSearchResult');
-  UserSettingsConfig.SetOrAddParam('MaxSearchResult', WideString(IntToStr(MaxSearchResult)));
+  UserSettingsConfig.SetOrAddParam('MaxSearchResult', IntToStr(MaxSearchResult));
   AfterburnerStopCondition := GetOptionValue('ForsageDeactivatePercent');
-  UserSettingsConfig.SetOrAddParam('ForsageDeactivatePercent', WideString(IntToStr(AfterburnerStopCondition)));
+  UserSettingsConfig.SetOrAddParam('ForsageDeactivatePercent', IntToStr(AfterburnerStopCondition));
   FilmSpeed := GetOptionValue('FilmSpeed');
-  UserSettingsConfig.SetOrAddParam('FilmSpeed', WideString(IntToStr(FilmSpeed)));
+  UserSettingsConfig.SetOrAddParam('FilmSpeed', IntToStr(FilmSpeed));
   ChangeAutoPilot := GetOptionValue('ChangeAutoPilot');
-  UserSettingsConfig.SetOrAddParam('ChangeAutoPilot', WideString(IntToStr(ChangeAutoPilot)));
+  UserSettingsConfig.SetOrAddParam('ChangeAutoPilot', IntToStr(ChangeAutoPilot));
   DisableAutoPilot := Boolean(GetOptionValue('DisableAutoPilot'));
   UserSettingsConfig.SetOrAddParam('DisableAutoPilot', BoolToWideString(DisableAutoPilot));
   BeginCalcNextTurn := GetOptionValue('BeginCalcNextTurn') / 100.0;
-  UserSettingsConfig.SetOrAddParam('BeginCalcNextTurn', WideString(IntToStr(Round(BeginCalcNextTurn * 100.0))));
+  UserSettingsConfig.SetOrAddParam('BeginCalcNextTurn', IntToStr(Round(BeginCalcNextTurn * 100.0)));
 
   ActiveGroupIndex := 1;
   Index := GetOptionValue('Resolution');
@@ -1689,11 +1692,11 @@ begin
     if GameDisplayModes[Index].Width = 0 then
     begin
       if (GameDisplayModes[SelectedGameDisplayMode].Width <> DesktopDisplayMode.Width) or
-         (GameDisplayModes[SelectedGameDisplayMode].Height <> DesktopDisplayMode.Height) then
+        (GameDisplayModes[SelectedGameDisplayMode].Height <> DesktopDisplayMode.Height) then
         RestartNeeded := True;
     end
     else if (GameDisplayModes[Index].Width <> GameDisplayModes[SelectedGameDisplayMode].Width) or
-            (GameDisplayModes[Index].Height <> GameDisplayModes[SelectedGameDisplayMode].Height) then
+      (GameDisplayModes[Index].Height <> GameDisplayModes[SelectedGameDisplayMode].Height) then
       RestartNeeded := True;
     SelectedGameDisplayMode := Index;
   end;
@@ -1721,20 +1724,22 @@ begin
     WindowedModeRequested := Boolean(GetOptionValue('Window'));
     UserSettingsConfig.SetOrAddParam('Window', BoolToWideString(WindowedModeRequested));
   end;
-  if AlternateViewportEnabled and (Boolean(GetOptionValue('RenderMode')) <> ScaleViewportToWindow) then
-  begin
-    RestartNeeded := True;
-    ScaleViewportToWindow := Boolean(GetOptionValue('RenderMode'));
-    UserSettingsConfig.SetOrAddParam('RenderModeScale', BoolToWideString(ScaleViewportToWindow));
-  end;
-  if not AlternateViewportEnabled and (Boolean(GetOptionValue('HardwareRender')) <> HardwareRenderingRequested) then
-  begin
-    HardwareRenderingRequested := not HardwareRenderingRequested;
-    UserSettingsConfig.SetOrAddParam('HardwareRender', BoolToWideString(HardwareRenderingRequested));
-    HardwareRenderingEnabled := HardwareRenderingRequested and
-      (not RunningUnderWine or ((UserSettingsConfig.CountParams('AllowHardwareRenderUnderWine') <> 0) and
+  if AlternateViewportEnabled then
+    if Boolean(GetOptionValue('RenderMode')) <> ScaleViewportToWindow then
+    begin
+      RestartNeeded := True;
+      ScaleViewportToWindow := Boolean(GetOptionValue('RenderMode'));
+      UserSettingsConfig.SetOrAddParam('RenderModeScale', BoolToWideString(ScaleViewportToWindow));
+    end;
+  if not AlternateViewportEnabled then
+    if Boolean(GetOptionValue('HardwareRender')) <> HardwareRenderingRequested then
+    begin
+      HardwareRenderingRequested := not HardwareRenderingRequested;
+      UserSettingsConfig.SetOrAddParam('HardwareRender', BoolToWideString(HardwareRenderingRequested));
+      HardwareRenderingEnabled := HardwareRenderingRequested and
+        (not RunningUnderWine or ((UserSettingsConfig.CountParams('AllowHardwareRenderUnderWine') <> 0) and
         ParseEnabledNameGI(TrimWideString(UserSettingsConfig.GetParamByPathOrMarker('AllowHardwareRenderUnderWine')))));
-  end;
+    end;
   ShowSystemMouse := Boolean(GetOptionValue('SoftwareCursor'));
   UserSettingsConfig.SetOrAddParam('ShowSystemMouse', BoolToWideString(ShowSystemMouse));
   SkipIntro := not Boolean(GetOptionValue('Intro'));
@@ -1752,7 +1757,7 @@ begin
   AnimMenuShip := Boolean(GetOptionValue('AnimMenuShip'));
   UserSettingsConfig.SetOrAddParam('AnimMenuShip', BoolToWideString(AnimMenuShip));
   AnimGov := GetOptionValue('AnimGov');
-  UserSettingsConfig.SetOrAddParam('AnimGov', WideString(IntToStr(AnimGov)));
+  UserSettingsConfig.SetOrAddParam('AnimGov', IntToStr(AnimGov));
   AnimHangar := Boolean(GetOptionValue('AnimHangar'));
   UserSettingsConfig.SetOrAddParam('AnimHangar', BoolToWideString(AnimHangar));
   AnimStar := Boolean(GetOptionValue('AnimStar'));
@@ -1760,20 +1765,21 @@ begin
   if GetOptionValue('SpaceImage') <> SpaceImage then
   begin
     SpaceImage := GetOptionValue('SpaceImage');
-    if (Galaxy <> nil) and (SpaceImage > 0) then
-      Galaxy.GenerateSpaceBackground(PlayerStar.BackgroundImage);
-    UserSettingsConfig.SetOrAddParam('SpaceImage', WideString(IntToStr(SpaceImage)));
+    if Galaxy <> nil then
+      if SpaceImage > 0 then
+        Galaxy.GenerateSpaceBackground(PlayerStar.BackgroundImage);
+    UserSettingsConfig.SetOrAddParam('SpaceImage', IntToStr(SpaceImage));
   end;
   SputnikShow := Boolean(GetOptionValue('SputnikShow'));
   UserSettingsConfig.SetOrAddParam('SputnikShow', BoolToWideString(SputnikShow));
   CircleAction := Boolean(GetOptionValue('CircleAction'));
   UserSettingsConfig.SetOrAddParam('CircleAction', BoolToWideString(CircleAction));
   ShipTail := GetOptionValue('Tail');
-  UserSettingsConfig.SetOrAddParam('ShipTail', WideString(IntToStr(ShipTail)));
+  UserSettingsConfig.SetOrAddParam('ShipTail', IntToStr(ShipTail));
   Comet := GetOptionValue('Comet');
-  UserSettingsConfig.SetOrAddParam('Comet', WideString(IntToStr(Comet)));
+  UserSettingsConfig.SetOrAddParam('Comet', IntToStr(Comet));
   Wind := GetOptionValue('Wind');
-  UserSettingsConfig.SetOrAddParam('Wind', WideString(IntToStr(Wind)));
+  UserSettingsConfig.SetOrAddParam('Wind', IntToStr(Wind));
   BackgroundShade := Boolean(GetOptionValue('BackgroundShade'));
   UserSettingsConfig.SetOrAddParam('BackgroundShade', BoolToWideString(BackgroundShade));
   BackgroundGrayscale := Boolean(GetOptionValue('BackgroundGrayscale'));
@@ -1789,7 +1795,7 @@ begin
   ShowFrameRate := Boolean(GetOptionValue('ShowFPS'));
   UserSettingsConfig.SetOrAddParam('ShowFPS', BoolToWideString(ShowFrameRate));
   GalaxyMapFontChoice := TGalaxyMapFontChoice(GetOptionValue('FontGalaxy'));
-  UserSettingsConfig.SetOrAddParam('FontGalaxy', WideString(IntToStr(Integer(GalaxyMapFontChoice))));
+  UserSettingsConfig.SetOrAddParam('FontGalaxy', IntToStr(Integer(GalaxyMapFontChoice)));
   DynamicTipsPos := Boolean(GetOptionValue('DynamicTipsPos'));
   UserSettingsConfig.SetOrAddParam('DynamicTipsPos', BoolToWideString(DynamicTipsPos));
   if Boolean(GetOptionValue('UseTablesForGov')) <> UseTablesForGov then
@@ -1801,13 +1807,13 @@ begin
   FontSmoothingEnabled := Boolean(GetOptionValue('FontSmooth'));
   UserSettingsConfig.SetOrAddParam('FontSmooth', BoolToWideString(FontSmoothingEnabled));
   FontDialog := GetOptionValue('FontDialog');
-  UserSettingsConfig.SetOrAddParam('FontDialog', WideString(IntToStr(FontDialog)));
+  UserSettingsConfig.SetOrAddParam('FontDialog', IntToStr(FontDialog));
   FontQuest := GetOptionValue('FontQuest');
-  UserSettingsConfig.SetOrAddParam('FontQuest', WideString(IntToStr(FontQuest)));
+  UserSettingsConfig.SetOrAddParam('FontQuest', IntToStr(FontQuest));
   ScreenshotFormat := GetOptionValue('ScreenShotType');
-  UserSettingsConfig.SetOrAddParam('ScreenShotType', WideString(IntToStr(ScreenshotFormat)));
+  UserSettingsConfig.SetOrAddParam('ScreenShotType', IntToStr(ScreenshotFormat));
   ScreenshotJpegQuality := GetOptionValue('ScreenShotQuality');
-  UserSettingsConfig.SetOrAddParam('ScreenShotQuality', WideString(IntToStr(ScreenshotJpegQuality)));
+  UserSettingsConfig.SetOrAddParam('ScreenShotQuality', IntToStr(ScreenshotJpegQuality));
 
   ActiveGroupIndex := 2;
   if Boolean(GetOptionValue('Sound')) <> SoundEnabled then
@@ -1818,7 +1824,7 @@ begin
   SoundInSpaceEnabled := Boolean(GetOptionValue('SoundInSpace'));
   UserSettingsConfig.SetOrAddParam('SoundInSpace', BoolToWideString(SoundInSpaceEnabled));
   SoundVolume := GetOptionValue('SoundVolume') / 100.0;
-  UserSettingsConfig.SetOrAddParam('SoundVolume', WideString(IntToStr(GetOptionValue('SoundVolume'))));
+  UserSettingsConfig.SetOrAddParam('SoundVolume', IntToStr(GetOptionValue('SoundVolume')));
   if Boolean(GetOptionValue('Music')) <> MusicEnabled then
   begin
     UserSettingsConfig.SetOrAddParam('Music', BoolToWideString(not MusicEnabled));
@@ -1827,7 +1833,7 @@ begin
   MusicInSpaceEnabled := Boolean(GetOptionValue('MusicInSpace'));
   UserSettingsConfig.SetOrAddParam('MusicInSpace', BoolToWideString(MusicInSpaceEnabled));
   MusicVolume := GetOptionValue('MusicVolume') / 100.0;
-  UserSettingsConfig.SetOrAddParam('MusicVolume', WideString(IntToStr(GetOptionValue('MusicVolume'))));
+  UserSettingsConfig.SetOrAddParam('MusicVolume', IntToStr(GetOptionValue('MusicVolume')));
   MusicInHyperEnabled := Boolean(GetOptionValue('MusicInHyper'));
   UserSettingsConfig.SetOrAddParam('MusicInHyper', BoolToWideString(MusicInHyperEnabled));
   MusicInPlanetEnabled := Boolean(GetOptionValue('MusicInPlanet'));
@@ -1841,15 +1847,15 @@ begin
   if SupportedMultiSampleCount > 1 then
   begin
     RobotFSAASamples := SupportedMultiSamples[GetOptionValue('RobotFSAASamples')];
-    UserSettingsConfig.SetOrAddParam('RobotFSAASamples', WideString(IntToStr(RobotFSAASamples)));
+    UserSettingsConfig.SetOrAddParam('RobotFSAASamples', IntToStr(RobotFSAASamples));
   end;
   if Integer(MaximumAnisotropy) > 0 then
   begin
     RobotAnisotropy := GetOptionValue('RobotAnisotropy');
-    UserSettingsConfig.SetOrAddParam('RobotAnisotropy', WideString(IntToStr(RobotAnisotropy)));
+    UserSettingsConfig.SetOrAddParam('RobotAnisotropy', IntToStr(RobotAnisotropy));
   end;
   RobotMaxDistance := GetOptionValue('RobotMaxDistance');
-  UserSettingsConfig.SetOrAddParam('RobotMaxDistance', WideString(IntToStr(RobotMaxDistance)));
+  UserSettingsConfig.SetOrAddParam('RobotMaxDistance', IntToStr(RobotMaxDistance));
   RobotBrightness := (GetOptionValue('RobotBrightness') - 50) / 50.0;
   RobotContrast := (GetOptionValue('RobotContrast') - 50) / 50.0;
   UserSettingsConfig.SetOrAddParam('RobotBrightness', WideString(Format('%.2f', [RobotBrightness])));
@@ -1859,7 +1865,7 @@ begin
   RobotSettings.ShowProjShadows := Boolean(GetOptionValue('RobotShowProjShadows'));
   UserSettingsConfig.SetOrAddParam('RobotShowProjShadows', BoolToWideString(RobotSettings.ShowProjShadows));
   RobotSettings.RobotShadow := Byte(GetOptionValue('RobotRobotShadow'));
-  UserSettingsConfig.SetOrAddParam('RobotRobotShadow', WideString(IntToStr(RobotSettings.RobotShadow)));
+  UserSettingsConfig.SetOrAddParam('RobotRobotShadow', IntToStr(RobotSettings.RobotShadow));
   RobotSettings.SelectEx := Boolean(GetOptionValue('RobotSelectEx'));
   UserSettingsConfig.SetOrAddParam('RobotSelectEx', BoolToWideString(RobotSettings.SelectEx));
   RobotSettings.LandTexturesGloss := Boolean(GetOptionValue('RobotLandTexturesGloss'));
@@ -1869,17 +1875,17 @@ begin
   RobotSettings.SoftwareCursor := Boolean(GetOptionValue('RobotSoftwareCursor'));
   UserSettingsConfig.SetOrAddParam('RobotSoftwareCursor', BoolToWideString(RobotSettings.SoftwareCursor));
   RobotSettings.Sky := Byte(GetOptionValue('RobotSky'));
-  UserSettingsConfig.SetOrAddParam('RobotSky', WideString(IntToStr(RobotSettings.Sky)));
+  UserSettingsConfig.SetOrAddParam('RobotSky', IntToStr(RobotSettings.Sky));
 
   ActiveGroupIndex := 5;
   RobotMusic := Boolean(GetOptionValue('RobotMusic'));
   UserSettingsConfig.SetOrAddParam('RobotMusic', BoolToWideString(RobotMusic));
   RobotMusicVolume := GetOptionValue('RobotMusicVolume') / 100.0;
-  UserSettingsConfig.SetOrAddParam('RobotMusicVolume', WideString(IntToStr(GetOptionValue('RobotMusicVolume'))));
+  UserSettingsConfig.SetOrAddParam('RobotMusicVolume', IntToStr(GetOptionValue('RobotMusicVolume')));
   RobotSound := Boolean(GetOptionValue('RobotSound'));
   UserSettingsConfig.SetOrAddParam('RobotSound', BoolToWideString(RobotSound));
   RobotSoundVolume := GetOptionValue('RobotSoundVolume') / 100.0;
-  UserSettingsConfig.SetOrAddParam('RobotSoundVolume', WideString(IntToStr(GetOptionValue('RobotSoundVolume'))));
+  UserSettingsConfig.SetOrAddParam('RobotSoundVolume', IntToStr(GetOptionValue('RobotSoundVolume')));
 
   ActiveGroupIndex := 3;
   Text := GetGameUserDirectory + 'cfg.txt';
@@ -1898,37 +1904,38 @@ begin
     end;
   end;
   if ShowSystemMouse then
-    while ShowCursor(True) < 0 do
+    while Windows.ShowCursor(True) < 0 do
   else
-    while ShowCursor(False) >= 0 do;
-  if ResetNeeded and not RestartNeeded then GR_DXReset;
+    while Windows.ShowCursor(False) >= 0 do;
+  if ResetNeeded then
+    if not RestartNeeded then GR_DXReset;
   if not RestartNeeded then
     RequestedScreenId := SettingsReturnScreenId
   else
   begin
-    RequestedScreenId := screenNone;
+    RequestedScreenId := screen_none;
     PostLoadScreenId := SettingsReturnScreenId;
   end;
   if not HardwareRenderingEnabled then ReleaseAllTextureSurfaces;
   RequestClose(1);
 end;
 {$I+}
-{ @end $5FF420 }
+{ @end $530630 }
 
-{ @routine $60238C TfCfgSettings_CreateWarningImage }
+{ @routine $533390 TfCfgSettings_CreateWarningImage }
 function TfCfgSettings.CreateWarningImage(Owner: TLabelGI; Item: PFontObjectEC): TObjectGI;
 begin
   Result := TImageGI.Create(Owner);
   with Result as TImageGI do
   begin
-    SetImagePath('GI,Bm.FormOptions2.' + GiResourceSuffix + 'Warning');
-    SetImageKindX(ikxLeft);
-    SetImageKindY(ikyTop);
+    ImageSourcePath := 'GI,Bm.FormOptions2.' + GiResourceSuffix + 'Warning';
+    KindX := image_x_left;
+    KindY := image_y_top;
   end;
 end;
-{ @end $60238C }
+{ @end $533390 }
 
-{ @routine $602480 TfCfgSettings_SelectMusic }
+{ @routine $533470 TfCfgSettings_SelectMusic }
 procedure TfCfgSettings.SelectMusic;
 begin
   if GetPlayer = nil then MusicManager.PlayCategory('Base')
@@ -1936,21 +1943,21 @@ begin
   begin
     if not MusicInPlanetEnabled then MusicManager.RequestFadeOut
     else
-      if GetPlayer.CurrentPlanet.OwnerId = oiPirate then
-      begin
-        if not GetPlayer.CurrentPlanet.IsMainPiratePlanet then
-          MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.CurrentPlanet.RaceId)].InternalName + 'Pirate')
-        else MusicManager.PlayCategory('Nation.PiratePlanetMain');
-      end
-      else MusicManager.PlayCategory('Nation.' + OwnerInfo[GetPlayer.CurrentPlanet.OwnerId].InternalName);
+    if GetPlayer.CurrentPlanet.OwnerId = owner_pirate then
+    begin
+      if not GetPlayer.CurrentPlanet.IsMainPiratePlanet then
+        MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.CurrentPlanet.RaceId)].InternalName + 'Pirate')
+      else MusicManager.PlayCategory('Nation.PiratePlanetMain');
+    end
+    else MusicManager.PlayCategory('Nation.' + OwnerInfo[GetPlayer.CurrentPlanet.OwnerId].InternalName);
   end
   else if GetPlayer.IsDockedToShip then
   begin
     if not MusicInPlanetEnabled then MusicManager.RequestFadeOut
     else
-      if GetPlayer.DockedTo.TypeId in [rstPirateBase, rstDominion] then
-        MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName + 'Pirate')
-      else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
+    if GetPlayer.DockedTo.TypeId in [station_pirate_base, station_dominion] then
+      MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName + 'Pirate')
+    else MusicManager.PlayCategory('Nation.' + OwnerInfo[RaceToOwner(GetPlayer.DockedTo.PilotRace)].InternalName);
   end
   else if GetPlayer.InNormalSpace then
   begin
@@ -1970,16 +1977,16 @@ begin
     else MusicManager.RequestFadeOut;
   end;
 end;
-{ @end $602480 }
+{ @end $533470 }
 
-{ @routine $6027B4 TfCfgSettings_ExecuteUiCode }
+{ @routine $5337A8 TfCfgSettings_ExecuteUiCode }
 procedure TfCfgSettings.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if Galaxy <> nil then Galaxy.CheckIntegrityChecksum(10000);
   ExecuteGameplayUiCode(Block, Key);
   if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum(20000);
 end;
-{ @end $6027B4 }
+{ @end $5337A8 }
 
 
 end.

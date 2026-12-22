@@ -1,5 +1,4 @@
 unit fPlanetQuest;
-// Unit bracket (inferred): .text 0x005DC4DC..0x005E4DE3; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
 
 interface
 
@@ -13,8 +12,8 @@ type
     // No recovered method uses +0x04.
     Callback: TQuestChoiceEvent; // @offset 0x08
     Value: Integer; // @offset 0x10
-    constructor Create; // @addr 0x5DC698
-    destructor Destroy; override; // @addr 0x5DC6DC
+    constructor Create; // @addr 0x005367AC
+    destructor Destroy; override; // @addr 0x005367E4
   end;
 
   TfPlanetQuest = class(TMessageLoopGI) // @size 0x114
@@ -29,117 +28,112 @@ type
     NextChoiceTop: Integer; // @offset 0xEC
     ParameterPanelWidth: Integer; // @offset 0xF0
     ParameterPanelHeight: Integer; // @offset 0xF4
-    PageAnimationTimer: PCallbackTimerGI; // @offset 0xF8
+    PageAnimationTimer: TCallbackTimerIdGI; // @offset 0xF8
     PreviousStyleIndex: Integer; // @offset 0xFC
     ChoiceCount: Integer; // @offset 0x100
+    Gap104: array[0..1] of Byte; { @offset 260 }
     ParameterPanelOrigin: TPoint; // @offset 0x106 // Unaligned in the native layout.
     QuestId: Integer; // @offset 0x110 // -1 for a named quest.
-
-    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr 0x5DDDEC
-    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr 0x5DDE0C
-    procedure DisabledChoiceMouseEnter(Sender: TObjectGI); // @addr 0x5DDF60
-    procedure DisabledChoiceMouseLeave(Sender: TObjectGI); // @addr 0x5DDF80
-    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5DDE2C
-    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5DDEAC
-    procedure DisabledChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x5DDFFC
-    function CreateChoiceInlineObject(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x5DDB7C
-    procedure IgnoreChoice(Value: Integer); // @addr 0x5E2CA8 @note "Empty callback."
-    procedure ContinueToLocation(LocationId: Integer); // @addr 0x5E2CB8
-    procedure ContinueAlongPath(PathId: Integer); // @addr 0x5E2CE4
-    procedure ContinueToOutcome(Value: Integer); // @addr 0x5E2D10 @note "Value is unused."
-    procedure AnimateTextPage(Timer: PCallbackTimerGI; UserData: Integer); // @addr 0x5DE53C
-    procedure SetQuestText(const Text: WideString); // @addr 0x5DF11C @note "<fix> sections use the fixed-width font."
-    function GetTextColor(StyleIndex: Integer): Cardinal; // @addr 0x5E1024
-    function GetDisabledTextColor(StyleIndex: Integer): Cardinal; // @addr 0x5E1240
-    procedure ApplyStyle; // @addr 0x5E1454
-    procedure SelectPageMode(Sender: TObjectGI); // @addr 0x5E1C38
-    procedure SelectStyle(Sender: TObjectGI); // @addr 0x5E1DA8
-    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr 0x5E1EC4
-    procedure SetQuestPicture(Name: WideString); // @addr 0x5E1FF0 @note "Suppresses repeated picture names."
-    procedure RequestLoadGame(Sender: TObjectGI); // @addr 0x5E2164
-    procedure QuestKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr 0x5E22A8
-    procedure SelectMusic; override; // @addr 0x5E2584
-    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x5E4D6C
-    procedure CompleteQuestSuccess(Value: Integer); // @addr 0x5E2D38 @note "Queued script quests report status 2."
-    procedure CompleteQuestFailure(Value: Integer); // @addr 0x5E31FC @note "Queued script quests report status 3."
-    procedure CompleteQuestDeath(Value: Integer); // @addr 0x5E3650
-    procedure ClearChoices; // @addr 0x5DCE54
-    procedure AddChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x5DCF44
-    procedure AddDisabledChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x5DD540 @note "Value and callback are ignored."
-    procedure FinishChoiceLayout; // @addr 0x5DE280
-    procedure ClearParameterPanel; // @addr 0x5DE734
-    procedure AppendParameterText(Text: WideString); // @addr 0x5DE7A4
-    procedure LayoutParameterPanel; // @addr 0x5DEB34
-    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x5DE080 @note "Only exact deltas of +120 and -120 are handled."
-    procedure InitializeLayout; override; // @addr 0x5DF46C
-    procedure OnOpen; override; // @addr 0x5DFE48
-    procedure OnClose; override; // @addr 0x5E0BB4
-    function GetTextBeforeDelimiter(const Text: WideString; Delimiter: WideChar): WideString; // @addr 0x5DC710
-    function GetTextAfterComma(const Text: WideString; IgnoredDelimiter: WideChar): WideString; // @addr 0x5DC7CC @note "A nonempty string without a comma is read past its end."
-    function GetQuestContentHash(QuestId: Integer): WideString; // @addr 0x5DC894 @note "Hexadecimal complement of the quest buffer's CRC32."
-    procedure LoadQuestById(QuestId: Integer); // @addr 0x5DC9B4
-    procedure LoadQuestByName(const Name: WideString); // @addr 0x5DCC04
-    procedure ApplyLegacyPictureOverrides; // @addr 0x5E3798 @note "PQI keys are quest,L|P|PAR,indices; picture names lose the Bm.PQI. prefix."
-    procedure ExportMoneyToPlayer; // @addr 0x5E3B9C @note "Uses the first enabled money parameter; writes the player's clamped balance back."
-    procedure ImportMoneyFromPlayer; // @addr 0x5E3C54 @note "Uses the first enabled money parameter."
+    procedure OnOpen; override; // @addr 0x0053999C
+    procedure OnClose; override; // @addr 0x0053A640
+    procedure SelectMusic; override; // @addr 0x0053BE98
+    procedure ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer); override; // @addr 0x00537F3C @note "Only exact deltas of +120 and -120 are handled."
+    procedure InitializeLayout; override; // @addr 0x005390F4
+    procedure ExecuteUiCode(Block: TBlockParEC; Key: Cardinal); override; // @addr 0x0053E3E0
+    function GetTextBeforeDelimiter(const Text: WideString; Delimiter: WideChar): WideString; // @addr 0x0053680C
+    function GetTextAfterComma(const Text: WideString; IgnoredDelimiter: WideChar): WideString; // @addr 0x005368A8 @note "A nonempty string without a comma is read past its end."
+    function GetQuestContentHash(QuestId: Integer): WideString; // @addr 0x00536940 @note "Hexadecimal complement of the quest buffer's CRC32."
+    procedure LoadQuestById(QuestId: Integer); // @addr 0x00536A50
+    procedure LoadQuestByName(const Name: WideString); // @addr 0x00536C90
+    procedure StartLoadedQuest; // @addr 0x00536D98 @note "Applies PQI overrides only through quest version 1111111124."
+    procedure ClearChoices; // @addr 0x00536EB8
+    procedure AddChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x00536F8C
+    procedure AddDisabledChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent); // @addr 0x0053752C @note "Value and callback are ignored."
+    function CreateChoiceInlineObject(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI; // @addr 0x00537B18
+    procedure ChoiceMouseEnter(Sender: TObjectGI); // @addr 0x00537D70
+    procedure ChoiceMouseLeave(Sender: TObjectGI); // @addr 0x00537D7C
+    procedure ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00537D88
+    procedure ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00537DE8
+    procedure DisabledChoiceMouseEnter(Sender: TObjectGI); // @addr 0x00537E80
+    procedure DisabledChoiceMouseLeave(Sender: TObjectGI); // @addr 0x00537E8C
+    procedure DisabledChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint); // @addr 0x00537ED8
+    procedure FinishChoiceLayout; // @addr 0x00538110
+    procedure AnimateTextPage(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr 0x00538370
+    procedure ClearParameterPanel; // @addr 0x00538530
+    procedure AppendParameterText(Text: WideString); // @addr 0x0053858C
+    procedure LayoutParameterPanel; // @addr 0x005388D8
+    procedure SetQuestText(const Text: WideString); // @addr 0x00538E1C @note "<fix> sections use the fixed-width font."
+    function GetTextColorTag(StyleIndex: Integer): WideString; // @addr 0x0053A768 @note "StyleIndex is zero-based."
+    function GetTextColor(StyleIndex: Integer): Cardinal; // @addr 0x0053AA7C
+    function GetDisabledTextColor(StyleIndex: Integer): Cardinal; // @addr 0x0053AC80
+    procedure ApplyStyle; // @addr 0x0053AE80
+    procedure SelectPageMode(Sender: TObjectGI); // @addr 0x0053B5EC
+    procedure SelectStyle(Sender: TObjectGI); // @addr 0x0053B748
+    procedure ShowControlHelp(Sender: TObjectGI; Visible: Boolean); // @addr 0x0053B854
+    procedure SetQuestPicture(Name: WideString); // @addr 0x0053B970 @note "Suppresses repeated picture names."
+    procedure RequestLoadGame(Sender: TObjectGI); // @addr 0x0053BAC4
+    procedure QuestKeyDown(Sender: TObjectGI; VirtualKey: Cardinal); // @addr 0x0053BBFC
+    function ExpandTemplateText(Text: WideString): WideString; // @addr 0x0053BED4
+    procedure IgnoreChoice(Value: Integer); // @addr 0x0053C53C @note "Empty callback."
+    procedure ContinueToLocation(LocationId: Integer); // @addr 0x0053C540
+    procedure ContinueAlongPath(PathId: Integer); // @addr 0x0053C560
+    procedure ContinueToOutcome(Value: Integer); // @addr 0x0053C580 @note "Value is unused."
+    procedure CompleteQuestSuccess(Value: Integer); // @addr 0x0053C598 @note "Queued script quests report status 2."
+    procedure CompleteQuestFailure(Value: Integer); // @addr 0x0053CA24 @note "Queued script quests report status 3."
+    procedure CompleteQuestDeath(Value: Integer); // @addr 0x0053CE4C
+    procedure ApplyLegacyPictureOverrides; // @addr 0x0053CF8C @note "PQI keys are quest,L|P|PAR,indices; picture names lose the Bm.PQI. prefix."
+    procedure ExportMoneyToPlayer; // @addr 0x0053D33C @note "Uses the first enabled money parameter; writes the player's clamped balance back."
+    procedure ImportMoneyFromPlayer; // @addr 0x0053D3CC @note "Uses the first enabled money parameter."
     // ext_name maps to GQuestVarExt_name; queued-script scope takes precedence over global scope.
-    procedure ExportExternalParameters; // @addr 0x5E3CE4
-    procedure ImportExternalParameters; // @addr 0x5E3E4C @note "Writes clamped parameter values back to the script variables."
-    function ExpandExternalText(Text: WideString): WideString; // @addr 0x5E3FD8 @note "<txt_name> uses global GQuestVarExt_name; queued-script scope is ignored."
-    function ExpandTemplateText(Text: WideString): WideString; // @addr 0x5E25C8
-    function GetTextColorTag(StyleIndex: Integer): WideString; // @addr 0x5E0CFC @note "StyleIndex is zero-based."
-    procedure StartLoadedQuest; // @addr 0x5DCD1C @note "Applies PQI overrides only through quest version 1111111124."
+    procedure ExportExternalParameters; // @addr 0x0053D440
+    procedure ImportExternalParameters; // @addr 0x0053D590 @note "Writes clamped parameter values back to the script variables."
+    function ExpandExternalText(Text: WideString): WideString; // @addr 0x0053D6FC @note "<txt_name> uses global GQuestVarExt_name; queued-script scope is ignored."
   end;
 
   // Methods use the active planet-quest screen; the interface has no instance state.
   TTextQuestPlayerInterface = class(TTextQuestInterface) // @size 0x04
   public
-    procedure ShowText(Text: WideString); override; // @addr 0x5E41BC @note "Suppresses repeated text after template expansion."
-    procedure ShowPicture(Name: WideString); override; // @addr 0x5E4260
-    procedure PlayMusic(Name: WideString); override; // @addr 0x5E42B4
-    procedure PlaySound(Name: WideString); override; // @addr 0x5E431C
-    procedure ShowParameters(Text: WideString); override; // @addr 0x5E439C
-    procedure AddContinueAction; override; // @addr 0x5E4448
-    procedure AddSuccessAction; override; // @addr 0x5E4524
-    procedure AddDeathAction; override; // @addr 0x5E4710
-    procedure AddFailureAction; override; // @addr 0x5E47E8
-    procedure AddPathAction(Text: WideString; PathId: Integer); override; // @addr 0x5E49C4
-    procedure AddDisabledPath(Text: WideString); override; // @addr 0x5E4A74
-    procedure AddPathContinueAction(PathId: Integer); override; // @addr 0x5E4B14
-    procedure AddLocationContinueAction(LocationId: Integer); override; // @addr 0x5E4BF8
-    procedure AdvanceDays(Days: Integer); override; // @addr 0x5E4CDC
+    procedure ShowText(Text: WideString); override; // @addr 0x0053D8C8 @note "Suppresses repeated text after template expansion."
+    procedure ShowPicture(Name: WideString); override; // @addr 0x0053D968
+    procedure PlayMusic(Name: WideString); override; // @addr 0x0053D9B4
+    procedure PlaySound(Name: WideString); override; // @addr 0x0053DA18
+    procedure ShowParameters(Text: WideString); override; // @addr 0x0053DA98
+    procedure AddContinueAction; override; // @addr 0x0053DB28
+    procedure AddSuccessAction; override; // @addr 0x0053DC00
+    procedure AddDeathAction; override; // @addr 0x0053DDE8
+    procedure AddFailureAction; override; // @addr 0x0053DEBC
+    procedure AddPathAction(Text: WideString; PathId: Integer); override; // @addr 0x0053E094
+    procedure AddDisabledPath(Text: WideString); override; // @addr 0x0053E130
+    procedure AddPathContinueAction(PathId: Integer); override; // @addr 0x0053E1C8
+    procedure AddLocationContinueAction(LocationId: Integer); override; // @addr 0x0053E2A4
+    procedure AdvanceDays(Days: Integer); override; // @addr 0x0053E380
   end;
 
-// Nested helpers of TfPlanetQuest.SetQuestText; FontMode is zero for proportional text, one for fixed-width text.
-
 var
-  QuestStyleCount: Integer = 0; // @addr 0x87B410
-  ActiveGovernmentQuest: PQuest = nil; // @addr 0x87B414
-  QuestPlayerInterface: TTextQuestPlayerInterface = nil; // @addr 0x87B418
-  ActiveQueuedTextQuest: PQueuedTextQuest = nil; // @addr 0x87B41C
+  QuestStyleCount: Integer = 0; // @addr 0x0080E958
+  ActiveGovernmentQuest: PQuest = nil; // @addr 0x0080E95C
+  QuestPlayerInterface: TTextQuestPlayerInterface = nil; // @addr 0x0080E960
+  ActiveQueuedTextQuest: PQueuedTextQuest = nil; // @addr 0x0080E964
 
 implementation
 
-uses Windows, Classes, Math, GI_GraphBuf, GI_GraphButton, GI_ScrollBar, GI_Window, EC_Cache, EC_CacheBuf, EC_Expression, EC_Str, GI_Image,
-  GI_Main, GI_Panel, GI_PanelScrollBar, Globals, GlobalsV, GR_Main,
-  SysUtils, ThreadCalc, aCalc, ParameterClass, aConst, aGalaxy, aPlayer, GI_MessageBox,
-  fSaveManager, fScore, fLoadQuest, fHangar, aShip, aPlanet, aItem, Achievements, aGalaxyStruct, ValueListClass, EventClass, aMyFunction;
+uses aSaveLoad, Windows, Classes, Math, GI_GraphBuf, GI_GraphButton, GI_ScrollBar, GI_Window, EC_Cache, EC_CacheBuf, EC_Expression, EC_Str, GI_Image, GI_Main, GI_Panel, GI_PanelScrollBar, Globals, GlobalsV, GR_Main, SysUtils, ThreadCalc, aCalc, ParameterClass, aConst, aGalaxy, aPlayer, GI_MessageBox, fSaveManager, fScore, fLoadQuest, fHangar, aShip, aPlanet, aItem, Achievements, aGalaxyStruct, ValueListClass, EventClass, aMyFunction;
 
-{ @routine $5DC698 TfQuestA_Create }
+{ @routine $5367AC TfQuestA_Create }
 constructor TfQuestA.Create;
 begin
   inherited Create;
 end;
-{ @end $5DC698 }
+{ @end $5367AC }
 
-{ @routine $5DC6DC TfQuestA_Destroy }
+{ @routine $5367E4 TfQuestA_Destroy }
 destructor TfQuestA.Destroy;
 begin
   inherited Destroy;
 end;
-{ @end $5DC6DC }
+{ @end $5367E4 }
 
-{ @routine $5DC710 TfPlanetQuest_GetTextBeforeDelimiter }
+{ @routine $53680C TfPlanetQuest_GetTextBeforeDelimiter }
 function TfPlanetQuest.GetTextBeforeDelimiter(const Text: WideString; Delimiter: WideChar): WideString;
 var
   I, N: Integer;
@@ -154,9 +148,9 @@ begin
   end;
   Result := S;
 end;
-{ @end $5DC710 }
+{ @end $53680C }
 
-{ @routine $5DC7CC TfPlanetQuest_GetTextAfterComma }
+{ @routine $5368A8 TfPlanetQuest_GetTextAfterComma }
 function TfPlanetQuest.GetTextAfterComma(const Text: WideString; IgnoredDelimiter: WideChar): WideString;
 var
   I, N: Integer;
@@ -177,9 +171,9 @@ begin
   end;
   Result := S;
 end;
-{ @end $5DC7CC }
+{ @end $5368A8 }
 
-{ @routine $5DC894 TfPlanetQuest_GetQuestContentHash }
+{ @routine $536940 TfPlanetQuest_GetQuestContentHash }
 function TfPlanetQuest.GetQuestContentHash(QuestId: Integer): WideString;
 var
   Control: TCBufControlEC;
@@ -200,9 +194,9 @@ begin
     end;
   end;
 end;
-{ @end $5DC894 }
+{ @end $536940 }
 
-{ @routine $5DC9B4 TfPlanetQuest_LoadQuestById }
+{ @routine $536A50 TfPlanetQuest_LoadQuestById }
 procedure TfPlanetQuest.LoadQuestById(QuestId: Integer);
 var
   Control: TCBufControlEC;
@@ -217,11 +211,9 @@ begin
     Control.SetCacheKey('PlanetQuest.' + IntToStr(QuestId));
     Data := AcquireOrCreateBuffer(Control);
     Quest.LoadFromReader(Data.Buffer, False);
-    if not StandaloneQuestMode then
-      if QuestId >= FirstLicensedQuestId then
-        if (LanguageDataConfig.GetBlock('PlanetQuest').CountBlocks('PlanetQuestLic') <= 0) or
+    if ((not StandaloneQuestMode) and (QuestId >= FirstLicensedQuestId)) and ((LanguageDataConfig.GetBlock('PlanetQuest').CountBlocks('PlanetQuestLic') <= 0) or
           (LanguageDataConfig.GetBlock('PlanetQuest').GetBlock('PlanetQuestLic').GetParamOrMarker(IntToStr(QuestId)) <>
-            ScriptDwordToHex(Data.Buffer.ComputeCrc32 xor $FFFFFFFF)) then
+            ScriptDwordToHex(Data.Buffer.ComputeCrc32 xor $FFFFFFFF))) then
           GR_Main.CCInterface.SetTamperDetected(True);
   finally
     if Control <> nil then
@@ -231,9 +223,9 @@ begin
     end;
   end;
 end;
-{ @end $5DC9B4 }
+{ @end $536A50 }
 
-{ @routine $5DCC04 TfPlanetQuest_LoadQuestByName }
+{ @routine $536C90 TfPlanetQuest_LoadQuestByName }
 procedure TfPlanetQuest.LoadQuestByName(const Name: WideString);
 var
   Control: TCBufControlEC;
@@ -256,9 +248,9 @@ begin
     end;
   end;
 end;
-{ @end $5DCC04 }
+{ @end $536C90 }
 
-{ @routine $5DCD1C TfPlanetQuest_StartLoadedQuest }
+{ @routine $536D98 TfPlanetQuest_StartLoadedQuest }
 procedure TfPlanetQuest.StartLoadedQuest;
 begin
   ClearChoices;
@@ -272,9 +264,9 @@ begin
   else Quest.Start(GetPlayer.Money, True);
   FinishChoiceLayout;
 end;
-{ @end $5DCD1C }
+{ @end $536D98 }
 
-{ @routine $5DCE54 TfPlanetQuest_ClearChoices }
+{ @routine $536EB8 TfPlanetQuest_ClearChoices }
 procedure TfPlanetQuest.ClearChoices;
 var
   Panel: TPanelScrollBarGI;
@@ -288,13 +280,13 @@ begin
   ParameterPanelHeight := 0;
   ChoiceCount := 0;
   Spacer := TPanelGI.Create(GetByName('ActionListWindow'));
-  Spacer.SetPosition(Classes.Point(0, 0));
-  Spacer.SetSize(Classes.Point(10, 10));
-  Spacer.SetPositionModeW(True);
+  Spacer.Pos := Classes.Point(0, 0);
+  Spacer.ObjectSize := Classes.Point(10, 10);
+  Spacer.World := True;
 end;
-{ @end $5DCE54 }
+{ @end $536EB8 }
 
-{ @routine $5DCF44 TfPlanetQuest_AddChoice }
+{ @routine $536F8C TfPlanetQuest_AddChoice }
 procedure TfPlanetQuest.AddChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent);
 var
   Owner: TPanelScrollBarGI;
@@ -318,53 +310,53 @@ begin
   Choice.Value := Value;
   Panel := TPanelGI.Create(Owner);
   Panel.UserValue := Integer(Choice);
-  Panel.SetName(IntToStr(ChoiceCount));
-  Panel.SetPosition(Classes.Point(0, NextChoiceTop));
-  Panel.SetSize(Classes.Point(Owner.ClientSize.X, 20));
-  Panel.SetPositionModeW(True);
+  Panel.Name := IntToStr(ChoiceCount);
+  Panel.Pos := Classes.Point(0, NextChoiceTop);
+  Panel.ObjectSize := Classes.Point(Owner.ClientSize.X, 20);
+  Panel.World := True;
   Panel.MouseEnterCallback := ChoiceMouseEnter;
   Panel.MouseLeaveCallback := ChoiceMouseLeave;
   Panel.LeftButtonDownCallback := ChoiceMouseDown;
   Panel.LeftButtonUpCallback := ChoiceMouseUp;
   Highlight := TImageGI.Create(Panel);
   Highlight.SetDepth(3);
-  Highlight.SetPosition(Classes.Point(0, 0));
-  Highlight.SetSize(Classes.Point(Owner.ClientSize.X, 20));
+  Highlight.Pos := Classes.Point(0, 0);
+  Highlight.ObjectSize := Classes.Point(Owner.ClientSize.X, 20);
   Path := 'Bm.FormPQuest2.' + GiResourceSuffix + 'S' + IntToWideString(QuestStyleIndex + 1) + 'Line';
-  if CacheDataRoot.FileExistsByPath(Path) then Highlight.SetImagePath('GI,' + Path)
-  else Highlight.SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Line');
-  Highlight.SetImageKindX(ikxLeftFill);
-  Highlight.SetImageKindY(ikyTopFill);
-  Highlight.SetActive(False);
+  if CacheDataRoot.FileExistsByPath(Path) then Highlight.ImageSourcePath := 'GI,' + Path
+  else Highlight.ImageSourcePath := 'GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Line';
+  Highlight.KindX := image_x_tile_left;
+  Highlight.KindY := image_y_tile_top;
+  Highlight.IsActive := False;
   TextLabel := TLabelGI.Create(Panel);
-  TextLabel.SetName(IntToStr(ChoiceCount));
+  TextLabel.Name := IntToStr(ChoiceCount);
   if FontQuest = 0 then TextLabel.SetFontName(NormalFontName)
   else if FontQuest = 1 then TextLabel.SetFontName(SmoothBigFontName)
   else if FontQuest = 2 then TextLabel.SetFontName(SmoothHugeFontName)
   else if FontQuest >= 3 then TextLabel.SetFontName(SmoothIntroFontName);
-  TextLabel.SetSize(Classes.Point(Owner.ClientSize.X - 20, 20));
-  TextLabel.SetPosition(Classes.Point(10, 0));
+  TextLabel.ObjectSize := Classes.Point(Owner.ClientSize.X - 20, 20);
+  TextLabel.Pos := Classes.Point(10, 0);
   TextLabel.SetDepth(2);
   TextLabel.SetWordWrapEnabled(True);
-  TextLabel.SetTextAlignX(taxLeft);
-  TextLabel.SetTextAlignY(tayAuto);
-  TextLabel.SetText('<Object=0,20,14,0>' + Text);
-  TextLabel.SetPositionModeW(True);
-  TextLabel.SetActive(True);
+  TextLabel.SetTextAlignX(text_x_left);
+  TextLabel.SetTextAlignY(text_y_fit_height);
+  TextLabel.Text := '<Object=0,20,14,0>' + Text;
+  TextLabel.World := True;
+  TextLabel.IsActive := True;
   TextLabel.CreateEmbeddedControl := CreateChoiceInlineObject;
-  TextLabel.SetTextAlignY(tayCenterEx);
+  TextLabel.SetTextAlignY(text_y_font_center);
   TextLabel.SetTextColor(GetTextColor(QuestStyleIndex));
-  Panel.SetSize(Classes.Point(Panel.ClientSize.X, GiScalePixelsEx(2, 1) * 2 + TextLabel.ClientSize.Y));
-  TextLabel.SetSize(Classes.Point(TextLabel.ClientSize.X, Panel.ClientSize.Y));
-  Highlight.SetSize(Panel.ClientSize);
+  Panel.ObjectSize := Classes.Point(Panel.ClientSize.X, GiScalePixelsEx(2, 1) * 2 + TextLabel.ClientSize.Y);
+  TextLabel.ObjectSize := Classes.Point(TextLabel.ClientSize.X, Panel.ClientSize.Y);
+  Highlight.ObjectSize := Panel.ClientSize;
   Inc(NextChoiceTop, Panel.ClientSize.Y);
   Owner.VerticalScrollBar.SetSmallChange(TextLabel.GetLineHeight);
   Owner.UpdateScrollRanges;
   Inc(ChoiceCount);
 end;
-{ @end $5DCF44 }
+{ @end $536F8C }
 
-{ @routine $5DD540 TfPlanetQuest_AddDisabledChoice }
+{ @routine $53752C TfPlanetQuest_AddDisabledChoice }
 procedure TfPlanetQuest.AddDisabledChoice(Text: WideString; Value: Integer; Callback: TQuestChoiceEvent);
 var
   Owner: TPanelScrollBarGI;
@@ -385,53 +377,53 @@ begin
   Text := RemoveMatchingTextTagsW(Text, '/color', '/COLOR');
   Owner := GetByName('ActionListWindow') as TPanelScrollBarGI;
   Panel := TPanelGI.Create(Owner);
-  Panel.SetName(IntToStr(ChoiceCount));
-  Panel.SetPosition(Classes.Point(0, NextChoiceTop));
-  Panel.SetSize(Classes.Point(Owner.ClientSize.X, 20));
-  Panel.SetPositionModeW(True);
+  Panel.Name := IntToStr(ChoiceCount);
+  Panel.Pos := Classes.Point(0, NextChoiceTop);
+  Panel.ObjectSize := Classes.Point(Owner.ClientSize.X, 20);
+  Panel.World := True;
   Panel.MouseEnterCallback := DisabledChoiceMouseEnter;
   Panel.MouseLeaveCallback := DisabledChoiceMouseLeave;
   Panel.LeftButtonDownCallback := ChoiceMouseDown;
   Panel.LeftButtonUpCallback := DisabledChoiceMouseUp;
   Highlight := TImageGI.Create(Panel);
   Highlight.SetDepth(3);
-  Highlight.SetPosition(Classes.Point(0, 0));
-  Highlight.SetSize(Classes.Point(Owner.ClientSize.X, 20));
+  Highlight.Pos := Classes.Point(0, 0);
+  Highlight.ObjectSize := Classes.Point(Owner.ClientSize.X, 20);
   Path := 'Bm.FormPQuest2.' + GiResourceSuffix + 'S' + IntToWideString(QuestStyleIndex + 1) + 'Line';
-  if CacheDataRoot.FileExistsByPath(Path) then Highlight.SetImagePath('GI,' + Path)
-  else Highlight.SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Line');
-  Highlight.SetImageKindX(ikxLeftFill);
-  Highlight.SetImageKindY(ikyTopFill);
-  Highlight.SetActive(False);
+  if CacheDataRoot.FileExistsByPath(Path) then Highlight.ImageSourcePath := 'GI,' + Path
+  else Highlight.ImageSourcePath := 'GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Line';
+  Highlight.KindX := image_x_tile_left;
+  Highlight.KindY := image_y_tile_top;
+  Highlight.IsActive := False;
   TextLabel := TLabelGI.Create(Panel);
-  TextLabel.SetName(IntToStr(ChoiceCount));
+  TextLabel.Name := IntToStr(ChoiceCount);
   if FontQuest = 0 then TextLabel.SetFontName(NormalFontName)
   else if FontQuest = 1 then TextLabel.SetFontName(SmoothBigFontName)
   else if FontQuest = 2 then TextLabel.SetFontName(SmoothHugeFontName)
   else if FontQuest >= 3 then TextLabel.SetFontName(SmoothIntroFontName);
-  TextLabel.SetSize(Classes.Point(Owner.ClientSize.X - 20, 20));
-  TextLabel.SetPosition(Classes.Point(10, 0));
+  TextLabel.ObjectSize := Classes.Point(Owner.ClientSize.X - 20, 20);
+  TextLabel.Pos := Classes.Point(10, 0);
   TextLabel.SetDepth(2);
   TextLabel.SetWordWrapEnabled(True);
-  TextLabel.SetTextAlignX(taxLeft);
-  TextLabel.SetTextAlignY(tayAuto);
-  TextLabel.SetText('<Object=0,20,14,0>' + Text);
-  TextLabel.SetPositionModeW(False);
-  TextLabel.SetActive(True);
+  TextLabel.SetTextAlignX(text_x_left);
+  TextLabel.SetTextAlignY(text_y_fit_height);
+  TextLabel.Text := '<Object=0,20,14,0>' + Text;
+  TextLabel.World := False;
+  TextLabel.IsActive := True;
   TextLabel.UserState := 1;
   TextLabel.CreateEmbeddedControl := CreateChoiceInlineObject;
-  TextLabel.SetTextAlignY(tayCenterEx);
+  TextLabel.SetTextAlignY(text_y_font_center);
   TextLabel.SetTextColor(GetDisabledTextColor(QuestStyleIndex));
-  Panel.SetSize(Classes.Point(Panel.ClientSize.X, GiScalePixelsEx(2, 1) * 2 + TextLabel.ClientSize.Y));
-  TextLabel.SetSize(Panel.ClientSize);
-  Highlight.SetSize(Panel.ClientSize);
+  Panel.ObjectSize := Classes.Point(Panel.ClientSize.X, GiScalePixelsEx(2, 1) * 2 + TextLabel.ClientSize.Y);
+  TextLabel.ObjectSize := Panel.ClientSize;
+  Highlight.ObjectSize := Panel.ClientSize;
   Inc(NextChoiceTop, Panel.ClientSize.Y);
   Owner.UpdateScrollRanges;
   Inc(ChoiceCount);
 end;
-{ @end $5DD540 }
+{ @end $53752C }
 
-{ @routine $5DDB7C TfPlanetQuest_CreateChoiceInlineObject }
+{ @routine $537B18 TfPlanetQuest_CreateChoiceInlineObject }
 function TfPlanetQuest.CreateChoiceInlineObject(Sender: TLabelGI; Item: PFontObjectEC): TObjectGI;
 var
   Path: WideString;
@@ -442,43 +434,43 @@ begin
   Path := 'Bm.FormPQuest2.' + GiResourceSuffix + 'S' + IntToWideString(QuestStyleIndex + 1) + 'Answer';
   if Sender.UserState = 1 then
   begin
-    if CacheDataRoot.FileExistsByPath(Path + 'H') then Image.SetImagePath('GI,' + Path + 'H')
-    else Image.SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1AnswerH');
+    if CacheDataRoot.FileExistsByPath(Path + 'H') then Image.ImageSourcePath := 'GI,' + Path + 'H'
+    else Image.ImageSourcePath := 'GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1AnswerH';
   end
   else
   begin
-    if CacheDataRoot.FileExistsByPath(Path) then Image.SetImagePath('GI,' + Path)
-    else Image.SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Answer');
+    if CacheDataRoot.FileExistsByPath(Path) then Image.ImageSourcePath := 'GI,' + Path
+    else Image.ImageSourcePath := 'GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Answer';
   end;
-  Image.SetImageKindX(ikxLeft);
-  Image.SetSize(Image.GetContentSize);
+  Image.KindX := image_x_left;
+  Image.ObjectSize := Image.GetContentSize;
 end;
-{ @end $5DDB7C }
+{ @end $537B18 }
 
-{ @routine $5DDDEC TfPlanetQuest_ChoiceMouseEnter }
+{ @routine $537D70 TfPlanetQuest_ChoiceMouseEnter }
 procedure TfPlanetQuest.ChoiceMouseEnter(Sender: TObjectGI);
 begin
-  Sender.FirstChild.SetActive(True);
+  Sender.FirstChild.IsActive := True;
 end;
-{ @end $5DDDEC }
+{ @end $537D70 }
 
-{ @routine $5DDE0C TfPlanetQuest_ChoiceMouseLeave }
+{ @routine $537D7C TfPlanetQuest_ChoiceMouseLeave }
 procedure TfPlanetQuest.ChoiceMouseLeave(Sender: TObjectGI);
 begin
-  Sender.FirstChild.SetActive(False);
+  Sender.FirstChild.IsActive := False;
 end;
-{ @end $5DDE0C }
+{ @end $537D7C }
 
-{ @routine $5DDE2C TfPlanetQuest_ChoiceMouseDown }
+{ @routine $537D88 TfPlanetQuest_ChoiceMouseDown }
 procedure TfPlanetQuest.ChoiceMouseDown(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
-  if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
-    (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
-    Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(2, 0));
+  if (Sender.FirstChild = nil) or (Sender.FirstChild.NextSibling = nil) or
+    (Sender.FirstChild.NextSibling.FirstChild = nil) or (Sender.FirstChild.NextSibling.FirstChild.FirstChild = nil) then Exit;
+  Sender.FirstChild.NextSibling.FirstChild.FirstChild.Pos := Classes.Point(2, 0);
 end;
-{ @end $5DDE2C }
+{ @end $537D88 }
 
-{ @routine $5DDEAC TfPlanetQuest_ChoiceMouseUp }
+{ @routine $537DE8 TfPlanetQuest_ChoiceMouseUp }
 procedure TfPlanetQuest.ChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 var
   Choice: TfQuestA;
@@ -497,37 +489,39 @@ begin
   PostMouseMoveMessage;
   BreakUiMessage;
 end;
-{ @end $5DDEAC }
+{ @end $537DE8 }
 
-{ @routine $5DDF60 TfPlanetQuest_DisabledChoiceMouseEnter }
+{ @routine $537E80 TfPlanetQuest_DisabledChoiceMouseEnter }
 procedure TfPlanetQuest.DisabledChoiceMouseEnter(Sender: TObjectGI);
 begin
-  Sender.FirstChild.SetActive(True);
+  Sender.FirstChild.IsActive := True;
 end;
-{ @end $5DDF60 }
+{ @end $537E80 }
 
-{ @routine $5DDF80 TfPlanetQuest_DisabledChoiceMouseLeave }
+{ @routine $537E8C TfPlanetQuest_DisabledChoiceMouseLeave }
 procedure TfPlanetQuest.DisabledChoiceMouseLeave(Sender: TObjectGI);
 begin
-  if (Sender <> nil) and (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
-    (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
-  begin
-    Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(0, 0));
-    Sender.FirstChild.SetActive(False);
-  end;
+  if Sender = nil then Exit;
+  if Sender.FirstChild = nil then Exit;
+  if Sender.FirstChild.NextSibling = nil then Exit;
+  if Sender.FirstChild.NextSibling.FirstChild = nil then Exit;
+  if Sender.FirstChild.NextSibling.FirstChild.FirstChild = nil then Exit;
+  Sender.FirstChild.NextSibling.FirstChild.FirstChild.Pos := Classes.Point(0, 0);
+  Sender.FirstChild.IsActive := False;
 end;
-{ @end $5DDF80 }
+{ @end $537E8C }
 
-{ @routine $5DDFFC TfPlanetQuest_DisabledChoiceMouseUp }
+{ @routine $537ED8 TfPlanetQuest_DisabledChoiceMouseUp }
 procedure TfPlanetQuest.DisabledChoiceMouseUp(Sender: TObjectGI; KeyState: Cardinal; Point: TPoint);
 begin
-  if (Sender.FirstChild <> nil) and (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
-    (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
-    Sender.FirstChild.NextSibling.FirstChild.FirstChild.SetPosition(Classes.Point(0, 0));
+  if (Sender.FirstChild <> nil) then
+    if (Sender.FirstChild <> nil) and (Sender.FirstChild.NextSibling <> nil) and
+      (Sender.FirstChild.NextSibling.FirstChild <> nil) and (Sender.FirstChild.NextSibling.FirstChild.FirstChild <> nil) then
+      Sender.FirstChild.NextSibling.FirstChild.FirstChild.Pos := Classes.Point(0, 0);
 end;
-{ @end $5DDFFC }
+{ @end $537ED8 }
 
-{ @routine $5DE080 TfPlanetQuest_ProcessMouseWheel }
+{ @routine $537F3C TfPlanetQuest_ProcessMouseWheel }
 procedure TfPlanetQuest.ProcessMouseWheel(KeyState: Cardinal; Point: TPoint; Delta: Integer);
 var
   Panel1, Panel2, Panel3, Panel4: TPanelScrollBarGI;
@@ -563,9 +557,9 @@ begin
     end;
   end;
 end;
-{ @end $5DE080 }
+{ @end $537F3C }
 
-{ @routine $5DE280 TfPlanetQuest_FinishChoiceLayout }
+{ @routine $538110 TfPlanetQuest_FinishChoiceLayout }
 procedure TfPlanetQuest.FinishChoiceLayout;
 var
   Panel: TPanelScrollBarGI;
@@ -576,55 +570,53 @@ begin
   Inc(NextChoiceTop, 10);
   Panel := GetByName('ActionListWindow') as TPanelScrollBarGI;
   Spacer := TPanelGI.Create(Panel);
-  Spacer.SetPosition(Classes.Point(0, NextChoiceTop - 10));
-  Spacer.SetSize(Classes.Point(10, 10));
-  Spacer.SetPositionModeW(True);
-  Panel.SetActive(True);
+  Spacer.Pos := Classes.Point(0, NextChoiceTop - 10);
+  Spacer.ObjectSize := Classes.Point(10, 10);
+  Spacer.World := True;
+  Panel.IsActive := True;
   Panel.SetVerticalScrollbarEnabled(NextChoiceTop > Panel.ClientSize.Y);
   Panel.VerticalScrollBar.SetLargeChange(Panel.ClientSize.Y);
   Panel.VerticalScrollBar.SetPageSize(Panel.ClientSize.Y);
   Panel.SetScrollOffset(Classes.Point(0, 0));
   Panel.SetDragScrollingEnabled(Panel.IsVerticalScrollbarEnabled);
   Panel.UpdateScrollRanges;
-  if QuestPageAnimationEnabled then
+  if not QuestPageAnimationEnabled then Exit;
+  GetByName('ActionListWindow').IsActive := False;
+  Panel := GetByName('MessageWindow') as TPanelScrollBarGI;
+  Panel.SetUnlimitedWorldEnabled(True);
+  Panel.SetDragScrollingEnabled(False);
+  Control := Panel.FirstChild;
+  LineCount := 0;
+  Page := 1;
+  ExtraOffset := 0;
+  while Control <> nil do
   begin
-    GetByName('ActionListWindow').SetActive(False);
-    Panel := GetByName('MessageWindow') as TPanelScrollBarGI;
-    Panel.SetUnlimitedWorldEnabled(True);
-    Panel.SetDragScrollingEnabled(False);
-    Control := Panel.FirstChild;
-    LineCount := 0;
-    Page := 1;
-    ExtraOffset := 0;
-    while Control <> nil do
-    begin
-      Control.UserIndex := Control.LocalPosition.Y;
-      if Control is TLabelGI then
-        if Control.LocalPosition.Y < Panel.ClientSize.Y then
+    Control.UserIndex := Control.LocalPosition.Y;
+    if Control is TLabelGI then
+      if Control.LocalPosition.Y < Panel.ClientSize.Y then
+      begin
+        Control.UserValue := Page;
+        if Page > 1 then Control.Pos := Classes.Point(Control.LocalPosition.X, -Control.LocalPosition.Y - Control.ClientSize.Y - ExtraOffset);
+        Inc(LineCount, (Control as TLabelGI).GetRenderedLineCount);
+        if LineCount > 5 then
         begin
-          Control.UserValue := Page;
-          if Page > 1 then Control.SetPosition(Classes.Point(Control.LocalPosition.X, -Control.LocalPosition.Y - Control.ClientSize.Y - ExtraOffset));
-          Inc(LineCount, (Control as TLabelGI).GetRenderedLineCount);
-          if LineCount > 5 then
-          begin
-            LineCount := 0;
-            Inc(Page);
-          end;
+          LineCount := 0;
+          Inc(Page);
         end;
-      Control := Control.NextSibling;
-    end;
-    if PageAnimationTimer <> nil then
-    begin
-      CancelCallbackTimer(PageAnimationTimer);
-      PageAnimationTimer := nil;
-    end;
-    PageAnimationTimer := ScheduleCallbackTimer(20, 20, AnimateTextPage);
+      end;
+    Control := Control.NextSibling;
   end;
+  if PageAnimationTimer <> 0 then
+  begin
+    CancelCallbackTimer(PageAnimationTimer);
+    PageAnimationTimer := 0;
+  end;
+  PageAnimationTimer := ScheduleCallbackTimer(20, 20, AnimateTextPage);
 end;
-{ @end $5DE280 }
+{ @end $538110 }
 
-{ @routine $5DE53C TfPlanetQuest_AnimateTextPage }
-procedure TfPlanetQuest.AnimateTextPage(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $538370 TfPlanetQuest_AnimateTextPage }
+procedure TfPlanetQuest.AnimateTextPage(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var
   Panel: TPanelScrollBarGI;
   Control: TObjectGI;
@@ -637,12 +629,12 @@ begin
   while Control <> nil do
   begin
     if Control is TLabelGI then
-      if Control.LocalPosition.Y < Control.UserIndex then
+      if Control.LocalPosition.Y < Integer(Control.UserIndex) then
       begin
         Moving := True;
-        Step := Round(Min(1.0, (Control.UserIndex - Control.LocalPosition.Y) / 100) * 30);
+        Step := Round(Min(1.0, (Integer(Control.UserIndex) - Control.LocalPosition.Y) / 100) * 30);
         if Step < 1 then Step := 1;
-        Control.SetPosition(Classes.Point(Control.LocalPosition.X, Min(Control.UserIndex, Control.LocalPosition.Y + Step)));
+        Control.Pos := Classes.Point(Control.LocalPosition.X, Min(Integer(Control.UserIndex), Control.LocalPosition.Y + Step));
       end;
     Control := Control.NextSibling;
   end;
@@ -650,18 +642,18 @@ begin
   begin
     Panel.SetUnlimitedWorldEnabled(False);
     Panel.SetDragScrollingEnabled(True);
-    if PageAnimationTimer <> nil then
+    if PageAnimationTimer <> 0 then
     begin
       CancelCallbackTimer(PageAnimationTimer);
-      PageAnimationTimer := nil;
+      PageAnimationTimer := 0;
     end;
-    GetByName('ActionListWindow').SetActive(True);
+    GetByName('ActionListWindow').IsActive := True;
     PostMouseMoveMessage;
   end;
 end;
-{ @end $5DE53C }
+{ @end $538370 }
 
-{ @routine $5DE734 TfPlanetQuest_ClearParameterPanel }
+{ @routine $538530 TfPlanetQuest_ClearParameterPanel }
 procedure TfPlanetQuest.ClearParameterPanel;
 var
   Panel: TPanelGI;
@@ -671,9 +663,9 @@ begin
   ParameterPanelWidth := 0;
   ParameterPanelHeight := 0;
 end;
-{ @end $5DE734 }
+{ @end $538530 }
 
-{ @routine $5DE7A4 TfPlanetQuest_AppendParameterText }
+{ @routine $53858C TfPlanetQuest_AppendParameterText }
 procedure TfPlanetQuest.AppendParameterText(Text: WideString);
 var
   Panel: TPanelGI;
@@ -687,33 +679,33 @@ begin
   Text := RemoveMatchingTextTagsW(Text, '/fix', '/FIX');
   Text := ReplaceAllWideString(Text, GetTextColorTag(QuestStyleIndex), TextHighlightColorTag);
   Lines := TStringsEC.Create;
-  Lines.SetText(Text);
+  Lines.Text := Text;
   Lines.First;
   while not Lines.IsAtEnd do
   begin
     TextLabel := TLabelGI.Create(Panel);
     if FixedWidth then TextLabel.SetFontName('Font.' + GiResourceSuffix + 'Fix')
     else TextLabel.SetFontName(NormalFontName);
-    TextLabel.SetSize(Classes.Point(1, 1));
-    TextLabel.SetTextAlignX(taxAuto);
-    TextLabel.SetTextAlignY(tayAuto);
+    TextLabel.ObjectSize := Classes.Point(1, 1);
+    TextLabel.SetTextAlignX(text_x_fit_or_justify);
+    TextLabel.SetTextAlignY(text_y_fit_height);
     TextLabel.SetWordWrapEnabled(False);
-    TextLabel.SetText(Lines.GetCurrentText);
+    TextLabel.Text := Lines.CurrentText;
     TextLabel.SetTextColor(GetTextColor(0));
-    TextLabel.SetPosition(Classes.Point(0, ParameterPanelHeight));
-    TextLabel.SetTextAlignY(tayCenterEx);
-    if TextLabel.ClientSize.Y < 10 then TextLabel.SetSize(Classes.Point(TextLabel.ClientSize.X, TextLabel.ClientSize.Y + 10));
+    TextLabel.Pos := Classes.Point(0, ParameterPanelHeight);
+    TextLabel.SetTextAlignY(text_y_font_center);
+    if TextLabel.ClientSize.Y < 10 then TextLabel.ObjectSize := Classes.Point(TextLabel.ClientSize.X, TextLabel.ClientSize.Y + 10);
     Inc(ParameterPanelHeight, TextLabel.ClientSize.Y);
-    TextLabel.UserData := Integer(FixedWidth);
+    TextLabel.UserData := Ord(FixedWidth);
     if FixedWidth then Inc(ParameterPanelHeight, 2);
     ParameterPanelWidth := Max(ParameterPanelWidth, TextLabel.ClientSize.X);
     Lines.Next;
   end;
   Lines.Free;
 end;
-{ @end $5DE7A4 }
+{ @end $53858C }
 
-{ @routine $5DEB34 TfPlanetQuest_LayoutParameterPanel }
+{ @routine $5388D8 TfPlanetQuest_LayoutParameterPanel }
 procedure TfPlanetQuest.LayoutParameterPanel;
 var
   Window: TWindowGI;
@@ -723,29 +715,29 @@ var
 begin
   Window := GetByName('ParamsShowWindowParent') as TWindowGI;
   Panel := GetByName('ParamsShowWindow') as TPanelGI;
-  Window.SetPosition(ParameterPanelOrigin);
-  Window.SetSize(Classes.Point(ParameterPanelWidth + Window.WorkSubRect.Left + Window.WorkSubRect.Right,
-    ParameterPanelHeight + Window.WorkSubRect.Top + Window.WorkSubRect.Bottom));
+  Window.Pos := ParameterPanelOrigin;
+  Window.ObjectSize := Classes.Point(ParameterPanelWidth + Window.WorkSubRect.Left + Window.WorkSubRect.Right,
+    ParameterPanelHeight + Window.WorkSubRect.Top + Window.WorkSubRect.Bottom);
   Window.UpdateAutoGeometry;
-  Panel.SetSize(Window.ClientSize);
+  Panel.ObjectSize := Window.ClientSize;
   Y := 0;
   Control := Panel.FirstChild;
   while Control <> nil do
   begin
-    Control.SetPosition(Classes.Point(Window.WorkSubRect.Left,
-      (Window.ClientSize.Y - Window.WorkSubRect.Top - Window.WorkSubRect.Bottom - ParameterPanelHeight) div 2 + (Window.WorkSubRect.Top + Y)));
+    Control.Pos := Classes.Point(Window.WorkSubRect.Left,
+      (Window.ClientSize.Y - Window.WorkSubRect.Top - Window.WorkSubRect.Bottom - ParameterPanelHeight) div 2 + (Window.WorkSubRect.Top + Y));
     Inc(Y, Control.ClientSize.Y);
     if Control.UserData <> 0 then Inc(Y, 2);
     Control := Control.NextSibling;
   end;
-  if GameScreenHeight - GiScalePixels(30) < Window.LocalPosition.Y + Window.ClientSize.Y then
-    Window.SetPosition(Classes.Point(Window.LocalPosition.X, GameScreenHeight - GiScalePixels(30) - Window.ClientSize.Y));
-  if GameScreenWidth - GiScalePixels(10) < Window.LocalPosition.X + Window.ClientSize.X then
-    Window.SetPosition(Classes.Point(GameScreenWidth - GiScalePixels(10) - Window.ClientSize.X, Window.LocalPosition.Y));
+  if Integer(GameScreenHeight) - GiScalePixels(30) < Window.LocalPosition.Y + Window.ClientSize.Y then
+    Window.Pos := Classes.Point(Window.LocalPosition.X, Integer(GameScreenHeight) - GiScalePixels(30) - Window.ClientSize.Y);
+  if Integer(GameScreenWidth) - GiScalePixels(10) < Window.LocalPosition.X + Window.ClientSize.X then
+    Window.Pos := Classes.Point(Integer(GameScreenWidth) - GiScalePixels(10) - Window.ClientSize.X, Window.LocalPosition.Y);
 end;
-{ @end $5DEB34 }
+{ @end $5388D8 }
 
-{ @routine $5DF11C TfPlanetQuest_SetQuestText }
+{ @routine $538E1C TfPlanetQuest_SetQuestText }
 procedure TfPlanetQuest.SetQuestText(const Text: WideString);
 var
   Panel: TPanelScrollBarGI;
@@ -754,62 +746,57 @@ var
   LowerText: WideString;
   StartIndex, TagIndex, TextLength: Integer;
 
-  // @nested $5DED88 AddQuestTextParagraph
-  procedure AddQuestTextParagraph(const Text: WideString; FontMode: Integer); // @addr 0x5DED88
+  // FontMode is zero for proportional text, one for fixed-width text.
+  // @nested $538AD8 AddQuestTextParagraph
+  procedure AddQuestTextParagraph(const Text: WideString; FontMode: Integer); // @addr 0x00538AD8
   var
     Indent: Boolean;
     I: Integer;
     TextLabel: TLabelGI;
   begin
-    if Text <> '' then
+    if Text = '' then Exit;
+    Indent := False;
+    if FontMode = 0 then
     begin
-      Indent := False;
-      if FontMode = 0 then
+      Indent := True;
+      I := 0;
+      while I < Length(Text) do
       begin
-        Indent := True;
-        I := 0;
-        while I < Length(Text) do
+        if PWideChar(Pointer(Text))[I] = '-' then
         begin
-          if PWideChar(Pointer(Text))[I] = '-' then
-          begin
-            Indent := False;
-            Break;
-          end
-          else
-          begin
-            if (PWideChar(Pointer(Text))[I] <> ' ') and (PWideChar(Pointer(Text))[I] <> #9) then Break;
-            Inc(I);
-          end;
+          Indent := False;
+          Break;
         end;
+        if (PWideChar(Pointer(Text))[I] <> ' ') and (PWideChar(Pointer(Text))[I] <> #9) then Break;
+        Inc(I);
       end;
-      TextLabel := TLabelGI.Create(Panel);
-      if FontMode = 0 then
-      begin
-        if FontQuest = 0 then TextLabel.SetFontName(NormalFontName)
-        else if FontQuest = 1 then TextLabel.SetFontName(SmoothBigFontName)
-        else if FontQuest = 2 then TextLabel.SetFontName(SmoothHugeFontName)
-        else if FontQuest >= 3 then TextLabel.SetFontName(SmoothIntroFontName);
-      end
-      else TextLabel.SetFontName('Font.' + GiResourceSuffix + 'Fix');
-      TextLabel.SetPosition(Point(0, NextTop));
-      TextLabel.SetSize(Point(Panel.ClientSize.X, 1));
-      TextLabel.SetWordWrapEnabled(True);
-      TextLabel.SetTextAlignX(taxAuto);
-      TextLabel.SetTextAlignY(tayAuto);
-      if Indent then TextLabel.SetText('     ' + Text)
-      else TextLabel.SetText(Text);
-      TextLabel.SetPositionModeW(True);
-      TextLabel.SetTextColor(GetTextColor(QuestStyleIndex));
-      TextLabel.SetTextAlignY(tayTop);
-      { Preserve native getter order: rendered line count, then line height. }
-      TextLabel.SetSize(Point(TextLabel.ClientSize.X,
-        Max(1, TextLabel.GetRenderedLineCount) * TextLabel.GetLineHeight + 4));
-      NextTop := TextLabel.LocalPosition.Y + TextLabel.ClientSize.Y - 2;
     end;
+    TextLabel := TLabelGI.Create(Panel);
+    if FontMode = 0 then
+    begin
+      if FontQuest = 0 then TextLabel.SetFontName(NormalFontName)
+      else if FontQuest = 1 then TextLabel.SetFontName(SmoothBigFontName)
+      else if FontQuest = 2 then TextLabel.SetFontName(SmoothHugeFontName)
+      else if FontQuest >= 3 then TextLabel.SetFontName(SmoothIntroFontName);
+    end
+    else TextLabel.SetFontName('Font.' + GiResourceSuffix + 'Fix');
+    TextLabel.Pos := Point(0, NextTop);
+    TextLabel.ObjectSize := Point(Panel.ClientSize.X, 1);
+    TextLabel.SetWordWrapEnabled(True);
+    TextLabel.SetTextAlignX(text_x_fit_or_justify);
+    TextLabel.SetTextAlignY(text_y_fit_height);
+    if Indent then TextLabel.Text := '     ' + Text
+    else TextLabel.Text := Text;
+    TextLabel.World := True;
+    TextLabel.SetTextColor(GetTextColor(QuestStyleIndex));
+    TextLabel.SetTextAlignY(text_y_top);
+    TextLabel.ObjectSize := Point(TextLabel.ClientSize.X,
+      Max(1, TextLabel.GetRenderedLineCount) * TextLabel.GetLineHeight + 4);
+    NextTop := TextLabel.LocalPosition.Y + TextLabel.ClientSize.Y - 2;
   end;
 
-  // @nested $5DF03C AddQuestTextLines
-  procedure AddQuestTextLines(const Text: WideString; FontMode: Integer); // @addr 0x5DF03C
+  // @nested $538D50 AddQuestTextLines
+  procedure AddQuestTextLines(const Text: WideString; FontMode: Integer); // @addr 0x00538D50
   var
     N, StartIndex, EndIndex: Integer;
   begin
@@ -832,65 +819,63 @@ begin
   CurrentText := Text;
   Panel := GetByName('MessageWindow') as TPanelScrollBarGI;
   Panel.FreeOwnedChildren;
-  if Text <> '' then
+  if Text = '' then Exit;
+  NextTop := 0;
+  // The native routine retains this allocation although the nested helpers do not use it.
+  Lines := TStringsEC.Create;
+  TextLength := Length(Text);
+  LowerText := LowerCaseWideString(Text);
+  StartIndex := 0;
+  while StartIndex < TextLength do
   begin
-    NextTop := 0;
-    // The native routine retains this allocation although the nested helpers do not use it.
-    Lines := TStringsEC.Create;
-    TextLength := Length(Text);
-    LowerText := LowerCaseWideString(Text);
-    StartIndex := 0;
-    while StartIndex < TextLength do
+    TagIndex := FindTextOffsetW(LowerText, '<fix>', StartIndex);
+    if StartIndex < TagIndex then
+      AddQuestTextLines(Copy(Text, StartIndex + 1, TagIndex - StartIndex), 0);
+    if TagIndex >= 0 then
     begin
-      TagIndex := FindTextOffsetW(LowerText, '<fix>', StartIndex);
+      Inc(TagIndex, 5);
+      while (TagIndex < TextLength) and
+        ((Text[TagIndex + 1] = ' ') or (Text[TagIndex + 1] = #9) or (Text[TagIndex + 1] = #13)) do Inc(TagIndex);
+      if TagIndex < TextLength then
+        if Text[TagIndex + 1] = #10 then Inc(TagIndex);
+      StartIndex := TagIndex;
+      TagIndex := FindTextOffsetW(LowerText, '</fix>', StartIndex);
       if StartIndex < TagIndex then
-        AddQuestTextLines(Copy(Text, StartIndex + 1, TagIndex - StartIndex), 0);
+        AddQuestTextLines(Copy(Text, StartIndex + 1, TagIndex - StartIndex), 1);
       if TagIndex >= 0 then
       begin
-        Inc(TagIndex, 5);
+        Inc(TagIndex, 6);
         while (TagIndex < TextLength) and
           ((Text[TagIndex + 1] = ' ') or (Text[TagIndex + 1] = #9) or (Text[TagIndex + 1] = #13)) do Inc(TagIndex);
         if TagIndex < TextLength then
           if Text[TagIndex + 1] = #10 then Inc(TagIndex);
         StartIndex := TagIndex;
-        TagIndex := FindTextOffsetW(LowerText, '</fix>', StartIndex);
-        if StartIndex < TagIndex then
-          AddQuestTextLines(Copy(Text, StartIndex + 1, TagIndex - StartIndex), 1);
-        if TagIndex >= 0 then
-        begin
-          Inc(TagIndex, 6);
-          while (TagIndex < TextLength) and
-            ((Text[TagIndex + 1] = ' ') or (Text[TagIndex + 1] = #9) or (Text[TagIndex + 1] = #13)) do Inc(TagIndex);
-          if TagIndex < TextLength then
-            if Text[TagIndex + 1] = #10 then Inc(TagIndex);
-          StartIndex := TagIndex;
-        end
-        else
-        begin
-          AddQuestTextLines(Copy(Text, StartIndex + 1, TextLength - StartIndex), 1);
-          Break;
-        end;
       end
       else
       begin
-        AddQuestTextLines(Copy(Text, StartIndex + 1, TextLength - StartIndex), 0);
+        AddQuestTextLines(Copy(Text, StartIndex + 1, TextLength - StartIndex), 1);
         Break;
       end;
+    end
+    else
+    begin
+      AddQuestTextLines(Copy(Text, StartIndex + 1, TextLength - StartIndex), 0);
+      Break;
     end;
-    Lines.Free;
-    Panel.SetScrollOffset(Point(0, 0));
-    Panel.SetVerticalScrollbarEnabled(Panel.ClientSize.Y < NextTop);
-    if Panel.FirstChild <> nil then
-      Panel.VerticalScrollbar.SetSmallChange((Panel.FirstChild as TLabelGI).GetLineHeight);
-    Panel.VerticalScrollbar.SetLargeChange(Panel.ClientSize.Y);
-    Panel.VerticalScrollbar.SetPageSize(Panel.ClientSize.Y);
-    Panel.UpdateScrollRanges;
-    Panel.Invalidate;
   end;
+  Lines.Free;
+  Panel.SetScrollOffset(Point(0, 0));
+  Panel.SetVerticalScrollbarEnabled(Panel.ClientSize.Y < NextTop);
+  if Panel.FirstChild <> nil then
+    Panel.VerticalScrollbar.SetSmallChange((Panel.FirstChild as TLabelGI).GetLineHeight);
+  Panel.VerticalScrollbar.SetLargeChange(Panel.ClientSize.Y);
+  Panel.VerticalScrollbar.SetPageSize(Panel.ClientSize.Y);
+  Panel.UpdateScrollRanges;
+  Panel.Invalidate;
 end;
-{ @end $5DF11C }
+{ @end $538E1C }
 
-{ @routine $5DF46C TfPlanetQuest_InitializeLayout }
+{ @routine $5390F4 TfPlanetQuest_InitializeLayout }
 procedure TfPlanetQuest.InitializeLayout;
 var
   I, Shift: Integer;
@@ -901,60 +886,60 @@ begin
   ViewportRect := Rect(0, 0, GameScreenWidth, GameScreenHeight);
   with GetByName('MainPanel') do
   begin
-    SetSize(Point(GameScreenWidth, GameScreenHeight));
+    ObjectSize := Point(GameScreenWidth, GameScreenHeight);
     with FindByNameRecursive('ImageFrame') do
-      SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y));
+      Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y);
     with FindByNameRecursive('PQI') do
-      SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y));
+      Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y);
     with FindByNameRecursive('AnimTextOn') do
-      SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight));
+      Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight);
     with FindByNameRecursive('AnimTextOff') do
-      SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight));
+      Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight);
     for I := 1 to 4 do
       with FindByNameRecursive('Style' + IntToStr(I)) do
-        SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight));
+        Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight);
     with FindByNameRecursive('ButtonExit') do
-      SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight));
+      Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight);
     I := 0;
     Shift := 39;
     if ExtraScreenWidth < Shift then I := Shift - ExtraScreenWidth;
     Shift := Shift - I;
     with FindByNameRecursive('BGStyle') do
     begin
-      SetPosition(Point(LocalPosition.X + Shift, LocalPosition.Y));
-      SetSize(Point(ClientSize.X + (ExtraScreenWidth - Shift), ClientSize.Y + ExtraScreenHeight));
+      Pos := Point(LocalPosition.X + Shift, LocalPosition.Y);
+      ObjectSize := Point(ClientSize.X + (ExtraScreenWidth - Shift), ClientSize.Y + ExtraScreenHeight);
     end;
     with FindByNameRecursive('BGImage') do
-      SetPosition(Point(GameScreenWidth - ClientSize.X, LocalPosition.Y));
+      Pos := Point(GameScreenWidth - ClientSize.X, LocalPosition.Y);
     with FindByNameRecursive('PanelImage') do
       if (ExtraScreenWidth > 0) or (ExtraScreenHeight > 0) then
       begin
-        SetPosition(Point(0, LocalPosition.Y));
-        SetSize(Point(GameScreenWidth, GameScreenHeight));
+        Pos := Point(0, LocalPosition.Y);
+        ObjectSize := Point(GameScreenWidth, GameScreenHeight);
       end
       else SetSize(Point(ClientSize.X, GameScreenHeight));
     with FindByNameRecursive('QuestPanel') do
     begin
-      SetSize(Point(GameScreenWidth, GameScreenHeight));
+      ObjectSize := Point(GameScreenWidth, GameScreenHeight);
       with FindByNameRecursive('MessageWindow') as TPanelScrollBarGI do
       begin
-        SetPosition(Point(LocalPosition.X + Shift, LocalPosition.Y));
-        SetSize(Point(ClientSize.X + (ExtraScreenWidth - Shift), ClientSize.Y + ExtraScreenHeight div 2));
-        TObjectGI(VerticalScrollbar).SetPosition(Point(VerticalScrollbar.LocalPosition.X + ExtraScreenWidth, VerticalScrollbar.LocalPosition.Y));
-        VerticalScrollbar.SetSize(Point(VerticalScrollbar.ClientSize.X, VerticalScrollbar.ClientSize.Y + ExtraScreenHeight div 2));
+        Pos := Point(LocalPosition.X + Shift, LocalPosition.Y);
+        ObjectSize := Point(ClientSize.X + (ExtraScreenWidth - Shift), ClientSize.Y + ExtraScreenHeight div 2);
+        VerticalScrollbar.Pos := Point(VerticalScrollbar.LocalPosition.X + ExtraScreenWidth, VerticalScrollbar.LocalPosition.Y);
+        VerticalScrollbar.ObjectSize := Point(VerticalScrollbar.ClientSize.X, VerticalScrollbar.ClientSize.Y + ExtraScreenHeight div 2);
       end;
       with FindByNameRecursive('ActionListWindow') as TPanelScrollBarGI do
       begin
-        SetPosition(Point(LocalPosition.X + Shift, LocalPosition.Y + ExtraScreenHeight div 2));
-        SetSize(Point(ClientSize.X + (ExtraScreenWidth - Shift), ClientSize.Y + ExtraScreenHeight div 2));
-        TObjectGI(VerticalScrollbar).SetPosition(Point(VerticalScrollbar.LocalPosition.X + ExtraScreenWidth, VerticalScrollbar.LocalPosition.Y));
-        VerticalScrollbar.SetSize(Point(VerticalScrollbar.ClientSize.X, VerticalScrollbar.ClientSize.Y + ExtraScreenHeight div 2));
+        Pos := Point(LocalPosition.X + Shift, LocalPosition.Y + ExtraScreenHeight div 2);
+        ObjectSize := Point(ClientSize.X + (ExtraScreenWidth - Shift), ClientSize.Y + ExtraScreenHeight div 2);
+        VerticalScrollbar.Pos := Point(VerticalScrollbar.LocalPosition.X + ExtraScreenWidth, VerticalScrollbar.LocalPosition.Y);
+        VerticalScrollbar.ObjectSize := Point(VerticalScrollbar.ClientSize.X, VerticalScrollbar.ClientSize.Y + ExtraScreenHeight div 2);
       end;
     end;
     with FindByNameRecursive('LabelHelp') do
-      SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight));
+      Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y + ExtraScreenHeight);
     with FindByNameRecursive('ParamsShowWindowParent') do
-      SetPosition(Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y));
+      Pos := Point(LocalPosition.X + ExtraScreenWidth, LocalPosition.Y);
   end;
   AppendLogLineThreadSafe('ok');
   ParameterPanelOrigin := GetByName('ParamsShowWindowParent').LocalPosition;
@@ -987,9 +972,9 @@ begin
   (GetByName('ButtonExit') as TGraphButtonGI).UpCallback := RequestLoadGame;
   QuestPlayerInterface := TTextQuestPlayerInterface.Create;
 end;
-{ @end $5DF46C }
+{ @end $5390F4 }
 
-{ @routine $5DFE48 TfPlanetQuest_OnOpen }
+{ @routine $53999C TfPlanetQuest_OnOpen }
 procedure TfPlanetQuest.OnOpen;
 var
   I, J: Integer;
@@ -1003,12 +988,12 @@ begin
     ActiveQueuedTextQuest := nil;
     if Galaxy <> nil then EvictMainMenuShipCachesWhenAddressSpaceHigh;
     Stage := 1;
-    if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnEnteringForm, nil, nil, 0);
+    if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_enter_form, nil, nil, 0);
     Stage := 2;
     if (QuestStyleIndex < 0) or (QuestStyleIndex >= QuestStyleCount) then QuestStyleIndex := 0;
-    GetByName('PQI').SetActive(False);
+    GetByName('PQI').IsActive := False;
     CurrentPicture := '';
-    (GetByName('QuestPanel') as TPanelGI).SetActive(True);
+    (GetByName('QuestPanel') as TPanelGI).IsActive := True;
     Stage := 3;
     ClearChoices;
     SetQuestText('');
@@ -1020,7 +1005,7 @@ begin
       ((LanguageDataConfig.GetBlock('PlanetQuest').CountBlocks('PlanetQuestLic') <= 0) or
        (LanguageDataConfig.GetBlock('PlanetQuest').GetBlock('PlanetQuestLic').GetParamOrMarker(IntToStr(GetPlayer.CurrentPlanet.TextQuestId)) =
         PlanetQuestScreen.GetQuestContentHash(GetPlayer.CurrentPlanet.TextQuestId))) then
-      MoneyLimitComplement := (Galaxy.ComputeScaledBigMoney(oiHuman) + GetPlayer.Money) xor $FFFFFFFF
+      MoneyLimitComplement := (Galaxy.ComputeScaledBigMoney(owner_human) + GetPlayer.Money) xor $FFFFFFFF
     else if (GetPlayer <> nil) and (QueuedTextQuests.Count = 0) then
       MoneyLimitComplement := (GetPlayer.Money + 50000) xor $FFFFFFFF
     else MoneyLimitComplement := 1000000000 xor $FFFFFFFF;
@@ -1029,7 +1014,7 @@ begin
     begin
       Stage := 6;
       Quest := TTextQuest.Create;
-      if GetPlayer.CurrentPlanet.OwnerId <> oiPirate then LoadQuestByName('Prison')
+      if GetPlayer.CurrentPlanet.OwnerId <> owner_pirate then LoadQuestByName('Prison')
       else LoadQuestByName('PirateClanPrison');
       Stage := 7;
       Quest.ToStarText.Text := GetPlayer.CurrentStar.Name;
@@ -1087,7 +1072,7 @@ begin
           for I := 0 to GetPlayer.Quests.Count - 1 do
           begin
             GovernmentQuest := GetPlayer.Quests[I];
-            if (GovernmentQuest.QuestType = qtPlanetQuest) and
+            if (GovernmentQuest.QuestType = quest_kind_text_adventure) and
               (GovernmentQuest.ObjectiveTarget is TPlanet) and
               ((GovernmentQuest.ObjectiveTarget as TPlanet) = GetPlayer.CurrentPlanet) then
             begin
@@ -1154,21 +1139,21 @@ begin
     end;
   end;
 end;
-{ @end $5DFE48 }
+{ @end $53999C }
 
-{ @routine $5E0BB4 TfPlanetQuest_OnClose }
+{ @routine $53A640 TfPlanetQuest_OnClose }
 procedure TfPlanetQuest.OnClose;
 var
   Money, CappedMoney: Int64;
   Player: TPlayer;
 begin
   if Galaxy <> nil then Galaxy.CheckIntegrityChecksum(151);
-  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(satOnLeavingForm, nil, nil, 0);
+  if GetPlayer <> nil then GetPlayer.ScriptItemsAct(event_leave_form, nil, nil, 0);
   QuestId := -1;
-  if PageAnimationTimer <> nil then
+  if PageAnimationTimer <> 0 then
   begin
     CancelCallbackTimer(PageAnimationTimer);
-    PageAnimationTimer := nil;
+    PageAnimationTimer := 0;
   end;
   ClearParameterPanel;
   ClearChoices;
@@ -1176,7 +1161,6 @@ begin
   begin
     Player := GetPlayer;
     Money := GetPlayer.Money;
-    // The native inlined Int64 minimum compares an unsigned limit with signed money.
     if Int64(MoneyLimitComplement xor $FFFFFFFF) < Money then
       CappedMoney := MoneyLimitComplement xor $FFFFFFFF
     else CappedMoney := Money;
@@ -1188,12 +1172,12 @@ begin
     Quest := nil;
   end;
   if GetPlayer <> nil then GetPlayer.ProcessQuestTimersAndOutcomes;
-  if (RequestedScreenId = screenMainMenu) or (RequestedScreenId = screenLoad) then
+  if (RequestedScreenId = screen_main_menu) or (RequestedScreenId = screen_asset_loading) then
     ClearPendingScriptRequests;
 end;
-{ @end $5E0BB4 }
+{ @end $53A640 }
 
-{ @routine $5E0CFC TfPlanetQuest_GetTextColorTag }
+{ @routine $53A768 TfPlanetQuest_GetTextColorTag }
 function TfPlanetQuest.GetTextColorTag(StyleIndex: Integer): WideString;
 var
   Block: TBlockParEC;
@@ -1214,9 +1198,9 @@ begin
   else if StyleIndex = 3 then Result := '<color=' + IntToStr(0) + ',' + IntToStr(4) + ',' + IntToStr(173) + '>'
   else Result := GetTextColorTag(0);
 end;
-{ @end $5E0CFC }
+{ @end $53A768 }
 
-{ @routine $5E1024 TfPlanetQuest_GetTextColor }
+{ @routine $53AA7C TfPlanetQuest_GetTextColor }
 function TfPlanetQuest.GetTextColor(StyleIndex: Integer): Cardinal;
 var
   Block: TBlockParEC;
@@ -1240,9 +1224,9 @@ begin
   else if StyleIndex = 3 then Result := CurrentPixelFormat.PackRgbBytes(0, 0, 0)
   else Result := GetTextColor(0);
 end;
-{ @end $5E1024 }
+{ @end $53AA7C }
 
-{ @routine $5E1240 TfPlanetQuest_GetDisabledTextColor }
+{ @routine $53AC80 TfPlanetQuest_GetDisabledTextColor }
 function TfPlanetQuest.GetDisabledTextColor(StyleIndex: Integer): Cardinal;
 var
   Block: TBlockParEC;
@@ -1266,22 +1250,22 @@ begin
   else if StyleIndex = 3 then Result := CurrentPixelFormat.PackRgbBytes(120, 120, 120)
   else Result := GetDisabledTextColor(0);
 end;
-{ @end $5E1240 }
+{ @end $53AC80 }
 
-{ @routine $5E1454 TfPlanetQuest_ApplyStyle }
+{ @routine $53AE80 TfPlanetQuest_ApplyStyle }
 procedure TfPlanetQuest.ApplyStyle;
 var
   I: Integer;
   Control: TObjectGI;
   Path: WideString;
 begin
-  (GetByName('AnimTextOn') as TGraphButtonGI).SetActive(QuestPageAnimationEnabled);
-  (GetByName('AnimTextOff') as TGraphButtonGI).SetActive(not QuestPageAnimationEnabled);
+  (GetByName('AnimTextOn') as TGraphButtonGI).IsActive := QuestPageAnimationEnabled;
+  (GetByName('AnimTextOff') as TGraphButtonGI).IsActive := not QuestPageAnimationEnabled;
   for I := 1 to QuestStyleCount do
     (GetByName('Style' + IntToStr(I)) as TGraphButtonGI).SetDisabled(QuestStyleIndex = I - 1);
   (GetByName('BGStyle') as TImageGI).SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S' + IntToWideString(QuestStyleIndex + 1));
-  (GetByName('MessageWindow') as TPanelScrollBarGI).VerticalScrollbar.SetConfigPath('Style.ScrollBar.' + GiResourceSuffix + 'PQS' + IntToWideString(QuestStyleIndex + 1));
-  (GetByName('ActionListWindow') as TPanelScrollBarGI).VerticalScrollbar.SetConfigPath('Style.ScrollBar.' + GiResourceSuffix + 'PQS' + IntToWideString(QuestStyleIndex + 1));
+  (GetByName('MessageWindow') as TPanelScrollBarGI).VerticalScrollbar.Style := 'Style.ScrollBar.' + GiResourceSuffix + 'PQS' + IntToWideString(QuestStyleIndex + 1);
+  (GetByName('ActionListWindow') as TPanelScrollBarGI).VerticalScrollbar.Style := 'Style.ScrollBar.' + GiResourceSuffix + 'PQS' + IntToWideString(QuestStyleIndex + 1);
   Control := GetByName('MessageWindow').FirstChild;
   while Control <> nil do
   begin
@@ -1289,7 +1273,7 @@ begin
       with Control as TLabelGI do
       begin
         SetTextColor(GetTextColor(QuestStyleIndex));
-        SetText(ReplaceAllWideString(GetText, GetTextColorTag(PreviousStyleIndex), GetTextColorTag(QuestStyleIndex)));
+        Text := ReplaceAllWideString(Text, GetTextColorTag(PreviousStyleIndex), GetTextColorTag(QuestStyleIndex));
       end;
     Control := Control.NextSibling;
   end;
@@ -1301,16 +1285,16 @@ begin
       with Control.FirstChild as TImageGI do
       begin
         Path := 'Bm.FormPQuest2.' + GiResourceSuffix + 'S' + IntToWideString(QuestStyleIndex + 1) + 'Line';
-        if CacheDataRoot.FileExistsByPath(Path) then SetImagePath('GI,' + Path)
-        else SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Line');
-        SetImageKindX(ikxLeftFill);
-        SetImageKindY(ikyTopFill);
+        if CacheDataRoot.FileExistsByPath(Path) then ImageSourcePath := 'GI,' + Path
+        else ImageSourcePath := 'GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Line';
+        KindX := image_x_tile_left;
+        KindY := image_y_tile_top;
       end;
       with Control.FirstChild.NextSibling as TLabelGI do
       begin
         if UserState = 1 then SetTextColor(GetDisabledTextColor(QuestStyleIndex))
         else SetTextColor(GetTextColor(QuestStyleIndex));
-        SetText(ReplaceAllWideString(GetText, GetTextColorTag(PreviousStyleIndex), GetTextColorTag(QuestStyleIndex)));
+        Text := ReplaceAllWideString(Text, GetTextColorTag(PreviousStyleIndex), GetTextColorTag(QuestStyleIndex));
       end;
       if Control.FirstChild.NextSibling.FirstChild <> nil then
         with Control.FirstChild.NextSibling.FirstChild.FirstChild as TImageGI do
@@ -1318,89 +1302,83 @@ begin
           Path := 'Bm.FormPQuest2.' + GiResourceSuffix + 'S' + IntToWideString(QuestStyleIndex + 1) + 'Answer';
           if Control.FirstChild.NextSibling.UserState = 1 then
           begin
-            if CacheDataRoot.FileExistsByPath(Path + 'H') then SetImagePath('GI,' + Path + 'H')
-            else SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1AnswerH');
+            if CacheDataRoot.FileExistsByPath(Path + 'H') then ImageSourcePath := 'GI,' + Path + 'H'
+            else ImageSourcePath := 'GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1AnswerH';
           end
-          else if CacheDataRoot.FileExistsByPath(Path) then SetImagePath('GI,' + Path)
-          else SetImagePath('GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Answer');
+          else if CacheDataRoot.FileExistsByPath(Path) then ImageSourcePath := 'GI,' + Path
+          else ImageSourcePath := 'GI,Bm.FormPQuest2.' + GiResourceSuffix + 'S1Answer';
         end;
     end;
     Control := Control.NextSibling;
   end;
 end;
-{ @end $5E1454 }
+{ @end $53AE80 }
 
-{ @routine $5E1C38 TfPlanetQuest_SelectPageMode }
+{ @routine $53B5EC TfPlanetQuest_SelectPageMode }
 procedure TfPlanetQuest.SelectPageMode(Sender: TObjectGI);
 var
   Filename: WideString;
 begin
-  if Boolean(Sender.UserValue) <> QuestPageAnimationEnabled then
-  begin
-    QuestPageAnimationEnabled := Boolean(Sender.UserValue);
-    UserSettingsConfig.SetOrAddParam('PQuestAnim', BoolToWideString(QuestPageAnimationEnabled));
-    Filename := GetGameUserDirectory + 'cfg.txt';
-    UserSettingsConfig.SaveTextFile(PWideChar(Filename), True, False);
-    if QuestPageAnimationEnabled then ShowControlHelp(GetByName('AnimTextOn'), True)
-    else ShowControlHelp(GetByName('AnimTextOff'), True);
-    ApplyStyle;
-  end;
+  if Boolean(Sender.UserValue) = QuestPageAnimationEnabled then Exit;
+  QuestPageAnimationEnabled := Boolean(Sender.UserValue);
+  UserSettingsConfig.SetOrAddParam('PQuestAnim', BoolToWideString(QuestPageAnimationEnabled));
+  Filename := GetGameUserDirectory + 'cfg.txt';
+  UserSettingsConfig.SaveTextFile(PWideChar(Filename), True, False);
+  if QuestPageAnimationEnabled then ShowControlHelp(GetByName('AnimTextOn'), True)
+  else ShowControlHelp(GetByName('AnimTextOff'), True);
+  ApplyStyle;
 end;
-{ @end $5E1C38 }
+{ @end $53B5EC }
 
-{ @routine $5E1DA8 TfPlanetQuest_SelectStyle }
+{ @routine $53B748 TfPlanetQuest_SelectStyle }
 procedure TfPlanetQuest.SelectStyle(Sender: TObjectGI);
 begin
-  if QuestStyleIndex <> Sender.UserValue then
-  begin
-    PreviousStyleIndex := QuestStyleIndex;
-    QuestStyleIndex := Sender.UserValue;
-    UserSettingsConfig.SetOrAddParam('PQuestStyle', IntToStr(QuestStyleIndex));
-    UserSettingsConfig.SaveTextFile(PWideChar(GetGameUserDirectory + 'cfg.txt'), True, False);
-    ApplyStyle;
-  end;
+  if QuestStyleIndex = Sender.UserValue then Exit;
+  PreviousStyleIndex := QuestStyleIndex;
+  QuestStyleIndex := Sender.UserValue;
+  UserSettingsConfig.SetOrAddParam('PQuestStyle', IntToStr(QuestStyleIndex));
+  UserSettingsConfig.SaveTextFile(PWideChar(GetGameUserDirectory + 'cfg.txt'), True, False);
+  ApplyStyle;
 end;
-{ @end $5E1DA8 }
+{ @end $53B748 }
 
-{ @routine $5E1EC4 TfPlanetQuest_ShowControlHelp }
+{ @routine $53B854 TfPlanetQuest_ShowControlHelp }
 procedure TfPlanetQuest.ShowControlHelp(Sender: TObjectGI; Visible: Boolean);
 var
   TextLabel: TLabelGI;
 begin
   TextLabel := GetByName('LabelHelp') as TLabelGI;
   if Sender.HelpText = '' then Visible := False;
-  TextLabel.SetActive(Visible);
+  TextLabel.IsActive := Visible;
   if (Sender.ControlName = 'ButtonExit') and (ActiveQueuedTextQuest <> nil) then
-    TextLabel.SetText(LocalizedText('FormPQuest.HelpExitAlt'))
-  else TextLabel.SetText(Sender.HelpText);
+    TextLabel.Text := LocalizedText('FormPQuest.HelpExitAlt')
+  else TextLabel.Text := Sender.HelpText;
 end;
-{ @end $5E1EC4 }
+{ @end $53B854 }
 
-{ @routine $5E1FF0 TfPlanetQuest_SetQuestPicture }
+{ @routine $53B970 TfPlanetQuest_SetQuestPicture }
 procedure TfPlanetQuest.SetQuestPicture(Name: WideString);
 var
   Image: TGraphBufGI;
 begin
-  if CurrentPicture <> Name then
-  begin
-    CurrentPicture := Name;
-    Image := GetByName('PQI') as TGraphBufGI;
-    Image.SetActive(True);
-    Image.LoadBitmapPathAsRgb('Bm.PQI.' + Name + '?RGB');
-    if GiResourceVariant = 1 then
-      Image.GraphBuf.RescaleRgb(Round(Cardinal(Image.GraphBuf.Width) * 800 / 1024), Round(Cardinal(Image.GraphBuf.Height) * 800 / 1024));
-    Image.GraphBuf.ConvertRgbTo565;
-    Image.Invalidate;
-  end;
+  if CurrentPicture = Name then Exit;
+  CurrentPicture := Name;
+  Image := GetByName('PQI') as TGraphBufGI;
+  Image.IsActive := True;
+  Image.LoadBitmapPathAsRgb('Bm.PQI.' + Name + '?RGB');
+  if GiResourceVariant = 1 then
+    Image.GraphBuf.RescaleRgb(Round(Image.GraphBuf.Width * 800 / 1024), Round(Image.GraphBuf.Height * 800 / 1024));
+  Image.GraphBuf.ConvertRgbTo565;
+  Image.Invalidate;
 end;
-{ @end $5E1FF0 }
+{ @end $53B970 }
 
-{ @routine $5E2164 TfPlanetQuest_RequestLoadGame }
+{ @routine $53BAC4 TfPlanetQuest_RequestLoadGame }
 procedure TfPlanetQuest.RequestLoadGame(Sender: TObjectGI);
 var
   Standalone: Boolean;
 begin
-  if ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormGameMenu.QExit'), mbgOK or mbgCancel) = mbgResultOK then
+  if ShowMessageBoxGI(Self, LanguageDataConfig.GetParamByPathOrMarker('FormGameMenu.QExit'), messagebox_ok or messagebox_cancel) = messagebox_result_ok then
   begin
     Standalone := Galaxy = nil;
     ClearPendingScriptRequests;
@@ -1412,82 +1390,77 @@ begin
     Galaxy := nil;
     ScreenLoadMode := 4;
     if Standalone then PostLoadScreenId := QuestReturnScreenId
-    else PostLoadScreenId := screenMainMenu;
-    RequestedScreenId := screenLoad;
+    else PostLoadScreenId := screen_main_menu;
+    RequestedScreenId := screen_asset_loading;
     RequestClose(1);
   end;
 end;
-{ @end $5E2164 }
+{ @end $53BAC4 }
 
-{ @routine $5E22A8 TfPlanetQuest_QuestKeyDown }
+{ @routine $53BBFC TfPlanetQuest_QuestKeyDown }
 procedure TfPlanetQuest.QuestKeyDown(Sender: TObjectGI; VirtualKey: Cardinal);
 var
   Index: Integer;
   Panel: TPanelScrollBarGI;
   Choice, Control: TObjectGI;
 begin
-  if not IsVirtualKeyDown(VK_CONTROL) and not IsVirtualKeyDown(VK_SHIFT) and not IsVirtualKeyDown(VK_MENU) then
+  if IsVirtualKeyDown(VK_CONTROL) or IsVirtualKeyDown(VK_SHIFT) or IsVirtualKeyDown(VK_MENU) then Exit;
+  if VirtualKey = VK_ESCAPE then RequestLoadGame(nil);
+  if (VirtualKey >= Ord('1')) and (VirtualKey <= Ord('9')) then
   begin
-    if VirtualKey = VK_ESCAPE then RequestLoadGame(nil);
-    if (VirtualKey >= Ord('1')) and (VirtualKey <= Ord('9')) then
+    Index := VirtualKey - Ord('1');
+    Panel := GetByName('ActionListWindow') as TPanelScrollBarGI;
+    Control := Panel.FirstChild;
+    while (Control <> nil) and (not (Control is TPanelGI) or
+      ((@Control.LeftButtonUpCallback <> @TfPlanetQuest.ChoiceMouseUp) and
+       (@Control.LeftButtonUpCallback <> @TfPlanetQuest.DisabledChoiceMouseUp))) do
+      Control := Control.NextSibling;
+    Choice := Control;
+    while (Choice <> nil) and (Index >= 0) do
     begin
-      Index := VirtualKey - Ord('1');
-      Panel := GetByName('ActionListWindow') as TPanelScrollBarGI;
-      Control := Panel.FirstChild;
+      if Index = 0 then
+      begin
+        Choice.LeftButtonUpCallback(Choice, 0, Point(0, 0));
+        Exit;
+      end;
+      Dec(Index);
+      Control := Choice.NextSibling;
       while (Control <> nil) and (not (Control is TPanelGI) or
         ((@Control.LeftButtonUpCallback <> @TfPlanetQuest.ChoiceMouseUp) and
          (@Control.LeftButtonUpCallback <> @TfPlanetQuest.DisabledChoiceMouseUp))) do
         Control := Control.NextSibling;
       Choice := Control;
-      while (Choice <> nil) and (Index >= 0) do
-      begin
-        if Index = 0 then
-        begin
-          Choice.LeftButtonUpCallback(Choice, 0, Point(0, 0));
-          Exit;
-        end
-        else
-        begin
-          Dec(Index);
-          Control := Choice.NextSibling;
-          while (Control <> nil) and (not (Control is TPanelGI) or
-            ((@Control.LeftButtonUpCallback <> @TfPlanetQuest.ChoiceMouseUp) and
-             (@Control.LeftButtonUpCallback <> @TfPlanetQuest.DisabledChoiceMouseUp))) do
-            Control := Control.NextSibling;
-          Choice := Control;
-        end;
-      end;
     end;
-    if VirtualKey = Ord('R') then
-      if ActiveQueuedTextQuest = nil then
-        if SaveManagerScreen.AutoSaveExists then
-          if ShowMessageBoxGI(Self, LocalizedText('Planet.NotCivil.QuestPlay.MsgLoad'), mbgOK or mbgCancel) = mbgResultOK then
-            if GetPlayer <> nil then
-            begin
-              PendingLoadFileName := SaveManagerScreen.GetAutoSavePath;
-              RequestedScreenId := screenGameLoad;
-              RequestClose(1);
-            end
-            else
-            begin
-              StandaloneQuestMode := True;
-              RequestedScreenId := screenPlanetQuest;
-              CurrentScreenId := screenNone;
-              RequestClose(1);
-            end;
   end;
+  if VirtualKey = Ord('R') then
+    if ActiveQueuedTextQuest = nil then
+      if SaveManagerScreen.AutoSaveExists then
+        if ShowMessageBoxGI(Self, LocalizedText('Planet.NotCivil.QuestPlay.MsgLoad'), messagebox_ok or messagebox_cancel) = messagebox_result_ok then
+          if GetPlayer <> nil then
+          begin
+            PendingLoadFileName := SaveManagerScreen.GetAutoSavePath;
+            RequestedScreenId := screen_save_loading;
+            RequestClose(1);
+          end
+          else
+          begin
+            StandaloneQuestMode := True;
+            RequestedScreenId := screen_text_quest;
+            CurrentScreenId := screen_none;
+            RequestClose(1);
+          end;
 end;
-{ @end $5E22A8 }
+{ @end $53BBFC }
 
-{ @routine $5E2584 TfPlanetQuest_SelectMusic }
+{ @routine $53BE98 TfPlanetQuest_SelectMusic }
 procedure TfPlanetQuest.SelectMusic;
 begin
   if not MusicInPlanetEnabled then MusicManager.RequestFadeOut
   else MusicManager.PlayCategory('Quest');
 end;
-{ @end $5E2584 }
+{ @end $53BE98 }
 
-{ @routine $5E25C8 TfPlanetQuest_ExpandTemplateText }
+{ @routine $53BED4 TfPlanetQuest_ExpandTemplateText }
 function TfPlanetQuest.ExpandTemplateText(Text: WideString): WideString;
 var
   Expanded, SourceLineBreak, ReplacementLineBreak, IndentedLineBreak: WideString;
@@ -1520,40 +1493,40 @@ begin
   end;
   Result := Expanded;
 end;
-{ @end $5E25C8 }
+{ @end $53BED4 }
 
-{ @routine $5E2CA8 TfPlanetQuest_IgnoreChoice }
+{ @routine $53C53C TfPlanetQuest_IgnoreChoice }
 procedure TfPlanetQuest.IgnoreChoice(Value: Integer);
 begin
 
 end;
-{ @end $5E2CA8 }
+{ @end $53C53C }
 
-{ @routine $5E2CB8 TfPlanetQuest_ContinueToLocation }
+{ @routine $53C540 TfPlanetQuest_ContinueToLocation }
 procedure TfPlanetQuest.ContinueToLocation(LocationId: Integer);
 begin
   ClearChoices;
   Quest.EnterLocation(LocationId);
 end;
-{ @end $5E2CB8 }
+{ @end $53C540 }
 
-{ @routine $5E2CE4 TfPlanetQuest_ContinueAlongPath }
+{ @routine $53C560 TfPlanetQuest_ContinueAlongPath }
 procedure TfPlanetQuest.ContinueAlongPath(PathId: Integer);
 begin
   ClearChoices;
   Quest.FollowPath(PathId);
 end;
-{ @end $5E2CE4 }
+{ @end $53C560 }
 
-{ @routine $5E2D10 TfPlanetQuest_ContinueToOutcome }
+{ @routine $53C580 TfPlanetQuest_ContinueToOutcome }
 procedure TfPlanetQuest.ContinueToOutcome(Value: Integer);
 begin
   ClearChoices;
   Quest.ShowOutcome;
 end;
-{ @end $5E2D10 }
+{ @end $53C580 }
 
-{ @routine $5E2D38 TfPlanetQuest_CompleteQuestSuccess }
+{ @routine $53C598 TfPlanetQuest_CompleteQuestSuccess }
 procedure TfPlanetQuest.CompleteQuestSuccess(Value: Integer);
 var
   News, ItemName: WideString;
@@ -1562,14 +1535,11 @@ var
   Item: TUselessItem;
 begin
   ClearChoices;
-  if ActiveQueuedTextQuest = nil then
-    if GetPlayer <> nil then
-      if not GetPlayer.InPrison then
-        if GetPlayer.Quests.Count > 0 then
+  if (((ActiveQueuedTextQuest = nil) and (GetPlayer <> nil)) and (not GetPlayer.InPrison)) and (GetPlayer.Quests.Count > 0) then
           for I := 0 to GetPlayer.Quests.Count - 1 do
           begin
             GovernmentQuest := GetPlayer.Quests[I];
-            if (GovernmentQuest.QuestType = qtPlanetQuest) and
+            if (GovernmentQuest.QuestType = quest_kind_text_adventure) and
               (GovernmentQuest.ObjectiveTarget is TPlanet) and
               (GetPlayer.CurrentPlanet = (GovernmentQuest.ObjectiveTarget as TPlanet)) then
             begin
@@ -1579,28 +1549,27 @@ begin
                 News := PickLocalizedTextVariant('GalaxyNews.Quest.Successful.PlanetaryQuest', (Galaxy.CurrentTurn div 10) * Integer(Galaxy.GenerationSeed));
                 ReplaceTextToken(News, '<FromPlanet>', GovernmentQuest.Planet.Name, TextHighlightColorTag);
                 ReplaceTextToken(News, '<ToPlanet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag);
-                AddOrUpdatePlayerBubble(pmGalaxyNews, Galaxy.CurrentTurn, News, '');
+                AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, News, '');
               end;
               ItemName := LookupLocalizedTextByKey('PlanetQuest.ItemForPlanetQuest.' + IntToStr(GovernmentQuest.QuestNumber));
               if ItemName <> 'none' then
               begin
                 Item := TUselessItem.Create;
-                Item.Init(ItemName, dsBlazer, 0, False);
+                Item.Init(ItemName, series_blazer, 0, False);
                 GetPlayer.Inventory.Add(Item);
               end;
               GetPlayer.CurrentPlanet.TextQuestId := -1;
-              (GetByName('QuestPanel') as TPanelGI).SetActive(False);
-              if GetPlayer.CurrentPlanet.IsCoalitionOwned or (GetPlayer.CurrentPlanet.OwnerId = oiPirate) then
+              (GetByName('QuestPanel') as TPanelGI).IsActive := False;
+              if GetPlayer.CurrentPlanet.IsCoalitionOwned or (GetPlayer.CurrentPlanet.OwnerId = owner_pirate) then
               begin
                 GetPlayer.CurrentPlanet.ChangeRelationToRanger(GetPlayer, Quest.SuccessRelationDelta);
                 if GetPlayer.CurrentPlanet.RelationToShip(GetPlayer) < 20 then
-                  GetPlayer.CurrentPlanet.SetRelationLevelToRanger(GetPlayer, rlBad);
+                  GetPlayer.CurrentPlanet.SetRelationLevelToRanger(GetPlayer, relation_level_bad);
               end;
               Break;
             end;
           end;
-  if QuestId >= 0 then
-    if (ActiveQueuedTextQuest = nil) or (GetPlayer = nil) or not (GetPlayer.PirateRank in [4, 6]) then
+  if (QuestId >= 0) and ((ActiveQueuedTextQuest = nil) or (GetPlayer = nil) or not (GetPlayer.PirateRank in [4, 6])) then
     begin
       if GetPlayer <> nil then TryAddAchievementProgress('QUEST', 1);
       LoadQuestScreen.LoadCompletionData;
@@ -1612,12 +1581,12 @@ begin
   if ActiveQueuedTextQuest <> nil then
   begin
     ActiveQueuedTextQuest := nil;
-    CompleteQueuedTextQuest(sqsSuccess);
+    CompleteQueuedTextQuest(quest_status_succeeded);
   end;
 end;
-{ @end $5E2D38 }
+{ @end $53C598 }
 
-{ @routine $5E31FC TfPlanetQuest_CompleteQuestFailure }
+{ @routine $53CA24 TfPlanetQuest_CompleteQuestFailure }
 procedure TfPlanetQuest.CompleteQuestFailure(Value: Integer);
 var
   News: WideString;
@@ -1629,20 +1598,18 @@ begin
   begin
     GetPlayer.InPrison := False;
     if GetPlayer.CurrentPlanet <> nil then
-      if (GetPlayer.CurrentPlanet.OwnerId = oiPirate) and (MainPiratePlanet <> nil) then
-        MainPiratePlanet.SetRelationLevelToRanger(GetPlayer, rlHostile)
-      else GetPlayer.CurrentPlanet.SetRelationLevelToRanger(GetPlayer, rlHostile);
-    if not HangarScreen.TryTakeOff then RequestedScreenId := screenHangar;
+      if (GetPlayer.CurrentPlanet.OwnerId = owner_pirate) and (MainPiratePlanet <> nil) then
+        MainPiratePlanet.SetRelationLevelToRanger(GetPlayer, relation_level_hostile)
+      else GetPlayer.CurrentPlanet.SetRelationLevelToRanger(GetPlayer, relation_level_hostile);
+    if not HangarScreen.TryTakeOff then RequestedScreenId := screen_hangar;
   end
   else
   begin
-    if ActiveQueuedTextQuest = nil then
-      if GetPlayer <> nil then
-        if GetPlayer.Quests.Count > 0 then
+    if ((ActiveQueuedTextQuest = nil) and (GetPlayer <> nil)) and (GetPlayer.Quests.Count > 0) then
           for I := GetPlayer.Quests.Count - 1 downto 0 do
           begin
             GovernmentQuest := GetPlayer.Quests[I];
-            if (GovernmentQuest.QuestType = qtPlanetQuest) and
+            if (GovernmentQuest.QuestType = quest_kind_text_adventure) and
               (GovernmentQuest.ObjectiveTarget is TPlanet) and
               (GetPlayer.CurrentPlanet = (GovernmentQuest.ObjectiveTarget as TPlanet)) then
             begin
@@ -1652,17 +1619,17 @@ begin
               ReplaceTextToken(News, '<ToPlanet>', GetPlayer.CurrentPlanet.Name, TextHighlightColorTag);
               ReplaceTextToken(News, '<FromPlanet>', GovernmentQuest.Planet.Name, TextHighlightColorTag);
               ReplaceTextToken(News, '<Relation>', GovernmentQuest.Planet.GetRelationLevelTextToShip(GetPlayer), TextHighlightColorTag);
-              AddOrUpdatePlayerBubble(pmGalaxyNews, Galaxy.CurrentTurn, News, '');
+              AddOrUpdatePlayerBubble(message_galaxy_news, Galaxy.CurrentTurn, News, '');
               GetPlayer.CurrentPlanet.TextQuestId := -1;
               GetPlayer.ArchiveQuest(I);
               Break;
             end;
           end;
     if (ActiveQueuedTextQuest = nil) and SaveManagerScreen.AutoSaveExists and
-      (ShowMessageBoxGI(Self, LocalizedText('Planet.NotCivil.QuestPlay.MsgLoad'), mbgOK or mbgCancel) = mbgResultOK) then
+      (ShowMessageBoxGI(Self, LocalizedText('Planet.NotCivil.QuestPlay.MsgLoad'), messagebox_ok or messagebox_cancel) = messagebox_result_ok) then
     begin
       PendingLoadFileName := SaveManagerScreen.GetAutoSavePath;
-      RequestedScreenId := screenGameLoad;
+      RequestedScreenId := screen_save_loading;
     end
     else RequestedScreenId := QuestReturnScreenId;
   end;
@@ -1670,37 +1637,37 @@ begin
   if ActiveQueuedTextQuest <> nil then
   begin
     ActiveQueuedTextQuest := nil;
-    CompleteQueuedTextQuest(sqsFailure);
+    CompleteQueuedTextQuest(quest_status_failed);
   end;
 end;
-{ @end $5E31FC }
+{ @end $53CA24 }
 
-{ @routine $5E3650 TfPlanetQuest_CompleteQuestDeath }
+{ @routine $53CE4C TfPlanetQuest_CompleteQuestDeath }
 procedure TfPlanetQuest.CompleteQuestDeath(Value: Integer);
 begin
   if GetPlayer = nil then RequestedScreenId := QuestReturnScreenId
   else
   begin
     if SaveManagerScreen.AutoSaveExists and
-      (ShowMessageBoxGI(Self, LocalizedText('Planet.NotCivil.QuestPlay.MsgLoad'), mbgOK or mbgCancel) = mbgResultOK) then
+      (ShowMessageBoxGI(Self, LocalizedText('Planet.NotCivil.QuestPlay.MsgLoad'), messagebox_ok or messagebox_cancel) = messagebox_result_ok) then
     begin
       PendingLoadFileName := SaveManagerScreen.GetAutoSavePath;
-      RequestedScreenId := screenGameLoad;
+      RequestedScreenId := screen_save_loading;
     end
     else
     begin
       ScoreScreen.RecordPlayerResult(False);
       GetPlayer.Free;
       GameEndReason := 1;
-      RequestedScreenId := screenGameEnd;
+      RequestedScreenId := screen_game_end;
     end;
   end;
   ClearPendingScriptRequests;
   RequestClose(1);
 end;
-{ @end $5E3650 }
+{ @end $53CE4C }
 
-{ @routine $5E3798 TfPlanetQuest_ApplyLegacyPictureOverrides }
+{ @routine $53CF8C TfPlanetQuest_ApplyLegacyPictureOverrides }
 procedure TfPlanetQuest.ApplyLegacyPictureOverrides;
 var
   Found, Count, I, J, K: Integer;
@@ -1751,16 +1718,16 @@ begin
       if Kind = 'PAR' then
         for J := 1 to Values.Count do
           if Quest.GetParameterCount >= Values.Values[J] then
-            if Quest.GetParameter(Values.Values[J]).Enabled then
-              if Quest.GetParameter(Values.Values[J]).CriticalOutcome <> qoNone then
-                Quest.GetParameter(Values.Values[J]).CriticalEvent.Picture.Text := Picture;
+            if Quest.GetParameter(Values.Values[J]).Enabled and
+              (Quest.GetParameter(Values.Values[J]).CriticalOutcome <> quest_outcome_none) then
+              Quest.GetParameter(Values.Values[J]).CriticalEvent.Picture.Text := Picture;
     end;
   end;
   Values.Destroy;
 end;
-{ @end $5E3798 }
+{ @end $53CF8C }
 
-{ @routine $5E3B9C TfPlanetQuest_ExportMoneyToPlayer }
+{ @routine $53D33C TfPlanetQuest_ExportMoneyToPlayer }
 procedure TfPlanetQuest.ExportMoneyToPlayer;
 var
   I: Integer;
@@ -1775,9 +1742,9 @@ begin
           Break;
         end;
 end;
-{ @end $5E3B9C }
+{ @end $53D33C }
 
-{ @routine $5E3C54 TfPlanetQuest_ImportMoneyFromPlayer }
+{ @routine $53D3CC TfPlanetQuest_ImportMoneyFromPlayer }
 procedure TfPlanetQuest.ImportMoneyFromPlayer;
 var
   I: Integer;
@@ -1791,9 +1758,9 @@ begin
           Break;
         end;
 end;
-{ @end $5E3C54 }
+{ @end $53D3CC }
 
-{ @routine $5E3CE4 TfPlanetQuest_ExportExternalParameters }
+{ @routine $53D440 TfPlanetQuest_ExportExternalParameters }
 procedure TfPlanetQuest.ExportExternalParameters;
 var
   I: Integer;
@@ -1801,25 +1768,22 @@ var
   Variable: TVarEC;
 begin
   for I := 1 to Quest.GetParameterCount do
-    if FindTextPosW('ext_', Quest.GetParameter(I).NameText.Text) = 1 then
-    begin
-      Name := Quest.GetParameter(I).NameText.Text;
-      Name[1] := 'E';
-      Name := 'GQuestVar' + Name;
-      Variable := nil;
-      if ActiveQueuedTextQuest <> nil then
-        if ActiveQueuedTextQuest.Script <> nil then Variable := ActiveQueuedTextQuest.Script.InitCode.LocalVar.GetVarNE(Name);
-      if Variable = nil then Variable := SharedScriptVariables.GetVarNE(Name);
-      if Variable <> nil then
-        if Variable.RealVType = vkInt then
-        begin
-          Variable.SetInt(Quest.GetParameter(I).Value);
-        end;
-    end;
+  begin
+    if FindTextPosW('ext_', Quest.GetParameter(I).NameText.Text) <> 1 then Continue;
+    Name := Quest.GetParameter(I).NameText.Text;
+    Name[1] := 'E';
+    Name := 'GQuestVar' + Name;
+    Variable := nil;
+    if (ActiveQueuedTextQuest <> nil) and (ActiveQueuedTextQuest.Script <> nil) then
+      Variable := ActiveQueuedTextQuest.Script.InitCode.LocalVar.GetVarNE(Name);
+    if Variable = nil then Variable := SharedScriptVariables.GetVarNE(Name);
+    if (Variable <> nil) and (Variable.RealVType = value_int32) then
+      Variable.SetInt(Quest.GetParameter(I).Value);
+  end;
 end;
-{ @end $5E3CE4 }
+{ @end $53D440 }
 
-{ @routine $5E3E4C TfPlanetQuest_ImportExternalParameters }
+{ @routine $53D590 TfPlanetQuest_ImportExternalParameters }
 procedure TfPlanetQuest.ImportExternalParameters;
 var
   I: Integer;
@@ -1833,20 +1797,19 @@ begin
       Name[1] := 'E';
       Name := 'GQuestVar' + Name;
       Variable := nil;
-      if ActiveQueuedTextQuest <> nil then
-        if ActiveQueuedTextQuest.Script <> nil then Variable := ActiveQueuedTextQuest.Script.InitCode.LocalVar.GetVarNE(Name);
+      if (ActiveQueuedTextQuest <> nil) and (ActiveQueuedTextQuest.Script <> nil) then
+        Variable := ActiveQueuedTextQuest.Script.InitCode.LocalVar.GetVarNE(Name);
       if Variable = nil then Variable := SharedScriptVariables.GetVarNE(Name);
-      if Variable <> nil then
-        if Variable.RealVType = vkInt then
-        begin
-          Quest.GetParameter(I).SetValue(Variable.GetInt);
-          Variable.SetInt(Quest.GetParameter(I).Value);
-        end;
+      if (Variable <> nil) and (Variable.RealVType = value_int32) then
+      begin
+        Quest.GetParameter(I).SetValue(Variable.GetInt);
+        Variable.SetInt(Quest.GetParameter(I).Value);
+      end;
     end;
 end;
-{ @end $5E3E4C }
+{ @end $53D590 }
 
-{ @routine $5E3FD8 TfPlanetQuest_ExpandExternalText }
+{ @routine $53D6FC TfPlanetQuest_ExpandExternalText }
 function TfPlanetQuest.ExpandExternalText(Text: WideString): WideString;
 var
   I: Integer;
@@ -1856,22 +1819,24 @@ begin
   Expanded := Text;
   for I := 1 to Quest.GetParameterCount do
   begin
-    if FindTextPosW('ext_', Quest.GetParameter(I).NameText.Text) <> 1 then Continue;
-    Name := Quest.GetParameter(I).NameText.Text;
-    Token := Name;
-    Name[1] := 'E';
-    Token[1] := 't';
-    Token := '<' + Token + '>';
-    Name := 'GQuestVar' + Name;
-    Variable := SharedScriptVariables.GetVarNE(Name);
-    if Variable <> nil then
+    if FindTextPosW('ext_', Quest.GetParameter(I).NameText.Text) = 1 then
+    begin
+      Name := Quest.GetParameter(I).NameText.Text;
+      Token := Name;
+      Name[1] := 'E';
+      Token[1] := 't';
+      Token := '<' + Token + '>';
+      Name := 'GQuestVar' + Name;
+      Variable := SharedScriptVariables.GetVarNE(Name);
+      if Variable = nil then Continue;
       Expanded := ReplaceAllWideString(Expanded, Token, WrapTextInColor(TrimWideString(Variable.GetString), GetTextColorTag(QuestStyleIndex)));
+    end;
   end;
   Result := Expanded;
 end;
-{ @end $5E3FD8 }
+{ @end $53D6FC }
 
-{ @routine $5E41BC TTextQuestPlayerInterface_ShowText }
+{ @routine $53D8C8 TTextQuestPlayerInterface_ShowText }
 procedure TTextQuestPlayerInterface.ShowText(Text: WideString);
 var
   ExpandedText: WideString;
@@ -1880,31 +1845,31 @@ begin
   if ExpandedText <> TrimWideString(PlanetQuestScreen.CurrentText) then
     PlanetQuestScreen.SetQuestText(PlanetQuestScreen.ExpandTemplateText(Text));
 end;
-{ @end $5E41BC }
+{ @end $53D8C8 }
 
-{ @routine $5E4260 TTextQuestPlayerInterface_ShowPicture }
+{ @routine $53D968 TTextQuestPlayerInterface_ShowPicture }
 procedure TTextQuestPlayerInterface.ShowPicture(Name: WideString);
 begin
   PlanetQuestScreen.SetQuestPicture(Name);
 end;
-{ @end $5E4260 }
+{ @end $53D968 }
 
-{ @routine $5E42B4 TTextQuestPlayerInterface_PlayMusic }
+{ @routine $53D9B4 TTextQuestPlayerInterface_PlayMusic }
 procedure TTextQuestPlayerInterface.PlayMusic(Name: WideString);
 begin
   MusicManager.RequestFadeOut;
   if MusicInPlanetEnabled then MusicManager.PlayCategory(Name);
 end;
-{ @end $5E42B4 }
+{ @end $53D9B4 }
 
-{ @routine $5E431C TTextQuestPlayerInterface_PlaySound }
+{ @routine $53DA18 TTextQuestPlayerInterface_PlaySound }
 procedure TTextQuestPlayerInterface.PlaySound(Name: WideString);
 begin
   SoundManager.PlaySound('Sound.' + Name);
 end;
-{ @end $5E431C }
+{ @end $53DA18 }
 
-{ @routine $5E439C TTextQuestPlayerInterface_ShowParameters }
+{ @routine $53DA98 TTextQuestPlayerInterface_ShowParameters }
 procedure TTextQuestPlayerInterface.ShowParameters(Text: WideString);
 begin
   PlanetQuestScreen.ClearParameterPanel;
@@ -1913,16 +1878,16 @@ begin
   PlanetQuestScreen.ExportMoneyToPlayer;
   PlanetQuestScreen.ExportExternalParameters;
 end;
-{ @end $5E439C }
+{ @end $53DA98 }
 
-{ @routine $5E4448 TTextQuestPlayerInterface_AddContinueAction }
+{ @routine $53DB28 TTextQuestPlayerInterface_AddContinueAction }
 procedure TTextQuestPlayerInterface.AddContinueAction;
 begin
   PlanetQuestScreen.AddChoice('  - ' + LocalizedText('Planet.NotCivil.QuestPlay.MsgContinue'), 0, PlanetQuestScreen.ContinueToOutcome);
 end;
-{ @end $5E4448 }
+{ @end $53DB28 }
 
-{ @routine $5E4524 TTextQuestPlayerInterface_AddSuccessAction }
+{ @routine $53DC00 TTextQuestPlayerInterface_AddSuccessAction }
 procedure TTextQuestPlayerInterface.AddSuccessAction;
 begin
   if (GetPlayer <> nil) and GetPlayer.InPrison then
@@ -1932,16 +1897,16 @@ begin
   else
     PlanetQuestScreen.AddChoice(' - ' + LocalizedColorText('Planet.NotCivil.QuestPlay.MsgSuccess'), 0, PlanetQuestScreen.CompleteQuestSuccess);
 end;
-{ @end $5E4524 }
+{ @end $53DC00 }
 
-{ @routine $5E4710 TTextQuestPlayerInterface_AddDeathAction }
+{ @routine $53DDE8 TTextQuestPlayerInterface_AddDeathAction }
 procedure TTextQuestPlayerInterface.AddDeathAction;
 begin
   PlanetQuestScreen.AddChoice('  - ' + LocalizedText('Planet.NotCivil.QuestPlay.MsgDeath'), 0, PlanetQuestScreen.CompleteQuestDeath);
 end;
-{ @end $5E4710 }
+{ @end $53DDE8 }
 
-{ @routine $5E47E8 TTextQuestPlayerInterface_AddFailureAction }
+{ @routine $53DEBC TTextQuestPlayerInterface_AddFailureAction }
 procedure TTextQuestPlayerInterface.AddFailureAction;
 begin
   if (GetPlayer <> nil) and GetPlayer.InPrison then
@@ -1951,37 +1916,37 @@ begin
   else
     PlanetQuestScreen.AddChoice('  - ' + LocalizedText('Planet.NotCivil.QuestPlay.MsgFail'), 0, PlanetQuestScreen.CompleteQuestFailure);
 end;
-{ @end $5E47E8 }
+{ @end $53DEBC }
 
-{ @routine $5E49C4 TTextQuestPlayerInterface_AddPathAction }
+{ @routine $53E094 TTextQuestPlayerInterface_AddPathAction }
 procedure TTextQuestPlayerInterface.AddPathAction(Text: WideString; PathId: Integer);
 begin
   PlanetQuestScreen.AddChoice('  - ' + PlanetQuestScreen.ExpandTemplateText(Text), PathId, PlanetQuestScreen.ContinueAlongPath);
 end;
-{ @end $5E49C4 }
+{ @end $53E094 }
 
-{ @routine $5E4A74 TTextQuestPlayerInterface_AddDisabledPath }
+{ @routine $53E130 TTextQuestPlayerInterface_AddDisabledPath }
 procedure TTextQuestPlayerInterface.AddDisabledPath(Text: WideString);
 begin
   PlanetQuestScreen.AddDisabledChoice('  - ' + PlanetQuestScreen.ExpandTemplateText(Text), 0, PlanetQuestScreen.IgnoreChoice);
 end;
-{ @end $5E4A74 }
+{ @end $53E130 }
 
-{ @routine $5E4B14 TTextQuestPlayerInterface_AddPathContinueAction }
+{ @routine $53E1C8 TTextQuestPlayerInterface_AddPathContinueAction }
 procedure TTextQuestPlayerInterface.AddPathContinueAction(PathId: Integer);
 begin
   PlanetQuestScreen.AddChoice('  - ' + LocalizedText('Planet.NotCivil.QuestPlay.MsgContinue'), PathId, PlanetQuestScreen.ContinueAlongPath);
 end;
-{ @end $5E4B14 }
+{ @end $53E1C8 }
 
-{ @routine $5E4BF8 TTextQuestPlayerInterface_AddLocationContinueAction }
+{ @routine $53E2A4 TTextQuestPlayerInterface_AddLocationContinueAction }
 procedure TTextQuestPlayerInterface.AddLocationContinueAction(LocationId: Integer);
 begin
   PlanetQuestScreen.AddChoice('  - ' + LocalizedText('Planet.NotCivil.QuestPlay.MsgContinue'), LocationId, PlanetQuestScreen.ContinueToLocation);
 end;
-{ @end $5E4BF8 }
+{ @end $53E2A4 }
 
-{ @routine $5E4CDC TTextQuestPlayerInterface_AdvanceDays }
+{ @routine $53E380 TTextQuestPlayerInterface_AdvanceDays }
 procedure TTextQuestPlayerInterface.AdvanceDays(Days: Integer);
 var
   I: Integer;
@@ -1992,29 +1957,29 @@ begin
   begin
     Inc(PlanetQuestScreen.DaysElapsed);
     // The native standalone path stops after one increment, even when Days is greater than one.
-    if StandaloneQuestMode then Break;
+    if StandaloneQuestMode then Exit;
     WaitForTurnCalculation;
     PruneExpiredPersistentPlayerMessages;
     CalculatePlayerStarTurnAndWait;
-    if ExitScreenLoop then Break;
+    if ExitScreenLoop then Exit;
     QueueGalaxyTurnCalculation;
     PlanetQuestScreen.ImportMoneyFromPlayer;
     PlanetQuestScreen.ImportExternalParameters;
   end;
 end;
-{ @end $5E4CDC }
+{ @end $53E380 }
 
-{ @routine $5E4D6C TfPlanetQuest_ExecuteUiCode }
+{ @routine $53E3E0 TfPlanetQuest_ExecuteUiCode }
 procedure TfPlanetQuest.ExecuteUiCode(Block: TBlockParEC; Key: Cardinal);
 begin
   if ExitScreenLoop then Exit;
-  if Integer(TurnCalculationPhase) in [0, 2, 4, 6] then
+  if TurnCalculationPhase in [turn_idle, turn_galaxy_finished, turn_player_star_finished, turn_player_star_prepared] then
   begin
     if Galaxy <> nil then Galaxy.CheckIntegrityChecksum(10109);
     ExecuteGameplayUiCode(Block, Key);
     if Galaxy <> nil then Galaxy.PrimeIntegrityChecksum(20109);
   end;
 end;
-{ @end $5E4D6C }
+{ @end $53E3E0 }
 
 end.

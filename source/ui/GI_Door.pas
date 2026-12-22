@@ -1,6 +1,4 @@
 unit GI_Door;
-// Unit bracket (inferred): .text 0x0049B774..0x0049BD25; inclusive evidence, not full bounds. See docs/declarations.md#unit-coverage-and-address-brackets.
-// Native class ownership follows reference/unit_ownership.json.
 
 
 interface
@@ -12,41 +10,41 @@ type
   public
     Image: TgaiGI; // @offset $120
     FrameStep: Integer; // @offset $124
-    StepTimer: PCallbackTimerGI; // @offset $128
+    StepTimer: TCallbackTimerIdGI; // @offset $128
     StepTime: Integer; // @offset $12C
     ClickCallback: TObjectNotifyEventGI; // @offset $130
-    constructor Create(Owner: TObjectGI); // @addr $49B890
-    destructor Destroy; override; // @addr $49B8F0
-    procedure Clear; override; // @addr $49B944
-    procedure SetStepTime(Value: Integer); // @addr $49B950
-    procedure SetSize(Size: TPoint); override; // @addr $49B990
-    procedure StartStepTimer; // @addr $49B9C4
-    procedure StopStepTimer; // @addr $49BA14
-    procedure StepFrame(Timer: PCallbackTimerGI; UserData: Integer); // @addr $49BA4C
-    procedure OnActivate; override; // @addr $49BB00
-    procedure OnDeactivate; override; // @addr $49BB2C
-    procedure OnMouseEnter; override; // @addr $49BB58
-    procedure OnMouseLeave; override; // @addr $49BBA0
-    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $49BBE8
-    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $49BC64
-    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $49BCCC
-    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $49BD00
-    procedure LoadDoorProperties(Block: TBlockParEC); // @addr $49BD28
+    procedure Clear; override; // @addr $4A4BBC
+    procedure SetSize(Size: TPoint); override; // @addr $4A4BE0
+    procedure LoadFromConfigPath(const Path: WideString); override; // @addr $4A4E3C
+    procedure ProcessMouseMove(KeyState: Cardinal; Point: TPoint); override; // @addr $4A4D84
+    procedure OnMouseEnter; override; // @addr $4A4D0C
+    procedure OnMouseLeave; override; // @addr $4A4D48
+    procedure OnActivate; override; // @addr $4A4CCC
+    procedure OnDeactivate; override; // @addr $4A4CEC
+    procedure ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint); override; // @addr $4A4DE8
+    procedure LoadFromBlock(Block: TBlockParEC); override; // @addr $4A4E68
+    constructor Create(Owner: TObjectGI); // @addr $4A4B30
+    destructor Destroy; override; // @addr $4A4B7C
+    procedure SetStepTime(Value: Integer); // @addr $4A4BC0
+    procedure StartStepTimer; // @addr $4A4C0C
+    procedure StopStepTimer; // @addr $4A4C44
+    procedure StepFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal); // @addr $4A4C68
+    procedure LoadDoorProperties(Block: TBlockParEC); // @addr $4A4E84
   end;
 
 implementation
 
-uses SysUtils, GI_Main;
+uses GR_Main, SysUtils, GI_Main;
 
-{ @routine $49B890 TDoorGI_Create }
+{ @routine $4A4B30 TDoorGI_Create }
 constructor TDoorGI.Create(Owner: TObjectGI);
 begin
   inherited Create(Owner);
   Image := TgaiGI.Create(Self);
 end;
-{ @end $49B890 }
+{ @end $4A4B30 }
 
-{ @routine $49B8F0 TDoorGI_Destroy }
+{ @routine $4A4B7C TDoorGI_Destroy }
 destructor TDoorGI.Destroy;
 begin
   StopStepTimer;
@@ -54,57 +52,51 @@ begin
   Image := nil;
   inherited Destroy;
 end;
-{ @end $49B8F0 }
+{ @end $4A4B7C }
 
-{ @routine $49B944 TDoorGI_Clear }
+{ @routine $4A4BBC TDoorGI_Clear }
 procedure TDoorGI.Clear;
 begin
 end;
-{ @end $49B944 }
+{ @end $4A4BBC }
 
-{ @routine $49B950 TDoorGI_SetStepTime }
+{ @routine $4A4BC0 TDoorGI_SetStepTime }
 procedure TDoorGI.SetStepTime(Value: Integer);
 begin
-  if StepTime <> Value then
-  begin
-    StepTime := Value;
-    if FrameStep <> 0 then StartStepTimer;
-  end;
+  if StepTime = Value then Exit;
+  StepTime := Value;
+  if FrameStep <> 0 then StartStepTimer;
 end;
-{ @end $49B950 }
+{ @end $4A4BC0 }
 
-{ @routine $49B990 TDoorGI_SetSize }
+{ @routine $4A4BE0 TDoorGI_SetSize }
 procedure TDoorGI.SetSize(Size: TPoint);
 begin
   inherited SetSize(Size);
-  Image.SetSize(Size);
+  Image.ObjectSize := Size;
 end;
-{ @end $49B990 }
+{ @end $4A4BE0 }
 
-{ @routine $49B9C4 TDoorGI_StartStepTimer }
+{ @routine $4A4C0C TDoorGI_StartStepTimer }
 procedure TDoorGI.StartStepTimer;
 begin
-  if FrameStep <> 0 then
-  begin
-    StopStepTimer;
-    StepTimer := MessageLoop.ScheduleCallbackTimer(StepTime, StepTime, StepFrame);
-  end;
+  if FrameStep = 0 then Exit;
+  StopStepTimer;
+  StepTimer := MessageLoop.ScheduleCallbackTimer(StepTime, StepTime, StepFrame);
 end;
-{ @end $49B9C4 }
+{ @end $4A4C0C }
 
-{ @routine $49BA14 TDoorGI_StopStepTimer }
+{ @routine $4A4C44 TDoorGI_StopStepTimer }
 procedure TDoorGI.StopStepTimer;
 begin
-  if StepTimer <> nil then
-  begin
-    MessageLoop.CancelCallbackTimer(StepTimer);
-    StepTimer := nil;
-  end;
+  if StepTimer = 0 then Exit;
+  MessageLoop.CancelCallbackTimer(StepTimer);
+  StepTimer := 0;
 end;
-{ @end $49BA14 }
+{ @end $4A4C44 }
 
-{ @routine $49BA4C TDoorGI_StepFrame }
-procedure TDoorGI.StepFrame(Timer: PCallbackTimerGI; UserData: Integer);
+{ @routine $4A4C68 TDoorGI_StepFrame }
+procedure TDoorGI.StepFrame(Timer: TCallbackTimerIdGI; UserData: Cardinal);
 var Frame: Integer;
 begin
   Frame := Image.SequenceFrame + FrameStep;
@@ -120,92 +112,88 @@ begin
     FrameStep := 0;
   end else Image.SetSequenceFrame(Frame);
 end;
-{ @end $49BA4C }
+{ @end $4A4C68 }
 
-{ @routine $49BB00 TDoorGI_OnActivate }
+{ @routine $4A4CCC TDoorGI_OnActivate }
 procedure TDoorGI.OnActivate;
 begin
   inherited OnActivate;
   Image.SetSequenceFrame(0);
   StopStepTimer;
 end;
-{ @end $49BB00 }
+{ @end $4A4CCC }
 
-{ @routine $49BB2C TDoorGI_OnDeactivate }
+{ @routine $4A4CEC TDoorGI_OnDeactivate }
 procedure TDoorGI.OnDeactivate;
 begin
   inherited OnDeactivate;
   Image.SetSequenceFrame(0);
   StopStepTimer;
 end;
-{ @end $49BB2C }
+{ @end $4A4CEC }
 
-{ @routine $49BB58 TDoorGI_OnMouseEnter }
+{ @routine $4A4D0C TDoorGI_OnMouseEnter }
 procedure TDoorGI.OnMouseEnter;
 begin
   inherited OnMouseEnter;
-  if not IsOccludedAtPoint(MessageLoop.GetCursorPoint) then
-  begin
-    FrameStep := 1;
-    StartStepTimer;
-  end;
+  if IsOccludedAtPoint(MessageLoop.GetCursorPoint) then Exit;
+  FrameStep := 1;
+  StartStepTimer;
 end;
-{ @end $49BB58 }
+{ @end $4A4D0C }
 
-{ @routine $49BBA0 TDoorGI_OnMouseLeave }
+{ @routine $4A4D48 TDoorGI_OnMouseLeave }
 procedure TDoorGI.OnMouseLeave;
 begin
   inherited OnMouseLeave;
-  if not IsOccludedAtPoint(MessageLoop.GetCursorPoint) then
-  begin
-    FrameStep := -1;
-    StartStepTimer;
-  end;
+  if IsOccludedAtPoint(MessageLoop.GetCursorPoint) then Exit;
+  FrameStep := -1;
+  StartStepTimer;
 end;
-{ @end $49BBA0 }
+{ @end $4A4D48 }
 
-{ @routine $49BBE8 TDoorGI_ProcessMouseMove }
+{ @routine $4A4D84 TDoorGI_ProcessMouseMove }
 procedure TDoorGI.ProcessMouseMove(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessMouseMove(KeyState, Point);
   if IsOccludedAtPoint(Point) then
   begin
     FrameStep := -1;
-    if StepTimer = nil then StartStepTimer;
+    if StepTimer = 0 then StartStepTimer;
   end else
   begin
     FrameStep := 1;
-    if StepTimer = nil then StartStepTimer;
+    if StepTimer = 0 then StartStepTimer;
   end;
 end;
-{ @end $49BBE8 }
+{ @end $4A4D84 }
 
-{ @routine $49BC64 TDoorGI_ProcessLeftButtonUp }
+{ @routine $4A4DE8 TDoorGI_ProcessLeftButtonUp }
 procedure TDoorGI.ProcessLeftButtonUp(KeyState: Cardinal; Point: TPoint);
 begin
   inherited ProcessLeftButtonUp(KeyState, Point);
-  if not IsOccludedAtPoint(MessageLoop.GetCursorPoint) then
-    if Assigned(ClickCallback) then ClickCallback(Self);
+  if IsOccludedAtPoint(MessageLoop.GetCursorPoint) then Exit;
+  if Assigned(ClickCallback) then ClickCallback(Self);
 end;
-{ @end $49BC64 }
+{ @end $4A4DE8 }
 
-{ @routine $49BCCC TDoorGI_LoadFromConfigPath }
+{ @routine $4A4E3C TDoorGI_LoadFromConfigPath }
 procedure TDoorGI.LoadFromConfigPath(const Path: WideString);
 begin
   inherited LoadFromConfigPath(Path);
   LoadDoorProperties(UiStyleConfig.GetBlockByPath(Path));
 end;
-{ @end $49BCCC }
+{ @end $4A4E3C }
 
-{ @routine $49BD00 TDoorGI_LoadFromBlock }
+{ @routine $4A4E68 TDoorGI_LoadFromBlock }
 procedure TDoorGI.LoadFromBlock(Block: TBlockParEC);
 begin
   inherited LoadFromBlock(Block);
   LoadDoorProperties(Block);
 end;
-{ @end $49BD00 }
+{ @end $4A4E68 }
 
-{ @routine $49BD28 TDoorGI_LoadDoorProperties }
+{ @routine $4A4E84 TDoorGI_LoadDoorProperties }
 procedure TDoorGI.LoadDoorProperties(Block: TBlockParEC);
 begin
   FrameStep := 0;
@@ -217,6 +205,6 @@ begin
     Image.UpdateAutoGeometry;
   end;
 end;
-{ @end $49BD28 }
+{ @end $4A4E84 }
 
 end.
