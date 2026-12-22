@@ -6,26 +6,26 @@ system-wide. Requires the Xcode command-line tools, Homebrew, CMake, Ninja and
 pkg-config.
 """
 
-import hashlib
+import json
 import os
 import plistlib
 import shutil
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = ROOT / "port"
 WORK = ROOT / ".local/macos"
-PREFIX = WORK / "prefix"
+LIBRARIES = WORK / "libraries"
+PREFIX = LIBRARIES / "prefix"
 APP_NAME = "Space Rangers HD.app"
 
-FPC_URL = (
+FPC_BOOTSTRAP = (
     "https://downloads.sourceforge.net/project/freepascal/"
-    "Mac%20OS%20X/3.2.2/fpc-3.2.2.intelarm64-macosx.dmg"
+    "Mac%20OS%20X/3.2.2/fpc-3.2.2.intelarm64-macosx.dmg",
+    "05d4510c8c887e3c68de20272abf62171aa5b2ef1eba6bce25e4c0bc41ba8b7d",
 )
-FPC_SHA256 = "05d4510c8c887e3c68de20272abf62171aa5b2ef1eba6bce25e4c0bc41ba8b7d"
 
 
 def bootstrap_compiler(cpu: str) -> Path:
@@ -33,14 +33,10 @@ def bootstrap_compiler(cpu: str) -> Path:
     compiler = WORK / "fpc" / ("ppca64" if cpu == "aarch64" else "ppcx64")
     if compiler.is_file():
         return compiler
-    image = WORK / "fpc-3.2.2.dmg"
-    if not image.is_file():
-        print(f"Downloading {FPC_URL}", flush=True)
-        partial = image.with_suffix(".partial")
-        urllib.request.urlretrieve(FPC_URL, partial)
-        partial.replace(image)
-    if hashlib.sha256(image.read_bytes()).hexdigest() != FPC_SHA256:
-        raise RuntimeError(f"Checksum mismatch: {image}")
+    from build_support import DEPENDENCY_SOURCES, dependency_archive
+
+    DEPENDENCY_SOURCES["fpc"] = FPC_BOOTSTRAP
+    image = dependency_archive("fpc")
     mount, unpacked = WORK / "fpc-image", WORK / "fpc-unpacked"
     subprocess.run(
         ["hdiutil", "attach", "-quiet", "-nobrowse", "-readonly", "-mountpoint", mount, image],
@@ -63,11 +59,8 @@ def build_library(name: str, source: Path, deployment_target: str, *options: str
     """Build one pinned library as a dylib that the executable finds beside itself."""
     from build_support import run_step
 
-    directory = WORK / name
-    if (directory / "install_manifest.txt").is_file():
-        return
-    directory.mkdir(exist_ok=True)
-    run_step(WORK, f"{name}-configure", [
+    directory = LIBRARIES / name
+    run_step(LIBRARIES, f"{name}-configure", [
         "cmake", "-S", source, "-B", directory, "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release",
         "-DBUILD_SHARED_LIBS=ON",
@@ -79,20 +72,28 @@ def build_library(name: str, source: Path, deployment_target: str, *options: str
         "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON",
         *options,
     ])  # fmt: skip
-    run_step(WORK, name, ["cmake", "--build", directory, "--target", "install"])
+    run_step(LIBRARIES, name, ["cmake", "--build", directory, "--target", "install"])
 
 
-def build_libraries(deployment_target: str) -> None:
-    from build_support import dependency_archive, dependency_source
+def build_libraries(deployment_target: str, game_build: Path) -> None:
+    from build_support import DEPENDENCY_SOURCES, dependency_archive, dependency_source
 
-    sdl = WORK / "sdl2-source"
-    if not sdl.is_dir():
-        unpacked = WORK / "sdl2-unpacked"
-        shutil.rmtree(unpacked, ignore_errors=True)
-        shutil.unpack_archive(dependency_archive("sdl2"), unpacked)
-        next(unpacked.iterdir()).rename(sdl)
-        unpacked.rmdir()
-    build_library("sdl2", sdl, deployment_target, "-DSDL_STATIC=OFF", "-DSDL_TEST=OFF")
+    names = ("sdl2", "jpeg", "png", "ogg", "vorbis")
+    pins = json.dumps([deployment_target, *(DEPENDENCY_SOURCES[name] for name in names)])
+    stamp = LIBRARIES / "pins.json"
+    if stamp.is_file() and stamp.read_text() == pins:
+        return
+    # The game's CMake cache remembers these libraries, so rebuild it as well.
+    for outdated in (LIBRARIES, game_build):
+        shutil.rmtree(outdated, ignore_errors=True)
+    shutil.unpack_archive(dependency_archive("sdl2"), LIBRARIES / "sdl2-source")
+    build_library(
+        "sdl2",
+        next((LIBRARIES / "sdl2-source").iterdir()),
+        deployment_target,
+        "-DSDL_STATIC=OFF",
+        "-DSDL_TEST=OFF",
+    )
     build_library(
         "jpeg",
         dependency_source("jpeg"),
@@ -112,6 +113,7 @@ def build_libraries(deployment_target: str) -> None:
     )
     build_library("ogg", dependency_source("ogg"), deployment_target)
     build_library("vorbis", dependency_source("vorbis"), deployment_target)
+    stamp.write_text(pins)
 
 
 def package(built: Path) -> Path:
@@ -134,18 +136,20 @@ def package(built: Path) -> Path:
 
 
 def main() -> None:
-    if not (PORT / "vendor/fpc/Makefile").is_file():
-        subprocess.run(
-            ["git", "-C", ROOT, "submodule", "update", "--init", "--recursive", "port"], check=True
-        )
+    if " " in str(ROOT):
+        sys.exit(f"Free Pascal cannot be built in a path with spaces. Move the repository: {ROOT}")
+    update = ["submodule", "update", "--init", "--recursive", "--depth", "1"]
+    if not (PORT / "tools/build.py").is_file():
+        subprocess.run(["git", "-C", ROOT, *update, "port"], check=True)
+    # Follow the port's own pins, also after it was updated.
+    subprocess.run(["git", "-C", PORT, *update], check=True)
     sys.path.insert(0, str(PORT / "tools"))
     from targets import MACOS_MIN_VERSION, BuildConfig, host_cpu
 
     WORK.mkdir(parents=True, exist_ok=True)
     compiler = bootstrap_compiler(host_cpu())
-    build_libraries(MACOS_MIN_VERSION)
-
     config = BuildConfig("macos", release=True)
+    build_libraries(MACOS_MIN_VERSION, config.work)
     config.create_directories()
     # The port searches the bundle before Homebrew, so linking against these
     # copies also makes the application independent of Homebrew.

@@ -15,9 +15,9 @@ if [ ! -x "$steam/steamcmd.sh" ]; then
   curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz | tar xz -C "$steam"
 fi
 "$steam/steamcmd.sh" +@sSteamCmdForcePlatformType windows +force_install_dir "$game" \
-  +login "$login" +app_update 214730 validate +quit
+  +login "$login" +app_update 214730 validate +quit || true
 
-if [ -f "$game/install.txt" ]; then
+if [ -f "$game/install.txt" ] && [ -d "$game/DATA" ] && [ -d "$game/CFG" ]; then
   echo "Готово. Запускайте Space Rangers HD.app"
 else
   echo "Игра не скачалась, причина выше. Частые: неверный пароль или игра не куплена на этом аккаунте."
