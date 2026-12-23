@@ -7,7 +7,7 @@ Intel Macs should build the same way but are untested.
 
 ## Play
 
-1. Build the application. The first run downloads about 600 MB:
+1. Build the application. The first run downloads about 360 MB:
 
    ```sh
    python3 macos/build.py
@@ -31,9 +31,10 @@ its path to `game-folder.txt` there.
 ## Build notes
 
 Needs the Xcode command-line tools, Homebrew, CMake, Ninja, pkg-config and
-Python 3.12+, and a repository path without spaces. The Free Pascal bootstrap compiler, SDL2 and the codecs are pinned,
-checked against SHA-256/512 and kept in `.local/macos`. Nothing is installed
-system-wide, and the finished application does not depend on Homebrew.
+Python 3.12+, and a repository path without spaces. The Free Pascal bootstrap
+compiler, SDL2 and the codecs are pinned, checked against SHA-256/512 and kept in
+`.local/macos` and `port/.local`. Nothing is installed system-wide, and the
+finished application does not depend on Homebrew.
 
 The port's differences from the Windows original are listed in its
 [CHANGES.md](https://github.com/pakompom/SpaceRangersHD_FPC/blob/main/CHANGES.md).
