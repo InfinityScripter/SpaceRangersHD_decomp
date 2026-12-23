@@ -2,8 +2,8 @@
 
 Builds and runs the game natively (Metal, no Wine) from the
 [Free Pascal port](https://github.com/pakompom/SpaceRangersHD_FPC) of this
-decompilation, pinned in the `port/` submodule. Tested on Apple Silicon (macOS 27);
-Intel Macs should build the same way but are untested.
+decompilation, pinned in the `port/` submodule. Tested on Apple Silicon (macOS 27)
+with the GOG version 2.1.2500; Intel Macs should build the same way but are untested.
 
 ## Play
 
@@ -18,6 +18,9 @@ Intel Macs should build the same way but are untested.
    - Bought on [Steam](https://store.steampowered.com/app/214730/): double-click
      `macos/get-game.command`. It downloads the Windows version (2.8 GB) to
      `~/Games/SpaceRangersHD` through Valve's SteamCMD, which asks for your login.
+   - Bought on GOG: download the offline Windows installer and unpack it with
+     [innoextract](https://constexpr.org/innoextract/):
+     `innoextract --exclude-temp -d ~/Games/SpaceRangersHD setup_space_rangers_hd_*.exe`.
    - Installed elsewhere: copy the folder that contains `DATA`, `CFG` and
      `install.txt` to `~/Games/SpaceRangersHD`, or leave it where it is and
      select it on the first launch.
