@@ -68,6 +68,7 @@ def build_library(name: str, source: Path, deployment_target: str, *options: str
         f"-DCMAKE_OSX_DEPLOYMENT_TARGET={deployment_target}",
         f"-DCMAKE_INSTALL_PREFIX={PREFIX}",
         f"-DCMAKE_PREFIX_PATH={PREFIX}",
+        f"-DCMAKE_C_FLAGS=-ffile-prefix-map={ROOT}=.",
         "-DCMAKE_INSTALL_NAME_DIR=@executable_path",
         "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON",
         *options,
@@ -79,7 +80,7 @@ def build_libraries(deployment_target: str, game_build: Path) -> None:
     from build_support import DEPENDENCY_SOURCES, dependency_archive, dependency_source
 
     names = ("sdl2", "jpeg", "png", "ogg", "vorbis")
-    pins = json.dumps([deployment_target, *(DEPENDENCY_SOURCES[name] for name in names)])
+    pins = json.dumps([deployment_target, str(ROOT), *(DEPENDENCY_SOURCES[name] for name in names)])
     stamp = LIBRARIES / "pins.json"
     if stamp.is_file() and stamp.read_text() == pins:
         return
@@ -116,12 +117,33 @@ def build_libraries(deployment_target: str, game_build: Path) -> None:
     stamp.write_text(pins)
 
 
-def package(built: Path) -> Path:
+def copy_licenses(config, directory: Path) -> None:
+    from build_support import dependency_source, package_licenses
+
+    sdl = next((LIBRARIES / "sdl2-source").iterdir())
+    licenses = package_licenses(config) | {
+        "LICENSE.txt": PORT / "LICENSE",
+        "NOTICE.md": PORT / "NOTICE.md",
+        "pasjpeg.txt": PORT / "vendor/fpc/packages/pasjpeg/readme.txt",
+        "SDL2.txt": sdl / "LICENSE.txt",
+        "jpeg.txt": dependency_source("jpeg") / "LICENSE.md",
+        "jpeg-IJG.txt": dependency_source("jpeg") / "README.ijg",
+        "png.txt": dependency_source("png") / "LICENSE",
+        "ogg.txt": dependency_source("ogg") / "COPYING",
+        "vorbis.txt": dependency_source("vorbis") / "COPYING",
+    }
+    directory.mkdir()
+    for name, source in licenses.items():
+        shutil.copyfile(source, directory / name)
+
+
+def package(config) -> Path:
     """Add a launcher that remembers the game folder, then sign the bundle again."""
     app = ROOT / APP_NAME
     shutil.rmtree(app, ignore_errors=True)
-    shutil.copytree(built, app, symlinks=True)
+    shutil.copytree(config.artifact, app, symlinks=True)
     contents = app / "Contents"
+    copy_licenses(config, contents / "Resources/licenses")
     shutil.rmtree(contents / "MacOS/Rangers.dSYM", ignore_errors=True)
     shutil.copy2(ROOT / "macos/launcher.sh", contents / "MacOS/launcher")
     info_file = contents / "Info.plist"
@@ -166,7 +188,7 @@ def main() -> None:
     subprocess.run(
         [sys.executable, PORT / "tools/build.py", "--release"], env=environment, check=True
     )
-    print(f"\nReady: {package(config.artifact)}")
+    print(f"\nReady: {package(config)}")
 
 
 if __name__ == "__main__":
