@@ -1,3 +1,7 @@
 [submodule "pasmatch"]
 	path = pasmatch
 	url = https://github.com/pakompom/pasmatch.git
+[submodule "port"]
+	path = port
+	url = https://github.com/pakompom/SpaceRangersHD_FPC.git
+	branch = main

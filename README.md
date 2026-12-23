@@ -47,6 +47,8 @@ executable against the original SHA-256.
 [Development and progress reports](docs/development.md) ·
 [Pascal annotations](https://github.com/pakompom/pasmatch/blob/main/docs/declarations.md)
 
+To play the game natively on macOS, see [macos/README.md](macos/README.md).
+
 For IDA users, a [single-file import](docs/development.md#standalone-import-no-project-toolchain)
 provides the full declaration sync without installing the project toolchain.
 
